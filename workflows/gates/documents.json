@@ -1,0 +1,20 @@
+{
+  "gate_id": "documents",
+  "title": "Documents",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "document-draft",
+      "title": "Document draft",
+      "summary": "Reusable document draft workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "documents-generic",
+      "title": "Documents fallback",
+      "summary": "Reusable documents fallback workflow.",
+      "fallback": true
+    }
+  ]
+}

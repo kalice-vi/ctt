@@ -1,0 +1,20 @@
+{
+  "gate_id": "creative",
+  "title": "Creative",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "creative-asset",
+      "title": "Creative asset",
+      "summary": "Reusable creative asset workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "creative-generic",
+      "title": "Creative fallback",
+      "summary": "Reusable creative fallback workflow.",
+      "fallback": true
+    }
+  ]
+}

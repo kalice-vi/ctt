@@ -1,0 +1,11 @@
+{
+  "workflow_id": "research-generic",
+  "title": "Research fallback",
+  "summary": "Use for focused documentation comparisons, concise notes, and small evidence-backed questions.",
+  "tiers": [
+    "standard",
+    "controlled"
+  ],
+  "risk": "local",
+  "start": "01-contract"
+}

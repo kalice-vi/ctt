@@ -1,0 +1,41 @@
+# 02 - Research (R0 / RΔ)
+
+Prefer `ctt_task(action="decision", phase="research")` when native tools are available; it uses the active host secret scope. Direct subprocess helpers below require a host-managed credential environment and must not open key files.
+
+## Event-driven decision — research
+For runtime state with `workflow.decision_policy` equal to `event_driven` or `adaptive`, call this phase only for a material judgment, ambiguity, failed assumption or replan. Deterministic ready-to-next-step transitions are checkpointed through ctt_task without an extra inference. Legacy states keep the per-phase rule below.
+
+Run this after gathering evidence, before any artifact write or handoff to a next step:
+
+`python3 "<CTT_ROOT>/decisions/decision_call.py" --state "<task-workspace>/mission-state.json" --phase research`
+
+The helper builds a typed question and closed options from state, calls **gemini-decision-1** through `POST /v1beta/decisions`, and persists this phase receipt. Read `ok`, `decision`, `next_step`, `confidence` and `needs_review`; use the answer to choose the route, update state, then load that step. Do not pre-decide and ignore the output. On low confidence, gather evidence/escalate. A model does not authorize an irreversible action.
+
+`--phase` does not invent evidence: save the actual facts/results in state first. Use selected policy: deterministic skips are checkpointed; material semantic branches require a real call. Lite escalates before research, uncertainty or failures. Legacy phase_legacy keeps per-phase calls; loading a file is not itself a reason for inference.
+
+Ground the mission in facts before strategy/design/execute. Goal: reduce unknowns, find reusable artifacts, avoid guessing.
+
+## Do
+1. **Read state & contract context** (already loaded). Confirm goal, constraints, known evidence.
+2. **Gather facts with tools:** read relevant files, search codebase/docs, inspect current system state, check existing skills/workflows/artifacts. Batch independent reads.
+3. **R0 (new/unclear):** establish baseline — what exists, where, interfaces, current behavior, risks.
+4. **RΔ (continue/change/failure):** focus on what changed, new evidence, failing assumption, or delta since last checkpoint.
+5. **Reuse first:** prefer existing scripts, patterns, skills, and prior outputs when they fit.
+6. **Record:** checkpoint semantic evidence/gaps/next action through ctt_task. When candidates are numerous, load `references/08-context.md` and use ctt_context for source-preserving relevance/coverage recommendations; private input stays local.
+
+## Rules
+- Do not invent files, APIs, results, or causes. Label assumptions explicitly.
+- If required info is missing and not retrievable, note it as a blocker/gap (ask only when necessary).
+- Keep notes compact and source-linked.
+
+---
+## NEXT (required)
+For deterministic readiness, checkpoint the next step. For consequential unresolved choice run the real research phase helper, honor its choice/confidence, and load its destination before implementation. Research is read-only. Options:
+- **Ambiguous choice, tradeoffs, or high-stakes/irreversible action:** `skill_view("ctt:ctt","references/03-strategy.md")`
+- **Clear approach but non-trivial/multi-step work needs plan/guardrails:** `skill_view("ctt:ctt","references/04-design.md")`
+- **Simple, low-risk, well-understood task with enough evidence:** `skill_view("ctt:ctt","references/05-execute.md")`
+
+## BRANCH
+- Critical fact missing and cannot proceed safely → `skill_view("ctt:ctt","references/07-close.md")` (blocked, report gap honestly)
+- Research reveals mission is trivial/already answered → SKIP/close via `07-close.md` with evidence
+- User corrected a core assumption → stay in RΔ, update state, then re-route via this NEXT/BRANCH

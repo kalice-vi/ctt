@@ -1,0 +1,7 @@
+{
+  "page_id": "01-contract",
+  "node_id": "contract",
+  "next": [
+    "02-data-transform"
+  ]
+}

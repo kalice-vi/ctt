@@ -1,0 +1,11 @@
+{
+  "workflow_id": "marketing-report",
+  "title": "Marketing brief",
+  "summary": "Reusable marketing brief workflow.",
+  "tiers": [
+    "standard",
+    "controlled"
+  ],
+  "risk": "local",
+  "start": "01-contract"
+}

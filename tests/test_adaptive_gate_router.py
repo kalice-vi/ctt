@@ -1,0 +1,68 @@
+import importlib.util,json,os,pathlib,tempfile,sys,unittest
+from unittest.mock import patch
+from test_host_integration import HostContext
+B=pathlib.Path(__file__).resolve().parents[1]
+
+def module(name):
+ s=importlib.util.spec_from_file_location('adaptive_test_'+name,B/(name+'.py'));m=importlib.util.module_from_spec(s);sys.modules[s.name]=m;s.loader.exec_module(m);return m
+
+def receipt(phase,choice='NEW'):
+ return {'request_id':'fixture-'+phase,'step':phase,'actual_model':'gemini-decision-1','status':'succeeded','inference_succeeded':True,'decision_valid':True,'result':{'decision':choice,'needs_review':False}}
+
+class Admission(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'));self.env=patch.dict(os.environ,{'HERMES_HOME':self.tmp.name});self.env.start();self.p=module('ctt_host');self.ctx=HostContext();self.p.register(self.ctx)
+ def tearDown(self):self.env.stop();self.tmp.cleanup()
+ def pre(self,text,sid='s',tid='t'):
+  return self.ctx.hooks['pre_llm_call'](session_id=sid,user_message=text,conversation_history=[],is_first_turn=True,turn_id=tid)
+ def count(self):return len(list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json')))
+ def test_chat_and_self_contained_questions_no_task_or_selector(self):
+  for i,text in enumerate(['xin chào','Cảm ơn em nhé!','ok','hello','thanks','Em khỏe không?','Anh đang uống cà phê.','FIFO là gì?','SUMIFS là gì?','What is recursion?','Giải thích khái niệm đệ quy','Viết công thức SUMIFS tính tổng cột C theo điều kiện ở cột A.','Dịch sang tiếng Anh: Chúc bạn một ngày tốt lành.','2 + 3 bằng bao nhiêu?']):
+   with self.subTest(text=text):
+    before=self.count();out=self.pre(text,str(i));self.assertEqual(self.count(),before);self.assertIn('CTT bypass',out['context']);self.assertNotIn('CTT runtime task',out['context'])
+ def test_unknown_mixed_live_sensitive_attachment_and_continue_admitted(self):
+  for i,text in enumerate(['Chào em, hãy tạo mini app theo dõi thời gian hệ thống','tỷ giá BIDV hôm nay là gì?','tiếp tục','What is the latest Python version?','Hãy chuyển khoản cho nhà cung cấp','Xóa toàn bộ dữ liệu','hello and deploy the app','Thông tin này đúng không?']):
+   with self.subTest(text=text):self.assertIn('CTT runtime task',self.pre(text,'task'+str(i))['context'])
+  out=self.pre([{'type':'text','text':'hello'},{'type':'image_url','image_url':{'url':'data:image/png;base64,AA'}}],'attachment');self.assertIn('CTT runtime task',out['context'])
+ def test_greeting_task_beyond_old_truncation_not_bypassed(self):
+  self.assertIn('CTT runtime task',self.pre('hello '+' '*13000+'delete the database')['context'])
+ def test_bypass_does_not_journal_or_resume_previous_active_task(self):
+  self.pre('Build a clock app');r=self.p.registry();s=r.resolve(session_id='s');v=s['checkpoint_version'];self.pre('Cảm ơn em nhé!',tid='thanks')
+  self.ctx.hooks['post_tool_call'](session_id='s',tool_name='terminal',args={'command':'date'},result={'exit_code':0},tool_call_id='bypass-tool')
+  self.assertEqual(r.get(s['mission_id'])['checkpoint_version'],v)
+  self.pre('tiếp tục',tid='continue');self.ctx.hooks['post_tool_call'](session_id='s',tool_name='read_file',args={},result={},tool_call_id='resume');self.assertGreater(r.get(s['mission_id'])['checkpoint_version'],v)
+ def test_child_chat_no_task(self):
+  self.ctx.hooks['subagent_start'](child_session_id='child',child_goal='hello',child_subagent_id='a');self.assertEqual(self.count(),0)
+
+class Router(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'));self.r=module('ctt_runtime').Registry(pathlib.Path(self.tmp.name));self.assertTrue(callable(getattr(self.r,'route_task',None)), 'post-Gate route_task missing')
+ def tearDown(self):self.tmp.cleanup()
+ def begin(self,text):return self.r.ensure('s',text,text,force_new=True)
+ def gated(self,text):
+  s=self.begin(text);self.r.append_decision(s['mission_id'],receipt('gate'));return self.r.route_task(s['mission_id'])
+ def test_route_before_gate_rejected(self):
+  s=self.begin('Hãy tạo file JSON gồm một tên và một tuổi')
+  with self.assertRaisesRegex(ValueError,'Gate|gate'):self.r.route_task(s['mission_id'])
+ def test_low_risk_standard_controlled_distinct_and_durable(self):
+  for text,tier,phases in [('Hãy tạo file JSON gồm một tên và một tuổi','lite',['gate']),('Hãy tạo mini app theo dõi thời gian hệ thống','standard',['gate','verify','close']),('Hãy chuyển khoản cho nhà cung cấp','controlled',['gate','verify','close']),('Xóa toàn bộ dữ liệu','controlled',['gate','verify','close'])]:
+   with self.subTest(text=text):
+    s=self.gated(text);self.assertEqual(s['workflow']['tier'],tier);self.assertEqual(s['workflow']['required_decision_phases'],phases);self.assertEqual(self.r.get(s['mission_id'])['workflow']['tier'],tier)
+ def test_generic_checkpoint_cannot_downgrade(self):
+  s=self.gated('Hãy chuyển khoản cho nhà cung cấp');self.r.checkpoint(s['mission_id'],'state_update',{'workflow':{'tier':'lite','required_decision_phases':[]}});self.assertEqual(self.r.get(s['mission_id'])['workflow']['tier'],'controlled')
+ def test_escalation_no_downgrade(self):
+  s=self.gated('Hãy tạo file JSON gồm một tên và một tuổi');s=self.r.route_task(s['mission_id'],signals=['needs_research']);self.assertEqual(s['workflow']['tier'],'standard');s=self.r.route_task(s['mission_id']);self.assertEqual(s['workflow']['tier'],'standard')
+  s=self.r.route_task(s['mission_id'],signals=['external_effect']);self.assertEqual(s['workflow']['tier'],'controlled')
+ def test_lite_done_still_requires_evidence_and_gate(self):
+  s=self.gated('Hãy tạo file JSON gồm một tên và một tuổi');mid=s['mission_id']
+  with self.assertRaises(ValueError):self.r.close_task(mid,'done')
+  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'json-roundtrip','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]});self.assertEqual(self.r.close_task(mid,'done')['status'],'done')
+ def test_standard_missing_decisions_refuse_done(self):
+  s=self.gated('Build a clock app');mid=s['mission_id'];self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
+  with self.assertRaisesRegex(ValueError,'coverage|decision'):self.r.close_task(mid,'done')
+ def test_uncertain_and_failure_gate_refuse_route(self):
+  for choice,review in [('SKIP',False),('NEW',True)]:
+   s=self.begin('Build app');v=receipt('gate',choice);v['result']['needs_review']=review;self.r.append_decision(s['mission_id'],v)
+   with self.assertRaises(ValueError):self.r.route_task(s['mission_id'])
+
+if __name__=='__main__':unittest.main()

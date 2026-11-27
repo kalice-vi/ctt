@@ -1,0 +1,9 @@
+{
+  "node_id": "design",
+  "title": "Design approach",
+  "summary": "Choose a minimal approach that fits the contract.",
+  "version": "v1",
+  "kind": "guide",
+  "executable": false,
+  "source": []
+}

@@ -1,0 +1,20 @@
+{
+  "gate_id": "operations",
+  "title": "Operations",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "process-audit",
+      "title": "Process audit",
+      "summary": "Reusable process audit workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "operations-generic",
+      "title": "Operations fallback",
+      "summary": "Reusable operations fallback workflow.",
+      "fallback": true
+    }
+  ]
+}

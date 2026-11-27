@@ -1,0 +1,9 @@
+{
+  "node_id": "debugging",
+  "title": "Diagnosis and repair",
+  "summary": "Find the actual cause of a failure before changing code.",
+  "version": "v1",
+  "kind": "guide",
+  "executable": false,
+  "source": []
+}

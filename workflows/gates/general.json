@@ -1,0 +1,27 @@
+{
+  "gate_id": "general",
+  "title": "General",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "general",
+      "title": "General work",
+      "summary": "Reusable general work workflow.",
+      "fallback": true
+    },
+    {
+      "kind": "workflow",
+      "id": "json-data-task",
+      "title": "Local JSON data task",
+      "summary": "Reusable local json data task workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "general-json-check",
+      "title": "JSON check with reviewed helper",
+      "summary": "Reusable json check with reviewed helper workflow.",
+      "fallback": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "node_id": "source-analysis",
+  "title": "Source analysis",
+  "summary": "Read supplied material and extract only what is grounded in it.",
+  "version": "v1",
+  "kind": "guide",
+  "executable": false,
+  "source": []
+}

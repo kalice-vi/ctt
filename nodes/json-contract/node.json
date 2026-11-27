@@ -1,0 +1,11 @@
+{
+  "node_id": "json-contract",
+  "title": "JSON contract validator",
+  "summary": "Check local JSON files with the reviewed stdlib helper.",
+  "version": "v1",
+  "kind": "tool",
+  "executable": true,
+  "source": [
+    "validate_json.py"
+  ]
+}

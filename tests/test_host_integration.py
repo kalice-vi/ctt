@@ -1,0 +1,52 @@
+import importlib.util, json, os, pathlib, tempfile, unittest
+from unittest.mock import patch
+
+import os
+tempfile.tempdir = os.environ.get("TMPDIR") or str(pathlib.Path(__file__).resolve().parents[2])
+STAGE=pathlib.Path(__file__).resolve().parents[1]
+
+class HostContext:
+    def __init__(self):self.hooks={};self.tools={};self.sections={};self.skills={}
+    def register_hook(self,name,callback,**kw):self.hooks[name]=callback
+    def turn_origin(self):return None  # explicit synthetic host-API fixture
+    def register_skill(self,name,path,**kw):self.skills[name]=path
+    def register_system_prompt_section(self,name,text,**kw):self.sections[name]=text
+    def register_auxiliary_task(self,*a,**kw):pass
+    def register_tool(self,name,toolset,schema,handler,**kw):self.tools[name]=handler
+    def get_config(self,key,default=None):return default
+
+class HostIntegration(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+        self.env=patch.dict(os.environ,{'HERMES_HOME':self.tmp.name});self.env.start()
+        spec=importlib.util.spec_from_file_location('ctt_integration_fixture',STAGE/'__init__.py')
+        self.plugin=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.plugin)
+        self.ctx=HostContext();self.plugin.register(self.ctx)
+    def tearDown(self):self.env.stop();self.tmp.cleanup()
+    def run_hook(self,**kw):return self.ctx.hooks['pre_llm_call'](session_id='s',user_message='Build a public clock app',conversation_history=[],is_first_turn=True,turn_id='t',task_id='host-s',**kw)
+    def test_new_runtime_creates_valid_task_without_agent_file_write(self):
+        output=self.run_hook();paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'))
+        self.assertEqual(len(paths),1)
+        state=json.loads(paths[0].read_text());self.assertTrue(state['goal']);self.assertGreaterEqual(state['checkpoint_version'],1)
+        self.assertIn(state['mission_id'],output['context'])
+    def test_same_turn_retries_do_not_duplicate_task(self):
+        self.run_hook();self.run_hook()
+        paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),1)
+    def test_child_goal_creates_isolated_runtime_task_before_first_turn(self):
+        self.run_hook();self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Build a stopwatch',child_subagent_id='child-a')
+        paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),2)
+        states=[json.loads(p.read_text()) for p in paths];self.assertEqual({s['session_id'] for s in states},{'s','child'})
+    def test_post_tool_observer_checkpoints_automatically(self):
+        self.run_hook();paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),1);before=json.loads(paths[0].read_text())
+        self.ctx.hooks['post_tool_call'](session_id='s',task_id='host-s',tool_name='write_file',args={'path':'app.py'},result={'verified':True},tool_call_id='call-1',status='ok')
+        after=json.loads(paths[0].read_text());self.assertGreater(after['checkpoint_version'],before['checkpoint_version']);self.assertTrue(after['progress'])
+    def test_task_tool_is_registered_with_executable_status_action(self):
+        self.run_hook();self.assertIn('ctt_task',self.ctx.tools);raw=self.ctx.tools['ctt_task']({'action':'status'},session_id='s',task_id='host-s')
+        result=json.loads(raw) if isinstance(raw,str) else raw;self.assertTrue(result['ok']);self.assertTrue(result['state']['mission_id'])
+    def test_unknown_private_memory_result_not_uploaded_or_rewritten(self):
+        self.run_hook();raw=json.dumps({'results':[{'memory':'Private company salary details','id':'m1'}]})
+        hook=self.ctx.hooks.get('transform_tool_result');self.assertIsNotNone(hook)
+        result=hook(session_id='s',task_id='host-s',tool_name='mem0_search',args={'query':'salary'},result=raw)
+        self.assertTrue(result is None or result==raw)
+
+if __name__=='__main__':unittest.main(verbosity=2)

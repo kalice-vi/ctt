@@ -1,0 +1,41 @@
+{
+  "gate_id": "app-development",
+  "title": "Application development",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "build-app",
+      "title": "Build app",
+      "summary": "Reusable build app workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "design-2d-game",
+      "title": "Design 2D game",
+      "summary": "Reusable design 2d game workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "fix-app",
+      "title": "Fix app",
+      "summary": "Reusable fix app workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "website-api",
+      "title": "Website API integration",
+      "summary": "Reusable website api integration workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "app-development-generic",
+      "title": "App development fallback",
+      "summary": "Reusable app development fallback workflow.",
+      "fallback": true
+    }
+  ]
+}

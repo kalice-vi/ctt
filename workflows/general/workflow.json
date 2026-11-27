@@ -1,0 +1,11 @@
+{
+  "workflow_id": "general",
+  "title": "General work",
+  "summary": "Reusable general work workflow.",
+  "tiers": [
+    "standard",
+    "controlled"
+  ],
+  "risk": "local",
+  "start": "01-contract"
+}

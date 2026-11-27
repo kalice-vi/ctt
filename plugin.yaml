@@ -1,0 +1,25 @@
+name: ctt
+version: 3.0.0
+description: "CTT (Complete The Tasks) — evidence-linked Hermes mission workflow with a hierarchical workflow gate and reusable source-only nodes."
+author: kalice-vi
+kind: standalone
+license: MIT
+homepage: https://github.com/kalice-vi/ctt
+requires_hermes: ">=0.23.2"
+optional_env:
+  - GEMINI_API_KEY
+  - GOOGLE_API_KEY
+platforms:
+  - windows
+  - linux
+  - macos
+provides_hooks:
+  - pre_llm_call
+  - subagent_start
+  - pre_tool_call
+  - post_tool_call
+  - transform_tool_result
+provides_tools:
+  - ctt_task
+  - ctt_context
+  - ctt_workflow

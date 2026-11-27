@@ -1,0 +1,20 @@
+{
+  "gate_id": "accounting",
+  "title": "Accounting",
+  "choices": [
+    {
+      "kind": "workflow",
+      "id": "account-reconcile",
+      "title": "Account reconciliation",
+      "summary": "Reusable account reconciliation workflow.",
+      "fallback": false
+    },
+    {
+      "kind": "workflow",
+      "id": "accounting-generic",
+      "title": "Accounting fallback",
+      "summary": "Reusable accounting fallback workflow.",
+      "fallback": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "workflow_id": "build-app",
+  "title": "Build app",
+  "summary": "Reusable build app workflow.",
+  "tiers": [
+    "standard",
+    "controlled"
+  ],
+  "risk": "local",
+  "start": "01-contract"
+}

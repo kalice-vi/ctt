@@ -1,0 +1,9 @@
+{
+  "node_id": "reflection",
+  "title": "Fit reflection",
+  "summary": "Assess reusable fit after actual verification.",
+  "version": "v1",
+  "kind": "guide",
+  "executable": false,
+  "source": []
+}

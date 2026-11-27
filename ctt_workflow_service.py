@@ -1,0 +1,1070 @@
+"""Runtime-owned workflow integration: catalogue binding, neutral evidence, learning.
+
+The engine (``ctt_workflows.Catalog``) is deterministic and owns content. This
+service owns authority: real receipts, runtime journal provenance, privacy-safe
+feature contracts, candidate persistence and activation evidence. No network
+call, credential read or raw private goal text happens here.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import importlib.util
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+_CATALOG_MODULES = {}
+FIT_IDS = ('keep', 'improve', 'create_child', 'core_proposal', 'insufficient_evidence')
+FIT_DESCRIPTIONS = {
+    'keep': 'Reuse the shipped nodes and pages unchanged.',
+    'improve': 'Revise a node or page in a new version, never in place.',
+    'create_child': 'Author a small local reusable candidate from existing nodes.',
+    'core_proposal': 'Produce an upstream patch for independent review; never self-apply.',
+    'insufficient_evidence': 'Do not claim a fit without source-linked evidence.',
+}
+ENGINE_ACTIONS = {'core_proposal': 'core-proposal', 'create_child': 'create-child',
+                  'insufficient_evidence': 'insufficient-evidence'}
+LOCAL_ENUMS = {
+    'domain': frozenset({'app-development', 'marketing', 'research', 'data-processing',
+        'accounting', 'documents', 'operations', 'education', 'creative', 'general'}),
+    'task_type': frozenset({'build_app', 'fix_app', 'design_game', 'integrate_api',
+        'create_json', 'transform_data', 'reconcile', 'research', 'marketing',
+        'create_document', 'automate', 'teach', 'creative', 'general'}),
+    'artifact_type': frozenset({'json', 'csv', 'text', 'html', 'python-script',
+        'spreadsheet', 'document', 'report', 'app', 'api', 'none', 'other'}),
+}
+NEXT_GATE = 'NEXT: call ctt_workflow(action="select", gate_id="%s") with a real typed choice receipt.'
+NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with real tools, then advance with observed source_tool_call_ids.'
+NEXT_PAGE = 'NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]).'
+NEXT_ADVANCE = 'NEXT: call ctt_workflow(action="page") to read the next page; no page skipping.'
+NEXT_DONE = 'NEXT: verify the artifact, then call ctt_workflow(action="review") with bounded current observations; explicit reflect stays optional native.'
+NEXT_FIT_KEEP = 'NEXT: complete verification and close with ctt_task(action="close", status="done").'
+NEXT_FIT_CANDIDATE = 'NEXT: collect observed review/test evidence, then call ctt_workflow(action="propose") and ctt_workflow(action="activate").'
+
+
+def _load_catalog(bundle_root):
+    path = Path(bundle_root) / 'ctt_workflows.py'
+    key = str(path.resolve())
+    if key not in _CATALOG_MODULES:
+        spec = importlib.util.spec_from_file_location('workflow_service_catalog_' + hashlib.sha256(key.encode()).hexdigest()[:12], path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CATALOG_MODULES[key] = module
+    return _CATALOG_MODULES[key]
+
+
+def _load_local_policy(bundle_root):
+    path = Path(bundle_root) / 'ctt_policy.py'
+    if not path.is_file():
+        path = HERE / 'ctt_policy.py'
+    spec = importlib.util.spec_from_file_location('workflow_intent_policy', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _text(value):
+    if isinstance(value, list):
+        return ' '.join(str(v.get('text', '')) for v in value
+                        if isinstance(v, dict) and v.get('type') == 'text')
+    return value if isinstance(value, str) else ''
+
+
+def _norm(value):
+    text = unicodedata.normalize('NFKD', _text(value)).lower()
+    return ' '.join(''.join(c for c in text if not unicodedata.combining(c)).split())
+
+
+def _has(text, pattern):
+    return re.search(pattern, str(text).lower()) is not None
+
+
+def neutral_domain(text):
+    """One fixed catalogue family label; never derived from private names/paths."""
+    if _has(text, r'\b(app|application|website|script|game|api|debug|fix|frontend|backend)\b'):
+        return 'app-development'
+    if _has(text, r'\b(research|investigate|citations|sources|survey|documentation|compare|source links)\b'):
+        return 'research'
+    if _has(text, r'\b(json|csv|reconcil|dataset|data|spreadsheet|xlsx|report)\b'):
+        return 'data-processing'
+    if _has(text, r'\b(invoice|tax|account|bookkeep|ledger|payroll)\b'):
+        return 'accounting'
+    if _has(text, r'\b(document|contract|draft|letter|policy)\b'):
+        return 'documents'
+    if _has(text, r'\b(deploy|operations|monitor|runbook|pipeline)\b'):
+        return 'operations'
+    if _has(text, r'\b(lesson|teach|student|quiz|curriculum)\b'):
+        return 'education'
+    if _has(text, r'\b(marketing|campaign|audience|brand)\b'):
+        return 'marketing'
+    if _has(text, r'\b(creative|design|image|asset|story)\b'):
+        return 'creative'
+    return 'general'
+
+
+def neutral_task_type(text):
+    if _has(text, r'\b(fix|debug|repair|bug)\b'):
+        return 'fix_app'
+    if _has(text, r'\b(game)\b'):
+        return 'design_game'
+    if _has(text, r'\b(api|integration|endpoint)\b'):
+        return 'integrate_api'
+    if _has(text, r'\b(json)\b') and _has(text, r'\b(create|make|generate)\b'):
+        return 'create_json'
+    if _has(text, r'\b(reconcil|match|compare accounts)\b'):
+        return 'reconcile'
+    if _has(text, r'\b(transform|convert|migrate|clean)\b'):
+        return 'transform_data'
+    if _has(text, r'\b(research|investigate|sources|documentation|compare|source links)\b'):
+        return 'research'
+    if _has(text, r'\b(marketing|campaign)\b'):
+        return 'marketing'
+    if _has(text, r'\b(document|draft|letter)\b'):
+        return 'create_document'
+    if _has(text, r'\b(automat|workflow|pipeline)\b'):
+        return 'automate'
+    if _has(text, r'\b(teach|lesson|quiz)\b'):
+        return 'teach'
+    if _has(text, r'\b(creative|design|asset)\b'):
+        return 'creative'
+    if _has(text, r'\b(build|create|make|develop|script|app)\b'):
+        return 'build_app'
+    return 'general'
+
+
+def neutral_scale(text):
+    return 'extensive' if _has(text, r'\b(comprehensive|extensive|multi-source|full report|systematic review)\b') else 'focused'
+
+
+def neutral_artifact(text):
+    if _has(text, r'\b(markdown|note|document)\b') and _has(text, r'\b(compare|documentation|research)\b'):
+        return 'document'
+    if _has(text, r'\b(json)\b'):
+        return 'json'
+    if _has(text, r'\b(csv)\b'):
+        return 'csv'
+    if _has(text, r'\b(html|webpage|website)\b'):
+        return 'html'
+    if _has(text, r'\b(spreadsheet|xlsx|excel)\b'):
+        return 'spreadsheet'
+    if _has(text, r'\b(python|script|\.py)\b'):
+        return 'python-script'
+    if _has(text, r'\b(document|contract|letter)\b'):
+        return 'document'
+    if _has(text, r'\b(report)\b'):
+        return 'report'
+    if _has(text, r'\b(app|application)\b'):
+        return 'app'
+    if _has(text, r'\b(api|endpoint)\b'):
+        return 'api'
+    if _has(text, r'\b(text|txt)\b'):
+        return 'text'
+    return 'none'
+
+
+class WorkflowService:
+    """One task-scoped integration; all decisions arrive through real receipts."""
+
+    def __init__(self, bundle_root=None, data_root=None, registry=None,
+                 helper=None, secret_scope=None):
+        self.bundle_root = Path(bundle_root or HERE).resolve()
+        if data_root is None:
+            raise ValueError('data_root (profile plugin-data/ctt) is required')
+        self.data_root = Path(data_root).resolve()
+        self.r = registry
+        if self.r is not None:
+            self.r.bind_catalog_root(self.bundle_root)
+        self.helper = helper
+        self.secret_scope = secret_scope
+        module = _load_catalog(self.bundle_root)
+        self.catalog = module.Catalog(self.bundle_root, lock_dir=self.data_root / "workflow-locks")
+        self.digest = module.digest
+        self.enums = dict(LOCAL_ENUMS)
+        if helper is not None:
+            supplied = getattr(helper, 'FEATURE_ENUMS', None)
+            if isinstance(supplied, dict):
+                self.enums.update(supplied)
+
+    # --------------------------------------------------------------- internals
+    def _pyramid(self, state):
+        flow = state.get('pyramid') or {}
+        if not flow.get('required'):
+            raise ValueError('Legacy task keeps prior policy; begin new work for pyramid workflow')
+        return flow
+
+    def _tier(self, state):
+        tier = (state.get('workflow') or {}).get('tier')
+        if tier not in ('lite', 'standard', 'controlled'):
+            raise ValueError('Usable routed tier required before workflow selection')
+        return tier
+
+    def _revision(self):
+        return self.catalog._revision()
+
+    def _candidate_dir(self, mission_id):
+        return self.data_root / 'missions' / mission_id
+
+    @staticmethod
+    def _is_hash(value):
+        return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+    def _candidate_path(self, mission_id, proposal_hash):
+        if not self._is_hash(proposal_hash):
+            raise ValueError('Candidate needs a canonical proposal hash')
+        return self._candidate_dir(mission_id) / (
+            'workflow-candidate-' + proposal_hash + '.json')
+
+    def _proposal_hash(self, record):
+        value = record.get('proposal_hash')
+        if not self._is_hash(value):
+            value = self.catalog.propose(record['candidate'])['proposal_hash']
+            record['proposal_hash'] = value
+        return value
+
+    def _load_candidate(self, mission_id, state=None):
+        """Resolve candidate bytes from the authoritative frozen state."""
+        if state is None and self.r is not None:
+            state = self.r.get(mission_id)
+        frozen = (state or {}).get('pyramid', {}).get('candidate') or {}
+        proposal_hash = frozen.get('proposal_hash')
+        path = (self._candidate_path(mission_id, proposal_hash)
+                if self._is_hash(proposal_hash) else None)
+        if path is None or not path.is_file():
+            # Legacy states may predate content-addressed persistence. The
+            # fixed alias is only accepted when it still hashes to the frozen
+            # candidate; it is never authoritative on its own.
+            path = self._candidate_dir(mission_id) / 'workflow-candidate.json'
+        if not path.is_file():
+            raise ValueError('No persisted workflow candidate for this task')
+        record = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(record, dict) or not isinstance(record.get('candidate'), dict):
+            raise ValueError('Persisted candidate is not canonical')
+        candidate_hash = self.catalog.propose(record['candidate'])['candidate_hash']
+        if record.get('candidate_hash') != candidate_hash:
+            raise ValueError('Persisted candidate does not match its content')
+        if self._is_hash(proposal_hash) and self._proposal_hash(record) != proposal_hash:
+            raise ValueError('Persisted candidate does not match the frozen proposal')
+        if frozen.get('id') and frozen['id'] != candidate_hash:
+            raise ValueError('Persisted candidate does not match the frozen candidate')
+        return record
+
+    @staticmethod
+    def _write_candidate_file(path, record):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True)
+        tmp = path.with_name(path.name + '.' + hashlib.sha256(text.encode()).hexdigest()[:8] + '.tmp')
+        tmp.write_text(text, encoding='utf-8')
+        tmp.replace(path)
+        return path
+
+    def _check_source_privacy(self, candidate):
+        """Complete scoped secret discovery before candidate persistence/source."""
+        known = set()
+        if hasattr(self.secret_scope, 'items'):
+            known.update(value for key, value in self.secret_scope.items()
+                         if isinstance(value, str) and len(value) >= 4 and
+                         re.search(r'secret|token|key|password|credential', str(key), re.I))
+        # Reuse the authoritative runtime's complete, fail-closed discovery.
+        if self.r is None:
+            raise ValueError('source privacy requires scoped runtime authority')
+        self.r.discover_secrets(candidate, known)
+        reasons = self.catalog.source_privacy_reasons(candidate, known)
+        if reasons:
+            raise ValueError('source privacy refused: ' + '; '.join(reasons))
+
+    def _save_candidate(self, mission_id, record):
+        """Write only the immutable, content-addressed candidate copy."""
+        self._check_source_privacy(record['candidate'])
+        return self._write_candidate_file(
+            self._candidate_path(mission_id, self._proposal_hash(record)), record)
+
+    def _publish_candidate(self, mission_id, record, keep_hash):
+        """Alias the accepted record for compatibility; prune unaccepted files."""
+        self._write_candidate_file(
+            self._candidate_dir(mission_id) / 'workflow-candidate.json', record)
+        directory = self._candidate_dir(mission_id)
+        for path in directory.glob('workflow-candidate-*.json'):
+            match = re.fullmatch(r'workflow-candidate-([0-9a-f]{64})\.json', path.name)
+            if match and match.group(1) != keep_hash:
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+
+    def _features(self, state, *, gate_id=None, menu=None, workflow_id=None,
+                  page=None, fit=False, metrics=None, revision=None):
+        """Fixed-label feature contract; sanitize_evidence allowlists it locally."""
+        policy_spec = _load_local_policy(self.bundle_root)
+        text = _norm(policy_spec.intent_text(state.get('goal', '')))
+        workflow = state.get('workflow') or {}
+        flags = dict(workflow.get('intake_features') or {})
+        # Routed upward signals are authoritative changed evidence too. Retain
+        # original intake flags monotonically; a later route cannot erase them.
+        routed = workflow.get('features') or {}
+        for name in ('needs_research', 'multi_step', 'external_effect', 'high_risk',
+                     'ambiguous', 'verification_failed'):
+            flags[name] = bool(flags.get(name) or routed.get(name))
+        bound_revision = revision if revision is not None else self._revision()
+        contract = {
+            'phase': 'workflow_fit' if fit else 'workflow_gate',
+            'gate_id': gate_id or (state.get('pyramid') or {}).get('gate_id') or 'root',
+            'tier': self._tier(state),
+            'domain': neutral_domain(text),
+            'task_type': neutral_task_type(text),
+            'artifact_type': neutral_artifact(text),
+            'task_scale': neutral_scale(text),
+            'revision': bound_revision,
+            'workflow_revision': bound_revision,
+            'intake_revision': int((state.get('workflow') or {}).get('intake_revision') or 0),
+            'needs_research': bool(flags.get('needs_research')),
+            'multi_step': bool(flags.get('multi_step')),
+            'external_effect': bool(flags.get('external_effect')),
+            'high_risk': bool(flags.get('high_risk')),
+            'ambiguous': bool(flags.get('ambiguous')),
+            'verification_failed': bool(flags.get('verification_failed')),
+        }
+        for name in ('domain', 'task_type', 'artifact_type'):
+            if contract[name] not in self.enums.get(name, {contract[name]}):
+                contract[name] = 'general' if name != 'artifact_type' else 'none'
+        if menu:
+            contract['menu_revision'] = menu['fingerprint']
+            contract['source_count'] = len(menu['choices'])
+        if workflow_id:
+            contract['workflow_id'] = workflow_id
+        if page:
+            contract['page_id'] = page['page_id']
+            contract['node_id'] = page['node_id']
+        if fit:
+            contract.pop('gate_id', None)
+            contract['workflow_completion_fingerprint'] = self.r.workflow_completion_fingerprint(state)
+            contract.pop('task_scale', None)
+            contract['verification_fingerprint'] = self.r.verification_fingerprint(state)
+            contract.pop('workflow_revision', None)
+            contract.pop('ambiguous', None)
+            contract.pop('verification_failed', None)
+            verification = state.get('verification') or {}
+            checks = verification.get('checks') or []
+            gaps = verification.get('gaps') or []
+            values = metrics or {}
+            contract.update({
+                'pass_count': sum(isinstance(c, dict) and c.get('verdict') == 'pass' for c in checks),
+                'failure_count': sum(isinstance(c, dict) and c.get('verdict') == 'fail' for c in checks),
+                'instruction_bytes_before': int(values.get('instruction_bytes_before', 0)),
+                'instruction_bytes_after': int(values.get('instruction_bytes_after', 0)),
+                'steps_before': int(values.get('steps_before', 0)),
+                'steps_after': int(values.get('steps_after', 0)),
+                'rework_count': int(values.get('rework_count', 0)),
+                'quality_not_degraded': not any(isinstance(g, dict) and g.get('blocking', True) for g in gaps),
+            })
+        # The transport allowlist reads only the first 24 keys; never exceed it.
+        return dict(list(contract.items())[:24])
+
+    def _check_choice(self, result, phase, choice, *, menu=None, state=None):
+        receipt = result.get('receipt') if isinstance(result.get('receipt'), dict) else {}
+        if not result.get('ok') or result.get('decision') != choice:
+            raise ValueError('No usable typed decision for this choice')
+        if receipt.get('step') != phase or receipt.get('phase') != phase:
+            raise ValueError('Receipt phase does not match the required decision')
+        if receipt.get('inference_succeeded') is not True or receipt.get('decision_valid') is not True:
+            raise ValueError('Receipt is not a valid real inference')
+        if receipt.get('test_mode') is not False or result.get('test_mode') is not False:
+            raise ValueError('Fixture/test-mode receipts cannot bind a workflow decision')
+        if result.get('needs_review') or receipt.get('result', {}).get('needs_review'):
+            raise ValueError('Low-confidence decision needs review; no selection')
+        if not result.get('native_decisions'):
+            raise ValueError('Native typed Decisions receipt required')
+        fingerprint = result.get('input_fingerprint')
+        if not fingerprint or receipt.get('input_fingerprint') != fingerprint:
+            raise ValueError('Receipt is not bound to the exact input fingerprint')
+        return receipt, fingerprint
+
+    def _refuse_rejected_retry(self, state, options, evidence, question_id, menu):
+        """Do not spend another inference on an unchanged rejected packet.
+
+        The mission journal is authoritative. This is a sequential retry guard,
+        not a single-flight lock for calls already running concurrently.
+        """
+        fingerprint_fn = getattr(self.helper, 'choice_fingerprint', None)
+        if not callable(fingerprint_fn):
+            # Integration adapters may supply only a transport. Packet identity
+            # still comes from this bundle's pure helper, never caller state.
+            path = self.bundle_root / 'skills/ctt/decisions/decision_call.py'
+            if not path.is_file():
+                path = HERE / 'skills/ctt/decisions/decision_call.py'
+            spec = importlib.util.spec_from_file_location('workflow_choice_identity', path)
+            helper = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helper)
+            fingerprint_fn = helper.choice_fingerprint
+        fingerprint = fingerprint_fn(options, evidence, 'workflow_gate', question_id)
+        for row in self.r.journal(state['mission_id']):
+            if row.get('kind') != 'decision':
+                continue
+            payload = json.loads(row['payload_json'])
+            receipt = payload.get('receipt') or {}
+            if (receipt.get('step') != 'workflow_gate' or receipt.get('phase') != 'workflow_gate'
+                    or receipt.get('question_id') != question_id
+                    or receipt.get('input_fingerprint') != fingerprint
+                    or receipt.get('option_ids') != sorted(options)
+                    or receipt.get('option_criteria') != options):
+                continue
+            try:
+                self._check_binding(state, receipt, phase='workflow_gate', menu=menu)
+            except ValueError:
+                continue
+            result = receipt.get('result') or {}
+            choice = receipt.get('decision') or result.get('decision')
+            normalized = {
+                'ok': receipt.get('inference_succeeded') is True and receipt.get('decision_valid') is True,
+                'decision': choice, 'needs_review': bool(receipt.get('needs_review') or result.get('needs_review')),
+                'native_decisions': receipt.get('native_decisions'), 'test_mode': receipt.get('test_mode'),
+                'input_fingerprint': fingerprint, 'receipt': receipt,
+            }
+            try:
+                self._check_choice(normalized, 'workflow_gate', choice, menu=menu)
+                if choice not in options:
+                    raise ValueError('Typed decision is not an eligible menu choice')
+            except ValueError:
+                raise ValueError('Unchanged workflow packet was previously rejected; request_id=' +
+                                 str(receipt.get('request_id', '')) + '; input_fingerprint=' + fingerprint +
+                                 '. Gather changed evidence or report blocked; do not retry with a preferred label.')
+
+    def _ensure_receipt(self, state, receipt):
+        decisions = state.setdefault('decisions', [])
+        request_id = receipt.get('request_id')
+        if not request_id:
+            raise ValueError('Receipt lacks a request_id')
+        if not any(isinstance(d, dict) and d.get('request_id') == request_id for d in decisions):
+            if self.r is None:
+                raise ValueError('Runtime registry required to journal a receipt')
+            state = self.r.append_decision(state['mission_id'], receipt)
+        return state
+
+    def _check_binding(self, state, receipt, *, phase, menu=None, selection=None):
+        contract = receipt.get('feature_contract') or {}
+        if contract.get('intake_revision') != int((state.get('workflow') or {}).get('intake_revision') or 0):
+            raise ValueError('Receipt is bound to a stale intake revision')
+        if phase == 'workflow_gate':
+            if not menu:
+                raise ValueError('Menu required to verify gate binding')
+            if contract.get('revision') != menu['revision'] or contract.get('menu_revision') != menu['fingerprint']:
+                raise ValueError('Receipt is bound to a stale menu or catalogue revision')
+            if contract.get('gate_id') != menu['gate_id'] or contract.get('tier') != menu['tier']:
+                raise ValueError('Receipt is bound to a stale gate or tier')
+        else:
+            if not selection:
+                raise ValueError('Frozen selection required to verify fit binding')
+            if contract.get('revision') != selection.get('revision') or contract.get('workflow_id') != selection.get('workflow_id'):
+                raise ValueError('Receipt is bound to a stale workflow selection')
+
+    def _workflow_pages(self, workflow_id, start=None):
+        pages, page_id = [], start
+        while True:
+            page = self.catalog.page(workflow_id, page_id)
+            pages.append(page)
+            if page['terminal'] or not page['next']:
+                break
+            page_id = page['next'][0]
+            if len(pages) > 32:
+                raise ValueError('Workflow page walk did not terminate')
+        return pages
+
+    def _guide_bytes(self, node_ids):
+        total = 0
+        for node_id in node_ids:
+            node = self.catalog.node(node_id)
+            total += len(node['guide'].encode('utf-8'))
+            for source in node['sources']:
+                total += len(source['content'].encode('utf-8'))
+        return total
+
+    def _metrics(self, state, selection=None):
+        selection = selection or (state.get('pyramid') or {}).get('selection') or {}
+        workflow_id = selection.get('workflow_id')
+        if not workflow_id or not selection.get('first_page'):
+            return {'instruction_bytes_before': 0, 'instruction_bytes_after': 0,
+                    'steps_before': 0, 'steps_after': 0, 'rework_count': 0}
+        try:
+            pages = self._workflow_pages(workflow_id, selection['first_page'])
+        except ValueError:
+            pages = []
+        all_nodes = [p['node_id'] for p in pages if p.get('node_id')]
+        completed = (state.get('pyramid') or {}).get('completed_pages') or []
+        read_nodes = [p.get('node_id') for p in completed if p.get('node_id')]
+        progress = state.get('progress') or []
+        rework = sum(1 for p in progress if isinstance(p, dict) and
+                     str(p.get('result', '')).lower() in ('fail', 'replan', 'retry'))
+        return {
+            'instruction_bytes_before': self._guide_bytes(all_nodes),
+            'instruction_bytes_after': self._guide_bytes(read_nodes),
+            'steps_before': len(pages),
+            'steps_after': len(completed),
+            'rework_count': rework,
+            'metric_kind': 'workflow_completion',
+        }
+
+    def _candidate_metrics(self, state, candidate):
+        """Actual selected-versus-candidate material, not reported savings."""
+        completion = self._metrics(state)
+        sequence = list(candidate.get('node_sequence') or [])
+        new_specs = [x for x in candidate.get('new_nodes') or []
+                     if isinstance(x, dict) and x.get('node_id') not in sequence]
+        return {'instruction_bytes_before': completion['instruction_bytes_before'],
+                'instruction_bytes_after': self._guide_bytes(sequence) + sum(
+                    len(str(x.get('guide', '')).encode('utf-8')) +
+                    len(str(x.get('content', '')).encode('utf-8')) for x in new_specs),
+                'steps_before': completion['steps_before'],
+                'steps_after': len(sequence) + len(new_specs),
+                'rework_count': completion['rework_count'],
+                'metric_kind': 'candidate_material_comparison'}
+
+    # ------------------------------------------------------------------ public
+    def menu(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        tier = self._tier(state)
+        gate_id = args.get('gate_id') or flow.get('gate_id') or 'root'
+        if gate_id != (flow.get('gate_id') or 'root'):
+            raise ValueError('Workflow gate is not the current gate')
+        menu = self.catalog.menu(gate_id, tier)
+        return {'menu': menu, 'frozen': bool(flow.get('selection')),
+                'next': NEXT_GATE % gate_id}
+
+    def select(self, state, args=None):
+        args = args or {}
+        if self.r is None:
+            raise ValueError('Workflow selection requires authoritative runtime state')
+        state = self.r.get(state.get('mission_id'))
+        if state is None:
+            raise ValueError('Workflow task no longer exists')
+        flow = self._pyramid(state)
+        if flow.get('selection'):
+            raise ValueError('Selected workflow revision is frozen')
+        tier = self._tier(state)
+        gate_id = args.get('gate_id') or flow.get('gate_id') or 'root'
+        if gate_id != (flow.get('gate_id') or 'root'):
+            raise ValueError('Workflow gate is not the current gate')
+        menu = self.catalog.menu(gate_id, tier)
+        options = self.catalog.choice_options(menu)
+        if not options:
+            raise ValueError('No usable workflow choices at this gate')
+        if len(options) == 1:
+            # One eligible catalogue choice: code selects it. No invented
+            # receipt and no fake inference; journal records the derivation.
+            choice = next(iter(options))
+            engine = self.catalog.choose(gate_id, choice, tier)
+            if engine['revision'] != menu['revision'] or engine['menu_fingerprint'] != menu['fingerprint']:
+                raise ValueError('Catalogue menu/revision changed during selection')
+            fingerprint = menu['fingerprint']
+            state = self.r.checkpoint(state['mission_id'], 'workflow_choice', {
+                'request_id': '', 'choice_id': choice, 'kind': engine['kind'],
+                'gate_id': gate_id, 'tier': tier, 'deterministic': True,
+                'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                'eligible_count': 1, 'no_inference': True,
+                'menu_fingerprint': fingerprint,
+                'catalog_menu_fingerprint': fingerprint,
+                'revision': engine['revision'],
+                'content_hash': engine.get('content_hash', ''),
+                'workflow_id': engine.get('workflow_id', ''),
+                'first_page': engine.get('page_id', ''),
+            })
+            return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
+                    'menu_fingerprint': fingerprint,
+                    'catalog_menu_fingerprint': fingerprint,
+                    'revision': engine['revision'],
+                    'workflow_id': engine.get('workflow_id', ''),
+                    'first_page': engine.get('page_id', ''),
+                    'content_hash': engine.get('content_hash', ''),
+                    'deterministic': True, 'inference_counted': False,
+                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'state': state}
+        evidence = self._features(state, gate_id=gate_id, menu=menu)
+        question_id = 'gate-' + re.sub(r'[^A-Za-z0-9_-]', '-', gate_id)[:24] + '-' + menu['fingerprint'][:12]
+        if self.helper is None:
+            raise ValueError('Choice helper unavailable; workflow selection refused')
+        self._refuse_rejected_retry(state, options, evidence, question_id, menu)
+        result = self.helper.choose_options(
+            options=options, evidence=evidence, phase='workflow_gate',
+            mission_id=state['mission_id'], secret_scope=self.secret_scope,
+            question_id=question_id)
+        choice = result.get('decision')
+        if choice not in options:
+            raise ValueError('Typed decision is not an eligible menu choice')
+        receipt, fingerprint = self._check_choice(result, 'workflow_gate', choice, menu=menu)
+        self._check_binding(state, receipt, phase='workflow_gate', menu=menu)
+        state = self._ensure_receipt(state, receipt)
+        engine = self.catalog.choose(gate_id, choice, tier)
+        if engine['revision'] != menu['revision'] or engine['menu_fingerprint'] != menu['fingerprint']:
+            raise ValueError('Catalogue menu/revision changed during selection')
+        payload = {
+            'request_id': receipt['request_id'], 'choice_id': choice,
+            'kind': engine['kind'], 'gate_id': gate_id, 'tier': tier,
+            'intake_revision': int(receipt.get('feature_contract', {}).get('intake_revision') or 0),
+            'menu_fingerprint': fingerprint,
+            'catalog_menu_fingerprint': menu['fingerprint'],
+            'input_fingerprint': fingerprint,
+            'revision': engine['revision'],
+            'content_hash': engine.get('content_hash', ''),
+            'workflow_id': engine.get('workflow_id', ''),
+            'first_page': engine.get('page_id', ''),
+        }
+        state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
+        return {
+            'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
+            'menu_fingerprint': fingerprint,
+            'catalog_menu_fingerprint': menu['fingerprint'],
+            'revision': engine['revision'],
+            'workflow_id': engine.get('workflow_id', ''),
+            'first_page': engine.get('page_id', ''),
+            'content_hash': engine.get('content_hash', ''),
+            'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+            'state': state,
+        }
+
+    def page(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        selection = flow.get('selection')
+        if not selection:
+            raise ValueError('No workflow selected yet')
+        current = flow.get('current_page')
+        if not current:
+            raise ValueError('Selected workflow pages are complete')
+        if args.get('page_id') and args['page_id'] != current:
+            raise ValueError('Only the current workflow page may be read')
+        page = self.catalog.page(selection['workflow_id'], current)
+        if page['content_hash'] != selection.get('content_hash'):
+            raise ValueError('Selected workflow content changed; selection is frozen')
+        node = self.catalog.node(page['node_id'])
+        state = self.r.checkpoint(state['mission_id'], 'workflow_page_read', {
+            'page_id': current, 'node_id': node['node_id'],
+            'content_hash': page['content_hash'],
+            'source_ids': node['source_ids'],
+        })
+        safe_page = {k: v for k, v in page.items() if k != 'guide'}
+        safe_node = {
+            'node_id': node['node_id'], 'title': node['title'],
+            'summary': node['summary'], 'version': node['version'],
+            'kind': node['kind'], 'executable': node['executable'],
+            'guide': node['guide'], 'source_ids': node['source_ids'],
+            'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
+                        for s in node['sources']],
+        }
+        return {'page': safe_page, 'node': safe_node, 'next': NEXT_PAGE, 'state': state}
+
+    def next(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        selection = flow.get('selection')
+        if not selection:
+            raise ValueError('No workflow selected yet')
+        current = flow.get('current_page')
+        if not current or flow.get('read_page') != current:
+            raise ValueError('Read the current page before advancing')
+        page = self.catalog.page(selection['workflow_id'], current)
+        if page['content_hash'] != selection.get('content_hash'):
+            raise ValueError('Selected workflow content changed; selection is frozen')
+        allowed = list(page['next'])
+        if args.get('next_page'):
+            if args['next_page'] not in allowed:
+                raise ValueError('Workflow page skipping or stale next refused')
+            following = args['next_page']
+        elif len(allowed) == 1:
+            following = allowed[0]
+        elif not allowed:
+            following = None
+        else:
+            raise ValueError('Branching page requires an allowed next_page choice')
+        sources = args.get('source_tool_call_ids') or []
+        payload = {'page_id': current, 'node_id': page['node_id'], 'next_page': following,
+                   'source_tool_call_ids': sources,
+                   'content_hash': page['content_hash']}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
+        return {'page_id': current, 'current_page': following,
+                'allowed_next': allowed, 'source_tool_call_ids': sources,
+                'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+
+    def review(self, state, args=None):
+        """Main-owned bounded review: no model vote, no fit receipt, no fake pass."""
+        args = args or {}
+        payload = args.get('payload') if isinstance(args.get('payload'), dict) else args
+        flow = self._pyramid(state)
+        selection = flow.get('selection') or {}
+        if not selection:
+            raise ValueError('No workflow selected yet')
+        if flow.get('current_page') is not None or not flow.get('completed_pages'):
+            raise ValueError('Complete all workflow pages before main review')
+        verification = state.get('verification') or {}
+        if verification.get('result') != 'pass':
+            raise ValueError('Current passing verification evidence required for main review')
+        if self.catalog.page(selection['workflow_id'], selection['first_page'])['content_hash'] != selection.get('content_hash'):
+            raise ValueError('Selected workflow content changed before main review')
+        action = payload.get('action')
+        rationale = str(payload.get('rationale') or '')
+        raw_findings = payload.get('findings') or []
+        if not isinstance(raw_findings, list):
+            raise ValueError('Main review findings must be a bounded list')
+        findings = []
+        for finding in raw_findings:
+            if not isinstance(finding, dict):
+                raise ValueError('Malformed main review finding')
+            findings.append({
+                'weakness': str(finding.get('weakness') or ''),
+                'change': str(finding.get('change') or ''),
+                'source_tool_call_ids': list(finding.get('source_tool_call_ids') or []),
+            })
+        sources = list(payload.get('source_tool_call_ids') or [])
+        narrative = json.dumps({'rationale': rationale, 'findings': findings},
+                               ensure_ascii=False, sort_keys=True)
+        if self.r.redact(narrative) != narrative:
+            raise ValueError('main review narrative contains private secret credential material')
+        fingerprint = self.r.verification_fingerprint(state)
+        binding = {'workflow_id': selection['workflow_id'], 'revision': selection['revision'],
+                   'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                   'workflow_completion_fingerprint': self.r.workflow_completion_fingerprint(state)}
+        content_hash = self.r.review_content_hash(state['mission_id'], {
+            'action': action, 'rationale': rationale, 'findings': findings,
+            'source_tool_call_ids': sources, 'verification_fingerprint': fingerprint, **binding})
+        record = {
+            'action': action, 'rationale': rationale, 'findings': findings,
+            'source_tool_call_ids': sources, 'verification_fingerprint': fingerprint,
+            'content_hash': content_hash,
+            'request_id': 'main-review-' + content_hash[:32],
+            **binding,
+        }
+        state = self.r.checkpoint(state['mission_id'], 'workflow_review', record)
+        return {'action': action, 'authority': 'main_review',
+                'request_id': record['request_id'], 'content_hash': content_hash,
+                'metrics': self._metrics(state, selection),
+                'next': ('NEXT: main review kept the shipped path; close with ctt_task(action="close", status="done").'
+                         if action == 'keep' else
+                         NEXT_FIT_CANDIDATE if action in ('improve', 'create_child')
+                         else 'NEXT: deliver the patch to independent review; never self-apply.'),
+                'state': state}
+
+    def reflect(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        selection = flow.get('selection')
+        if not selection:
+            raise ValueError('No workflow selected yet')
+        if flow.get('current_page') is not None:
+            raise ValueError('Complete all workflow pages before final fit assessment')
+        verification = state.get('verification') or {}
+        if verification.get('result') != 'pass':
+            raise ValueError('Current passing verification evidence required for reflection')
+        selected_page = self.catalog.page(selection['workflow_id'], selection['first_page'])
+        if selected_page['content_hash'] != selection.get('content_hash'):
+            raise ValueError('Selected workflow content changed; selection is frozen')
+        metrics = self._metrics(state, selection)
+        fit_evidence = {
+            'validated': bool(verification.get('checks')),
+            'accepted': all(isinstance(c, dict) and c.get('verdict') == 'pass'
+                            for c in verification.get('checks') or []),
+            'quality_not_degraded': not any(isinstance(g, dict) and g.get('blocking', True)
+                                            for g in verification.get('gaps') or []),
+            'privacy_ok': True,
+            'approval_ok': bool(flow.get('selection') and
+                                not (state.get('unfinished_actions') or [])),
+            'invariants_ok': selection.get('content_hash') == selected_page['content_hash'],
+            'validation_source': 'parent-integration-observed',
+            'checks': [{'id': str(c.get('id', '')), 'verdict': c.get('verdict'),
+                        'source_tool_call_id': c.get('source_tool_call_id')}
+                       for c in verification.get('checks') or [] if isinstance(c, dict)],
+            'metrics': metrics,
+        }
+        model_evidence = self._features(state, gate_id=selection.get('gate_id'),
+                                        workflow_id=selection['workflow_id'],
+                                        fit=True, metrics=metrics,
+                                        revision=selection.get('revision'))
+        question_id = 'fit-' + re.sub(r'[^A-Za-z0-9_-]', '-', state['mission_id'])[-24:]
+        if self.helper is None:
+            raise ValueError('Choice helper unavailable; workflow fit refused')
+        result = self.helper.choose_options(
+            options=self.catalog.fit_options(), evidence=model_evidence,
+            phase='workflow_fit', mission_id=state['mission_id'],
+            secret_scope=self.secret_scope, question_id=question_id)
+        action = result.get('decision')
+        if action not in FIT_IDS:
+            raise ValueError('Typed fit decision is not an allowed action')
+        receipt, fingerprint = self._check_choice(result, 'workflow_fit', action)
+        self._check_binding(state, receipt, phase='workflow_fit', selection=selection)
+        state = self._ensure_receipt(state, receipt)
+        engine = self.catalog.reflect({'action': ENGINE_ACTIONS.get(action, action)}, fit_evidence)
+        payload = {
+            'request_id': receipt['request_id'], 'action': action,
+            'input_fingerprint': fingerprint, 'metrics': metrics,
+            'source_tool_call_ids': [c.get('source_tool_call_id')
+                                     for c in fit_evidence['checks']],
+            'engine_triage': engine.get('verdict', 'insufficient-evidence'),
+            'workflow_id': selection['workflow_id'],
+            'revision': selection.get('revision', ''),
+        }
+        state = self.r.checkpoint(state['mission_id'], 'workflow_reflection', payload)
+        return {'action': action, 'engine_triage': engine, 'metrics': metrics,
+                'input_fingerprint': fingerprint,
+                'next': ('NEXT: gather source-linked fit evidence and reassess, or close partial; do not claim done.'
+                         if action == 'insufficient_evidence' else
+                         NEXT_FIT_KEEP if action == 'keep' else NEXT_FIT_CANDIDATE),
+                'state': state}
+
+    def propose(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        reflection = flow.get('reflection') or {}
+        if not reflection.get('current') or reflection.get('action') not in ('improve', 'create_child', 'core_proposal'):
+            raise ValueError('Candidate needs a current fit assessment authorizing this branch')
+        if flow.get('candidate'):
+            raise ValueError('Only one candidate per task is allowed')
+        selection = flow.get('selection') or {}
+        parent_gate = args.get('parent_gate') or selection.get('gate_id') or 'general'
+        sequence = args.get('node_sequence')
+        if not sequence:
+            try:
+                pages = self._workflow_pages(selection['workflow_id'], selection['first_page'])
+                sequence = [p['node_id'] for p in pages if p.get('node_id')]
+            except (KeyError, ValueError):
+                raise ValueError('node_sequence is required to reuse existing nodes')
+        title = re.sub(r'[^A-Za-z0-9 ._-]', '', str(args.get('title') or
+                      'Reusable %s path' % parent_gate)).strip()[:80] or 'Reusable path'
+        target = 'core' if (args.get('target') == 'core' or
+                            reflection['action'] == 'core_proposal') else 'learned'
+        new_nodes = args.get('new_nodes') or []
+        candidate = self.catalog.materialize(sequence, title, parent_gate)
+        candidate.pop('candidate_hash', None)
+        candidate.update({'target': target, 'new_nodes': new_nodes})
+        # Preserve eligible lightweight reuse only for passive, no-risk material.
+        # The catalog revalidates all referenced source and node capabilities.
+        if (self._tier(state) == 'lite' and target == 'learned'
+                and not any(isinstance(n, dict) and n.get('executable') for n in new_nodes)
+                and all(not self.catalog.node(n).get('executable') for n in sequence)):
+            candidate['tiers'] = ['lite', 'standard', 'controlled']
+        candidate['candidate_hash'] = self.digest(candidate)
+        self._check_source_privacy(candidate)
+        proposal = self.catalog.propose(candidate)
+        record = {
+            'mission_id': state['mission_id'], 'candidate': candidate,
+            'proposal_hash': proposal['proposal_hash'],
+            'candidate_hash': proposal['candidate_hash'],
+            'class': proposal['class'], 'requirements': proposal['requirements'],
+            'metrics': self._candidate_metrics(state, candidate),
+            'created_at': dt.datetime.now(dt.timezone.utc).isoformat(),
+            'status': 'proposed',
+        }
+        self._save_candidate(state['mission_id'], record)
+        payload = {'id': proposal['candidate_hash'],
+                   'candidate_hash': proposal['candidate_hash'],
+                   'proposal_hash': proposal['proposal_hash'],
+                   'class': proposal['class'],
+                   'requirements': proposal['requirements'],
+                   'source': 'parent-integration',
+                   'node_count': len(candidate['node_sequence']),
+                   'new_node_count': len(new_nodes)}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_candidate', payload)
+        self._publish_candidate(state['mission_id'], record,
+                                proposal['proposal_hash'])
+        out = dict(proposal)
+        out['metrics'] = dict(record['metrics'])
+        out['next'] = ('NEXT: deliver the patch to independent review; never self-apply.'
+                       if target == 'core' else
+                       'NEXT: collect observed review/test evidence, then call ctt_workflow(action="activate").')
+        out['state'] = state
+        return out
+
+    def activate(self, state, args=None):
+        args = args or {}
+        flow = self._pyramid(state)
+        candidate_state = flow.get('candidate') or {}
+        record = self._load_candidate(state['mission_id'], state)
+        candidate = record['candidate']
+        self._check_source_privacy(candidate)
+        candidate_hash = record['candidate_hash']
+        proposal = self.catalog.propose(candidate)
+        if proposal['candidate_hash'] != candidate_hash:
+            raise ValueError('Persisted candidate does not match its content')
+        if candidate_state and (candidate_state.get('id') != candidate_hash or
+                                candidate_state.get('proposal_hash') !=
+                                proposal['proposal_hash']):
+            raise ValueError('Persisted candidate does not match the frozen candidate')
+        if proposal['class'] == 'core':
+            return {'activated': False, 'candidate_hash': candidate_hash,
+                    'reasons': ['core changes require independent review; never self-applied'],
+                    'next': 'NEXT: hand the patch to independent review.'}
+        executable = any(isinstance(n, dict) and n.get('executable')
+                         for n in candidate.get('new_nodes', []))
+        supplied = args.get('evidence') if isinstance(args.get('evidence'), dict) else {}
+        reasons = []
+        journal = self.r.journal(state['mission_id'])
+        observed = {}
+        for row in journal:
+            if row['kind'] != 'tool_observed':
+                continue
+            try:
+                payload = json.loads(row['payload_json'])
+            except json.JSONDecodeError:
+                continue
+            if payload.get('tool_call_id'):
+                observed[payload['tool_call_id']] = payload
+        check_ids = []
+        checks = []
+        check_facts = []
+        for check in supplied.get('checks') or []:
+            if not isinstance(check, dict):
+                reasons.append('malformed activation check')
+                continue
+            source_id = check.get('source_tool_call_id')
+            payload = observed.get(source_id)
+            if not payload:
+                reasons.append('activation check source id is not an authoritative observation')
+                continue
+            if payload.get('observed_failed') or not payload.get('observed_check'):
+                reasons.append('activation source is not a successful observed execution check')
+                continue
+            facts = payload.get('validation_facts') or {}
+            check_facts.append(facts)
+            if facts.get('candidate_hash') != candidate_hash or facts.get('verdict') != 'pass':
+                reasons.append('activation check lacks an actual observed bound pass verdict')
+                continue
+            if check.get('verdict') != 'pass' or check.get('candidate_hash') != candidate_hash:
+                reasons.append('activation check lacks a bound pass verdict')
+                continue
+            check_ids.append(source_id)
+            checks.append({'id': str(check.get('id') or source_id), 'verdict': 'pass',
+                           'source_tool_call_id': source_id,
+                           'candidate_hash': candidate_hash})
+        if len(checks) < 2 or len(set(check_ids)) < 2:
+            reasons.append('activation requires two distinct observed checks')
+        independent = supplied.get('independent_test') if isinstance(supplied.get('independent_test'), dict) else {}
+        source_id = independent.get('source_tool_call_id')
+        payload = observed.get(source_id)
+        independent_facts = (payload or {}).get('validation_facts') or {}
+        if not payload or source_id in check_ids:
+            reasons.append('independent test source must be a distinct observed id')
+        elif payload.get('observed_failed') or not payload.get('observed_check'):
+            reasons.append('independent test is not a successful observed execution check')
+        elif (payload.get('validation_facts') or {}).get('candidate_hash') != candidate_hash or (payload.get('validation_facts') or {}).get('verdict') != 'pass':
+            reasons.append('independent test lacks an actual observed bound pass verdict')
+        elif independent.get('verdict') != 'pass' or independent.get('candidate_hash') != candidate_hash:
+            reasons.append('independent test lacks a bound pass verdict')
+        elif not (payload.get('validation_facts') or {}).get('reviewer'):
+            reasons.append('independent test requires an observed reviewer identity')
+        verification = state.get('verification') or {}
+        gaps = verification.get('gaps') or []
+        # Recompute from actual frozen source; mutable JSON counters are not authority.
+        before = self._candidate_metrics(state, candidate)
+        sequence = list(candidate.get('node_sequence') or [])
+        new_specs = [spec for spec in candidate.get('new_nodes') or [] if isinstance(spec, dict)]
+        after_bytes = self._guide_bytes(sequence) + sum(
+            len(str(spec.get('guide', '')).encode('utf-8')) + len(str(spec.get('content', '')).encode('utf-8'))
+            for spec in new_specs)
+        after_steps = len(sequence) + len(new_specs)
+        before_bytes = int(before.get('instruction_bytes_before', 0))
+        before_steps = int(before.get('steps_before', 0))
+        quantity = ('coverage_before', 'coverage_after', 'regression_count')
+        quality_facts = None
+        # A reported behavioral regression is never offset by shorter text.
+        # These facts came from complete observed results, not caller flags.
+        if any(type(f.get('regression_count')) is int and f['regression_count'] > 0
+               for f in check_facts + [independent_facts]):
+            reasons.append('observed candidate regression prevents activation')
+        if check_facts and independent_facts:
+            candidates = check_facts + [independent_facts]
+            if all(all(type(f.get(key)) is int and f.get(key) >= 0 for key in quantity)
+                   and f.get('coverage_after') > f.get('coverage_before')
+                   and f.get('regression_count') == 0 for f in candidates):
+                base = {key: candidates[0][key] for key in quantity}
+                if all(all(f.get(key) == base[key] for key in quantity) for f in candidates):
+                    reviewers = [f.get('reviewer') for f in check_facts if f.get('reviewer')]
+                    if independent_facts.get('reviewer') and independent_facts['reviewer'] not in reviewers:
+                        quality_facts = base
+                    else:
+                        reasons.append('independent reviewer must be distinct and confirm observed quality facts')
+        if after_bytes >= before_bytes and after_steps >= before_steps and not quality_facts:
+            reasons.append('no measurable instruction-byte or step reduction or observed quality gain')
+        evidence = {
+            'validated': verification.get('result') == 'pass' and bool(checks),
+            'accepted': bool(checks) and all(c['verdict'] == 'pass' for c in checks),
+            'quality_not_degraded': not any(isinstance(g, dict) and g.get('blocking', True) for g in gaps),
+            'privacy_ok': True,  # complete refusal gate above, not a caller/title assertion
+            'approval_ok': bool((flow.get('reflection') or {}).get('current')),
+            'invariants_ok': not (state.get('unfinished_actions') or []),
+            'validation_source': 'parent-integration-observed',
+            'candidate_hash': candidate_hash,
+            'checks': checks,
+            'quality_facts': quality_facts or {},
+            'metrics': {
+                'instruction_bytes_before': before_bytes,
+                'instruction_bytes_after': after_bytes,
+                'steps_before': before_steps,
+                'steps_after': after_steps,
+            },
+            'independent_test': {
+                'candidate_hash': candidate_hash,
+                'verdict': 'pass' if independent.get('verdict') == 'pass' else 'fail',
+                'source_tool_call_id': source_id or '',
+                'reviewer': str(((payload or {}).get('validation_facts') or {}).get('reviewer') or ''),
+            },
+        }
+        if reasons:
+            raise ValueError('Activation evidence refused: ' + '; '.join(sorted(set(reasons))))
+        # All source mutation is confined to this callback. The registry opens
+        # a writer transaction, re-checks current authority and holds the lock
+        # until the callback returns; no Registry call may happen in here.
+        def activate_source():
+            if executable:
+                return self.catalog.prepare(proposal['proposal_hash'])
+            return self.catalog.activate(proposal['proposal_hash'], evidence)
+
+        expected = {
+            'candidate_hash': candidate_hash,
+            'reflection_request_id': (flow.get('reflection') or {}).get('request_id'),
+            'verification_fingerprint': self.r.verification_fingerprint(state),
+        }
+        result, state = self.r.commit_workflow_activation(
+            state['mission_id'], expected, activate_source)
+        if not result.get('activated'):
+            if executable:
+                result.setdefault('candidate_hash', candidate_hash)
+                result['next'] = 'NEXT: obtain host-approved review/test evidence before any promotion.'
+                return result
+            raise ValueError('Activation refused: ' + '; '.join(result.get('reasons') or []))
+        # The authoritative transaction has committed both source and candidate
+        # checkpoint. Only metadata is written afterwards, and only if the
+        # persisted state still binds this exact activated candidate.
+        authoritative = self.r.get(state['mission_id'])
+        frozen = (authoritative or {}).get('pyramid', {}).get('candidate') or {}
+        if frozen.get('id') != candidate_hash or not frozen.get('activated'):
+            raise ValueError('Activated candidate is not authoritative')
+        record['status'] = 'activated'
+        record['activation'] = result
+        self._save_candidate(state['mission_id'], record)
+        self._publish_candidate(state['mission_id'], record,
+                                proposal['proposal_hash'])
+        if quality_facts:
+            result['quality_gain'] = dict(quality_facts)
+        result['next'] = 'NEXT: future tasks may route into the activated local workflow; this selection stays frozen.'
+        result['state'] = state
+        return result
+
+    def dispatch(self, state, action, args=None):
+        if action == 'menu':
+            return self.menu(state, args)
+        if action == 'select':
+            return self.select(state, args)
+        if action == 'page':
+            return self.page(state, args)
+        if action == 'next':
+            return self.next(state, args)
+        if action == 'review':
+            return self.review(state, args)
+        if action == 'reflect':
+            return self.reflect(state, args)
+        if action == 'propose':
+            return self.propose(state, args)
+        if action == 'activate':
+            return self.activate(state, args)
+        raise ValueError('Unknown workflow action')

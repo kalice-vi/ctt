@@ -1,0 +1,1 @@
+State the requested output, its format, the acceptance checks and any explicit constraints. Keep the contract neutral and short. Record which checks can be observed with tools. Do not invent domain authority.

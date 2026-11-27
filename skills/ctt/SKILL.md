@@ -1,0 +1,81 @@
+---
+name: ctt
+description: "Use when creating or modifying artifacts, apps, scripts, documents or systems; fixing, debugging, researching, investigating, planning, automating, or completing multi-step work. Required for admitted tasks, ambiguous choices, risky actions and continuation. Ordinary conversation and self-contained general questions needing no research or action are exempt."
+version: 5.0.0
+---
+
+# CTT — Complete The Tasks
+
+Use a workflow proportional to the work. Evidence defines completion; call counts do not. CTT orchestrates work, not domain expertise or user authority.
+
+## Admission — before CTT state or inference
+
+**Bypass CTT** for greetings, thanks and social chat; self-contained definitions, arithmetic, translation or rewriting that need no research, live/local data, artifact or action. Answer directly. Normal tool, specialist-skill and safety requirements still apply.
+
+**Use CTT** for artifact creation/changes, research or inspection, multi-step work, continuation, ambiguous contextual requests, high stakes or external effects. A greeting followed by a task is a task. An attachment or unfamiliar request is not evidence of simplicity. When uncertain, admit rather than silently skip required work.
+
+The runtime supplies either `CTT bypass` or an isolated task handle. Respect bypass for this turn; do not resume an older mission just to log a social answer. Standalone use applies the same rules. Never upload raw private goals/memories/evidence to classify them.
+
+## Admitted task: Gate → Router → work
+
+1. Invoke `ctt:ctt`, read the exact runtime task via `ctt_task(action="status")`, and load `references/00-contract.md` once. SQLite is authoritative; do not write the derived state JSON.
+2. Run the real Gate with `ctt_task(action="decision", phase="gate")` so the
+   host supplies the active profile secret scope. Read `ok`, `decision`,
+   `confidence`, `needs_review`; failed/uncertain Gate is not permission to route.
+   If native tools are unavailable, use bundled `scripts/task_cli.py decision
+   --mission-id <id> --phase gate` in a host-managed environment. A standalone
+   subprocess without public credentials must report unavailable, never open a
+   credential file or invent an inference.
+3. After usable NEW/CONTINUE, load `references/09-router.md` and call `ctt_task(action="route")`. If custom tools are absent:
+   `python3 "<CTT_ROOT>/scripts/task_cli.py" route --mission-id "<mission_id>"`
+   Read `response.state.workflow.tier`. Do not assign your own tier or edit required phases. The router is code-owned; it does not add a pointless model call.
+4. Load only the selected branch before action. For a new host task with
+   `pyramid.required`, load `references/workflow.md` and open the workflow gate
+   with `ctt_workflow(action="menu")`; select progressively with real bound
+   receipts, read one page at a time and advance with observed source IDs.
+   **Lite:** criterion → Execute → actual checks → explicit Verify event → deterministic Close. **Standard:** Research → optional Strategy/Design → Execute → actual checks → real Verify → real Close. **Controlled:** Standard plus explicit authority/approval safeguards before external/high-stakes action. User/host approval is separate from a model verdict.
+5. If research, ambiguity, failure, dependencies or risk emerges, call `ctt_task(action="route", signals=["needs_research"])` before the expanded work. Allowed upward signals: needs_research, ambiguous, multi_step, verification_failed, external_effect, high_risk. CLI: `--signals '["needs_research"]'`. Routes only escalate; do not relabel work to finish cheaply.
+
+## Runtime and evidence
+
+`<CTT_ROOT>` is `skill_dir` returned by skill_view. Use absolute native paths. If runtime tools are unavailable, bundled `scripts/task_cli.py` supplies begin/status/checkpoint/route/step/verify/close/decision/workflow; use `--help`. `workflow --workflow-action menu|select|page|next|reflect|propose|activate` works standalone and never reads a key file. It returns `{ok,state}`. Do not repeatedly search for missing tools.
+
+- Intake/tool hooks journal isolated tasks and observations. Semantic plan/constraints/progress are explicit checkpoint updates. Native `ctt_task(action="status").state.observations.items` supplies actual page-work/check IDs with freshness flags; use it instead of terminal SQL to discover handles.
+- A checkpoint is not rollback, external readback, process restart or proof. Inspect unconfirmed writes before retry.
+- Load `references/06-verify.md` before artifact checks; it includes supported browser helpers and observed source_tool_call_id → Verify event → selected Decision coverage → Close recipes.
+- `ctt_task(action="verify",payload={result:"pass",checks:[{id,verdict:"pass",source_tool_call_id}],gaps:[]})` must reference actual observations. Generic checkpoint cannot certify pass. Unknown handles, blocking gaps and stale edited files cannot be hidden.
+- Freeze the tested artifact; a later edit needs fresh checks. Complete closure before optional polish.
+- `ctt_task(action="close",status="done|partial|blocked")`: done requires current checks, resolved operations and selected decision coverage. Do not override a latest partial/blocked/uncertain model close verdict.
+
+## Decision contract
+
+Default: gemini-decision-1, native POST /v1beta/decisions, typed closed options, zero generated rationale. Uses the installer's GEMINI_API_KEY/GOOGLE_API_KEY; no key ships. Host fallback is separately attributed, not Gemini.
+
+- Lite: real Gate mandatory; verification and close are evidence-linked/deterministic.
+- Standard/Controlled: real Gate, independent Verify and Close mandatory. Material route/replan/tradeoff uncertainty requires a semantic call; mechanical advance does not.
+- Legacy/unrouted states retain existing audit. Context classification cannot substitute for Verify.
+- Private content stays local; bundled phases send sanitized metadata by default. No model grants permission or overrides failed deterministic checks.
+- `decision_call.py --state ... --audit` checks coverage offline. Report actual `tracking.gemini-decision-1_calls` and key routes; failures/cache/dry-run/vision are not successful inference.
+
+## Load on demand
+
+| File | Purpose |
+|---|---|
+| references/learning.md | Bounded main-review schema and candidate validation, loaded on demand |
+| references/00-contract.md | State/evidence contract, once |
+| references/01-gate.md | Admission/intake/failure detail |
+| references/09-router.md | Post-Gate tiers/escalation |
+| references/02-research.md | Facts for Standard/Controlled |
+| references/03-strategy.md | Material tradeoffs |
+| references/04-design.md | Plan/safeguards |
+| references/05-execute.md | Execute/checkpoint |
+| references/06-verify.md | Final-artifact checks/evidence |
+| references/07-close.md | Selected-policy close/handoff |
+| references/08-context.md | Optional source-preserving context selection |
+| references/workflow.md | Progressive workflow tool, receipt binding, learning and CLI |
+
+## Invariants
+
+Load next step before action. Isolate task/session/child scope. Use tools for facts and changes. No invented artifacts, sources, decisions or counts. No irreversible/external actions without authority. A lightweight task that becomes hard escalates, not lowers its criteria.
+
+This plugin contains its skill, references, helper and stdlib runtime; no separate skill installation. It cannot provision a new user's provider entitlement.

@@ -1,0 +1,11 @@
+{
+  "workflow_id": "document-draft",
+  "title": "Document draft",
+  "summary": "Reusable document draft workflow.",
+  "tiers": [
+    "standard",
+    "controlled"
+  ],
+  "risk": "local",
+  "start": "01-contract"
+}

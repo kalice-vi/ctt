@@ -1,0 +1,26 @@
+{
+  "mode": "shadow",
+  "active": {
+    "enabled": false,
+    "allowed_kinds": ["skill", "research"],
+    "require_public": true,
+    "min_drop_confidence": 0.9
+  },
+  "allow_private_cloud": false,
+  "policy_approved": false,
+  "public_task": false,
+  "context_budget": 6000,
+  "confidence_threshold": 0.65,
+  "drop_threshold": 0.9,
+  "grouping": {
+    "max_candidates": 10,
+    "max_input_tokens": 4000
+  },
+  "quota": {
+    "rpm": 30,
+    "tpm": 40000,
+    "rpd": 8000,
+    "max_inflight": 2
+  },
+  "notes": "Conservative defaults: shadow reports recommended drops but keeps all scoped candidates; active drop is opt-in and public-evidence only. Private candidates are never sent to cloud unless allow_private_cloud AND policy_approved AND public_goal are all true. Group caps keep request count small under token pressure."
+}

@@ -1,0 +1,30 @@
+{
+  "mission_id": "",
+  "title": "",
+  "status": "active",
+  "route": "NEW",
+  "current_step_file": "references/02-research.md",
+  "goal": "",
+  "boundaries": [],
+  "constraints": [],
+  "assumptions": [],
+  "evidence": [],
+  "decisions": [],
+  "plan": {
+    "steps": [],
+    "hitl": [],
+    "fallback": ""
+  },
+  "progress": [],
+  "verification": {
+    "checks": [],
+    "result": "",
+    "gaps": []
+  },
+  "next_action": "",
+  "updated_at": "",
+  "tracking": {
+    "gemini-decision-1_calls": 0,
+    "notes": ""
+  }
+}

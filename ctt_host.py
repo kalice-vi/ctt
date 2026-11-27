@@ -1,0 +1,366 @@
+"""Runtime-owned CTT integration; supported hooks only, no provider replacement."""
+from pathlib import Path
+import hashlib, importlib.util, json, os, re, sys
+HERE=Path(__file__).resolve().parent
+MODULES={}
+
+def load(name,path=None):
+    if name not in MODULES:
+        spec=importlib.util.spec_from_file_location('ctt_v4_'+name,path or HERE/(name+'.py'))
+        obj=importlib.util.module_from_spec(spec);sys.modules[spec.name]=obj;spec.loader.exec_module(obj);MODULES[name]=obj
+    return MODULES[name]
+
+def root():
+    try:
+        from hermes_constants import get_hermes_home
+        return get_hermes_home()/'plugin-data/ctt'
+    except ImportError:return Path(os.environ.get('HERMES_HOME',Path.home()/'.hermes'))/'plugin-data/ctt'
+def registry():return load('ctt_runtime').Registry(root())
+def helper():return load('decision_call',HERE/'skills/ctt/decisions/decision_call.py')
+def service(secret_scope=None):
+    """Task-scoped workflow integration; built from public hooks only."""
+    return load('ctt_workflow_service',HERE/'ctt_workflow_service.py').WorkflowService(
+        HERE,root(),registry(),helper(),secret_scope)
+def dump(obj):return json.dumps(obj,ensure_ascii=False,default=str)
+def parse(raw):
+    if isinstance(raw,dict):return raw
+    try:return json.loads(raw) if isinstance(raw,str) else {}
+    except ValueError:return {}
+def goal_text(value):
+    if isinstance(value,list):value=' '.join(str(v.get('text','')) for v in value if isinstance(v,dict) and v.get('type')=='text')
+    return str(value or '').strip()
+def task_view(state):
+    """Fixed compact state view; full journal is a file, not repeated context."""
+    keys = ('mission_id', 'session_id', 'state_path', 'status', 'current_step_file',
+            'checkpoint_version', 'workflow', 'tracking', 'verification',
+            'unfinished_actions', 'next_action')
+    view = {key: state.get(key) for key in keys}
+    view['goal'] = str(state.get('goal', ''))[:320]
+    view['journal_path'] = str(root() / 'ctt-runtime.sqlite3')
+    flow = state.get('pyramid')
+    if flow:
+        view['pyramid'] = {key: flow.get(key) for key in
+            ('required', 'gate_id', 'current_page', 'read_page', 'selection', 'reflection', 'candidate')}
+    return view
+
+def observation_view(state, runtime, limit=12):
+    """Bounded handle/freshness metadata from the authoritative mission journal.
+
+    No raw args/results are returned and no event is appended. This is a
+    discovery view, not verification authority; verify rechecks transactionally.
+    """
+    observed = {}
+    last_edit = 0
+    module = load('ctt_runtime')
+    for row in runtime.journal(state['mission_id']):
+        if row.get('kind') != 'tool_observed':continue
+        payload = json.loads(row['payload_json'])
+        seq = int(row['seq'])
+        mutates = module.tool_observation_may_mutate(payload, state, runtime.bundle_root)
+        if mutates:last_edit = max(last_edit, seq)
+        call_id = payload.get('tool_call_id')
+        if not isinstance(call_id, str) or not call_id:continue
+        observed[call_id] = {
+            'seq': seq, 'tool_call_id': call_id, 'tool_name': str(payload.get('tool_name') or 'tool'),
+            'may_mutate': bool(mutates), 'observed_check': bool(payload.get('observed_check')),
+            'observed_failed': bool(payload.get('observed_failed')),
+            'bookkeeping': bool(payload.get('observed_bookkeeping')),
+        }
+    rows = sorted(observed.values(), key=lambda row: row['seq'])
+    for row in rows:
+        row['eligible_for_verification'] = bool(row['observed_check'] and
+            not row['observed_failed'] and not row['bookkeeping'] and row['seq'] >= last_edit)
+    return {'items': rows[-limit:], 'total': len(rows), 'has_more': len(rows) > limit,
+            'last_possible_mutation_seq': last_edit,
+            'next': 'Use these actual tool_call_id values for page next or Verify. If a check is stale, rerun the artifact check; do not inspect SQLite through terminal after it.'}
+
+def bootstrap():
+    return f'''CTT (Complete The Tasks) — ctt.workflow-bootstrap.v6
+Ordinary conversation and self-contained general questions needing no research, live/local state or action bypass CTT: answer directly, no CTT state or Decision calls. This does not waive other skills/tools/safety. Mixed/unknown requests, artifacts, research, continuation or risk use skill_view("ctt:ctt"). Children use the same conditional gate.
+Runtime creates/resolves isolated tasks and checkpoints tool observations under profile plugin-data/ctt. Use the task ID/state path supplied at intake; do not create duplicate ad-hoc state. ctt_task inspects, checkpoints, transitions and closes semantic state. Tool success is not external verification; checkpoint is not rollback. Obtain actual observed tool_call_id handles through ctt_task(action="status").state.observations, not terminal SQL; possible mutations after a check require a fresh check.
+Native decision brain: POST /v1beta/decisions, typed independent questions and durable receipts, never generateContent. Admitted work runs real Gate, then ctt_task(action="route") selects Lite/Standard/Controlled. Lite uses observed checks and deterministic close; Standard/Controlled retain real Verify/Close. New research/ambiguity/risk escalates before action; do not downgrade. Use ctt_task(action="decision",phase="gate|verify|close") for public host credentials. New tasks run ctt_workflow after Router: progressive menu/select, one page/node at a time, evidence-backed next, default main review after Verify with bounded current observations (explicit reflect remains an optional native fit); validated improvement if needed. Load references/workflow.md. Never replay the whole workflow or bypass low confidence. Provenance matters, not call quotas.
+ctt_context handles skill/memory/research candidates with source IDs. Private/unknown input stays local by default; public selection defaults shadow (keep original, record recommendation). Mandatory instructions/skills cannot be pruned. Failure retains evidence.
+Skill: {(HERE/'skills/ctt/SKILL.md').as_posix()}
+Helper: {(HERE/'skills/ctt/decisions/decision_call.py').as_posix()}
+'''
+def decision_bookkeeping(args, state):
+    """Only direct, current-task receipt writes are non-external bookkeeping.
+
+    A shell chain, unknown switch, foreign script/state or inline code remains
+    write-ahead tracked. Earlier unresolved operations are never suppressed.
+    Post-tool observation and the helper receipt journal still record this call.
+    """
+    import shlex
+    command = (args or {}).get('command')
+    if not isinstance(command, str) or any(c in command for c in ';|&<>`$\r\n'):
+        return False
+    try:
+        words = [v.strip('"\'') for v in shlex.split(command, posix=False)]
+    except ValueError:
+        return False
+    if len(words) < 4 or Path(words[0].replace(chr(92), '/')).name.lower() not in ('python', 'python3', 'python.exe', 'python3.exe'):
+        return False
+    script = Path(words[1].replace(chr(92), '/'))
+    expected = HERE/'skills/ctt/decisions/decision_call.py'
+    if not script.is_absolute() or script.resolve() != expected.resolve():
+        return False
+    flags = {}; i = 2
+    while i < len(words):
+        key = words[i]
+        if key not in ('--state', '--phase', '--alias') or key in flags or i+1 >= len(words):
+            return False
+        flags[key] = words[i+1]; i += 2
+    if flags.get('--phase') not in ('gate','research','strategy','design','execute','verify','close'):
+        return False
+    if flags.get('--alias', 'gemini-decision-1') != 'gemini-decision-1':
+        return False
+    target = Path(flags.get('--state', '').replace(chr(92), '/'))
+    return bool(state and target.is_absolute() and target.resolve() == Path(state['state_path']).resolve())
+
+def task_close_bookkeeping(args, state):
+    """Exact bundled current-task CLI close only; preserve prior pending effects."""
+    import shlex
+    cmd=(args or {}).get('command')
+    if not isinstance(cmd,str) or any(c in cmd for c in ';|&<>`$\r\n'):return False
+    try:words=[w.strip('"\'') for w in shlex.split(cmd,posix=False)]
+    except ValueError:return False
+    if len(words)!=7 or Path(words[0].replace(chr(92),'/')).name.lower() not in ('python','python3','python.exe','python3.exe'):return False
+    path=Path(words[1].replace(chr(92),'/'))
+    if not path.is_absolute() or path.resolve()!=(HERE/'skills/ctt/scripts/task_cli.py').resolve() or words[2]!='close':return False
+    flags={words[3]:words[4],words[5]:words[6]}
+    return bool(state and set(flags)=={'--mission-id','--status'} and flags['--mission-id']==state['mission_id'] and flags['--status'] in ('done','partial','blocked'))
+
+def skill_candidates():
+    # Native catalogue respects disabled/hidden/project precedence; no broad scan in real Hermes.
+    try:
+        from tools.skills_tool import find_all_skills
+        rows=find_all_skills()
+        items=[{'id':x['name'],'text':x['name']+' '+x.get('description',''),'source':'hermes-skill-catalog:'+x['name'],'privacy':'public','kind':'skill','mandatory':x['name']=='ctt:ctt'} for x in rows]
+        if not any(x['id']=='ctt:ctt' for x in items):items.append({'id':'ctt:ctt','text':'CTT task lifecycle workflow','source':str(HERE/'skills/ctt/SKILL.md'),'privacy':'public','kind':'skill','mandatory':True})
+        return items
+    except ImportError:pass
+    home=root().parents[1];paths=list((home/'skills').rglob('SKILL.md')) if (home/'skills').exists() else []
+    paths+=list((home/'plugins').glob('*/.hermes-plugin/skills/*/SKILL.md'))+list((home/'plugins').glob('*/skills/*/SKILL.md'))
+    out=[];seen=set()
+    for path in paths:
+        try:
+            text=path.read_text(encoding='utf-8-sig');name=re.search(r'^name:\s*(.+)$',text,re.M);desc=re.search(r'^description:\s*(.+)$',text,re.M)
+            if not name or not desc:continue
+            ident=name.group(1).strip().strip('"\'')
+            if 'plugins' in path.parts:ident=path.parts[path.parts.index('plugins')+1]+':'+ident
+            if ident in seen:continue
+            seen.add(ident);out.append({'id':ident,'text':ident+' '+desc.group(1).strip(),'source':str(path),'privacy':'public','kind':'skill','mandatory':ident=='ctt:ctt'})
+        except OSError:continue
+    return out
+
+def candidates(raw,kind):
+    obj=parse(raw)
+    if not isinstance(obj,dict):return []
+    rows=obj.get('results') or obj.get('data',{}).get('web') or obj.get('web') or obj.get('memories') or []
+    if not isinstance(rows,list):return []
+    out=[]
+    for i,row in enumerate(rows[:30]):
+        if not isinstance(row,dict):continue
+        url=row.get('url') or row.get('link')
+        if kind=='research' and (not isinstance(url,str) or not url.startswith(('https://','http://'))):continue
+        text=row.get('content') or row.get('description') or row.get('snippet') or row.get('memory') or row.get('text') or row.get('title') or ''
+        if not isinstance(text,str) or not text.strip():continue
+        source=url if kind=='research' else 'memory-provider:'+str(row.get('id') or i)
+        out.append({'id':str(row.get('id') or hashlib.sha256((source+str(i)).encode()).hexdigest()[:16]),'text':text[:12000],'source':source,'privacy':'private','kind':kind})
+    return out
+
+def register(ctx):
+    skill=HERE/'skills/ctt/SKILL.md';text=skill.read_text(encoding='utf-8-sig');match=re.search(r'^description:\s*(.*)$',text,re.M)
+    ctx.register_skill('ctt',skill,description=match.group(1).strip().strip('"\'') if match else 'Use before non-trivial work.')
+    content=bootstrap()
+    if hasattr(ctx,'register_system_prompt_section'):ctx.register_system_prompt_section('ctt.workflow',content,position='after_memory',max_chars=4000)
+    if hasattr(ctx,'register_auxiliary_task'):ctx.register_auxiliary_task('ctt_decision',display_name='CTT Decision',description='Native Gemini Decisions or explicitly attributed host fallback.',defaults={'timeout':45})
+    def setting(key,default=None):return ctx.get_config(key,default) if hasattr(ctx,'get_config') else default
+    def select(state,goal,items,kind,public_goal=False,mode=None):
+        def sink(outcome):
+            # Controller sink is a bundle result; convert per-request facts to canonical receipts.
+            for item in outcome.get('decisions',[]):
+                live=not item.get('test_mode',True)
+                receipt={'request_id':item['request_id'],'timestamp':item.get('started_at',''),'completed_at':item.get('completed_at',''),'session_id':state.get('session_id',''),'alias':'gemini-decision-1','configured_alias':'gemini-decision-1','actual_model':'gemini-decision-1','provider':'google','endpoint':'https://generativelanguage.googleapis.com/v1beta/decisions','step':'context','status':'succeeded' if item.get('status')=='ok' and not outcome.get('invalid_answers') else 'failed','inference_succeeded':bool(live and item.get('status')=='ok'),'decision_valid':bool(live and item.get('status')=='ok' and not outcome.get('invalid_answers')),'test_mode':not live,'question_count':item.get('question_count',0),'usage':item.get('usage',{}),'answers':item.get('answers',{}),'error':item.get('error'),'result':{'selected_ids':[x['id'] for x in outcome.get('selected',[])],'dropped_ids':outcome.get('dropped_ids',[]),'uncertain_ids':outcome.get('uncertain_ids',[])}}
+                if live:helper().save_receipt(receipt,None);registry().append_decision(state['mission_id'],receipt)
+        path=HERE/'context_config.json';config=json.loads(path.read_text()) if path.is_file() else {}
+        config.update({'mode':setting('context.mode',config.get('mode','shadow')),'allow_private_cloud':False})
+        outcome=load('ctt_context').Controller(root(),receipt_sink=sink,config=config).select(goal,items,task_id=state['mission_id'],public_goal=public_goal,kind=kind,mode=mode)
+        registry().checkpoint(state['mission_id'],'context_selection',{'kind':kind,'selected_ids':[x['id'] for x in outcome.get('selected',[])],'dropped_ids':outcome.get('dropped_ids',[]),'uncertain_ids':outcome.get('uncertain_ids',[]),'network_called':outcome.get('network_called',False),'request_count':outcome.get('request_count',0),'question_count':outcome.get('question_count',0)})
+        return outcome
+    suppressed=set(); bypassed_intake={}
+    def public_origin():
+        """Optional host metadata. Unknown provenance never grants an exemption."""
+        try:
+            accessor = getattr(ctx, 'turn_origin', None)
+            if not callable(accessor):
+                return None, False
+            origin = accessor()
+        except Exception:
+            return None, False
+        if origin is not None and not isinstance(origin, str):
+            return None, False
+        return origin, True
+    def capabilities():
+        _, available = public_origin()
+        return {'turn_origin': {'available': available,
+                'fallback': 'preserve_active_task_explicit_new' if not available else None}}
+    def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
+        origin, available = public_origin()
+        if not session_id:return None
+        if origin in ('process_notification', 'delegation_result'):
+            # A machinery wake may follow social bypass. It does not own that
+            # user's pending promotion, even when its text is absent or empty.
+            suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
+            return None
+        goal=goal_text(user_message)
+        if not goal:
+            # Empty input is not a deferred social task, whatever its source.
+            suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
+            return None
+        admission=load('ctt_policy').admission(user_message)
+        if not admission['admit']:
+            suppressed.add(str(session_id));bypassed_intake[str(session_id)]=(goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()))
+            return {'context':'CTT bypass: '+admission['reason']+'. Answer directly; do not create CTT state or call its Decision helper. Normal tool/skill/safety requirements still apply.'}
+        suppressed.discard(str(session_id))
+        current=registry().resolve(session_id=str(session_id),host_task_id=task_id or '')
+        if current and not available:
+            # The old host cannot distinguish human work from machinery text.
+            # Keep exact ownership; explicit begin is the new-task boundary.
+            info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."
+            fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
+            return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
+        features=load('ctt_policy')
+        fresh=bool(current and current.get('goal')!=goal and not features.is_continuation(user_message) and not (is_first_turn and current.get('parent_session_id') and not current.get('decisions')))
+        state=registry().ensure(str(session_id),goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()),parent_session_id=parent_session_id or '',host_task_id=task_id or '',force_new=fresh)
+        state=registry().record_intake(state['mission_id'],user_message)
+        if not current or fresh:state=registry().enable_pyramid(state['mission_id'])
+        extra=''
+        if setting('context.skill_prefilter',True):
+            outcome=select(state,goal,load('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')
+            extra='\nSkill candidate handles (mandatory skills still apply): '+dump([{'id':x['id'],'source':x['source']} for x in outcome.get('selected',[])[:12]])
+        info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."
+        return {'context':(content+'\n' if is_first_turn else '')+info+extra}
+    def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
+        if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load('ctt_policy').admission(child_goal)['admit']:
+            state=registry().ensure(str(child_session_id),goal_text(child_goal),'child:'+str(child_subagent_id or child_session_id),parent_session_id=parent_session_id or '')
+            registry().record_intake(state['mission_id'],child_goal)
+            registry().enable_pyramid(state['mission_id'])
+    def intent(session_id=None,task_id=None,tool_name=None,args=None,tool_call_id=None,**kw):
+        # Recheck at execution: accepted human steering clears a machinery origin.
+        origin, available = public_origin()
+        if origin in ('process_notification', 'delegation_result'):
+            suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
+        # Write-ahead observation for explicitly state-changing tools. Never replay blindly.
+        if str(session_id) in suppressed:
+            policy=load('ctt_policy')
+            execution_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+            promotable=tool_name in ('web_search','web_extract','write_file','patch','browser_exec','tool_call') or (tool_name=='terminal' and policy.terminal_promotes(args)) or execution_mutation
+            if not promotable:return None
+            goal,key=bypassed_intake.pop(str(session_id),('Expanded work','promoted:'+str(tool_call_id)))
+            state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '') if not available else None
+            if not state:
+                state=registry().ensure(str(session_id),goal,key,host_task_id=task_id or '',force_new=True)
+                registry().record_intake(state['mission_id'],goal)
+                registry().enable_pyramid(state['mission_id'])
+                registry().checkpoint(state['mission_id'],'intake_features',{'features':{'needs_research':tool_name in ('web_search','web_extract'),'multi_step':True,'lite_candidate':False}})
+            suppressed.discard(str(session_id))
+        possible_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+        if tool_call_id and (tool_name in ('write_file','patch','terminal','browser_exec','tool_call') or possible_mutation):
+            state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if state and not (tool_name=='terminal' and (decision_bookkeeping(args, state) or task_close_bookkeeping(args,state))):
+                registry().checkpoint(state['mission_id'],'tool_intent',{'tool_call_id':tool_call_id,'tool_name':tool_name},'intent:'+str(tool_call_id))
+        return None
+    def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
+        if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
+        state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
+        # Semantic verification remains explicit; observer result alone cannot certify pass.
+        if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
+    def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
+        if str(session_id) in suppressed:return None
+        state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+        if not state:return None
+        if tool_name in ('mem0_search','lcm_recall','session_search'):
+            items=candidates(result,'memory')
+            if items:select(state,str((args or {}).get('query') or state['goal']),items,'memory',mode='local')
+            return None
+        if tool_name not in ('web_search','web_extract'):return None
+        items=candidates(result,'research')
+        if not items:return None
+        outcome=select(state,str((args or {}).get('query') or 'Select relevant source evidence'),items,'research',public_goal=False,mode='local')
+        if outcome.get('mode')!='active' or not outcome.get('dropped_ids'):return None
+        raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
+        path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
+        return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
+    def task(args,session_id=None,task_id=None,**kw):
+        try:
+            r=registry();action=args.get('action','status');state=r.resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))
+            if action=='begin':state=r.ensure(session_id or args.get('session_id') or '',args.get('goal',''),args.get('intake_key') or (str(kw.get('tool_call_id') or __import__('uuid').uuid4()) if args.get('force_new') else hashlib.sha256(args.get('goal','').encode()).hexdigest()),host_task_id=task_id or '',force_new=bool(args.get('force_new',False)))
+            if action=='begin':
+                suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id),None);state=r.record_intake(state['mission_id'],args.get('goal',''));state=r.enable_pyramid(state['mission_id'])
+            elif not state:raise ValueError('No current task; begin with an explicit goal')
+            elif session_id and state.get('session_id')!=session_id:raise ValueError('Mission belongs to another session')
+            elif action=='checkpoint':
+                payload=args.get('payload',{})
+                if 'verification' in payload:raise ValueError('Use action=verify with observed source_tool_call_id checks; generic checkpoint cannot certify pass')
+                state=r.checkpoint(state['mission_id'],'state_update',payload,args.get('event_key',''))
+            elif action=='route':state=r.route_task(state['mission_id'],args.get('signals',[]))
+            elif action=='verify':state=r.checkpoint(state['mission_id'],'verification',args.get('payload',{}),args.get('event_key',''))
+            elif action=='step':state=r.mark_step(state['mission_id'],args.get('step',''),args.get('next_action',''))
+            elif action=='decision':
+                agent=kw.get('agent');scope=getattr(agent,'secret_scope',None) or kw.get('secret_scope')
+                phase=str(args.get('phase','gate'))
+                if phase in helper().PHASE_ORDER:
+                    packet=helper().phase_packet(phase,state)
+                    result=helper().decide(packet,state_path=state['state_path'],secret_scope=scope)
+                else:
+                    result=helper().choose_options(
+                        options=args.get('options') or {},evidence=args.get('evidence') or {},
+                        phase=phase,mission_id=state['mission_id'],secret_scope=scope,
+                        question_id=args.get('question_id'))
+                receipt=result.get('receipt') if isinstance(result.get('receipt'),dict) else {}
+                if receipt.get('request_id'):state=r.append_decision(state['mission_id'],receipt)
+                return dump({'ok':bool(result.get('ok')),'result':{k:v for k,v in result.items() if k!='receipt'},'state':task_view(state)})
+            elif action=='close':state=r.close_task(state['mission_id'],args.get('status','partial'),args.get('next_action',''))
+            elif action!='status':raise ValueError('Unknown task action')
+            view = task_view(state)
+            if action == 'status':view['observations'] = observation_view(state, r)
+            return dump({'ok':True,'state':view,'capabilities':capabilities()})
+        except Exception as e:return dump({'ok':False,'error':str(e)[:500]})
+    def context(args,session_id=None,task_id=None,**kw):
+        try:
+            state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))
+            if not state:raise ValueError('No current task')
+            if session_id and state.get('session_id')!=session_id:raise ValueError('Mission belongs to another session')
+            return dump({'ok':True,**select(state,args.get('goal') or state['goal'],args.get('candidates',[]),args.get('kind','research'),bool(args.get('public_goal',False)),args.get('mode'))})
+        except Exception as e:return dump({'ok':False,'error':str(e)[:500]})
+    def workflow(args, session_id=None, task_id=None, agent=None, **kw):
+        """Real, receipt-bound progressive workflow selection and learning."""
+        try:
+            r = registry()
+            state = r.resolve(session_id=session_id or '', host_task_id=task_id or '',
+                              mission_id=args.get('mission_id', ''))
+            if not state:
+                raise ValueError('No current task')
+            if session_id and state.get('session_id') != session_id:
+                raise ValueError('Mission belongs to another session')
+            action = args.get('action', 'status')
+            if action == 'status':
+                return dump({'ok': True, 'mission_id': state['mission_id'],
+                             'tier': (state.get('workflow') or {}).get('tier'),
+                             'pyramid': state.get('pyramid', {}),
+                             'next': 'NEXT: call ctt_workflow(action="menu") to open the current gate.'})
+            secret_scope = getattr(agent, 'secret_scope', None) or kw.get('secret_scope')
+            svc = service(secret_scope)
+            out = svc.dispatch(state, action, {k: v for k, v in args.items() if k != 'action'})
+            out = {k: v for k, v in out.items() if k != 'state'}
+            return dump({'ok': True, 'mission_id': state['mission_id'], **out})
+        except Exception as e:
+            return dump({'ok': False, 'error': str(e)[:500]})
+
+    workflowprops = {'action': {'type': 'string', 'enum': ['status', 'menu', 'select', 'page', 'next', 'review', 'reflect', 'propose', 'activate']}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
+    ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Select a workflow progressively, read one page/node, advance with evidence, assess and improve fit.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': ['action'], 'additionalProperties': False}}, workflow, description='Progressive workflow gate and bounded evidence-backed learning.')
+    taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
+    contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}
+    for name,fn,props,required,description in [('ctt_task',task,taskprops,['action'],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
+    for name,fn in [('pre_llm_call',pre),('subagent_start',child),('pre_tool_call',intent),('post_tool_call',post),('transform_tool_result',transform)]:ctx.register_hook(name,fn)

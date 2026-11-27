@@ -1,0 +1,42 @@
+name: CTT source CI
+# Lightweight checks only: stdlib unit tests + catalog/packaging/privacy
+# preflight. The full Hermes core suite is intentionally not run here.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      # Action SHAs resolved via the public GitHub API (gh api repos/.../commits/<tag>).
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Unit tests (stdlib)
+        run: python -m unittest discover -s tests -v
+
+      - name: Catalog readiness
+        run: python scripts/validate_catalog.py --strict
+
+      - name: Privacy scan
+        run: python scripts/privacy_scan.py --include-tests
+
+      - name: Source-only packaging check
+        run: python scripts/package_source.py --check

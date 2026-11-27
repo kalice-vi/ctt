@@ -1,0 +1,38 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Local runtime data and generated artifacts (never public source)
+plugin-data/
+dist/
+/build/
+logs/
+*.log
+eval-reports/
+*.db
+*.sqlite
+*.sqlite3
+
+# Secrets and credential files
+.env
+.env.*
+auth.json
+credentials.json
+credentials.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.netrc
+.npmrc
+
+# Local learned sources: excluded from git and from release packages
+nodes/learned-*/
+workflows/learned-*/

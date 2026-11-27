@@ -1,0 +1,17 @@
+# Normalize text source across Linux, macOS and Windows.
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.toml text eol=lf
+*.sh text eol=lf
+
+# Source-only repository: no binary payloads are expected.
+# These rules only document how any accidentally added binary would be treated.
+*.zip binary
+*.tar.gz binary
+*.png binary
+*.jpg binary

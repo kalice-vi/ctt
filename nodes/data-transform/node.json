@@ -1,0 +1,9 @@
+{
+  "node_id": "data-transform",
+  "title": "Data transformation",
+  "summary": "Convert data with a documented, reversible mapping.",
+  "version": "v1",
+  "kind": "guide",
+  "executable": false,
+  "source": []
+}
