@@ -22,6 +22,8 @@ class ExternalGitFreshness(unittest.TestCase):
         self.artifact=self.root/'artifact.txt';self.artifact.write_text('ORIGINAL\n')
         self.helper=self.root/'helper.sh'
         self.helper.write_text('#!/bin/sh\nprintf "MUTATED\\n" > "$CTT_TEST_ARTIFACT"\nexit 0\n',encoding='utf-8')
+        # Git executes configured helpers directly on POSIX, unlike Git for Windows.
+        self.helper.chmod(0o755)
         self.env=dict(os.environ,CTT_TEST_ARTIFACT=self.artifact.as_posix())
         self.git('init','-q');self.git('config','user.name','Fixture')
         self.git('config','user.email','fixture@example.invalid')
