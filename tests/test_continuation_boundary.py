@@ -35,7 +35,7 @@ class BookkeepingBoundary(unittest.TestCase):
         self.assertEqual(self.intent(self.command+' --arbitrary-code "x"'),['i'])
 class BundledVerifyRecipe(unittest.TestCase):
     def test_self_contained_browser_recipe_and_explicit_verify_round_trip(self):
-        text=(HERE/'skills/ctt/references/06-verify.md').read_text()
+        text=(HERE/'skills/ctt/references/06-verify.md').read_text(encoding='utf-8')
         for term in ['new_tab(', 'js(', 'page_info()', 'browser object', 'response["state"]', 'source_tool_call_id', '--mission-id', 'task_cli.py', '--payload']:
             self.assertIn(term,text)
 if __name__=='__main__':unittest.main()

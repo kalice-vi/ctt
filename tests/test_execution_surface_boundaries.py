@@ -1,6 +1,7 @@
 """Every execution surface and shell line participates in task freshness."""
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 from unittest.mock import patch
 from test_adaptive_gate_router import module
 from test_host_integration import HostContext
+from shell_fixture import native_bash
 
 
 class ExecutionSurfaceBoundaries(unittest.TestCase):
@@ -20,8 +22,8 @@ class ExecutionSurfaceBoundaries(unittest.TestCase):
             builder.write_text("from pathlib import Path\nPath('artifact.txt').write_text('v2')\n")
             reg.record_tool('s','','terminal',{'command':'cat artifact.txt'},{'exit_code':0},'old-check')
             reg.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'check','verdict':'pass','source_tool_call_id':'old-check'}],'gaps':[]})
-            command='pwd\npython3 artifact_builder.py'
-            result=subprocess.run(['bash','-c',command],cwd=home,capture_output=True,text=True,check=True)
+            command='pwd\n'+shlex.quote(Path(sys.executable).as_posix())+' artifact_builder.py'
+            result=subprocess.run([native_bash(),'-c',command],cwd=home,capture_output=True,text=True,check=True)
             self.assertEqual(artifact.read_text(),'v2')
             reg.record_tool('s','','terminal',{'command':command},{'exit_code':result.returncode,'output':result.stdout},'multiline-write')
             self.assertEqual(reg.get(mid)['verification']['result'],'pending')

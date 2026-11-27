@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from test_adaptive_gate_router import module
+from shell_fixture import native_bash
 
 
 class PreRedactionMutation(unittest.TestCase):
@@ -28,7 +29,7 @@ class PreRedactionMutation(unittest.TestCase):
 
     def test_real_long_shell_action_is_classified_before_command_truncation(self):
         command='pwd '+(' '*1400)+'; printf changed > artifact.txt'
-        result=subprocess.run(['bash','-c',command],cwd=self.root,capture_output=True,text=True,check=True)
+        result=subprocess.run([native_bash(),'-c',command],cwd=self.root,capture_output=True,text=True,check=True)
         self.assertEqual(self.artifact.read_text(),'changed')
         self.reg.record_tool('s','','terminal',{'command':command},{'exit_code':result.returncode,'output':result.stdout},'long-action')
         self.assert_stale()

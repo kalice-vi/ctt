@@ -1,10 +1,19 @@
 # CTT — Complete The Tasks
 
-CTT is a Hermes plugin that gives an AI agent an evidence-linked workflow for
-multi-step, ambiguous or risky work. Version **3.0.0** introduces the *pyramid
-workflow architecture*: a small admission gate, a deterministic tier router, a
-hierarchical workflow gate, and page-by-page execution over a shared pool of
-reusable node materials.
+**Help Hermes finish what it starts.**
+
+CTT gives Hermes a clear path from your request to a checked result. It breaks
+bigger jobs into manageable steps, saves progress, and checks the actual output
+before calling a task done. When a useful lesson emerges, it can propose a
+reusable improvement—with checks and review before it is added.
+
+- **Keep work on track:** follow clear steps instead of juggling the whole job at once.
+- **Pick up where work stopped:** save progress and keep unfinished actions visible.
+- **Check the result:** use real files and test results, not just the agent's word.
+- **Build on useful lessons:** review and test reusable improvements without rewriting the core.
+
+Version **3.0.0** keeps everyday chat lightweight and loads detailed guidance
+only when the next step needs it. The technical design is explained below.
 
 > **Catalog status.** This is the source distribution for CTT 3.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
