@@ -12,6 +12,8 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `tree-model.js`, `tree-geometry.js`, `tree-model.test.cjs`, `tree-motion.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo, shared route geometry and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
+- `starter-village-comparison.md`: three isolated `qwen3.8-flash` starter-village SVG artifacts for direct visual comparison.
+- `starter-village-hermes.svg`, `starter-village-superpowers.svg`, `starter-village-ctt.svg`: original self-contained vector maps; companion `*-NOTES.md` files record intent and checks.
 
 ## This is a story, not a measurement
 
