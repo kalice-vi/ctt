@@ -140,6 +140,22 @@ class PlanCheckpoint(unittest.TestCase):
         saved = self.registry.checkpoint(self.mid, 'state_update', {'plan': independent})
         self.assertEqual(saved['plan']['relations'], [])
 
+    def test_semantic_core_requires_whole_outcome_frame_before_checkpoint(self):
+        before = self.registry.get(self.mid)['checkpoint_version']
+        with self.assertRaisesRegex(ValueError, 'frame'):
+            self.registry.checkpoint(self.mid, 'state_update', {'plan': {
+                'core': 'Build a CLI and prove its CSV-to-JSON integration',
+                'criteria': ['CLI output matches input totals'],
+                'steps': ['build CLI', 'run tests']}})
+        self.assertEqual(self.registry.get(self.mid)['checkpoint_version'], before)
+
+    def test_frame_only_plan_does_not_require_invented_relation(self):
+        saved = self.registry.checkpoint(self.mid, 'state_update', {'plan': {
+            'core': 'Deliver two independent checked files',
+            'frame': ['first file', 'second file'],
+            'relations': [], 'steps': ['build both']}})
+        self.assertEqual(saved['plan']['frame'], ['first file', 'second file'])
+
     def test_revision_history_cannot_be_supplied_by_caller(self):
         forged = self.plan()
         forged['revision'] = 999

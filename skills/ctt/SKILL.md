@@ -32,7 +32,11 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 4. Load only the selected branch before action. For substantial work, use the
    adaptive top-down plan in `references/04-design.md` before creating the main
    artifact: core outcome, whole-result frame, consequential typed relations,
-   then the nearest branch and a checked first usable slice. Lite stays light.
+   then the nearest branch and a checked first usable slice. Checkpoint the
+   **frame with the core** and read it back; a core plus a step list without
+   the frame is not a completed substantial plan. Use full step paths such as
+   `references/04-design.md` with `ctt_task(action="step")`, never `"04"`.
+   Lite stays light.
    The runtime records plan revisions; it cannot judge whether the plan is wise.
    For a new host task with
    `pyramid.required`, load `references/workflow.md` and open the workflow gate

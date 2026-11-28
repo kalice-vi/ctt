@@ -659,6 +659,8 @@ class Registry:
         for key in ('steps', 'hitl', 'criteria', 'frame', 'relations'):
             if key in clean and not isinstance(clean[key], list):
                 raise ValueError(f'plan {key} must be a list')
+        if 'core' in supplied and 'core' not in prior and not clean.get('frame'):
+            raise ValueError('plan frame must name the whole outcome before a new semantic core')
         if 'frame' in clean and any(not isinstance(v, str) or not v.strip()
                                     for v in clean['frame']):
             raise ValueError('plan frame must name its parts')

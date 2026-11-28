@@ -26,7 +26,9 @@ The SQLite journal owns revisions; do not set `revision` or `history` yourself.
    competing user outcomes or high-stakes restrictions.
 2. **Frame:** name the major outcome parts before detailing any one part.
    Cover the whole deliverable; three to five is a useful prompt, never a
-   validator. Identify an owner/check for each essential outcome.
+   validator. Identify an owner/check for each essential outcome. Checkpoint
+   `frame` together with `core` and read it back **before** the first artifact;
+   a core plus a list of steps is not the whole-outcome frame.
 3. **Relationships:** map only consequential interfaces as short typed lines:
    `A —[handoff/dependency/shared constraint/conflict/feedback]→ B;
    contract; observable integration check`. In structured plans use `relations`
