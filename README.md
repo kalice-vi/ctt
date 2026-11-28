@@ -12,7 +12,7 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `tree-model.js`, `tree-geometry.js`, `tree-model.test.cjs`, `tree-motion.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo, shared route geometry and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
-- [`benchmark-311/`](benchmark-311/README.md): the primary six-artifact comparison—two briefs × three isolated profiles—published byte-for-byte, with both CTT workflow sessions explicitly partial.
+- [`benchmark-311/`](benchmark-311/README.md): the primary nine-artifact comparison—three briefs × three isolated profiles—including original Tea Ride key art; all three CTT workflow sessions are explicitly partial.
 
 ## This is a story, not a measurement
 
