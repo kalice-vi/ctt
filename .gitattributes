@@ -1,0 +1,4 @@
+# Preserve byte-identical agent SVG artifacts on Windows and Linux.
+starter-village-hermes.svg -text
+starter-village-superpowers.svg -text
+starter-village-ctt.svg -text
