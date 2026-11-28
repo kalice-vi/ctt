@@ -15,6 +15,13 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 
 ## This is a story, not a measurement
 
+The two `pelican-with*.svg` files are separate real one-run agent artifacts
+for a [CTT versus no-CTT comparison](https://github.com/kalice-vi/ctt/blob/main/docs/pelican-comparison.md).
+They are **not** part of the synthetic 100-task animation or a pelican-bench
+leaderboard score. The baseline SVG was saved to a file but absent from the
+visible final answer, so it does not pass the upstream first-SVG extraction
+rule. Do not infer a winner from these two pictures.
+
 Exactly 100 synthetic task IDs arrive one after another. Fourteen illustrate
 fix → recheck; ten stay waiting for review. The final state is 90 checked done
 and 10 waiting, all 100 accounted for. No real tasks, model calls, private data,
