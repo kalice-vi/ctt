@@ -96,13 +96,13 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-## Six matched SVG sessions: fantasy village and city district
+## Nine matched SVG sessions: fantasy village, city district and Tea Ride
 
-The same `qwen3.8-flash` model and budget ran in six isolated sessions,
-launched together: Hermes-only, Hermes + Superpowers, and Hermes + CTT
-for each of two byte-identical-per-subject briefs. These are the actual,
-unmodified SVG files, not synthetic animation frames. Click a preview for
-its full vector artifact; read the [briefs, hashes and limitations](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/README.md).
+The same `qwen3.8-flash` model and budget ran in nine isolated sessions,
+launched in two concurrent batches: Hermes-only, Hermes + Superpowers, and
+Hermes + CTT for each of three byte-identical-per-subject briefs. These are the
+actual, unmodified SVG files, not synthetic animation frames. Click a preview
+for its full vector artifact; read the [briefs, hashes and limitations](https://github.com/kalice-vi/ctt/blob/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/README.md).
 
 ### Fantasy starter village
 
@@ -116,11 +116,24 @@ its full vector artifact; read the [briefs, hashes and limitations](https://gith
 |:---:|:---:|:---:|
 | [![Lumen Quarter, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-none.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-none.svg) | [![Lantern Quay, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-superpowers.svg) | [![Lantern Quarter, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-ctt.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-ctt.svg) |
 
-All six SVGs parsed, rendered offline and have corresponding original receipts.
-**Both CTT artifacts passed SVG checks, but their workflow selection remained
-unresolved (`needs_review` below the confidence threshold), so those two CTT
-missions are partial—not CTT workflow passes.** This is one creative sample
-per setup, with no blinded quality score or proof of a general winner.
+### The Tea Ride — original key art
+
+The third brief draws on [The Tea Ride](https://github.com/ChetasLua/the-tea-ride)
+as a subject, not as a publication destination. The three arm outputs are
+independent original SVG illustrations; the film repository was not modified.
+
+| Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---:|:---:|:---:|
+| [![Tea Ride key art, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-none.svg)](https://github.com/kalice-vi/ctt/blob/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-none.svg) | [![Tea Ride key art, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-superpowers.svg) | [![Tea Ride key art, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-ctt.svg)](https://github.com/kalice-vi/ctt/blob/dd9fee40511489b063a87cf3dae17288d521d746/benchmark-311/tea-ride-ctt.svg) |
+| 545 s | 515 s | 745 s |
+
+All nine SVGs parsed and rendered offline and have corresponding original receipts.
+**The CTT SVGs passed artifact checks, but all three CTT workflow missions
+remained partial because hierarchical workflow selection was unresolved
+(`needs_review` below the confidence threshold). They are not CTT workflow
+passes.** The Tea Ride CTT arm was slower than both comparators; this does not
+prove visual quality or a general performance effect. There is one creative
+sample per setup, with no blinded quality score or proof of a general winner.
 
 > **Catalog status.** This is the source distribution for CTT 3.1.1.
 > Catalog installation by name is available only after a Hermes maintainer
