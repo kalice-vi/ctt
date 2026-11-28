@@ -7,6 +7,9 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `ctt-flow.png` / `.svg`: five clear steps, failed-check handling and reviewed lessons.
 - `ctt-readme.kanvas.json`: both artboards, built and rendered with Kanvas Studio 0.5.0.
 - `ctt-100-tasks.gif`: 30-second loop, 360 actual browser-rendered frames.
+- `ctt-decision-tree.gif`: 40-second fast-forward through the detailed decision tree (320 real browser canvas frames).
+- `ctt-decision-tree.html`: offline interactive decision map; trace one task, pan/zoom and inspect branches.
+- `tree-model.js`, `tree-model.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo source and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
 
@@ -21,6 +24,19 @@ The GIF's 30-second loop consists of a 28-second illustrative timeline and a
 2-second final hold. Overlapping dots are explanatory, not execution-concurrency
 telemetry. The HTML has Play/Pause, Replay, 1×/2×/4× speed and a timeline scrubber,
 and starts paused when the browser requests reduced motion.
+
+`ctt-decision-tree.html` is a second, more detailed offline view. Select any
+of the 100 task IDs to inspect its path, or click a node, pan/zoom, use Overview
+and Auto-follow. It shows the actual catalog families and possible workflow
+choices, but the moving decisions, timings and outcomes are invented. Lite
+checks and closes deterministically; Standard/Controlled use Verify/Close
+Decisions. The tier router is code-owned, not a model call. Uncertain intake
+or missing approval stays waiting. Its 40-second GIF is an explanatory
+fast-forward with 320 actual browser-rendered frames, not a benchmark.
+
+Run its separate tests with `node --test tree-model.test.cjs`. The full catalog
+is shown for orientation; real progressive routing loads only the relevant
+current menu, not every branch simultaneously.
 
 ## Verify or reproduce
 
