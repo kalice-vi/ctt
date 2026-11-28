@@ -64,9 +64,9 @@ for editable Kanvas artwork and the synthetic timeline source.
 
 ## Follow the decisions
 
-![Illustrative fast-forward: 100 task IDs branch through Gate, tier routing, workflow selection, checks and review](https://raw.githubusercontent.com/kalice-vi/ctt/a9c7fc3ded6eec2a747059db0a388cbb564a8f8d/ctt-decision-tree.gif)
+![Illustrative fast-forward: 100 task IDs branch through Gate, tier routing, workflow selection, checks and review](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.gif)
 
-[Open the interactive decision tree](https://raw.githubusercontent.com/kalice-vi/ctt/a9c7fc3ded6eec2a747059db0a388cbb564a8f8d/ctt-decision-tree.html) locally to trace any task ID. Pan, zoom or choose Overview;
+[Open the interactive decision tree](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.html) locally to trace any task ID. Pan, zoom or choose Overview;
 Auto-follow tracks the active branch. The map shows the actual ten work families
 and their workflow choices, while a live-style event log and counters show how
 these **synthetic** requests move through the diagram.
@@ -80,15 +80,17 @@ these **synthetic** requests move through the diagram.
   approval stays waiting. A reusable improvement needs separate review.
 
 The GIF is a **45-second illustration (360 browser-rendered frames), not a
-benchmark**. Connectors and gold particles now use the same route: inactive
-branches stay dim, while task arrivals continue across multiple paths into the
-later half. The ten workflow families use compact selection slots and a join
-before the next page; click an ID for its exact named workflow. The complete
-catalog is displayed for orientation; real CTT loads only the eligible menu
-and next page, not all branches at once. The 100 choices, timings, overlapping
-dots, outcomes and decision-visit counts are invented, not measured task
-execution, concurrency or model-call counts. See the
-[visual-demo guide](docs/visual-demo.md) for the detailed explanation and tests.
+benchmark**. Connectors and gold particles follow the same geometry: lines
+stay muted throughout, while a node glows only when a bright task dot touches
+it and goes dark when the dot leaves. Task arrivals continue across multiple
+paths into the later half. The ten workflow families use compact selection
+slots and a join before the next page; click an ID for its exact named
+workflow. The complete catalog is displayed for orientation; real CTT loads
+only the eligible menu and next page, not all branches at once. The 100
+choices, timings, overlapping dots, outcomes and decision-visit counts are
+invented, not measured task execution, concurrency or model-call counts.
+See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
+and tests.
 
 > **Catalog status.** This is the source distribution for CTT 3.0.0.
 > Catalog installation by name is available only after a Hermes maintainer

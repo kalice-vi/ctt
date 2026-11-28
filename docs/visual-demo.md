@@ -16,9 +16,9 @@ same immutable visual commit, rather than silently changing with that branch.
 - [Hero SVG](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-hero.svg)
 - [Flow SVG](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-flow.svg)
 - [Animation source and deterministic tests](https://github.com/kalice-vi/ctt/tree/3894f21cdea51c15591519eb79739d2042ab9f57)
-- [Detailed offline decision-tree animation](https://raw.githubusercontent.com/kalice-vi/ctt/a9c7fc3ded6eec2a747059db0a388cbb564a8f8d/ctt-decision-tree.html)
-- [45-second decision-tree GIF](https://raw.githubusercontent.com/kalice-vi/ctt/a9c7fc3ded6eec2a747059db0a388cbb564a8f8d/ctt-decision-tree.gif)
-- [Decision-tree model, geometry and tests](https://github.com/kalice-vi/ctt/tree/a9c7fc3ded6eec2a747059db0a388cbb564a8f8d)
+- [Detailed offline decision-tree animation](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.html)
+- [45-second decision-tree GIF](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.gif)
+- [Decision-tree model, geometry and tests](https://github.com/kalice-vi/ctt/tree/0721b14d81f42698a28ad8363046b6438ac08145)
 
 Save `index.html` locally and open it in a browser. It contains its own model
 and rendering code, makes no model calls and needs no server, CDN, login or key.
@@ -75,11 +75,13 @@ same synthetic timeline, **not** measured model calls, cost or concurrency.
 The accompanying GIF is 45 seconds, 360 browser canvas frames at 8 fps with
 an end hold. It is an orientation clip; open the HTML and zoom to read the
 individual workflow choices. The map compacts each family into one selection
-slot and routes all slots through a common join. Each displayed connector and
-its gold particle use the same path; only currently occupied segments glow.
-The arrivals are spread through the later half rather than leaving a long idle
-ending. The actual design was visually checked at browser width and the real
-downloaded HTML was exercised.
+slot and routes all slots through a common join. Each displayed connector
+stays muted; the gold dot remains bright in motion. A node glows only while
+the dot touches it, then goes dark as the dot departs. Brief contact intervals
+also show arrival at waiting and completed destinations. Arrivals are spread
+through the later half rather than leaving a long idle ending. The actual
+design was visually checked at browser width and the real downloaded HTML was
+exercised.
 
 To validate the catalog paths, checkpoints and conservative waiting logic:
 
