@@ -20,7 +20,7 @@ maintainer: kalice-vi
 tier: community
 category: automation
 requires_hermes: ">=0.23.2"
-version: "3.0.0"
+version: "3.1.0"
 readme: true
 platforms: [linux, macos, windows]
 capabilities:

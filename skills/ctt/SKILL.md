@@ -1,12 +1,12 @@
 ---
 name: ctt
 description: "Use when creating or modifying artifacts, apps, scripts, documents or systems; fixing, debugging, researching, investigating, planning, automating, or completing multi-step work. Required for admitted tasks, ambiguous choices, risky actions and continuation. Ordinary conversation and self-contained general questions needing no research or action are exempt."
-version: 5.0.0
+version: 5.1.0
 ---
 
 # CTT — Complete The Tasks
 
-Use a workflow proportional to the work. Evidence defines completion; call counts do not. CTT orchestrates work, not domain expertise or user authority.
+Use a workflow proportional to the work. Evidence defines completion; call counts do not. CTT orchestrates work, not domain expertise or user authority. Treat important assumptions as unproven until checked; seek relevant expertise and existing reusable work before inventing. Produce a first usable result early, repair it on observed failures, and critically verify the actual user outcome before claiming done.
 
 ## Admission — before CTT state or inference
 
@@ -44,7 +44,7 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 - A checkpoint is not rollback, external readback, process restart or proof. Inspect unconfirmed writes before retry.
 - Load `references/06-verify.md` before artifact checks; it includes supported browser helpers and observed source_tool_call_id → Verify event → selected Decision coverage → Close recipes.
 - `ctt_task(action="verify",payload={result:"pass",checks:[{id,verdict:"pass",source_tool_call_id}],gaps:[]})` must reference actual observations. Generic checkpoint cannot certify pass. Unknown handles, blocking gaps and stale edited files cannot be hidden.
-- Freeze the tested artifact; a later edit needs fresh checks. Complete closure before optional polish.
+- Freeze the exact final artifact only after essential user-outcome criteria pass on its real consumption surface. A missing decisive check remains unverified (blocking when essential); first try a distinct permitted verifier, not a proxy. After any repair, rerun fresh checks before Verify/Close; optional polish has a bounded stop. See `references/06-verify.md`.
 - `ctt_task(action="close",status="done|partial|blocked")`: done requires current checks, resolved operations and selected decision coverage. Do not override a latest partial/blocked/uncertain model close verdict.
 
 ## Decision contract

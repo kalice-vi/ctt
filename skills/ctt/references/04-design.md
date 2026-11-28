@@ -18,9 +18,9 @@ Turn strategy/research into an executable, verifiable plan. Skip for trivial one
 ## Design checklist (distilled: workflow automation + safe loops)
 1. **Suitability & scope (when automating):** assess repetitiveness, rule clarity, data availability, error tolerance, and stakes. Keep high-stakes judgment/approval human-owned (HITL); automate low-risk/recoverable parts first.
 2. **Decidable goal & boundaries:** set machine-checkable done criteria where possible (tests, diff, counts, artifact/exit, reconciliation). Define what must NOT happen (anti-Goodhart/guardrails).
-3. **Workflow blueprint:** trigger/inputs, agents/roles + tools, flow (sequential/parallel/conditional), state/memory handoff, outputs/artifacts and ownership.
-4. **Reliability & loop damping:** retries with cap/backoff, fallback/escalation, idempotence where relevant, hard stop on repeated failure. No unbounded spin.
-5. **Verification plan (for 06):** independent/deterministic checks preferred (build/type/lint/tests, diff review, runtime/smoke, security/sanity, external read-back/reconciliation) and evidence to collect.
+3. **Workflow blueprint:** trigger/inputs, agents/roles + tools, flow (sequential/parallel/conditional), state/memory handoff, outputs/artifacts and ownership. Define the **first usable artifact** or smallest end-to-end slice that demonstrates the core user outcome; check it before polish or feature expansion. This is a staging result, not a completion claim.
+4. **Reliability & loop damping:** retries with cap/backoff, fallback/escalation, idempotence where relevant, hard stop on repeated *unchanged* failure. No unbounded spin; after a failed path, diagnose evidence and try a different authorized path rather than abandoning a feasible outcome.
+5. **Verification plan (for 06):** independent/deterministic checks preferred (build/type/lint/tests, diff review, runtime/smoke, security/sanity, external read-back/reconciliation) and evidence to collect. Map every user-visible criterion to a decisive observation on the actual artifact, including an adversarial counterexample where appropriate; cosmetic or subjective criteria need a real review surface, not a syntax proxy.
 6. **Risk, HITL & rollback:** classify reversible/internal vs external/irreversible actions; require confirmation for high-stakes side effects; define rollback/compensation and failure handling.
 7. **State update:** write `plan`, `boundaries`, `hitl`, `fallback` into `mission-state.json`.
 

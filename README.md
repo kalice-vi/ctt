@@ -14,8 +14,12 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-Version **3.0.0** keeps everyday chat lightweight and loads detailed guidance
-only when the next step needs it.
+The source tree declares **3.1.0** (pending publication). It keeps everyday
+chat lightweight and loads detailed guidance only when needed. The bundled
+workflow guidance is **5.1.0**:
+research challenges assumptions and reuses suitable work, execution produces a
+first usable result before polish, and completion requires fresh checks against
+the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
 
@@ -100,7 +104,7 @@ Hermes home, with the same main model and provider. The only configured plugin
 difference was CTT. These are the **actual saved SVG files**, not the synthetic
 animation above and **not a blind quality score**.
 
-| Without CTT | With CTT 3.0.0 |
+| Without CTT | With CTT 3.0.0 (historical run) |
 |:---:|:---:|
 | ![Pelican riding a bicycle produced without CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-without-ctt.svg) | ![Pelican riding a bicycle produced with CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-with-ctt.svg) |
 | Saved SVG; final answer contained only a path | Saved SVG; complete SVG also appeared in final answer |
@@ -112,13 +116,18 @@ Neither image was blind-scored. The CTT mission was still `verifying`, not
 closed as done, when captured. This one pair cannot establish a quality or cost
 advantage. See [the exact methodology, run measurements and limitations](docs/pelican-comparison.md).
 
-> **Catalog status.** This is the source distribution for CTT 3.0.0.
+> **Catalog status.** This is the source distribution for CTT 3.1.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
 ## Three isolated starter-village SVGs
 
-These three original [top-down fantasy RPG village maps and run details](docs/starter-village-comparison.md) let you compare the same `qwen3.8-flash` brief under Hermes only, Hermes + Superpowers, and Hermes + CTT. The SVGs below are loaded from a **pinned commit** on this repo's `visuals` branch; click for the full vector files.
+These are **historical benchmark artifacts** from the earlier source/plugin
+state; they are not results produced by the pending 3.1.0 source tree.
+The three original [top-down fantasy RPG village maps and run details](docs/starter-village-comparison.md)
+compare the same `qwen3.8-flash` brief under Hermes only, Hermes + Superpowers,
+and Hermes + CTT. The SVGs below come from a **pinned commit** on the `visuals`
+branch; click for the full vector files.
 
 | Hermes only | Hermes + Superpowers | Hermes + CTT |
 |:---:|:---:|:---:|
@@ -133,7 +142,8 @@ All three SVGs parsed and rendered locally, but this is **one creative run per s
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.0.0` |
+| Plugin version | `3.1.0` |
+| Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
 | Tools | `ctt_task`, `ctt_context`, `ctt_workflow` |

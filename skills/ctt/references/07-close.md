@@ -32,6 +32,7 @@ real phase decision. Read persisted attempts, exact-model successful inference,
 valid decisions and failures without manually changing their counts.
 
 ## Close report
+Before reporting, compare the **actual user outcome** with every essential criterion on the exact verified final artifact. A process decision, successful tool invocation or passing syntax check is not a substitute for a user-facing result. A required criterion left **unverified** is a blocking gap; choose partial/blocked instead of done, and state the next permitted check or unblock condition. Optional polish can remain when the essential outcome is proven; never delay closure indefinitely for an undefined ideal.
 1. **Status:** `done` or `blocked` (or `partial` explicitly stated) — never claim done without verify evidence.
 2. **What was delivered:** concrete artifacts/changes/results.
 3. **Evidence:** key proofs (paths, outputs, checks ✅/⚠️/❌).
