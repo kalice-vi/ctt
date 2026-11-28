@@ -1,0 +1,43 @@
+# CTT — visual companion
+
+Editable artwork and a clearly labelled **illustrative simulation** for the
+[CTT plugin](https://github.com/kalice-vi/ctt).
+
+- `ctt-hero.png` / `.svg`: the user-facing introduction.
+- `ctt-flow.png` / `.svg`: five clear steps, failed-check handling and reviewed lessons.
+- `ctt-readme.kanvas.json`: both artboards, built and rendered with Kanvas Studio 0.5.0.
+- `ctt-100-tasks.gif`: 30-second loop, 360 actual browser-rendered frames.
+- `index.html`: offline interactive animation; download and open locally.
+- `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
+
+## This is a story, not a measurement
+
+Exactly 100 synthetic task IDs arrive one after another. Fourteen illustrate
+fix → recheck; ten stay waiting for review. The final state is 90 checked done
+and 10 waiting, all 100 accounted for. No real tasks, model calls, private data,
+throughput measurement, cost savings or automatic learning claim are involved.
+
+The GIF's 30-second loop consists of a 28-second illustrative timeline and a
+2-second final hold. Overlapping dots are explanatory, not execution-concurrency
+telemetry. The HTML has Play/Pause, Replay, 1×/2×/4× speed and a timeline scrubber,
+and starts paused when the browser requests reduced motion.
+
+## Verify or reproduce
+
+No Node dependencies are needed for the timeline tests:
+
+```bash
+node --test model.test.cjs
+```
+
+The HTML embeds `model.js` at the `/*__MODEL__*/` marker in `template.html`.
+`window.CTTDemo.renderAt(seconds)` seeks and pauses for deterministic capture.
+The GIF uses canvas PNG frames at 12 fps, followed by FFmpeg palette generation
+and GIF encoding. These checks verify the illustration, not agent performance.
+
+Open the Kanvas JSON in Kanvas Studio to edit all text and shapes. The design
+uses Arial and contains no external font or image dependencies.
+
+This branch is separate from the plugin's source-only distribution. It does
+not change CTT runtime source, release `v3.0.0`, or the catalog source pin.
+MIT License; see `LICENSE`.

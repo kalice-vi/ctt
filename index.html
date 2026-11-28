@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CTT — 100 tasks, illustrated</title>
+<style>
+:root{color-scheme:dark;--ink:#eef4f8;--muted:#b8c5d0;--gold:#f4b860;--mint:#5bd6b1;--bg:#101820;--rule:#344452}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:16px Arial,sans-serif;margin:0;padding:24px}main{max-width:1200px;margin:auto}canvas{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:8px}nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:18px 0}button,select{font:inherit;background:#1b2833;color:var(--ink);border:1px solid #536879;border-radius:6px;padding:10px 16px;cursor:pointer}button:hover,select:hover{border-color:var(--gold)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}#play{background:var(--gold);color:var(--bg);font-weight:700;border-color:var(--gold)}label{display:flex;align-items:center;gap:10px}input[type=range]{accent-color:var(--gold);width:min(280px,60vw)}output{font-variant-numeric:tabular-nums;min-width:100px;color:var(--muted)}.summary{display:flex;flex-wrap:wrap;gap:10px 24px;color:var(--muted);padding:14px 0;border-top:1px solid var(--rule)}.summary strong{color:var(--ink);font-variant-numeric:tabular-nums}.notice{font-size:14px;line-height:1.6;color:var(--muted);margin-top:10px;max-width:1080px}.notice b{color:var(--gold)}.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}footer{color:var(--muted);font-size:13px;margin:20px 0}a{color:var(--gold)}@media(max-width:600px){body{padding:10px}nav{gap:8px}button,select{padding:9px 12px}.summary{gap:8px 18px}.notice{font-size:13px}}
+</style>
+</head>
+<body><main>
+<canvas id="scene" width="1200" height="730" aria-label="Animated illustrative flow of exactly 100 sequential task arrivals into CTT. Final state: 90 checked done, 10 visibly waiting for review."></canvas>
+<nav aria-label="Animation controls">
+<button id="play" type="button" aria-pressed="true">Pause</button><button id="replay" type="button">Replay</button>
+<label>Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+<label for="scrub">Timeline <input id="scrub" type="range" min="0" max="28" step="0.01" value="0"></label><output id="time">0.00 / 28s</output>
+</nav>
+<section class="summary" aria-label="Current task totals"><span>Submitted <strong id="submitted">0</strong>/100</span><span>In progress <strong id="active">0</strong></span><span>Checked done <strong id="done">0</strong></span><span>Waiting for review <strong id="waiting">0</strong></span><span>Not yet submitted <strong id="pending">100</strong></span></section>
+<p id="phase" role="status">Illustration ready.</p>
+<div class="legend"><span><i style="background:#f4b860"></i>Work / fix / waiting</span><span><i style="background:#5bd6b1"></i>Check / review / done</span><span><i style="background:#344452"></i>Not yet submitted</span></div>
+<p class="notice"><b>Illustrative simulation — not a benchmark.</b> Exactly 100 synthetic task IDs arrive one after another. Timings, overlapping dots and outcomes are invented to explain the flow, not measurements of CTT throughput or execution concurrency. Fourteen tasks illustrate fix → recheck. Ten remain visibly waiting for review; no automatic approval or success is implied. This file makes no model calls, collects no telemetry and uploads nothing.</p>
+<footer>CTT · Complete The Tasks · <a href="https://github.com/kalice-vi/ctt" target="_blank" rel="noopener noreferrer">Source & setup</a> · Space: play/pause · R: replay</footer>
+</main>
+<script>/* Illustrative timeline only. No model calls, telemetry or benchmark data. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CTTModel=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const duration=28;
+ function makeTasks(){return Array.from({length:100},(_,i)=>{
+  const id=i+1,arrival=.75+i*.21,waits=id%10===0,rework=id%7===0;
+  const plan=[['inbox',.28],['choose',.42],['work',.8+(id%3)*.12],['check',.48]];
+  if(rework)plan.push(['fix',.5],['recheck',.42]);
+  plan.push(['review',.4]);let t=arrival;
+  const segments=plan.map(([stage,length])=>{const segment={stage,start:t,end:t+length};t+=length;return segment;});
+  return {id,arrival,waits,rework,segments,finish:t};
+ });}
+ const tasks=makeTasks();
+ function snapshot(value){let time=typeof value==='number'&&Number.isFinite(value)?Math.min(duration,Math.max(0,value)):0;
+  const items=tasks.map(t=>{
+   if(time<t.arrival)return {id:t.id,stage:'pending',progress:0};
+   const segment=t.segments.find(s=>time>=s.start&&time<s.end);
+   return {id:t.id,stage:segment?segment.stage:t.waits?'waiting':'done',progress:segment?(time-segment.start)/(segment.end-segment.start):1};
+  });
+  const count=stage=>items.filter(t=>t.stage===stage).length;
+  const pending=count('pending'),done=count('done'),waiting=count('waiting'),active=100-pending-done-waiting;
+  return {time,items,pending,done,waiting,active,submitted:100-pending,counts:Object.fromEntries(['inbox','choose','work','check','fix','recheck','review','done','waiting'].map(stage=>[stage,count(stage)]))};
+ }
+ return {duration,tasks,makeTasks,snapshot};
+});
+</script>
+<script>
+'use strict';
+const M=window.CTTModel,canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');
+const colors={ink:'#eef4f8',muted:'#b8c5d0',gold:'#f4b860',mint:'#5bd6b1',bg:'#101820',rule:'#344452'};
+let elapsed=0,speed=1,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const stages=[['inbox','REQUESTS','Arrive in order'],['choose','CHOOSE A PATH','Match the task'],['work','WORK IN STEPS','One guide at a time'],['check','CHECK THE RESULT','Open it. Test it.'],['review','REVIEW','Keep or improve'],['done','FINISH','With evidence']];
+const xs=[80,280,480,680,880,1080];
+function txt(text,x,y,size=18,color=colors.ink,weight=400){ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial';ctx.fillText(text,x,y);}
+function box(x,y,w,h,color,r=0){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function line(x1,y1,x2,y2,color=colors.rule,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+function paint(t){const s=M.snapshot(t);ctx.fillStyle=colors.bg;ctx.fillRect(0,0,1200,730);
+ txt('CTT  /  COMPLETE THE TASKS',46,44,17,colors.gold,700);txt('ILLUSTRATIVE SIMULATION · NOT A BENCHMARK',710,44,15,colors.gold,700);
+ txt('100 requests. One clear path.',46,108,43,colors.ink,700);txt('Arrive → choose → work → check → review. A task is not done just because it moved.',46,145,20,colors.muted);
+ const metrics=[[s.submitted,'SUBMITTED'],[s.active,'IN PROGRESS'],[s.done,'CHECKED DONE'],[s.waiting,'WAITING FOR REVIEW']];
+ metrics.forEach(([value,label],i)=>{const x=46+i*290;txt(String(value).padStart(2,'0'),x,197,32,i===2?colors.mint:i===3?colors.gold:colors.ink,700);txt(label,x+68,194,14,colors.muted,700);});
+ line(46,220,1154,220);
+ stages.forEach(([key,title,sub],i)=>{const x=xs[i];box(x-16,247,32,32,i<3?colors.gold:colors.mint,5);txt(String(i+1),x-6,270,19,colors.bg,700);txt(title,x-34,310,14,colors.ink,700);txt(sub,x-34,336,16,colors.muted);if(i<5){line(x+24,263,xs[i+1]-30,263);txt('›',xs[i+1]-44,271,27,colors.muted);}});
+ line(80,370,1080,370,colors.rule,1);
+ for(const item of s.items){if(['pending','done','waiting'].includes(item.stage))continue;
+  let i=stages.findIndex(x=>x[0]===item.stage);const fix=['fix','recheck'].includes(item.stage);if(fix)i=item.stage==='fix'?3:2;
+  const next=Math.min(i+1,5),p=item.progress*item.progress*(3-2*item.progress);const x=xs[i]+(xs[next]-xs[i])*p,y=fix?403:362+(item.id%3)*14;
+  dot(x,y,6,fix||i<3?colors.gold:colors.mint);txt(String(item.id).padStart(3,'0'),x+9,y+4,11,colors.muted);
+ }
+ txt('↶  FAILED CHECK → FIX → RECHECK',510,421,14,colors.gold,700);txt('APPROVAL MISSING? STAY WAITING.',46,421,14,colors.muted,700);
+ txt('EVERY REQUEST STAYS ACCOUNTED FOR',46,467,16,colors.ink,700);txt('001 → 100 · sequential arrivals',820,467,16,colors.muted);
+ s.items.forEach((item,i)=>{const x=46+(i%20)*56,y=490+Math.floor(i/20)*32;const c=item.stage==='done'?colors.mint:item.stage==='pending'?colors.rule:colors.gold;box(x,y,48,25,c,4);txt(String(item.id).padStart(3,'0'),x+10,y+18,13,item.stage==='pending'?'#c1cdd7':colors.bg,700);});
+ const complete=s.time===M.duration;
+ txt(complete?'90 checked done. 10 waiting — not silently approved.':'A check can fail. A review can wait. Progress is not proof.',46,689,23,complete?colors.mint:colors.ink,700);
+ txt('Synthetic timings and outcomes · no live model calls · no performance or savings claim',46,717,14,colors.muted);
+ for(const id of ['submitted','active','done','waiting','pending'])document.getElementById(id).textContent=s[id];
+ document.querySelector('#time').textContent=s.time.toFixed(2)+' / 28s';document.querySelector('#scrub').value=s.time;
+ document.querySelector('#phase').textContent=complete?'End of illustration: 100 accounted for; 90 done, 10 waiting for review.':s.submitted===0?'Ready: requests will arrive one after another.':s.submitted+' requests submitted. Each task keeps its own place in the flow.';
+ return s;
+}
+function sync(){document.querySelector('#play').textContent=playing?'Pause':'Play';document.querySelector('#play').setAttribute('aria-pressed',String(playing));}
+function advance(now){if(playing){elapsed=Math.min(M.duration,elapsed+Math.max(0,now-last)/1000*speed);if(elapsed===M.duration)playing=false;}last=now;}
+function tick(now){advance(now);paint(elapsed);sync();requestAnimationFrame(tick);}
+function toggle(){advance(performance.now());if(!playing&&elapsed===M.duration)elapsed=0;playing=!playing;last=performance.now();paint(elapsed);sync();}
+function replay(){elapsed=0;playing=!reduced.matches;last=performance.now();paint(elapsed);sync();}
+document.querySelector('#play').onclick=toggle;document.querySelector('#replay').onclick=replay;
+document.querySelector('#speed').onchange=e=>{advance(performance.now());speed=Number(e.target.value);last=performance.now();};
+document.querySelector('#scrub').oninput=e=>{playing=false;elapsed=M.snapshot(Number(e.target.value)).time;last=performance.now();paint(elapsed);sync();};
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();toggle();}else if(e.key.toLowerCase()==='r')replay();});
+window.CTTDemo={tasks:M.tasks,duration:M.duration,seek(t){playing=false;elapsed=M.snapshot(t).time;last=performance.now();paint(elapsed);sync();return M.snapshot(elapsed);},renderAt(t){return this.seek(t);},state(){return {...M.snapshot(elapsed),playing,speed};}};
+paint(0);sync();requestAnimationFrame(tick);
+</script>
+</body></html>
