@@ -92,6 +92,26 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
+## One real SVG task, two isolated sessions
+
+The same prompt from [pelican-bench](https://github.com/delirious6423/pelican-bench) —
+“Generate an SVG of a pelican riding a bicycle” — was run once in each fresh
+Hermes home, with the same main model and provider. The only configured plugin
+difference was CTT. These are the **actual saved SVG files**, not the synthetic
+animation above and **not a blind quality score**.
+
+| Without CTT | With CTT 3.0.0 |
+|:---:|:---:|
+| ![Pelican riding a bicycle produced without CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-without-ctt.svg) | ![Pelican riding a bicycle produced with CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-with-ctt.svg) |
+| Saved SVG; final answer contained only a path | Saved SVG; complete SVG also appeared in final answer |
+
+**Important:** The upstream benchmark extracts the first complete SVG from the
+*visible answer*. By that rule the **without-CTT run is `none`**, even though
+its saved file is valid and shown here; the **with-CTT run is `complete`**.
+Neither image was blind-scored. The CTT mission was still `verifying`, not
+closed as done, when captured. This one pair cannot establish a quality or cost
+advantage. See [the exact methodology, run measurements and limitations](docs/pelican-comparison.md).
+
 > **Catalog status.** This is the source distribution for CTT 3.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
