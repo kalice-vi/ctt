@@ -12,18 +12,13 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `tree-model.js`, `tree-geometry.js`, `tree-model.test.cjs`, `tree-motion.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo, shared route geometry and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
-- `starter-village-comparison.md`: three isolated `qwen3.8-flash` starter-village SVG artifacts for direct visual comparison.
-- `starter-village-hermes.svg`, `starter-village-superpowers.svg`, `starter-village-ctt.svg`: original self-contained vector maps; companion `*-NOTES.md` files record intent and checks.
-- [`benchmark-311/`](benchmark-311/README.md): two simultaneous three-profile SVG comparisons (village and city); original six SVGs are published byte-for-byte, with both CTT workflow sessions explicitly partial.
+- [`benchmark-311/`](benchmark-311/README.md): the primary six-artifact comparison—two briefs × three isolated profiles—published byte-for-byte, with both CTT workflow sessions explicitly partial.
 
 ## This is a story, not a measurement
 
-The two `pelican-with*.svg` files are separate real one-run agent artifacts
-for a [CTT versus no-CTT comparison](https://github.com/kalice-vi/ctt/blob/main/docs/pelican-comparison.md).
-They are **not** part of the synthetic 100-task animation or a pelican-bench
-leaderboard score. The baseline SVG was saved to a file but absent from the
-visible final answer, so it does not pass the upstream first-SVG extraction
-rule. Do not infer a winner from these two pictures.
+The historical single-run visual artifacts were removed when the six-arm
+benchmark became the primary gallery. Do not infer a general winner from the
+new one-run-per-arm comparison either.
 
 Exactly 100 synthetic task IDs arrive one after another. Fourteen illustrate
 fix → recheck; ten stay waiting for review. The final state is 90 checked done
