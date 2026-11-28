@@ -104,6 +104,7 @@ _SENSITIVE_KEY = re.compile(
 _SECRET_VALUE = re.compile(
     r"(sk-[A-Za-z0-9_\-]{12,}|AIza[0-9A-Za-z_\-]{20,}|ghp_[A-Za-z0-9]{20,}|"
     r"\b\d{13,19}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----)")
+_OPAQUE_TOOL_ID = re.compile(r"(?:chatcmpl-tool-[0-9a-f]{16}|call_[0-9a-f]{12,64})\Z")
 REDACTED = "[REDACTED]"
 
 # Artifact freshness is a boundary, not a permission firewall. A tool result
@@ -365,6 +366,17 @@ def _scrub(value, known_secrets, *, depth=0):
                     known_secrets.add(val.strip())
                 out[name] = REDACTED
                 continue
+            # These typed fields carry host-owned provenance. Exempt only
+            # canonical IDs; a matching secret elsewhere in the payload wins.
+            if name in ('tool_call_id', 'source_tool_call_id',
+                        'invalidated_by_tool_call_id') and isinstance(val, str):
+                out[name] = _scrub_provenance_id(val, known_secrets, depth=depth + 1)
+                continue
+            if name == 'source_tool_call_ids' and isinstance(val, (list, tuple)):
+                out[name] = [(_scrub_provenance_id(item, known_secrets, depth=depth + 1)
+                              if isinstance(item, str) else _scrub(item, known_secrets, depth=depth + 1))
+                             for item in val[:MAX_LIST]]
+                continue
             out[name] = _scrub(val, known_secrets, depth=depth + 1)
         return out
     if isinstance(value, (list, tuple)):
@@ -390,6 +402,15 @@ def _scrub(value, known_secrets, *, depth=0):
     if isinstance(value, (int, float, bool)) or value is None:
         return value
     return _scrub(str(value), known_secrets, depth=depth + 1)
+
+def _scrub_provenance_id(value, known_secrets, *, depth):
+    if depth > 8:
+        return '[truncated:depth]'
+    if _OPAQUE_TOOL_ID.fullmatch(value):
+        # A bare 16-digit suffix is a possible PAN, but only canonical host
+        # IDs in these exact fields are exempt. Elsewhere it remains redacted.
+        return REDACTED if any(s in value for s in known_secrets if len(s) >= 4) else value
+    return _scrub(value, known_secrets, depth=depth)
 
 
 def _discover_secrets(value, known):
