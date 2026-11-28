@@ -116,6 +116,16 @@ advantage. See [the exact methodology, run measurements and limitations](docs/pe
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
+## Three isolated starter-village SVGs
+
+These three original [top-down fantasy RPG village maps and run details](docs/starter-village-comparison.md) let you compare the same `qwen3.8-flash` brief under Hermes only, Hermes + Superpowers, and Hermes + CTT. The SVGs below are loaded from a **pinned commit** on this repo's `visuals` branch; click for the full vector files.
+
+| Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---:|:---:|:---:|
+| [![Mosswick Hollow starter village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-hermes.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-hermes.svg) | [![Bramblewick starter village, with Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-superpowers.svg) | [![Embervale starter village, with CTT](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-ctt.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-ctt.svg) |
+
+All three SVGs parsed and rendered locally, but this is **one creative run per setup**, not a blind quality score or evidence of a general winner. The [comparison notes](docs/starter-village-comparison.md) record verification, visual limitations, token/time observations and failed launch attempts. Existing source-only packaging is unchanged.
+
 ## Compatibility snapshot
 
 <details>
