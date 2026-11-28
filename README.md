@@ -96,43 +96,35 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-## One real SVG task, two isolated sessions
+## Six matched SVG sessions: fantasy village and city district
 
-The same prompt from [pelican-bench](https://github.com/delirious6423/pelican-bench) —
-“Generate an SVG of a pelican riding a bicycle” — was run once in each fresh
-Hermes home, with the same main model and provider. The only configured plugin
-difference was CTT. These are the **actual saved SVG files**, not the synthetic
-animation above and **not a blind quality score**.
+The same `qwen3.8-flash` model and budget ran in six isolated sessions,
+launched together: Hermes-only, Hermes + Superpowers, and Hermes + CTT
+for each of two byte-identical-per-subject briefs. These are the actual,
+unmodified SVG files, not synthetic animation frames. Click a preview for
+its full vector artifact; read the [briefs, hashes and limitations](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/README.md).
 
-| Without CTT | With CTT 3.0.0 (historical run) |
-|:---:|:---:|
-| ![Pelican riding a bicycle produced without CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-without-ctt.svg) | ![Pelican riding a bicycle produced with CTT in one isolated run](https://raw.githubusercontent.com/kalice-vi/ctt/6aaa4d237c389f6826aef327cd3e6c51447fddfc/pelican-with-ctt.svg) |
-| Saved SVG; final answer contained only a path | Saved SVG; complete SVG also appeared in final answer |
+### Fantasy starter village
 
-**Important:** The upstream benchmark extracts the first complete SVG from the
-*visible answer*. By that rule the **without-CTT run is `none`**, even though
-its saved file is valid and shown here; the **with-CTT run is `complete`**.
-Neither image was blind-scored. The CTT mission was still `verifying`, not
-closed as done, when captured. This one pair cannot establish a quality or cost
-advantage. See [the exact methodology, run measurements and limitations](docs/pelican-comparison.md).
+| Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---:|:---:|:---:|
+| [![Briarhollow, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-none.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-none.svg) | [![Bramblewick, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-superpowers.svg) | [![Mossford, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-ctt.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/village-ctt.svg) |
+
+### Contemporary city district
+
+| Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---:|:---:|:---:|
+| [![Lumen Quarter, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-none.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-none.svg) | [![Lantern Quay, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-superpowers.svg) | [![Lantern Quarter, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-ctt.svg)](https://github.com/kalice-vi/ctt/blob/48f94352e30206feae3d3721a0a618f4f57d2788/benchmark-311/city-ctt.svg) |
+
+All six SVGs parsed, rendered offline and have corresponding original receipts.
+**Both CTT artifacts passed SVG checks, but their workflow selection remained
+unresolved (`needs_review` below the confidence threshold), so those two CTT
+missions are partial—not CTT workflow passes.** This is one creative sample
+per setup, with no blinded quality score or proof of a general winner.
 
 > **Catalog status.** This is the source distribution for CTT 3.1.1.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
-
-## Three isolated starter-village SVGs
-
-These are **fresh matched reruns** of the same brief after vision routing was repaired in all three profiles. The CTT image arm ran committed source `cb8151e0ae1ba6588b39a9adf76d01762dc5420d` (plugin 3.1.0 / skill 5.1.0). Its artifact was visually checked, **but the CTT Gate failed twice and the event-driven runtime incorrectly accepted `done` without any valid decisions**. A subsequent 3.1.1 source fix prevents that false close; it was not installed for this image run. Read the [comparison and limitations](docs/starter-village-comparison.md) before treating this as workflow evidence.
-The three original [top-down fantasy RPG village maps and run details](docs/starter-village-comparison.md)
-compare the same `qwen3.8-flash` brief under Hermes only, Hermes + Superpowers,
-and Hermes + CTT. The SVGs below come from a **pinned commit** on the `visuals`
-branch; click for the full vector files.
-
-| Hermes only | Hermes + Superpowers | Hermes + CTT |
-|:---:|:---:|:---:|
-| [![Bramblevale starter village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-hermes.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-hermes.svg) | [![Bramblewatch starter village, with Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-superpowers.svg) | [![Mossgate starter village, with CTT](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-ctt.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-ctt.svg) |
-
-All three SVGs parsed and rendered locally, but this is **one creative run per setup**, not a blind quality score or evidence of a general winner. The [comparison notes](docs/starter-village-comparison.md) record verification, visual limitations, token/time observations and failed launch attempts. Existing source-only packaging is unchanged.
 
 ## Compatibility snapshot
 
