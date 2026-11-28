@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.1.0** (pending publication). It keeps everyday
+The source tree declares **3.1.1** (pending publication). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. The bundled
 workflow guidance is **5.1.0**:
 research challenges assumptions and reuses suitable work, execution produces a
@@ -116,14 +116,13 @@ Neither image was blind-scored. The CTT mission was still `verifying`, not
 closed as done, when captured. This one pair cannot establish a quality or cost
 advantage. See [the exact methodology, run measurements and limitations](docs/pelican-comparison.md).
 
-> **Catalog status.** This is the source distribution for CTT 3.1.0.
+> **Catalog status.** This is the source distribution for CTT 3.1.1.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
 ## Three isolated starter-village SVGs
 
-These are **historical benchmark artifacts** from the earlier source/plugin
-state; they are not results produced by the pending 3.1.0 source tree.
+These are **fresh matched reruns** of the same brief after vision routing was repaired in all three profiles. The CTT image arm ran committed source `cb8151e0ae1ba6588b39a9adf76d01762dc5420d` (plugin 3.1.0 / skill 5.1.0). Its artifact was visually checked, **but the CTT Gate failed twice and the event-driven runtime incorrectly accepted `done` without any valid decisions**. A subsequent 3.1.1 source fix prevents that false close; it was not installed for this image run. Read the [comparison and limitations](docs/starter-village-comparison.md) before treating this as workflow evidence.
 The three original [top-down fantasy RPG village maps and run details](docs/starter-village-comparison.md)
 compare the same `qwen3.8-flash` brief under Hermes only, Hermes + Superpowers,
 and Hermes + CTT. The SVGs below come from a **pinned commit** on the `visuals`
@@ -131,7 +130,7 @@ branch; click for the full vector files.
 
 | Hermes only | Hermes + Superpowers | Hermes + CTT |
 |:---:|:---:|:---:|
-| [![Mosswick Hollow starter village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-hermes.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-hermes.svg) | [![Bramblewick starter village, with Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-superpowers.svg) | [![Embervale starter village, with CTT](https://raw.githubusercontent.com/kalice-vi/ctt/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-ctt.svg)](https://github.com/kalice-vi/ctt/blob/890ef40b767748d18a617bf57859d1ad5b77c40b/starter-village-ctt.svg) |
+| [![Bramblevale starter village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-hermes.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-hermes.svg) | [![Bramblewatch starter village, with Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-superpowers.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-superpowers.svg) | [![Mossgate starter village, with CTT](https://raw.githubusercontent.com/kalice-vi/ctt/64aab67e78bb67e044a49f002708367f81c11477/starter-village-ctt.svg)](https://github.com/kalice-vi/ctt/blob/64aab67e78bb67e044a49f002708367f81c11477/starter-village-ctt.svg) |
 
 All three SVGs parsed and rendered locally, but this is **one creative run per setup**, not a blind quality score or evidence of a general winner. The [comparison notes](docs/starter-village-comparison.md) record verification, visual limitations, token/time observations and failed launch attempts. Existing source-only packaging is unchanged.
 
@@ -142,7 +141,7 @@ All three SVGs parsed and rendered locally, but this is **one creative run per s
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.1.0` |
+| Plugin version | `3.1.1` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
