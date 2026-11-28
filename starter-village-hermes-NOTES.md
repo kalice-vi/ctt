@@ -1,17 +1,19 @@
-# Mosswick Hollow — notes
+# Bramblevale — map notes
 
 Visual intent
-- A self-contained, original 1200x800 top-down RPG playfield in a warm storybook style: cobblestone square and fountain as the hub, ochre paths radiating to named destinations, a blue stream crossed by a plank bridge, a terraced hillside, and dense forest framing the map.
-- Landmarks: Hearth & Hare inn (terracotta roof, string lights, courtyard tables), smithy (slate roof, lit forge, anvil, chimney smoke), herbalist (moss roof, planted beds, drying herbs), striped market stall, and the First Dawn Stone — a rune-lit monolith in a standing-stone ring on the hill. Cottages, paddock, laundry, cart, woodpile and trough add everyday life.
-- Depth and lighting come from soft shadows, overlapping canopy layers, warm window/forge/lantern glows, a cool glow around the quest runes, a morning sun wash and a light edge vignette. Roof shingles, cobbles, grass tufts and water ripples are SVG patterns.
+- A welcoming, explorable low-level starter village rather than a logo: a circular cobbled green is the hub, with warmly lit roofs, a rune-lit standing stone, and a river/forest/hillside framing the play space.
+- Coherent "lantern-lit autumn" direction: warm gold glows at the gate, forge, market, inn and quest marker contrast with the cool teal stream and layered green canopy. Depth comes from soft cast shadows, stacked canopy lobes, tiled roofs, cobble/dirt/grass textures and a subtle vignette.
+- World-building details: the Hearth & Hare inn with courtyard seating and smoking chimney, a smithy with anvil and forge sparks, a fenced herb garden, a striped market stall, the Bramblevale gate arch, signposts, benches, well, fire pit, notice board and a compass rose.
 
 Interaction affordances
-- Four signposted exits: SOUTH ROAD through a stone gate, NORTH TRAIL, HILL PATH to the quest stone, MILL PATH over the footbridge.
-- Every key building has a door facing a path; branch paths physically connect to the square and its fountain. Short leader paths reach the herbalist door and eastern cottage.
-- Small parchment nameplates mark the six key places, a compact map-key panel sits bottom-right, and the legend explains that cobbles lead to the square. Labels sit on roofs or open ground so facades, forge and roads stay visible.
+- Three clearly distinguished routes: the cobbled South Gate road, the "Old Road" west trail, and the Eastgate stone bridge over the stream; a fourth footpath leads north to the Whispering Stone quest landmark with a `!` marker.
+- Paths are drawn wide and kept free of trees; building doors and windows face the routes they serve. Every key place has a small pill label with an icon matching the parchment legend, so points of interest can be located without searching the artwork.
+- The map is a static illustration: labels and legend are visual wayfinding only, with no scripts, clickable regions or animation.
 
 Verification
-- Parsed as XML (ElementTree): well-formed, root viewBox `0 0 1200 800`, 1035 elements, 348 vector `<use>` instances.
-- Static scan: no scripts, images, data URIs, stylesheets, network URLs or external font imports; the only URL is the SVG namespace. All `url(#...)` and `href="#..."` references resolve to IDs defined in the file.
-- Rendered offline in Chromium from a local HTML wrapper: the SVG image loaded with natural dimensions 1200x800 and a screenshot was captured. Browser text-box checks found no label clipped by the viewport; the only text-box intersections were the one-letter icon badges inside their own labels.
-- Visual QA pass on an earlier render found the west trail hidden under the herbalist house and labels covering doors/forge/road; the herbalist was moved north, its drying rack and sign repositioned, a door spur added, labels moved onto roofs/open ground, type enlarged, the vignette lightened, edge trees inset, and props added in the eastern gap. The final file was re-rendered after these fixes.
+- `village.svg` parses cleanly with Python's `xml.etree.ElementTree` (2,166 elements); viewBox is `0 0 1200 800`.
+- No `<script>`, `<image>`, `<foreignObject>`, external `href`/`src`, or network references; only vector shapes, patterns, gradients, filters and generic system fonts.
+- Opened offline in a browser at native 1200×800 and again scaled to 600×400: 0 parser errors, all ten named layer groups present, 34 text labels, and the whole composition renders at both sizes.
+- Visually inspected at full size and in crops: all required features (entrances/exits, green, inn, smithy, herbalist, market stall, quest landmark, natural terrain) are visible, and labels and legend remain legible.
+
+Open `village.svg` directly in any modern browser or vector editor.
