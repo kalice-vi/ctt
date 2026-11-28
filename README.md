@@ -7,9 +7,9 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `ctt-flow.png` / `.svg`: five clear steps, failed-check handling and reviewed lessons.
 - `ctt-readme.kanvas.json`: both artboards, built and rendered with Kanvas Studio 0.5.0.
 - `ctt-100-tasks.gif`: 30-second loop, 360 actual browser-rendered frames.
-- `ctt-decision-tree.gif`: 40-second fast-forward through the detailed decision tree (320 real browser canvas frames).
+- `ctt-decision-tree.gif`: 45-second fast-forward through the detailed decision tree (360 real browser canvas frames).
 - `ctt-decision-tree.html`: offline interactive decision map; trace one task, pan/zoom and inspect branches.
-- `tree-model.js`, `tree-model.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo source and checks.
+- `tree-model.js`, `tree-geometry.js`, `tree-model.test.cjs`, `tree-motion.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo, shared route geometry and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
 
@@ -31,10 +31,13 @@ and Auto-follow. It shows the actual catalog families and possible workflow
 choices, but the moving decisions, timings and outcomes are invented. Lite
 checks and closes deterministically; Standard/Controlled use Verify/Close
 Decisions. The tier router is code-owned, not a model call. Uncertain intake
-or missing approval stays waiting. Its 40-second GIF is an explanatory
-fast-forward with 320 actual browser-rendered frames, not a benchmark.
+or missing approval stays waiting. Its 45-second GIF is an explanatory
+fast-forward with 360 actual browser-rendered frames at 8 fps. Paths and dots
+share the same connector geometry; only branches currently carrying tasks
+light up. The ten workflow families use compact selection slots, then rejoin
+before progressive pages to keep the overview readable.
 
-Run its separate tests with `node --test tree-model.test.cjs`. The full catalog
+Run its separate tests with `node --test tree-model.test.cjs tree-motion.test.cjs`. The full catalog
 is shown for orientation; real progressive routing loads only the relevant
 current menu, not every branch simultaneously.
 
