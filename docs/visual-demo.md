@@ -16,6 +16,9 @@ same immutable visual commit, rather than silently changing with that branch.
 - [Hero SVG](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-hero.svg)
 - [Flow SVG](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-flow.svg)
 - [Animation source and deterministic tests](https://github.com/kalice-vi/ctt/tree/3894f21cdea51c15591519eb79739d2042ab9f57)
+- [Detailed offline decision-tree animation](https://raw.githubusercontent.com/kalice-vi/ctt/95b6337b13eac651dbcf101d20bcb5d3d0f4feda/ctt-decision-tree.html)
+- [40-second decision-tree GIF](https://raw.githubusercontent.com/kalice-vi/ctt/95b6337b13eac651dbcf101d20bcb5d3d0f4feda/ctt-decision-tree.gif)
+- [Decision-tree model and 15 deterministic tests](https://github.com/kalice-vi/ctt/tree/95b6337b13eac651dbcf101d20bcb5d3d0f4feda)
 
 Save `index.html` locally and open it in a browser. It contains its own model
 and rendering code, makes no model calls and needs no server, CDN, login or key.
@@ -43,6 +46,46 @@ Timings and outcomes were chosen for explanation. This animation does not
 execute 100 real CTT tasks, call an LLM, measure success rate, cost or token
 savings, or demonstrate automatic learned-workflow selection. It contains no
 private task data or captured runtime receipts.
+
+## Detailed decision-tree animation
+
+The new `ctt-decision-tree.html` is an offline, self-contained branching view,
+in the same navy/gold/mint visual style as the first animation. It displays the
+real CTT source catalog of ten families and their available workflow names for
+orientation. The **synthetic routing choices are not real agent traces**: real
+CTT loads a current eligible menu, not the complete visible tree all at once.
+
+Exactly 100 unique task IDs arrive sequentially. A native Decision-style Gate
+sends them to NEW, CONTINUE, or an uncertain evidence wait. A code-owned router
+sends known tasks to Lite, Standard or Controlled; Lite takes a deterministic
+workflow shortcut and does not claim a separate workflow-model call. Other
+branches illustrate workflow choice, progressive page loading, optional
+material decisions, actual-artifact checks, bounded fix → recheck, Verify and
+Close decisions for Standard/Controlled, and main-owned improvement review.
+The optional improvement path requires candidate checks and substantive
+independent review before local activation; no automatic semantic reuse is
+claimed. Five uncertain and five permission-wait tasks remain waiting. Final
+illustrative state is 90 checked done + 10 waiting, never 100 successes.
+
+Follow the moving gold task dots, choose an ID from the 100-cell ledger, click
+a node or drag to pan. Overview, Auto-follow, zoom, speed, Replay and timeline
+scrubbing are provided. The event log and visit counters are computed from the
+same synthetic timeline, **not** measured model calls, cost or concurrency.
+
+The accompanying GIF is 40 seconds, 320 browser canvas frames at 8 fps with
+an end hold. It is an orientation clip; open the HTML and zoom to read the
+individual workflow choices. The actual design was visually checked at
+browser width and the real downloaded HTML was exercised.
+
+To validate the catalog paths, checkpoints and conservative waiting logic:
+
+```bash
+node --test tree-model.test.cjs
+```
+
+Those checks deliberately fail if the model falsely changes uncertain-waiting
+tasks to done. They certify this illustrative model only; they do not execute
+100 CTT tasks or benchmark the plugin.
 
 ## Editing and reproducing
 

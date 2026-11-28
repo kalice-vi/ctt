@@ -17,7 +17,7 @@ reusable improvement—with checks and review before it is added.
 Version **3.0.0** keeps everyday chat lightweight and loads detailed guidance
 only when the next step needs it.
 
-[Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [Watch the illustrated flow](#100-tasks-in-fast-forward) · [Technical design](#architecture--the-pyramid)
+[Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
 
 ## What it looks like in practice
 
@@ -61,6 +61,30 @@ or real runs of 100 tasks. No live models or private data are used.
 and open it locally for Play/Pause, Replay, speed and timeline controls.
 The file is self-contained and works offline. See [the visual-demo guide](docs/visual-demo.md)
 for editable Kanvas artwork and the synthetic timeline source.
+
+## Follow the decisions
+
+![Illustrative fast-forward: 100 task IDs branch through Gate, tier routing, workflow selection, checks and review](https://raw.githubusercontent.com/kalice-vi/ctt/95b6337b13eac651dbcf101d20bcb5d3d0f4feda/ctt-decision-tree.gif)
+
+[Open the interactive decision tree](https://raw.githubusercontent.com/kalice-vi/ctt/95b6337b13eac651dbcf101d20bcb5d3d0f4feda/ctt-decision-tree.html) locally to trace any task ID. Pan, zoom or choose Overview;
+Auto-follow tracks the active branch. The map shows the actual ten work families
+and their workflow choices, while a live-style event log and counters show how
+these **synthetic** requests move through the diagram.
+
+- **Gate:** start new, resume, or wait when the result is uncertain.
+- **Route:** code selects Lite, Standard or Controlled; this is not an extra model call.
+- **Choose work:** navigate the relevant family and workflow; Lite may use a
+  deterministic shortcut rather than another model decision.
+- **Check and close:** failed checks can send work back to fix → recheck;
+  Standard/Controlled retain Verify/Close decisions. Missing evidence or
+  approval stays waiting. A reusable improvement needs separate review.
+
+The GIF is a **40-second illustration (320 browser-rendered frames), not a
+benchmark**. The complete catalog is displayed for orientation; real CTT loads
+only the eligible menu and next page, not all branches at once. The 100 choices,
+timings, overlapping dots, outcomes and decision-visit counts are invented,
+not measured task execution, concurrency or model-call counts. See the
+[visual-demo guide](docs/visual-demo.md) for the detailed explanation and tests.
 
 > **Catalog status.** This is the source distribution for CTT 3.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
