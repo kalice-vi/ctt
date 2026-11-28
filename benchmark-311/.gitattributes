@@ -1,0 +1,2 @@
+# Preserve the generated SVG bytes exactly, including line endings.
+*.svg -text -diff

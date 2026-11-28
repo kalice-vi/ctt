@@ -14,6 +14,7 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
 - `starter-village-comparison.md`: three isolated `qwen3.8-flash` starter-village SVG artifacts for direct visual comparison.
 - `starter-village-hermes.svg`, `starter-village-superpowers.svg`, `starter-village-ctt.svg`: original self-contained vector maps; companion `*-NOTES.md` files record intent and checks.
+- [`benchmark-311/`](benchmark-311/README.md): two simultaneous three-profile SVG comparisons (village and city); original six SVGs are published byte-for-byte, with both CTT workflow sessions explicitly partial.
 
 ## This is a story, not a measurement
 

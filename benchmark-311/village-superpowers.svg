@@ -1,0 +1,737 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="mapTitle mapDesc">
+  <title id="mapTitle">Bramblewick — a starter village for a fantasy RPG</title>
+  <desc id="mapDesc">An original top-down illustrated village map: a cobbled green with a well at the centre, the Gilded Acorn inn to the north-west, Iron and Ember smithy to the north-east, Motherwort herb cottage to the south-west, market stalls to the south-east, and the glowing Waystone quest landmark on a rise to the north. Roads lead out through a south gate, west trail, north pass and an east bridge. Forest, hillside and a stream frame the playfield.</desc>
+
+  <defs>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#8fae70"/>
+      <stop offset="0.5" stop-color="#7d9b5e"/>
+      <stop offset="1" stop-color="#68864e"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3e7d89"/>
+      <stop offset="0.42" stop-color="#79b9bd"/>
+      <stop offset="0.72" stop-color="#5b9fa8"/>
+      <stop offset="1" stop-color="#356f7b"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#7d9460"/>
+      <stop offset="1" stop-color="#5e7749"/>
+    </linearGradient>
+    <radialGradient id="warmGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff3c0" stop-opacity="0.26"/>
+      <stop offset="0.6" stop-color="#fff0b4" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#fff0b4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="forgeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.78"/>
+      <stop offset="0.45" stop-color="#ff8a35" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#ff8a35" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="runeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#d7fbff" stop-opacity="0.85"/>
+      <stop offset="0.4" stop-color="#79ddf2" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#5bc8e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe7a0" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffd779" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="49%" r="73%">
+      <stop offset="0.52" stop-color="#1a2a13" stop-opacity="0"/>
+      <stop offset="1" stop-color="#16220f" stop-opacity="0.42"/>
+    </radialGradient>
+
+    <pattern id="grass" width="23" height="19" patternUnits="userSpaceOnUse">
+      <path d="M3 15 l2 -6 M5 15 l-2 -4 M14 9 l2 -5 M16 9 l1 -4 M20 17 l2 -5" fill="none" stroke="#42673a" stroke-width="1.1" opacity="0.5"/>
+      <circle cx="9" cy="5" r="1" fill="#b6cd85" opacity="0.55"/>
+      <circle cx="19" cy="4" r="0.8" fill="#4d7440" opacity="0.5"/>
+    </pattern>
+    <pattern id="cobble" width="28" height="24" patternUnits="userSpaceOnUse">
+      <rect width="28" height="24" fill="#bba780"/>
+      <ellipse cx="7" cy="7" rx="8" ry="5" fill="#dbc9a2" stroke="#94805c" stroke-width="1.2"/>
+      <ellipse cx="22" cy="17" rx="8" ry="5" fill="#d3bf96" stroke="#94805c" stroke-width="1.2"/>
+      <ellipse cx="4" cy="20" rx="4.5" ry="3" fill="#b09b75" opacity="0.8"/>
+      <ellipse cx="19" cy="2" rx="4" ry="2.5" fill="#c8b48c" opacity="0.75"/>
+    </pattern>
+    <pattern id="shingle" width="20" height="14" patternUnits="userSpaceOnUse">
+      <rect width="20" height="14" fill="#b85b3d"/>
+      <path d="M0 3 q10 7 20 0 M0 10 q10 7 20 0" fill="none" stroke="#8a3d2a" stroke-width="1.5" opacity="0.75"/>
+      <path d="M10 0 v3 M0 7 v3 M20 7 v3" stroke="#e39b6b" stroke-width="1" opacity="0.6"/>
+    </pattern>
+    <pattern id="slate" width="18" height="16" patternUnits="userSpaceOnUse">
+      <rect width="18" height="16" fill="#52636a"/>
+      <path d="M0 4 h18 M0 12 h18 M9 0 v4 M0 8 v4 M18 8 v4" fill="none" stroke="#33444b" stroke-width="1.6" opacity="0.8"/>
+      <path d="M3 6 h4 M12 14 h4" stroke="#84959a" stroke-width="1" opacity="0.45"/>
+    </pattern>
+    <pattern id="thatch" width="16" height="14" patternUnits="userSpaceOnUse">
+      <rect width="16" height="14" fill="#6b8b52"/>
+      <path d="M0 4 q8 5 16 0 M0 10 q8 5 16 0" fill="none" stroke="#496a3a" stroke-width="1.6" opacity="0.8"/>
+      <path d="M4 1 l2 4 M12 7 l2 4" stroke="#a7c078" stroke-width="1" opacity="0.5"/>
+    </pattern>
+    <pattern id="leafTex" width="15" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.7" fill="#8dbb74" opacity="0.35"/>
+      <circle cx="11" cy="9" r="1.3" fill="#1d3c2c" opacity="0.35"/>
+      <path d="M7 11 l2 -4" stroke="#c2dc96" stroke-width="0.9" opacity="0.3"/>
+    </pattern>
+    <pattern id="plank" width="18" height="14" patternUnits="userSpaceOnUse">
+      <rect width="18" height="14" fill="#99754c"/>
+      <path d="M0 0 v14" stroke="#62462d" stroke-width="2"/>
+      <path d="M4 4 h10 M3 10 h8" stroke="#bb9768" stroke-width="1" opacity="0.65"/>
+    </pattern>
+    <pattern id="speckle" width="37" height="31" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="6" r="0.7" fill="#fff8dc" opacity="0.16"/>
+      <circle cx="24" cy="13" r="0.6" fill="#1d3018" opacity="0.16"/>
+      <circle cx="14" cy="26" r="0.6" fill="#fff8dc" opacity="0.12"/>
+    </pattern>
+
+    <g id="oak">
+      <ellipse cx="3" cy="13" rx="30" ry="13" fill="#20341e" opacity="0.3"/>
+      <rect x="-4" y="-5" width="8" height="19" rx="2" fill="#6b4d33"/>
+      <circle cx="0" cy="-10" r="27" fill="#2f583e"/>
+      <circle cx="-13" cy="-17" r="19" fill="#3e714d"/>
+      <circle cx="13" cy="-15" r="18" fill="#487d54"/>
+      <circle cx="1" cy="-28" r="15" fill="#568b5d"/>
+      <circle cx="0" cy="-10" r="27" fill="url(#leafTex)"/>
+      <circle cx="-11" cy="-22" r="3.5" fill="#a9cd83" opacity="0.42"/>
+      <circle cx="12" cy="-24" r="3" fill="#a9cd83" opacity="0.38"/>
+    </g>
+    <g id="pine">
+      <ellipse cx="2" cy="11" rx="21" ry="9" fill="#20341e" opacity="0.32"/>
+      <rect x="-2.5" y="-6" width="5" height="17" fill="#5a422e"/>
+      <path d="M0 -38 L17 -9 L-17 -9 Z" fill="#2b5942"/>
+      <path d="M0 -27 L21 1 L-21 1 Z" fill="#346b4d"/>
+      <path d="M0 -16 L16 9 L-16 9 Z" fill="#3f7955"/>
+      <path d="M0 -38 L-10 -9 L0 -9 Z" fill="#548a64" opacity="0.5"/>
+    </g>
+    <g id="shrub">
+      <ellipse cx="1" cy="7" rx="15" ry="6" fill="#24391f" opacity="0.28"/>
+      <circle cx="-6" cy="0" r="9" fill="#3b6947"/>
+      <circle cx="5" cy="-3" r="10" fill="#477a51"/>
+      <circle cx="11" cy="2" r="7" fill="#56895c"/>
+      <circle cx="0" cy="-7" r="3" fill="#94bd75" opacity="0.4"/>
+    </g>
+    <g id="villager">
+      <ellipse cx="0" cy="7" rx="7" ry="3" fill="#242617" opacity="0.3"/>
+      <path d="M-5.5 6 Q0 -6 5.5 6 Z" fill="currentColor"/>
+      <circle cx="0" cy="-6" r="3.3" fill="#e6c89e"/>
+      <path d="M-3 -8 Q0 -11 3 -8" fill="none" stroke="#4a3627" stroke-width="1.6"/>
+    </g>
+    <g id="flower">
+      <path d="M0 4 v-7" stroke="#4c7a41" stroke-width="1.2"/>
+      <circle cx="0" cy="-4" r="2.5" fill="currentColor"/>
+      <circle cx="0" cy="-4" r="0.9" fill="#f5e4a5"/>
+    </g>
+    <g id="rock">
+      <ellipse cx="1" cy="6" rx="13" ry="5" fill="#2f3321" opacity="0.25"/>
+      <path d="M-11 5 Q-9 -7 1 -8 Q11 -6 12 5 Z" fill="#898b7a"/>
+      <path d="M-11 5 Q-9 -7 1 -8 L1 5 Z" fill="#a4a594"/>
+      <path d="M-6 -2 l6 -3 M3 0 l5 2" stroke="#686b5d" stroke-width="1" opacity="0.7"/>
+    </g>
+    <g id="lantern">
+      <circle cx="0" cy="-2" r="19" fill="url(#lampGlow)"/>
+      <rect x="-1.5" y="-2" width="3" height="22" fill="#5f4a30"/>
+      <path d="M-5 -10 L5 -10 L4 -2 L-4 -2 Z" fill="#e8c884" stroke="#6b5537" stroke-width="1.5"/>
+      <circle cx="0" cy="-6" r="2" fill="#fff3c8"/>
+    </g>
+  </defs>
+
+  <!-- Ground and meadow texture -->
+  <rect width="1200" height="800" fill="url(#meadow)"/>
+  <rect width="1200" height="800" fill="url(#grass)" opacity="0.62"/>
+  <g opacity="0.24" fill="#a9c383">
+    <ellipse cx="240" cy="190" rx="150" ry="82"/>
+    <ellipse cx="660" cy="620" rx="190" ry="92"/>
+    <ellipse cx="1010" cy="700" rx="130" ry="75"/>
+  </g>
+  <g opacity="0.13" fill="#3f663a">
+    <ellipse cx="430" cy="640" rx="120" ry="55"/>
+    <ellipse cx="900" cy="180" rx="140" ry="70"/>
+  </g>
+  <!-- soft slanted sunlight across the fields -->
+  <path d="M250 -20 L430 -20 L760 820 L560 820 Z" fill="#fff6cd" opacity="0.055"/>
+  <path d="M470 -20 L540 -20 L900 820 L830 820 Z" fill="#fff6cd" opacity="0.04"/>
+
+  <!-- South-west hillside, layered contours -->
+  <g>
+    <path d="M0 596 C90 566 190 598 296 656 C338 712 268 772 208 800 L0 800 Z" fill="url(#hill)"/>
+    <path d="M0 636 C88 610 178 638 268 686" fill="none" stroke="#a5b984" stroke-width="3" opacity="0.35"/>
+    <path d="M0 680 C80 660 152 682 226 718" fill="none" stroke="#47653d" stroke-width="3" opacity="0.35"/>
+    <path d="M0 730 C64 712 124 726 178 752" fill="none" stroke="#a5b984" stroke-width="2.5" opacity="0.3"/>
+    <use href="#rock" xlink:href="#rock" x="66" y="616"/>
+    <use href="#rock" xlink:href="#rock" x="150" y="654" transform="scale(0.8) translate(38,164)"/>
+    <use href="#rock" xlink:href="#rock" x="228" y="700"/>
+    <use href="#shrub" xlink:href="#shrub" x="40" y="594"/>
+    <use href="#shrub" xlink:href="#shrub" x="196" y="628"/>
+    <use href="#shrub" xlink:href="#shrub" x="116" y="746"/>
+    <g stroke="#5b8147" stroke-width="1.5" opacity="0.7">
+      <path d="M92 668 l3 -9 M96 668 l-2 -7 M270 758 l3 -8 M274 758 l-3 -6 M34 760 l3 -8"/>
+    </g>
+  </g>
+
+  <!-- Encircling forest: deep shade first, then canopy -->
+  <g opacity="0.5" fill="#24462f">
+    <ellipse cx="140" cy="46" rx="170" ry="62"/>
+    <ellipse cx="420" cy="44" rx="180" ry="58"/>
+    <ellipse cx="760" cy="40" rx="190" ry="58"/>
+    <ellipse cx="1070" cy="52" rx="150" ry="62"/>
+    <ellipse cx="48" cy="300" rx="72" ry="190"/>
+  </g>
+  <g>
+    <use href="#oak" xlink:href="#oak" x="18" y="52"/>
+    <use href="#oak" xlink:href="#oak" x="82" y="86"/>
+    <use href="#pine" xlink:href="#pine" x="140" y="40"/>
+    <use href="#oak" xlink:href="#oak" x="198" y="78"/>
+    <use href="#pine" xlink:href="#pine" x="252" y="38"/>
+    <use href="#oak" xlink:href="#oak" x="316" y="74"/>
+    <use href="#oak" xlink:href="#oak" x="378" y="36"/>
+    <use href="#pine" xlink:href="#pine" x="446" y="76"/>
+    <use href="#oak" xlink:href="#oak" x="504" y="42"/>
+    <use href="#shrub" xlink:href="#shrub" x="548" y="70"/>
+    <use href="#shrub" xlink:href="#shrub" x="654" y="66"/>
+    <use href="#oak" xlink:href="#oak" x="700" y="42"/>
+    <use href="#pine" xlink:href="#pine" x="756" y="80"/>
+    <use href="#oak" xlink:href="#oak" x="816" y="38"/>
+    <use href="#shrub" xlink:href="#shrub" x="884" y="72"/>
+    <use href="#pine" xlink:href="#pine" x="940" y="40"/>
+    <use href="#oak" xlink:href="#oak" x="1002" y="78"/>
+    <use href="#oak" xlink:href="#oak" x="1062" y="38"/>
+    <use href="#pine" xlink:href="#pine" x="1122" y="82"/>
+    <use href="#oak" xlink:href="#oak" x="1174" y="44"/>
+    <use href="#pine" xlink:href="#pine" x="30" y="148"/>
+    <use href="#oak" xlink:href="#oak" x="88" y="196"/>
+    <use href="#pine" xlink:href="#pine" x="28" y="252"/>
+    <use href="#oak" xlink:href="#oak" x="92" y="288"/>
+    <use href="#shrub" xlink:href="#shrub" x="40" y="410"/>
+    <use href="#oak" xlink:href="#oak" x="96" y="452"/>
+    <use href="#pine" xlink:href="#pine" x="34" y="506"/>
+    <use href="#oak" xlink:href="#oak" x="84" y="556"/>
+    <use href="#shrub" xlink:href="#shrub" x="150" y="604"/>
+    <use href="#oak" xlink:href="#oak" x="1170" y="150"/>
+    <use href="#shrub" xlink:href="#shrub" x="1130" y="206"/>
+    <use href="#pine" xlink:href="#pine" x="1174" y="292"/>
+    <use href="#shrub" xlink:href="#shrub" x="1096" y="336"/>
+    <use href="#oak" xlink:href="#oak" x="1168" y="520"/>
+  </g>
+
+  <!-- The stream: banks, body, shimmer, ripples -->
+  <g fill="none">
+    <path d="M1152 -12 C1104 76 1136 142 1048 220 C982 282 1008 344 1040 412 C1070 482 988 540 1008 610 C1028 680 978 736 990 812" stroke="#9d916c" stroke-width="66" opacity="0.85"/>
+    <path d="M1152 -12 C1104 76 1136 142 1048 220 C982 282 1008 344 1040 412 C1070 482 988 540 1008 610 C1028 680 978 736 990 812" stroke="#547f68" stroke-width="54" opacity="0.75"/>
+    <path d="M1152 -12 C1104 76 1136 142 1048 220 C982 282 1008 344 1040 412 C1070 482 988 540 1008 610 C1028 680 978 736 990 812" stroke="url(#water)" stroke-width="42"/>
+    <path d="M1152 -12 C1104 76 1136 142 1048 220 C982 282 1008 344 1040 412 C1070 482 988 540 1008 610 C1028 680 978 736 990 812" stroke="#d0efea" stroke-width="7" stroke-dasharray="34 30" opacity="0.5" stroke-linecap="round"/>
+  </g>
+  <g fill="none" stroke="#e4f7ef" stroke-width="2.2" opacity="0.65" stroke-linecap="round">
+    <path d="M1064 112 q12 5 24 -2 M1032 250 q14 6 27 -1 M1022 330 q11 5 22 -1 M1046 494 q13 6 25 0 M996 648 q12 5 24 -2"/>
+  </g>
+  <g>
+    <use href="#rock" xlink:href="#rock" x="1088" y="188"/>
+    <use href="#rock" xlink:href="#rock" x="1068" y="362"/>
+    <use href="#shrub" xlink:href="#shrub" x="1074" y="542"/>
+    <use href="#rock" xlink:href="#rock" x="944" y="606"/>
+    <use href="#shrub" xlink:href="#shrub" x="1028" y="716"/>
+  </g>
+
+  <!-- WARM CENTRAL LIGHT -->
+  <ellipse cx="600" cy="418" rx="420" ry="360" fill="url(#warmGlow)"/>
+
+  <!-- ROAD NETWORK: dark bed, packed earth, light centre, worn tracks -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- south approach -->
+    <g>
+      <path d="M566 810 C570 736 576 664 584 590 C590 522 592 476 598 446" stroke="#7e6947" stroke-width="74" opacity="0.5"/>
+      <path d="M566 810 C570 736 576 664 584 590 C590 522 592 476 598 446" stroke="#d8c193" stroke-width="58"/>
+      <path d="M566 810 C570 736 576 664 584 590 C590 522 592 476 598 446" stroke="#ecdbad" stroke-width="36" opacity="0.55"/>
+      <path d="M566 810 C570 736 576 664 584 590 C590 522 592 476 598 446" stroke="#a89062" stroke-width="2" stroke-dasharray="9 14" opacity="0.7"/>
+    </g>
+    <!-- north pass -->
+    <g>
+      <path d="M604 392 C616 332 618 264 610 202 C604 142 596 70 600 -10" stroke="#7e6947" stroke-width="70" opacity="0.48"/>
+      <path d="M604 392 C616 332 618 264 610 202 C604 142 596 70 600 -10" stroke="#d8c193" stroke-width="54"/>
+      <path d="M604 392 C616 332 618 264 610 202 C604 142 596 70 600 -10" stroke="#ecdbad" stroke-width="32" opacity="0.55"/>
+      <path d="M604 392 C616 332 618 264 610 202 C604 142 596 70 600 -10" stroke="#a89062" stroke-width="2" stroke-dasharray="9 14" opacity="0.65"/>
+    </g>
+    <!-- west trail -->
+    <g>
+      <path d="M500 414 C434 400 372 374 300 362 C226 350 152 356 92 358 L-10 356" stroke="#7e6947" stroke-width="68" opacity="0.48"/>
+      <path d="M500 414 C434 400 372 374 300 362 C226 350 152 356 92 358 L-10 356" stroke="#d8c193" stroke-width="52"/>
+      <path d="M500 414 C434 400 372 374 300 362 C226 350 152 356 92 358 L-10 356" stroke="#ecdbad" stroke-width="31" opacity="0.55"/>
+      <path d="M500 414 C434 400 372 374 300 362 C226 350 152 356 92 358 L-10 356" stroke="#a89062" stroke-width="2" stroke-dasharray="9 14" opacity="0.65"/>
+    </g>
+    <!-- east road and bridge -->
+    <g>
+      <path d="M704 418 C782 414 852 422 922 425 C1004 428 1092 425 1214 428" stroke="#7e6947" stroke-width="72" opacity="0.5"/>
+      <path d="M704 418 C782 414 852 422 922 425 C1004 428 1092 425 1214 428" stroke="#d8c193" stroke-width="56"/>
+      <path d="M704 418 C782 414 852 422 922 425 C1004 428 1092 425 1214 428" stroke="#ecdbad" stroke-width="34" opacity="0.55"/>
+      <path d="M704 418 C782 414 852 422 922 425 C1004 428 1092 425 1214 428" stroke="#a89062" stroke-width="2" stroke-dasharray="9 14" opacity="0.65"/>
+    </g>
+    <!-- waystone footpath -->
+    <g>
+      <path d="M672 360 C690 300 700 250 720 210 C750 170 800 150 838 142" stroke="#8a7550" stroke-width="38" opacity="0.42"/>
+      <path d="M672 360 C690 300 700 250 720 210 C750 170 800 150 838 142" stroke="#d3bc8e" stroke-width="27"/>
+      <path d="M672 360 C690 300 700 250 720 210 C750 170 800 150 838 142" stroke="#a89062" stroke-width="1.6" stroke-dasharray="6 10" opacity="0.7"/>
+    </g>
+    <!-- herb cottage lane -->
+    <g>
+      <path d="M540 470 C502 494 470 520 442 546" stroke="#8a7550" stroke-width="34" opacity="0.4"/>
+      <path d="M540 470 C502 494 470 520 442 546" stroke="#d3bc8e" stroke-width="24"/>
+      <path d="M540 470 C502 494 470 520 442 546" stroke="#a89062" stroke-width="1.5" stroke-dasharray="6 10" opacity="0.7"/>
+    </g>
+    <!-- market lane -->
+    <g>
+      <path d="M696 468 C730 492 756 512 782 528" stroke="#8a7550" stroke-width="34" opacity="0.4"/>
+      <path d="M696 468 C730 492 756 512 782 528" stroke="#d3bc8e" stroke-width="24"/>
+      <path d="M696 468 C730 492 756 512 782 528" stroke="#a89062" stroke-width="1.5" stroke-dasharray="6 10" opacity="0.7"/>
+    </g>
+    <!-- inn stepping path -->
+    <g>
+      <path d="M474 304 C500 330 512 354 524 378" stroke="#8a7550" stroke-width="30" opacity="0.36"/>
+      <path d="M474 304 C500 330 512 354 524 378" stroke="#d3bc8e" stroke-width="21"/>
+    </g>
+  </g>
+
+  <!-- Cobbled village green -->
+  <g>
+    <ellipse cx="603" cy="429" rx="112" ry="106" fill="#59643f" opacity="0.28"/>
+    <circle cx="600" cy="420" r="108" fill="#a99670"/>
+    <circle cx="600" cy="420" r="101" fill="url(#cobble)"/>
+    <circle cx="600" cy="420" r="101" fill="none" stroke="#8f7b57" stroke-width="3"/>
+    <circle cx="600" cy="420" r="82" fill="none" stroke="#eee0b8" stroke-width="2" stroke-dasharray="3 11" opacity="0.8"/>
+    <g fill="#e7d6ad" opacity="0.65">
+      <ellipse cx="600" cy="312" rx="7" ry="3"/><ellipse cx="690" cy="420" rx="3" ry="7"/>
+      <ellipse cx="600" cy="528" rx="7" ry="3"/><ellipse cx="510" cy="420" rx="3" ry="7"/>
+    </g>
+    <!-- community well -->
+    <ellipse cx="604" cy="440" rx="38" ry="17" fill="#4c4a36" opacity="0.3"/>
+    <circle cx="600" cy="426" r="32" fill="#9b978a" stroke="#6d6b60" stroke-width="3"/>
+    <circle cx="600" cy="426" r="23" fill="#3c5a5e"/>
+    <path d="M584 424 q16 -7 32 0" fill="none" stroke="#a7d6d4" stroke-width="2.5" opacity="0.8"/>
+    <circle cx="594" cy="422" r="3" fill="#c8e8e2" opacity="0.7"/>
+    <rect x="568" y="392" width="5" height="38" fill="#6d4e32"/>
+    <rect x="627" y="392" width="5" height="38" fill="#6d4e32"/>
+    <path d="M562 392 L600 370 L638 392 Z" fill="#96533a" stroke="#6e3b2a" stroke-width="2"/>
+    <path d="M562 392 L600 370 L638 392 Z" fill="url(#shingle)" opacity="0.45"/>
+    <rect x="596" y="404" width="8" height="10" rx="2" fill="#b99359"/>
+    <!-- wellside benches and notice board -->
+    <g fill="#8a6844" stroke="#61472f" stroke-width="1.5">
+      <rect x="536" y="472" width="40" height="8" rx="3"/>
+      <rect x="626" y="472" width="40" height="8" rx="3"/>
+    </g>
+    <g stroke="#61472f" stroke-width="3" fill="none">
+      <path d="M540 480 v8 M572 480 v8 M630 480 v8 M662 480 v8"/>
+    </g>
+    <g>
+      <rect x="646" y="384" width="34" height="28" rx="2" fill="#a67e4f" stroke="#65492e" stroke-width="2"/>
+      <rect x="650" y="388" width="26" height="20" fill="#f3e4bd"/>
+      <path d="M654 393 h18 M654 398 h14 M654 403 h17" stroke="#9d8052" stroke-width="1.6"/>
+      <path d="M663 386 l4 6 l-4 5 l-4 -5 Z" fill="#d66a46"/>
+    </g>
+    <!-- a old tree shading the green -->
+    <use href="#oak" xlink:href="#oak" x="532" y="386" transform="translate(90,54) scale(0.78) translate(-90,-54)"/>
+  </g>
+
+  <!-- THE GILDED ACORN INN (north-west) -->
+  <g>
+    <rect x="322" y="212" width="184" height="110" rx="8" fill="#3a3524" opacity="0.28"/>
+    <rect x="330" y="206" width="168" height="102" rx="4" fill="#dfc99f" stroke="#947752" stroke-width="3"/>
+    <rect x="330" y="206" width="17" height="102" fill="#b99c72" opacity="0.65"/>
+    <path d="M318 252 L414 194 L512 252 L414 312 Z" fill="#ac5137" stroke="#7c3b29" stroke-width="2.5"/>
+    <path d="M318 252 L414 194 L414 312 Z" fill="#c86d49" opacity="0.55"/>
+    <path d="M414 194 L512 252 L414 312 Z" fill="#8d3f2b" opacity="0.38"/>
+    <path d="M318 252 L414 194 L512 252 L414 312 Z" fill="url(#shingle)" opacity="0.7"/>
+    <path d="M414 194 L414 312" stroke="#e7b07c" stroke-width="3"/>
+    <circle cx="414" cy="194" r="5" fill="#e7b07c"/>
+    <!-- chimney and smoke -->
+    <rect x="462" y="210" width="22" height="26" rx="2" fill="#8d6b4d" stroke="#63462f" stroke-width="2"/>
+    <rect x="459" y="207" width="28" height="6" rx="2" fill="#a47f5c"/>
+    <g fill="#e9e6d7" opacity="0.55">
+      <circle cx="470" cy="196" r="6"/><circle cx="476" cy="181" r="8"/><circle cx="466" cy="164" r="10"/>
+    </g>
+    <!-- door, steps and glowing windows -->
+    <path d="M472 274 q10 -14 20 0 v24 h-20 Z" fill="#5b402c" stroke="#3b2a1d" stroke-width="2"/>
+    <circle cx="487" cy="290" r="1.8" fill="#e8c574"/>
+    <g fill="#c08c4f" opacity="0.85">
+      <rect x="352" y="270" width="20" height="16" rx="2"/><rect x="392" y="270" width="20" height="16" rx="2"/>
+    </g>
+    <g fill="#6c4b31">
+      <ellipse cx="492" cy="312" rx="6" ry="3"/><ellipse cx="504" cy="326" rx="6" ry="3"/><ellipse cx="516" cy="340" rx="6" ry="3"/>
+    </g>
+    <!-- hanging inn sign -->
+    <rect x="508" y="284" width="4" height="44" fill="#6b4c32"/>
+    <path d="M512 292 h45 v29 h-45 Z" fill="#9a5b38" stroke="#5d3b28" stroke-width="2"/>
+    <path d="M534 298 q7 -6 14 0 q-2 13 -14 18 q-12 -5 -14 -18 q7 -6 14 0 Z" fill="#e8c783"/>
+    <circle cx="534" cy="305" r="3" fill="#8b5b31"/>
+    <!-- barrel, crates and flower box -->
+    <g>
+      <ellipse cx="342" cy="312" rx="14" ry="6" fill="#6b4d33"/>
+      <rect x="328" y="296" width="28" height="16" rx="7" fill="#9c754a" stroke="#68492f" stroke-width="2"/>
+      <path d="M329 302 h26 M329 306 h26" stroke="#d2ac76" stroke-width="1.5"/>
+      <rect x="366" y="300" width="18" height="14" fill="#a37d4f" stroke="#6d4e32" stroke-width="1.5"/>
+      <use href="#flower" xlink:href="#flower" x="352" y="288" color="#e07b64"/>
+      <use href="#flower" xlink:href="#flower" x="360" y="286" color="#f0cf6e"/>
+      <use href="#flower" xlink:href="#flower" x="368" y="289" color="#d98fb0"/>
+    </g>
+    <use href="#lantern" xlink:href="#lantern" x="496" y="312"/>
+  </g>
+
+  <!-- IRON & EMBER SMITHY (north-east) -->
+  <g>
+    <ellipse cx="810" cy="306" rx="92" ry="22" fill="#38352a" opacity="0.28"/>
+    <rect x="742" y="216" width="150" height="88" rx="3" fill="#9a9789" stroke="#6b6b60" stroke-width="3"/>
+    <rect x="742" y="216" width="18" height="88" fill="#7f7c72" opacity="0.7"/>
+    <path d="M732 258 L817 206 L902 258 L817 310 Z" fill="#4e5e64" stroke="#34434a" stroke-width="2.5"/>
+    <path d="M732 258 L817 206 L817 310 Z" fill="#63747a" opacity="0.5"/>
+    <path d="M732 258 L817 206 L902 258 L817 310 Z" fill="url(#slate)" opacity="0.85"/>
+    <path d="M817 206 L817 310" stroke="#8b9a9d" stroke-width="2"/>
+    <!-- forge chimney with embers -->
+    <rect x="856" y="218" width="22" height="30" rx="2" fill="#6f6660" stroke="#4b4641" stroke-width="2"/>
+    <rect x="853" y="215" width="28" height="6" fill="#8a8179"/>
+    <circle cx="866" cy="196" r="26" fill="url(#forgeGlow)"/>
+    <g fill="#d8d3c5" opacity="0.5">
+      <circle cx="866" cy="192" r="6"/><circle cx="874" cy="176" r="8"/><circle cx="862" cy="158" r="9"/>
+    </g>
+    <!-- open forge facing the green -->
+    <circle cx="778" cy="288" r="52" fill="url(#forgeGlow)"/>
+    <path d="M756 274 q22 -18 44 0 v28 h-44 Z" fill="#4a4038" stroke="#2f2b27" stroke-width="2"/>
+    <path d="M762 292 q18 -16 36 0 v10 h-36 Z" fill="#ff983d"/>
+    <path d="M770 298 q10 -12 20 0" fill="#ffd484"/>
+    <path d="M750 268 h56 v6 h-56 Z" fill="#34302b"/>
+    <!-- anvil, coal pile, iron stock -->
+    <g>
+      <path d="M816 290 h34 l-5 8 h-24 Z" fill="#4d5355"/>
+      <rect x="828" y="298" width="10" height="8" fill="#3a4042"/>
+      <rect x="822" y="306" width="22" height="5" rx="2" fill="#4d5355"/>
+      <ellipse cx="880" cy="302" rx="18" ry="8" fill="#33332e"/>
+      <path d="M868 300 l6 -5 5 4 6 -3" stroke="#6f6255" stroke-width="2" fill="none"/>
+      <g stroke="#575c5b" stroke-width="3">
+        <path d="M888 280 v18 M894 280 v18 M900 282 v16"/>
+      </g>
+    </g>
+    <!-- sign -->
+    <rect x="738" y="268" width="4" height="42" fill="#614a33"/>
+    <path d="M742 272 h44 v26 h-44 Z" fill="#48565a" stroke="#2d393d" stroke-width="2"/>
+    <path d="M750 285 h28 M764 278 v15" stroke="#e0b76f" stroke-width="3"/>
+    <use href="#lantern" xlink:href="#lantern" x="752" y="312"/>
+  </g>
+
+  <!-- MOTHERWORT HERB COTTAGE (south-west) -->
+  <g>
+    <rect x="326" y="506" width="142" height="96" rx="6" fill="#3c4029" opacity="0.26"/>
+    <rect x="332" y="500" width="132" height="92" rx="4" fill="#eee1bd" stroke="#a58e66" stroke-width="3"/>
+    <rect x="332" y="500" width="15" height="92" fill="#d3c096" opacity="0.7"/>
+    <path d="M322 546 L398 490 L476 546 L398 602 Z" fill="#64834f" stroke="#48663a" stroke-width="2.5"/>
+    <path d="M322 546 L398 490 L398 602 Z" fill="#77985c" opacity="0.5"/>
+    <path d="M322 546 L398 490 L476 546 L398 602 Z" fill="url(#thatch)" opacity="0.75"/>
+    <path d="M398 490 L398 602" stroke="#a7c17b" stroke-width="2.5"/>
+    <path d="M340 548 q58 34 116 0" fill="none" stroke="#45663b" stroke-width="2" opacity="0.5"/>
+    <!-- moss and vines -->
+    <g fill="#8fae6b" opacity="0.75">
+      <circle cx="352" cy="524" r="3"/><circle cx="432" cy="518" r="4"/><circle cx="462" cy="552" r="3"/>
+    </g>
+    <!-- door and windows -->
+    <path d="M442 544 q9 -12 18 0 v22 h-18 Z" fill="#6b5138" stroke="#4a3827" stroke-width="2"/>
+    <circle cx="455" cy="558" r="1.8" fill="#e6ce8c"/>
+    <g fill="#9fbd85" stroke="#6d8c58" stroke-width="1.5">
+      <rect x="348" y="544" width="20" height="18" rx="2"/><rect x="382" y="544" width="20" height="18" rx="2"/>
+    </g>
+    <!-- herb beds in tidy rows -->
+    <g>
+      <rect x="336" y="608" width="124" height="15" rx="4" fill="#8a6b4b" stroke="#62472f" stroke-width="1.5"/>
+      <rect x="336" y="632" width="124" height="15" rx="4" fill="#8a6b4b" stroke="#62472f" stroke-width="1.5"/>
+      <g fill="#4f8747">
+        <circle cx="346" cy="615" r="3"/><circle cx="362" cy="615" r="3"/><circle cx="378" cy="615" r="3"/>
+        <circle cx="394" cy="615" r="3"/><circle cx="410" cy="615" r="3"/><circle cx="426" cy="615" r="3"/><circle cx="442" cy="615" r="3"/>
+        <circle cx="346" cy="639" r="3"/><circle cx="362" cy="639" r="3"/><circle cx="378" cy="639" r="3"/>
+        <circle cx="394" cy="639" r="3"/><circle cx="410" cy="639" r="3"/><circle cx="426" cy="639" r="3"/><circle cx="442" cy="639" r="3"/>
+      </g>
+      <g fill="#9bc673" opacity="0.8">
+        <circle cx="354" cy="612" r="2"/><circle cx="386" cy="636" r="2"/><circle cx="418" cy="612" r="2"/>
+      </g>
+    </g>
+    <!-- drying rack with hanging bundles -->
+    <g stroke="#6d5236" stroke-width="3" fill="none">
+      <path d="M474 604 v42 M528 604 v42 M470 606 h62"/>
+    </g>
+    <g stroke="#557b3e" stroke-width="2">
+      <path d="M482 608 v18 M496 608 v22 M510 608 v16 M522 608 v20"/>
+    </g>
+    <g fill="#6e9a52">
+      <path d="M482 626 l-4 5 h8 Z M496 630 l-4 5 h8 Z M510 624 l-4 5 h8 Z M522 628 l-4 5 h8 Z"/>
+    </g>
+    <!-- sign with leaf emblem -->
+    <rect x="480" y="520" width="4" height="34" fill="#6b5136"/>
+    <path d="M484 522 h40 v26 h-40 Z" fill="#e7d8ae" stroke="#8a754c" stroke-width="2"/>
+    <path d="M504 540 q-14 -4 -10 -16 q12 -2 13 10 q2 -12 13 -10 q4 12 -10 16 Z" fill="#4f8b4b"/>
+    <path d="M504 540 v8" stroke="#4f8b4b" stroke-width="2"/>
+    <use href="#flower" xlink:href="#flower" x="324" y="592" color="#d889a8"/>
+    <use href="#flower" xlink:href="#flower" x="466" y="654" color="#f1d170"/>
+  </g>
+
+  <!-- MARKET STALLS (south-east) -->
+  <g>
+    <ellipse cx="822" cy="562" rx="86" ry="20" fill="#3b3b28" opacity="0.24"/>
+    <!-- striped awnings -->
+    <path d="M756 512 L846 500 L860 530 L766 542 Z" fill="#f2e2c0" stroke="#8e6d4c" stroke-width="2"/>
+    <g fill="#b65243">
+      <path d="M766 512 L784 510 L796 540 L778 542 Z"/>
+      <path d="M802 507 L820 505 L832 535 L814 537 Z"/>
+    </g>
+    <g stroke="#6d5137" stroke-width="3.5">
+      <path d="M760 540 v34 M856 530 v40"/>
+    </g>
+    <rect x="758" y="548" width="98" height="12" rx="3" fill="#9a7449" stroke="#61472f" stroke-width="1.5"/>
+    <g>
+      <path d="M770 548 q8 -12 16 0 Z" fill="#d8784e"/>
+      <circle cx="778" cy="547" r="4" fill="#d8784e"/>
+      <circle cx="790" cy="547" r="4" fill="#d8784e"/>
+      <circle cx="802" cy="547" r="4" fill="#e4b45b"/>
+      <circle cx="814" cy="547" r="4" fill="#e4b45b"/>
+      <path d="M826 540 h18 v9 h-18 Z" fill="#79a06a"/>
+    </g>
+    <g fill="#8a653f" stroke="#60452d" stroke-width="1.5">
+      <rect x="760" y="560" width="20" height="16" rx="2"/>
+      <rect x="784" y="560" width="22" height="16" rx="2"/>
+      <rect x="810" y="560" width="20" height="16" rx="2"/>
+    </g>
+    <!-- second small stall -->
+    <path d="M866 522 L936 532 L930 556 L860 546 Z" fill="#e8d6a8" stroke="#8e6d4c" stroke-width="2"/>
+    <path d="M876 524 L892 527 L888 551 L872 548 Z" fill="#5d8aa0"/>
+    <path d="M906 529 L922 532 L918 554 L902 551 Z" fill="#5d8aa0"/>
+    <g stroke="#6d5137" stroke-width="3"><path d="M864 546 v28 M930 556 v24"/></g>
+    <rect x="862" y="558" width="70" height="10" rx="3" fill="#9a7449" stroke="#61472f" stroke-width="1.5"/>
+    <g fill="#c76d55"><circle cx="874" cy="556" r="3.5"/><circle cx="884" cy="556" r="3.5"/></g>
+    <g fill="#6f9a5a"><circle cx="898" cy="556" r="3"/><circle cx="908" cy="556" r="3"/><circle cx="918" cy="556" r="3"/></g>
+    <!-- hanging pennants and crates -->
+    <g stroke="#7d5f40" stroke-width="1.5" fill="none"><path d="M756 508 q44 -14 90 4"/></g>
+    <g fill="#d7a45c">
+      <path d="M774 504 l10 1 l-5 11 Z"/><path d="M800 503 l10 1 l-5 11 Z"/><path d="M826 507 l10 2 l-5 10 Z"/>
+    </g>
+    <use href="#lantern" xlink:href="#lantern" x="856" y="540"/>
+    <use href="#villager" xlink:href="#villager" x="824" y="590" color="#7b5a8a"/>
+  </g>
+
+  <!-- THE WAYSTONE: starter quest landmark on a rise -->
+  <g>
+    <ellipse cx="852" cy="138" rx="88" ry="52" fill="#5d7a4b" opacity="0.55"/>
+    <ellipse cx="850" cy="134" rx="72" ry="42" fill="#7b9561"/>
+    <path d="M782 142 q70 -46 140 0" fill="none" stroke="#a8bd86" stroke-width="3" opacity="0.6"/>
+    <path d="M794 156 q58 -32 116 0" fill="none" stroke="#4d6b41" stroke-width="3" opacity="0.5"/>
+    <g fill="#b9c79b" opacity="0.7">
+      <circle cx="796" cy="118" r="3"/><circle cx="908" cy="128" r="2.5"/><circle cx="862" cy="100" r="2"/>
+    </g>
+    <!-- standing stone ring -->
+    <g stroke="#5b625b" stroke-width="2">
+      <path d="M808 144 l-4 -26 l12 -3 l5 28 Z" fill="#9aa096"/>
+      <path d="M832 162 l-2 -22 l13 -1 l2 22 Z" fill="#8d958b"/>
+      <path d="M874 158 l3 -23 l12 2 l-3 22 Z" fill="#929a90"/>
+      <path d="M892 138 l3 -20 l12 3 l-4 20 Z" fill="#a2a99d"/>
+      <path d="M822 102 l-2 -18 l12 -2 l3 19 Z" fill="#8e968c"/>
+      <path d="M872 98 l2 -17 l12 3 l-3 17 Z" fill="#939b91"/>
+    </g>
+    <!-- central monolith and runes -->
+    <ellipse cx="852" cy="166" rx="38" ry="14" fill="#2e412f" opacity="0.35"/>
+    <circle cx="852" cy="120" r="54" fill="url(#runeGlow)"/>
+    <path d="M838 156 L834 90 L852 76 L870 90 L866 156 Z" fill="#67757a" stroke="#3d4e53" stroke-width="3"/>
+    <path d="M838 156 L834 90 L852 76 L852 156 Z" fill="#87959a" opacity="0.55"/>
+    <path d="M852 76 L870 90 L866 156 L852 156 Z" fill="#4d5e65" opacity="0.5"/>
+    <g fill="none" stroke="#b8f4ff" stroke-width="2.4" opacity="0.95">
+      <path d="M852 90 v14 M846 97 h12"/>
+      <path d="M846 112 l6 8 l6 -8"/>
+      <path d="M852 124 v10 M847 134 h10"/>
+    </g>
+    <g fill="#e3fbff" opacity="0.9"><circle cx="852" cy="90" r="2"/><circle cx="852" cy="124" r="2"/></g>
+    <!-- offering bowl and flowers -->
+    <ellipse cx="812" cy="176" rx="12" ry="6" fill="#7a6a53"/>
+    <ellipse cx="812" cy="174" rx="9" ry="4" fill="#c6a86b"/>
+    <use href="#flower" xlink:href="#flower" x="806" y="174" color="#8ee6f4"/>
+    <use href="#flower" xlink:href="#flower" x="818" y="174" color="#f3d783"/>
+    <use href="#shrub" xlink:href="#shrub" x="916" y="160"/>
+    <use href="#rock" xlink:href="#rock" x="780" y="176"/>
+  </g>
+
+  <!-- GATES AND WAYFINDING -->
+  <g>
+    <!-- south gate -->
+    <ellipse cx="580" cy="690" rx="70" ry="16" fill="#4c4329" opacity="0.3"/>
+    <g fill="#8d8270" stroke="#5e5749" stroke-width="2">
+      <rect x="522" y="654" width="22" height="52" rx="4"/>
+      <rect x="618" y="654" width="22" height="52" rx="4"/>
+    </g>
+    <path d="M516 658 q64 -30 130 0 l-4 12 q-62 -26 -122 0 Z" fill="url(#plank)" stroke="#5e442d" stroke-width="3"/>
+    <path d="M529 668 h122" stroke="#d6b17d" stroke-width="1.5" opacity="0.7"/>
+    <ellipse cx="533" cy="708" rx="10" ry="4" fill="#3c3a27" opacity="0.28"/>
+    <ellipse cx="629" cy="708" rx="10" ry="4" fill="#3c3a27" opacity="0.28"/>
+    <use href="#lantern" xlink:href="#lantern" x="533" y="698"/>
+    <use href="#lantern" xlink:href="#lantern" x="629" y="698"/>
+    <!-- west gate: open wicket with a rising arch, path runs straight through -->
+    <g fill="#7c6446" stroke="#503c29" stroke-width="2">
+      <rect x="92" y="308" width="14" height="38" rx="3"/>
+      <rect x="92" y="374" width="14" height="38" rx="3"/>
+      <path d="M92 312 a20 20 0 0 1 14 -10 a20 20 0 0 1 14 10 l-4 4 a15 15 0 0 0 -10 -7 a15 15 0 0 0 -10 7 Z"/>
+    </g>
+    <path d="M104 324 v40" stroke="#6b5137" stroke-width="4" opacity="0.55"/>
+    <g stroke="#d8c193" stroke-width="2" opacity="0.85">
+      <path d="M112 344 h14 M112 352 h14"/>
+    </g>
+    <!-- east bridge with rails -->
+    <g>
+      <rect x="964" y="402" width="156" height="50" rx="4" fill="#5e4b35" opacity="0.4"/>
+      <rect x="960" y="398" width="156" height="46" rx="3" fill="url(#plank)" stroke="#63482f" stroke-width="2.5"/>
+      <g stroke="#65492f" stroke-width="2">
+        <path d="M976 398 v46 M996 398 v46 M1016 398 v46 M1036 398 v46 M1056 398 v46 M1076 398 v46 M1096 398 v46"/>
+      </g>
+      <g stroke="#7d5c3c" stroke-width="4">
+        <path d="M964 392 h148 M964 450 h148"/>
+        <path d="M972 392 v56 M1008 392 v56 M1044 392 v56 M1080 392 v56 M1112 392 v56"/>
+      </g>
+      <use href="#lantern" xlink:href="#lantern" x="972" y="386"/>
+      <use href="#lantern" xlink:href="#lantern" x="1104" y="386"/>
+    </g>
+    <!-- north pass cairns and torches -->
+    <g>
+      <use href="#rock" xlink:href="#rock" x="548" y="72"/>
+      <use href="#rock" xlink:href="#rock" x="652" y="76"/>
+      <circle cx="558" cy="60" r="20" fill="url(#forgeGlow)" opacity="0.7"/>
+      <circle cx="642" cy="60" r="20" fill="url(#forgeGlow)" opacity="0.7"/>
+      <g stroke="#6b5137" stroke-width="4"><path d="M558 72 v16 M642 72 v16"/></g>
+      <circle cx="558" cy="62" r="4" fill="#ffcf70"/><circle cx="642" cy="62" r="4" fill="#ffcf70"/>
+    </g>
+    <!-- direction arrows outside entrances -->
+    <g fill="#f4e6c3" opacity="0.85" stroke="#8b744e" stroke-width="1.5">
+      <path d="M580 766 l12 18 h-24 Z"/>
+      <path d="M34 356 l16 -10 v20 Z"/>
+      <path d="M1170 428 l-18 -10 v20 Z"/>
+      <path d="M600 26 l-10 -16 h20 Z"/>
+    </g>
+  </g>
+
+  <!-- Small map labels on parchment ribbons -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="14" font-weight="bold" fill="#4b3823" text-anchor="middle">
+    <g>
+      <rect x="346" y="166" width="152" height="26" rx="5" fill="#f2e3bc" stroke="#9b7a4c" stroke-width="1.5" opacity="0.95"/>
+      <text x="422" y="184">THE GILDED ACORN</text>
+    </g>
+    <g>
+      <rect x="744" y="184" width="140" height="26" rx="5" fill="#e6e3d2" stroke="#7c8886" stroke-width="1.5" opacity="0.95"/>
+      <text x="814" y="202">IRON &amp; EMBER</text>
+    </g>
+    <g>
+      <rect x="344" y="464" width="124" height="26" rx="5" fill="#eef0d5" stroke="#88a06d" stroke-width="1.5" opacity="0.95"/>
+      <text x="406" y="482">MOTHERWORT</text>
+    </g>
+    <g>
+      <rect x="786" y="600" width="116" height="24" rx="5" fill="#f2e3bc" stroke="#9b7a4c" stroke-width="1.5" opacity="0.95"/>
+      <text x="844" y="617">MARKET</text>
+    </g>
+    <g>
+      <rect x="788" y="46" width="128" height="26" rx="5" fill="#e3f5f4" stroke="#6ea7ae" stroke-width="1.5" opacity="0.95"/>
+      <text x="852" y="64">THE WAYSTONE</text>
+    </g>
+    <g>
+      <rect x="632" y="520" width="76" height="20" rx="5" fill="#f3e6c5" stroke="#a48e63" stroke-width="1.2"/>
+      <text x="670" y="534" font-size="12">GREEN</text>
+    </g>
+  </g>
+  <g font-family="Verdana, sans-serif" font-size="10.5" font-weight="bold" letter-spacing="1.1" fill="#4a3b26" opacity="0.88">
+    <text x="580" y="734" text-anchor="middle">SOUTH GATE</text>
+    <text x="166" y="288" text-anchor="middle">WEST TRAIL</text>
+    <text x="600" y="112" text-anchor="middle">NORTH PASS</text>
+    <text x="1132" y="476" text-anchor="middle">EAST BRIDGE</text>
+  </g>
+
+  <!-- Integrated legend, carved wooden plaque in the south-west corner -->
+  <g>
+    <rect x="24" y="622" width="272" height="158" rx="12" fill="#2b2a1c" opacity="0.3"/>
+    <rect x="20" y="618" width="272" height="158" rx="12" fill="#c8a474" stroke="#6f5234" stroke-width="4"/>
+    <rect x="29" y="627" width="254" height="140" rx="7" fill="#f0dfb4" stroke="#9d7c50" stroke-width="2"/>
+    <rect x="34" y="632" width="244" height="130" rx="5" fill="none" stroke="#b79a6c" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="48" y="654" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#4b3520">BRAMBLEWICK</text>
+    <text x="48" y="668" font-family="Verdana, sans-serif" font-size="9" letter-spacing="1.4" fill="#7b6444">STARTER VILLAGE</text>
+    <path d="M48 674 h226" stroke="#b59a6d" stroke-width="1.5"/>
+    <g font-family="Verdana, sans-serif" font-size="11" fill="#4e3c25">
+      <g>
+        <rect x="48" y="686" width="11" height="11" rx="2" fill="#b85b3d" stroke="#7c3b29" stroke-width="1"/>
+        <text x="65" y="696">Inn</text>
+        <rect x="48" y="710" width="11" height="11" rx="2" fill="#52636a" stroke="#34434a" stroke-width="1"/>
+        <text x="65" y="720">Smithy</text>
+        <rect x="48" y="734" width="11" height="11" rx="2" fill="#6b8b52" stroke="#48663a" stroke-width="1"/>
+        <text x="65" y="744">Herbalist</text>
+      </g>
+      <g>
+        <rect x="170" y="686" width="11" height="11" rx="2" fill="#b65243" stroke="#8e6d4c" stroke-width="1"/>
+        <text x="187" y="696">Market</text>
+        <path d="M175.5 709 l5.5 6 l-5.5 6 l-5.5 -6 Z" fill="#79ddf2" stroke="#4b98a5" stroke-width="1"/>
+        <text x="187" y="720">Waystone</text>
+        <circle cx="175.5" cy="742" r="5.5" fill="#d1bd92" stroke="#8f7b57" stroke-width="1.2"/>
+        <circle cx="173" cy="741" r="1.8" fill="#f0e2c0"/>
+        <circle cx="178" cy="743" r="1.8" fill="#f0e2c0"/>
+        <text x="187" y="746">Green</text>
+      </g>
+    </g>
+    <path d="M170 674 v90" stroke="#d6c19a" stroke-width="1"/>
+    <text x="48" y="760" font-family="Georgia, serif" font-size="10.5" font-style="italic" fill="#7b6444">Glowing stones mark the first quest.</text>
+  </g>
+
+  <!-- Compass rose, tucked into the north-east treeline -->
+  <g transform="translate(1138,96)" opacity="0.9">
+    <circle r="27" fill="#f0dfb4" stroke="#6f5234" stroke-width="2" opacity="0.9"/>
+    <circle r="20" fill="none" stroke="#b79a6c" stroke-width="1"/>
+    <path d="M0 -21 L5 -3 L0 0 L-5 -3 Z" fill="#a9503a"/>
+    <path d="M0 21 L5 3 L0 0 L-5 3 Z" fill="#5d6f66"/>
+    <path d="M-21 0 L-3 -5 L0 0 L-3 5 Z" fill="#8b7a58"/>
+    <path d="M21 0 L3 -5 L0 0 L3 5 Z" fill="#8b7a58"/>
+    <text x="0" y="-30" text-anchor="middle" font-family="Georgia, serif" font-size="12" font-weight="bold" fill="#4b3520">N</text>
+  </g>
+
+  <!-- Villagers going about their day -->
+  <g>
+    <use href="#villager" xlink:href="#villager" x="582" y="486" color="#a65d4b"/>
+    <use href="#villager" xlink:href="#villager" x="650" y="462" color="#4f718c"/>
+    <use href="#villager" xlink:href="#villager" x="532" y="436" color="#7d6a9a"/>
+    <use href="#villager" xlink:href="#villager" x="752" y="410" color="#597d50"/>
+    <use href="#villager" xlink:href="#villager" x="452" y="368" color="#b58b4e"/>
+    <use href="#villager" xlink:href="#villager" x="884" y="466" color="#8b5a6d"/>
+    <use href="#villager" xlink:href="#villager" x="708" y="204" color="#5b7f8a"/>
+  </g>
+
+  <!-- Foreground detail: fences, hay, flowers, mushrooms -->
+  <g>
+    <g stroke="#80613f" stroke-width="3" fill="none" opacity="0.8">
+      <path d="M300 424 h84 M300 440 h84"/>
+      <path d="M306 420 v28 M332 420 v28 M358 420 v28 M384 420 v28"/>
+    </g>
+    <g stroke="#80613f" stroke-width="3" fill="none" opacity="0.75">
+      <path d="M666 244 h60 M666 258 h60"/>
+      <path d="M670 240 v26 M696 240 v26 M722 240 v26"/>
+    </g>
+    <g>
+      <ellipse cx="586" cy="654" rx="20" ry="9" fill="#4a4229" opacity="0.24"/>
+      <rect x="570" y="634" width="32" height="20" rx="9" fill="#d9b96f" stroke="#a38348" stroke-width="2"/>
+      <path d="M575 638 q11 6 22 0 M575 646 q11 6 22 0" fill="none" stroke="#a38348" stroke-width="1.3"/>
+      <use href="#rock" xlink:href="#rock" x="626" y="650"/>
+    </g>
+    <g>
+      <use href="#flower" xlink:href="#flower" x="470" y="424" color="#e79a72"/>
+      <use href="#flower" xlink:href="#flower" x="484" y="432" color="#f2d47d"/>
+      <use href="#flower" xlink:href="#flower" x="700" y="468" color="#dc86a2"/>
+      <use href="#flower" xlink:href="#flower" x="716" y="476" color="#f2d47d"/>
+      <use href="#flower" xlink:href="#flower" x="946" y="520" color="#e79a72"/>
+      <use href="#flower" xlink:href="#flower" x="960" y="530" color="#c9a6dc"/>
+      <use href="#flower" xlink:href="#flower" x="278" y="486" color="#f2d47d"/>
+      <use href="#flower" xlink:href="#flower" x="290" y="494" color="#dc86a2"/>
+    </g>
+    <g>
+      <path d="M494 634 q6 -10 12 0 Z" fill="#c46a55"/>
+      <rect x="499" y="634" width="3" height="7" fill="#eee0bf"/>
+      <path d="M508 640 q5 -8 10 0 Z" fill="#d98a6c"/>
+      <rect x="512" y="640" width="2.5" height="6" fill="#eee0bf"/>
+      <use href="#shrub" xlink:href="#shrub" x="684" y="624"/>
+      <use href="#shrub" xlink:href="#shrub" x="930" y="654"/>
+    </g>
+  </g>
+
+  <!-- Fine paper grain and edge falloff, applied last -->
+  <rect width="1200" height="800" fill="url(#speckle)" pointer-events="none"/>
+  <rect width="1200" height="800" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="3" y="3" width="1194" height="794" rx="10" fill="none" stroke="#3c4a2d" stroke-width="6" opacity="0.35" pointer-events="none"/>
+</svg>
