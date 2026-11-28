@@ -33,9 +33,10 @@ checks and closes deterministically; Standard/Controlled use Verify/Close
 Decisions. The tier router is code-owned, not a model call. Uncertain intake
 or missing approval stays waiting. Its 45-second GIF is an explanatory
 fast-forward with 360 actual browser-rendered frames at 8 fps. Paths and dots
-share the same connector geometry; only branches currently carrying tasks
-light up. The ten workflow families use compact selection slots, then rejoin
-before progressive pages to keep the overview readable.
+share the same connector geometry; lines remain muted. A node glows only
+while a bright dot touches it, then fades as the dot leaves. The ten workflow
+families use compact selection slots, then rejoin before progressive pages to
+keep the overview readable.
 
 Run its separate tests with `node --test tree-model.test.cjs tree-motion.test.cjs`. The full catalog
 is shown for orientation; real progressive routing loads only the relevant

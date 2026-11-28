@@ -10,12 +10,30 @@ function edge(a,b){
  return {ax,ay,bx,by,length:Math.hypot(bx-ax,by-ay)};
 }
 function point(g,t){const u=Math.max(0,Math.min(1,t));if(!g.points)return {x:g.ax+(g.bx-g.ax)*u,y:g.ay+(g.by-g.ay)*u};let distance=g.length*u;for(let i=1;i<g.points.length;i++){const a=g.points[i-1],b=g.points[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(distance<=len||i===g.points.length-1){const v=len?Math.min(1,distance/len):0;return {x:a.x+(b.x-a.x)*v,y:a.y+(b.y-a.y)*v};}distance-=len;}}
-function lighting(model,snapshot){
- const node=new Set(),edge=new Map();
- for(const item of snapshot.items){if(item.status!=='active'||!item.from||!item.to)continue;
-  const key=`${item.from}>${item.to}`;edge.set(key,Math.max(edge.get(key)||0,item.progress));node.add(item.from);
+function dot(model,layout,item,time,routes){
+ if(item.phase!=='moving'&&item.phase!=='contact')return null;
+ const visualId=id=>layout.alias.get(id)||id;
+ const task=model.tasks[item.id-1];
+ const routeFor=seg=>routes.get(`${visualId(seg.from)}>${visualId(seg.to)}`);
+ if(item.phase==='moving'){
+  const route=routes.get(`${visualId(item.from)}>${visualId(item.to)}`);
+  return route?point(route,item.progress):null;
  }
- return {node,edge};
+ const segmentIndex=task.segments.findIndex(seg=>time<seg.start);
+ const incoming=segmentIndex===-1?task.segments.at(-1):task.segments[segmentIndex-1];
+ const outgoing=segmentIndex===-1?null:task.segments[segmentIndex];
+ const startRoute=incoming&&routeFor(incoming),endRoute=outgoing&&routeFor(outgoing);
+ const start=startRoute?point(startRoute,1):endRoute&&point(endRoute,0);
+ const end=endRoute?point(endRoute,0):start;
+ if(!start||!end)return null;
+ const contactStart=incoming?incoming.end:task.arrival;
+ const progress=Math.max(0,Math.min(1,(time-contactStart)/model.contactSeconds));
+ return {x:start.x+(end.x-start.x)*progress,y:start.y+(end.y-start.y)*progress};
+}
+function lighting(model,snapshot){
+ const node=new Set();
+ for(const item of snapshot.items)if(item.phase==='contact')node.add(item.node);
+ return {node,edge:new Map()};
 }
 function route(a,b,nodes){
  const dx=b.x-a.x,dy=b.y-a.y,side=Math.abs(dx)>=Math.abs(dy)?'x':'y',sign=Math.sign(side==='x'?dx:dy)||1;
@@ -65,5 +83,5 @@ function layout(model){
  }
  return {nodes,edges:[...edges.values()],alias};
 }
-return {edge,point,lighting,layout,route};
+return {edge,point,dot,lighting,layout,route};
 });

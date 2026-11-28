@@ -18,7 +18,7 @@ test('every edge is a direct line between node boundaries, not a curved detour',
 test('gold particles sit exactly on the rendered line for each live branch',()=>{
  for(const t of [1,4,8,15,22,29,36]){
   const s=m.snapshot(t);
-  for(const item of s.items.filter(x=>x.status==='active')){
+  for(const item of s.items.filter(x=>x.phase==='moving')){
    const g=geometry.edge(byId.get(item.from),byId.get(item.to));
    const dot=geometry.point(g,item.progress),start=geometry.point(g,0),end=geometry.point(g,1);
    approx((dot.x-start.x)*(end.y-start.y)-(dot.y-start.y)*(end.x-start.x),0);
@@ -27,17 +27,61 @@ test('gold particles sit exactly on the rendered line for each live branch',()=>
  }
 });
 
-test('only currently traversed edges light; neither past nor future route is pre-lit',()=>{
- for(const t of [1,8,20,30,38]){
-  const s=m.snapshot(t),lights=geometry.lighting(m,s);
-  assert.equal(lights.node.has('done'),false);
-  const active=s.items.filter(x=>x.status==='active');
-  const expected=new Set(active.map(i=>`${i.from}>${i.to}`));
-  assert.deepEqual(new Set(lights.edge.keys()),expected);
-  for(const item of active){const key=`${item.from}>${item.to}`;
-   assert.ok((lights.edge.get(key)||0)>=item.progress-1e-9);
+test('gold dot remains continuous entering and leaving each node contact',()=>{
+ const l=geometry.layout(m),by=new Map(l.nodes.map(n=>[n.id,n]));
+ const routes=new Map(l.edges.map(e=>[e.from+'>'+e.to,geometry.route(by.get(e.from),by.get(e.to),l.nodes)]));
+ for(const task of [m.tasks[0],m.tasks[9],m.tasks[19],m.tasks[98]]){
+  for(let i=0;i<task.segments.length;i++){
+   const seg=task.segments[i],out=routes.get(`${l.alias.get(seg.from)||seg.from}>${l.alias.get(seg.to)||seg.to}`);
+   const before=m.snapshot(seg.start-1e-7).items[task.id-1],leaving=m.snapshot(seg.start).items[task.id-1];
+   const p=geometry.dot(m,l,before,seg.start-1e-7,routes),q=geometry.dot(m,l,leaving,seg.start,routes);
+   assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<.01,`${task.id} snaps leaving ${seg.from}`);
+   const approaching=m.snapshot(seg.end-1e-7).items[task.id-1],arrived=m.snapshot(seg.end).items[task.id-1];
+   const r=geometry.dot(m,l,approaching,seg.end-1e-7,routes),s=geometry.dot(m,l,arrived,seg.end,routes);
+   assert.ok(Math.hypot(r.x-s.x,r.y-s.y)<.01,`${task.id} snaps arriving ${seg.to}`);
+   assert.ok(out.length>0);
   }
  }
+});
+
+test('all connector lines stay dim even with moving dots',()=>{
+ for(const t of [0,1,8,20,30,38,m.duration]){
+  const lights=geometry.lighting(m,m.snapshot(t));
+  assert.equal(lights.edge.size,0,`line lit at ${t}`);
+ }
+});
+
+test('a node lights while dot dwells, then goes dark exactly when dot enters next line',()=>{
+ const task=m.tasks[0],segment=task.segments[0],hold=m.contactSeconds;
+ assert.ok(hold>0&&hold<segment.end-segment.start);
+ const at=time=>({lights:geometry.lighting(m,m.snapshot(time)),item:m.snapshot(time).items[0]});
+ assert.equal(at(task.arrival-.001).lights.node.has('queue'),false);
+ assert.equal(at(task.arrival).lights.node.has('queue'),true);
+ assert.equal(at(task.arrival+hold*.5).item.phase,'contact');
+ assert.equal(at(task.arrival+hold*.5).lights.node.has('queue'),true);
+ assert.equal(at(segment.start).item.phase,'moving');
+ assert.equal(at(segment.start).lights.node.has('queue'),false);
+ assert.equal(at(segment.end-.005).lights.node.has('gate'),false);
+ assert.equal(at(segment.end).item.phase,'contact');
+ assert.equal(at(segment.end).lights.node.has('gate'),true);
+ assert.equal(at(segment.end+hold*.5).lights.node.has('gate'),true);
+ assert.equal(at(task.segments[1].start).lights.node.has('gate'),false);
+});
+
+test('completed or waiting destination briefly lights on arrival then fades',()=>{
+ for(const id of [10,20,21]){
+  const task=m.tasks[id-1],node=task.path.at(-1),at=t=>geometry.lighting(m,m.snapshot(t));
+  const during=at(task.finish+.001),after=at(task.finish+m.contactSeconds+.001);
+  assert.ok(during.node.has(node),`${id} arrival not lit`);
+  if(!m.tasks.some(other=>other.id!==id&&other.path.at(-1)===node&&Math.abs(other.finish-(task.finish+m.contactSeconds+.001))<m.contactSeconds))
+   assert.equal(after.node.has(node),false,`${id} contact persists`);
+ }
+});
+
+test('no future node or line illuminates for a selected task',()=>{
+ const s=m.snapshot(1),lights=geometry.lighting(m,s,99);
+ assert.equal(lights.node.has('done'),false);
+ assert.equal(lights.edge.size,0);
 });
 
 test('later half keeps distinct live branches until the final drain',()=>{
@@ -110,12 +154,10 @@ test('family-to-workflow-slot connectors do not pass through unrelated card inte
  }
 });
 
-test('selected task cannot illuminate future nodes and all live branches light independently',()=>{
+test('selected task never lights future nodes or edges',()=>{
  const s=m.snapshot(m.duration*.7),lights=geometry.lighting(m,s,99),baseline=geometry.lighting(m,s);
- const active=s.items.filter(x=>x.status==='active');
- for(const i of active)assert.ok(lights.edge.has(`${i.from}>${i.to}`));
  assert.deepEqual([...lights.node].sort(),[...baseline.node].sort());
- assert.deepEqual([...lights.edge].sort(),[...baseline.edge].sort());
+ assert.equal(lights.edge.size,0);
  const next='workflow:json-data-task';
  if(m.tasks[99].arrival>s.time && !s.events.some(e=>e.node===next))assert.equal(lights.node.has(next),false);
 });

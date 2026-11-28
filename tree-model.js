@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CTTTree=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const catalog=[{"id": "app-development", "title": "Application development", "choices": [{"id": "build-app", "title": "Build app", "kind": "workflow"}, {"id": "design-2d-game", "title": "Design 2D game", "kind": "workflow"}, {"id": "fix-app", "title": "Fix app", "kind": "workflow"}, {"id": "website-api", "title": "Website API integration", "kind": "workflow"}, {"id": "app-development-generic", "title": "App development fallback", "kind": "workflow"}]}, {"id": "marketing", "title": "Marketing", "choices": [{"id": "marketing-report", "title": "Marketing brief", "kind": "workflow"}, {"id": "marketing-generic", "title": "Marketing fallback", "kind": "workflow"}]}, {"id": "research", "title": "Research", "choices": [{"id": "research-report", "title": "Research report", "kind": "workflow"}, {"id": "research-generic", "title": "Research fallback", "kind": "workflow"}]}, {"id": "data-processing", "title": "Data processing", "choices": [{"id": "data-transform", "title": "Data transform", "kind": "workflow"}, {"id": "reconcile-data", "title": "Data reconciliation", "kind": "workflow"}, {"id": "data-processing-generic", "title": "Data processing fallback", "kind": "workflow"}]}, {"id": "accounting", "title": "Accounting", "choices": [{"id": "account-reconcile", "title": "Account reconciliation", "kind": "workflow"}, {"id": "accounting-generic", "title": "Accounting fallback", "kind": "workflow"}]}, {"id": "documents", "title": "Documents", "choices": [{"id": "document-draft", "title": "Document draft", "kind": "workflow"}, {"id": "documents-generic", "title": "Documents fallback", "kind": "workflow"}]}, {"id": "operations", "title": "Operations", "choices": [{"id": "process-audit", "title": "Process audit", "kind": "workflow"}, {"id": "operations-generic", "title": "Operations fallback", "kind": "workflow"}]}, {"id": "education", "title": "Education", "choices": [{"id": "lesson-plan", "title": "Lesson plan", "kind": "workflow"}, {"id": "education-generic", "title": "Education fallback", "kind": "workflow"}]}, {"id": "creative", "title": "Creative", "choices": [{"id": "creative-asset", "title": "Creative asset", "kind": "workflow"}, {"id": "creative-generic", "title": "Creative fallback", "kind": "workflow"}]}, {"id": "general", "title": "General", "choices": [{"id": "general", "title": "General work", "kind": "workflow"}, {"id": "json-data-task", "title": "Local JSON data task", "kind": "workflow"}, {"id": "general-json-check", "title": "JSON check with reviewed helper", "kind": "workflow"}]}];
-const duration=43.5,W=1800,H=1760;
+const duration=43.5,W=1800,H=1760,contactSeconds=.15;
 const nodes=[],edges=[];
 function node(id,title,sub,x,y,w=210,kind='code'){nodes.push({id,title,sub,x,y,w,h:58,kind});}
 function edge(from,to,label=''){if(!edges.some(e=>e.from===from&&e.to===to))edges.push({from,to,label});}
@@ -47,16 +47,23 @@ const rework=!uncertain&&!approval&&id%7===0,improve=!uncertain&&!approval&&tier
 const path=['queue','gate',gate];let outcome='done';
 if(uncertain){path.push('evidence-wait');outcome='waiting';}
 else {path.push('router',tier);if(approval){path.push('permission-wait');outcome='waiting';}else{if(tier==='lite')path.push('family:general','workflow:'+workflow,'join','pages');else path.push('workflow-gate','family:'+family,'workflow:'+workflow,'join','pages');if(tier!=='lite'&&id%17===0)path.push('material-decision','research','pages');path.push('check');if(tier!=='lite')path.push('verify-decision');if(rework){path.push('fix','pages','check');if(tier!=='lite')path.push('verify-decision');}path.push('review');if(improve)path.push('proposal','candidate-check','independent-review','activate');else path.push('keep');path.push(tier==='lite'?'lite-close':'close-decision','done');}}
-let t=arrival;const segments=path.slice(0,-1).map((from,j)=>{const to=path[j+1],length=from==='pages'?.46:from==='gate'||from==='workflow-gate'||from.includes('decision')?.35:.22;const s={from,to,start:t,end:t+length};t+=length;return s;});
-return {id,arrival,gate,tier,family,workflow,rework,improve,path,segments,finish:t,outcome};
+let t=arrival+contactSeconds;const segments=path.slice(0,-1).map((from,j)=>{const to=path[j+1],length=from==='pages'?.46:from==='gate'||from==='workflow-gate'||from.includes('decision')?.35:.22;const s={from,to,start:t,end:t+length};t=s.end+contactSeconds;return s;});
+return {id,arrival,gate,tier,family,workflow,rework,improve,path,segments,finish:segments.at(-1).end,outcome};
 });}
 const tasks=makeTasks();
 const events=tasks.flatMap(t=>[{time:t.arrival,id:t.id,node:'queue',from:null},...t.segments.map(s=>({time:s.end,id:t.id,node:s.to,from:s.from}))]).sort((a,b)=>a.time-b.time||a.id-b.id);
 function snapshot(value){const time=typeof value==='number'&&Number.isFinite(value)?Math.min(duration,Math.max(0,value)):0;
-const items=tasks.map(t=>{if(time<t.arrival)return {id:t.id,status:'pending',node:'queue',from:null,to:null,progress:0};const seg=t.segments.find(s=>time>=s.start&&time<s.end);return seg?{id:t.id,status:'active',node:seg.from,from:seg.from,to:seg.to,progress:(time-seg.start)/(seg.end-seg.start)}:{id:t.id,status:t.outcome,node:t.path.at(-1),from:null,to:null,progress:1};});
+const items=tasks.map(t=>{
+ if(time<t.arrival)return {id:t.id,status:'pending',phase:'pending',node:'queue',from:null,to:null,progress:0};
+ for(const seg of t.segments){
+  if(time<seg.start)return {id:t.id,status:'active',phase:'contact',node:seg.from,from:null,to:null,progress:0};
+  if(time<seg.end)return {id:t.id,status:'active',phase:'moving',node:seg.from,from:seg.from,to:seg.to,progress:(time-seg.start)/(seg.end-seg.start)};
+ }
+ return {id:t.id,status:t.outcome,phase:time<t.finish+contactSeconds?'contact':'settled',node:t.path.at(-1),from:null,to:null,progress:1};
+});
 const count=k=>items.filter(t=>t.status===k).length;const pending=count('pending'),active=count('active'),done=count('done'),waiting=count('waiting');
 const occurred=events.filter(e=>e.time<=time),visits=Object.fromEntries(nodes.map(n=>[n.id,0]));for(const e of occurred)visits[e.node]++;
 const decisionVisits=occurred.filter(e=>nodes.find(n=>n.id===e.node).kind==='decision').length;
 return {time,items,pending,active,done,waiting,submitted:100-pending,events:occurred,visits,decisionVisits};}
-return {W,H,duration,catalog,nodes,edges,tasks,events,makeTasks,snapshot};
+return {W,H,duration,contactSeconds,catalog,nodes,edges,tasks,events,makeTasks,snapshot};
 });
