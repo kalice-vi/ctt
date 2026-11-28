@@ -1,5 +1,7 @@
 # CTT — Complete The Tasks
 
+![CTT: from a request to a checked result](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-hero.png)
+
 **Help Hermes finish what it starts.**
 
 CTT gives Hermes a clear path from your request to a checked result. It breaks
@@ -13,13 +15,61 @@ reusable improvement—with checks and review before it is added.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
 Version **3.0.0** keeps everyday chat lightweight and loads detailed guidance
-only when the next step needs it. The technical design is explained below.
+only when the next step needs it.
+
+[Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [Watch the illustrated flow](#100-tasks-in-fast-forward) · [Technical design](#architecture--the-pyramid)
+
+## What it looks like in practice
+
+> **You:** “Turn this CSV into a report and check the totals.”
+>
+> **With CTT:** Hermes identifies the result you need, follows the relevant
+> steps, saves progress, opens the output and checks the totals. If a check
+> fails, it fixes and checks again. If permission or evidence is missing,
+> the unfinished work stays visible instead of becoming a premature “done”.
+
+This is an example of the intended workflow, not a guarantee of a perfect
+report. Domain rules, good source data and user approval still matter.
+
+## A task, one clear step at a time
+
+![Five understandable steps, with fix/recheck and review safeguards](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-flow.png)
+
+1. **Understand** the request and what counts as done.
+2. **Choose a path** that fits the work: simple stays light, risky gets more care.
+3. **Work in steps** — read the next guide, act and save progress.
+4. **Check the result** using the actual files and relevant tests.
+5. **Review and finish** with evidence, or explain what still needs help.
+
+Useful lessons can become local improvements, but only after checks and a
+separate review. Learning is not automatic approval or guaranteed reuse.
+
+## 100 tasks in fast-forward
+
+![Illustrative animation: 100 sequential requests, 90 checked done and 10 waiting for review](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-100-tasks.gif)
+
+**Illustrative simulation — not a benchmark.** Watch exactly 100 synthetic
+task IDs arrive one after another. Some checks lead to fix → recheck; ten
+tasks remain visibly waiting for review. The final illustrative count is
+**90 checked done + 10 waiting = 100 accounted for** — not 100 guaranteed successes.
+
+Timings, overlapping dots and outcomes are invented to explain the flow.
+They do not measure throughput, execution concurrency, cost, token savings
+or real runs of 100 tasks. No live models or private data are used.
+
+[Download the interactive HTML](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/index.html)
+and open it locally for Play/Pause, Replay, speed and timeline controls.
+The file is self-contained and works offline. See [the visual-demo guide](docs/visual-demo.md)
+for editable Kanvas artwork and the synthetic timeline source.
 
 > **Catalog status.** This is the source distribution for CTT 3.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
 ## Compatibility snapshot
+
+<details>
+<summary>For integrators: versions, tools, hooks and host compatibility</summary>
 
 | Field | Value |
 |---|---|
@@ -39,6 +89,8 @@ malformed accessors mean unknown provenance, not a plugin compatibility failure:
 intake, tools, observations and subagents remain operational on supported older hosts.
 No Hermes update or local host patch is required for this feature.
 
+</details>
+
 ## Principles
 
 - **Evidence over labels.** Geometry, tests and observed tool results decide a claim;
@@ -57,6 +109,9 @@ No Hermes update or local host patch is required for this feature.
   never fabricated.
 
 ## Architecture — the pyramid
+
+<details>
+<summary>How it works under the hood: routing, progressive pages, verification and learning</summary>
 
 CTT narrows the work at each layer instead of presenting the whole decision
 space to the model at once.
@@ -214,6 +269,8 @@ selected tier's decision requirements. Done requires completed pages, a current
 review/fit, no unresolved operations and any selected improvement's validated
 activation or core proposal. A latest partial/blocked/uncertain verdict is never
 overridden. A retained, unvalidated improvement remains partial, not done.
+
+</details>
 
 ## Privacy, credentials and disclosures
 
