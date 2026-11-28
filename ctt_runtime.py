@@ -640,7 +640,53 @@ class Registry:
             (mission_id, event_key, kind, json.dumps(payload, ensure_ascii=False, default=str), _now()),
         )
 
-    # ------------------------------------------------------------------ state mat
+    # ------------------------------------------------------------------- state mat
+    @staticmethod
+    def _merge_plan(previous, supplied):
+        """Keep a bounded, runtime-owned trail of substantive plan revisions.
+
+        Legacy steps-only plans remain valid. A relationship is meaningful only
+        when both endpoints refer to named frame parts; revision metadata is
+        never imported from callers or a legacy export.
+        """
+        if not isinstance(supplied, dict):
+            raise ValueError('plan must be an object')
+        old = previous if isinstance(previous, dict) else {}
+        prior = {k: v for k, v in old.items() if k not in ('revision', 'history')}
+        clean = {**prior, **{k: v for k, v in supplied.items()
+                             if k not in ('revision', 'history')}}
+        clean.setdefault('relations', [])
+        for key in ('steps', 'hitl', 'criteria', 'frame', 'relations'):
+            if key in clean and not isinstance(clean[key], list):
+                raise ValueError(f'plan {key} must be a list')
+        if 'frame' in clean and any(not isinstance(v, str) or not v.strip()
+                                    for v in clean['frame']):
+            raise ValueError('plan frame must name its parts')
+        if 'core' in clean and (not isinstance(clean['core'], str) or not clean['core'].strip()):
+            raise ValueError('plan core must name the outcome')
+        if 'relations' in clean:
+            frame = clean.get('frame', [])
+            if not isinstance(frame, list):
+                raise ValueError('plan frame must be a list')
+            for edge in clean['relations']:
+                if (not isinstance(edge, dict) or
+                    any(not isinstance(edge.get(k), str) or not edge[k].strip()
+                        for k in ('from', 'to', 'type', 'contract', 'check')) or
+                    edge['from'] not in frame or edge['to'] not in frame):
+                    raise ValueError('plan relation needs named frame endpoints, type, contract and check')
+        if not old.get('revision') and not clean:
+            return dict(old)
+        if clean == {**prior, 'relations': prior.get('relations', [])}:
+            return dict(old)
+        revision = old.get('revision', 0)
+        if type(revision) is not int or revision < 0:
+            raise ValueError('plan revision must be a nonnegative integer')
+        number = revision + 1
+        history = list(old.get('history', []))
+        if revision:
+            history.append({'revision': number - 1, **prior})
+        return {**clean, 'revision': number, 'history': history[-6:]}
+
     @staticmethod
     def _new_state(mission_id, session_id, goal, parent_session_id, route, step):
         return {
@@ -745,7 +791,7 @@ class Registry:
                     state["next_action"] = str(value)
                 elif field == "plan":
                     if isinstance(value, dict):
-                        state["plan"] = dict(value)
+                        state["plan"] = self._merge_plan(state.get('plan'), value)
                 else:
                     if isinstance(value, list):
                         state[field] = value[:MAX_LIST]
@@ -968,7 +1014,8 @@ class Registry:
                 if field in ("evidence", "progress") and isinstance(merged[field], list):
                     state.setdefault(field, []).extend(merged[field][:MAX_LIST])
                 elif field == "plan" and isinstance(merged[field], dict):
-                    state.setdefault("plan", {}).update(merged[field])
+                    state["plan"] = self._merge_plan(state.get('plan'),
+                        {**state.get('plan', {}), **merged[field]})
                 elif field == "next_action":
                     state["next_action"] = str(merged[field])
                 elif isinstance(merged[field], list):
@@ -1161,6 +1208,10 @@ class Registry:
             observation_mutation = tool_observation_may_mutate(complete,observation_state,self.bundle_root)
         if kind == 'workflow_review' and isinstance(payload, dict) and redact(payload) != payload:
             raise ValueError('Main review privacy refusal: narrative cannot be redacted into authority')
+        if kind in ('state_update', 'adopt_state') and isinstance(payload, dict):
+            raw_plan = payload.get('plan') if kind == 'state_update' else payload.get('merged', {}).get('plan') if isinstance(payload.get('merged'), dict) else None
+            if raw_plan is not None and len(json.dumps(raw_plan, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD:
+                raise ValueError('plan checkpoint too large for the journal; reduce plan detail')
         payload = redact(payload) if isinstance(payload, dict) else {}
         if observation_mutation is not None:
             payload['observation_may_mutate'] = observation_mutation
@@ -1180,6 +1231,8 @@ class Registry:
                 raise ValueError(
                     "refusing done: unfinished external actions remain: "
                     + ", ".join(current["unfinished_actions"]))
+        if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD and kind in ('state_update','adopt_state') and ('plan' in payload or 'plan' in payload.get('merged',{})):
+            raise ValueError('plan checkpoint too large for the journal; reduce plan detail')
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD:
             payload = {"summary": json.dumps(payload, ensure_ascii=False, default=str)[:MAX_JOURNAL_PAYLOAD],
                        "compacted": True}
@@ -1231,9 +1284,14 @@ class Registry:
                         raise ValueError("Required core improvement proposal must be prepared for review")
                 if state.get('verification',{}).get('result')!='pass' or state.get('unfinished_actions'):
                     raise ValueError('Cannot close done without current verification pass and resolved observations')
-                if state.get('workflow',{}).get('decision_policy')=='adaptive':
-                    good=[d for d in _canonical_decision_rows(state.get('decisions',[])) if self._phase_receipt_usable(d) and d.get('inference_succeeded') and d.get('decision_valid') and not d.get('result',{}).get('needs_review') and (d.get('step')!='gate' or d.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0)) and (d.get('step') not in ('verify','close') or d.get('verification_fingerprint')==verification_fingerprint(state))]
-                    missing=[phase for phase in policy.required_phases(state) if not any(d.get('step')==phase for d in good)]
+                if state.get('workflow',{}).get('decision_policy') in ('adaptive','event_driven'):
+                    good=[d for d in _canonical_decision_rows(state.get('decisions',[])) if self._phase_receipt_usable(d) and d.get('inference_succeeded') and d.get('decision_valid') and not d.get('result',{}).get('needs_review') and (d.get('step')!='gate' or (d.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0) and d.get('result',{}).get('decision') in ('NEW','CONTINUE'))) and (d.get('step') not in ('verify','close') or d.get('verification_fingerprint')==verification_fingerprint(state))]
+                    gates=[d for d in _canonical_decision_rows(state.get('decisions',[])) if d.get('step')=='gate']
+                    latest_gate=gates[-1] if gates else {}
+                    if not (self._phase_receipt_usable(latest_gate) and latest_gate.get('inference_succeeded') and latest_gate.get('decision_valid') and latest_gate.get('result',{}).get('decision') in ('NEW','CONTINUE') and not latest_gate.get('result',{}).get('needs_review') and latest_gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0)):
+                        raise ValueError('Latest usable Gate decision required for done')
+                    required=policy.required_phases(state)
+                    missing=[phase for phase in required if not any(d.get('step')==phase for d in good)]
                     if missing:raise ValueError('Missing decision coverage: '+','.join(missing))
                 verify_rows=[d for d in _canonical_decision_rows(state.get('decisions',[]))
                              if d.get('step')=='verify' and d.get('decision_valid') and self._phase_receipt_usable(d)]

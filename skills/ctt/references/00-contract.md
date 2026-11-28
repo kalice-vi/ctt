@@ -29,7 +29,9 @@ After usable Gate, `ctt_task(action="route")` persists the policy-owned Lite/Sta
   "assumptions": [],
   "evidence": [{"step":"02","claim":"...","source":"tool/path/output"}],
   "decisions": [{"step":"03","choice":"...","why":"...","risks":["..."]}],
-  "plan": {"steps":[],"hitl":[],"fallback":"..."},
+  "plan": {"steps":[],"hitl":[],"fallback":"...", "core":"...",
+           "criteria":[],"frame":[],"relations":[],"first_slice":"...",
+           "quality":{"required":"...","stop":"...","optional_budget":"..."}},
   "progress": [{"step":"05","action":"...","result":"ok|fail","note":"..."}],
   "verification": {"checks":[],"result":"pass|fail|partial","gaps":[]},
   "next_action": "string",
@@ -40,6 +42,7 @@ Rules:
 - Update `current_step_file` **before** loading/moving to that step.
 - Append evidence/progress; never claim success without a `source`.
 - One mission = one state file. New mission => re-init (archive old state if needed).
+- For substantial plans only: checkpoint `core`, separate `criteria` and `boundaries`, whole-outcome `frame`, and consequential `relations` with `from`, `to`, `type`, `contract`, `check`. Endpoints name frame parts. No fabricated edges for independent parts and no forced section/branch count. Detail only the nearest branch; `first_slice` and `quality` name the first real check and bounded stopping rule. The registry owns a bounded `plan.revision/history` trail; never set or trust caller-provided revision/history. Legacy `steps/hitl/fallback` remains readable and Lite needs no ornamental plan.
 
 ## Decision packet (when asking/recording a decision)
 - `question`: what is decided and what success looks like

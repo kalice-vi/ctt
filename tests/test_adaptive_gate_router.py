@@ -60,6 +60,35 @@ class Router(unittest.TestCase):
  def test_standard_missing_decisions_refuse_done(self):
   s=self.gated('Build a clock app');mid=s['mission_id'];self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
   with self.assertRaisesRegex(ValueError,'coverage|decision'):self.r.close_task(mid,'done')
+ def test_event_driven_missing_gate_cannot_close_done(self):
+  s=self.begin('Build a clock app');mid=s['mission_id']
+  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result')
+  self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
+  with self.assertRaisesRegex(ValueError,'coverage|Gate|decision'):
+   self.r.close_task(mid,'done')
+ def test_gate_skip_cannot_close_done_even_with_verify_and_close_receipts(self):
+  s=self.begin('Build a clock app');mid=s['mission_id']
+  self.r.append_decision(mid,receipt('gate','SKIP'))
+  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result')
+  self.r.checkpoint(mid,'verification',{'result':'pass','checks':[
+   {'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
+  self.r.append_decision(mid,receipt('verify','pass'))
+  self.r.append_decision(mid,receipt('close','done'))
+  with self.assertRaisesRegex(ValueError,'Gate|coverage|decision'):
+   self.r.close_task(mid,'done')
+ def test_latest_gate_skip_invalidates_prior_new(self):
+  s=self.begin('Build a clock app');mid=s['mission_id']
+  self.r.append_decision(mid,receipt('gate','NEW'))
+  self.r.route_task(mid)
+  later=receipt('gate','SKIP');later['request_id']='fixture-gate-later'
+  self.r.append_decision(mid,later)
+  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'latest-gate-check')
+  self.r.checkpoint(mid,'verification',{'result':'pass','checks':[
+   {'id':'behavior','verdict':'pass','source_tool_call_id':'latest-gate-check'}],'gaps':[]})
+  self.r.append_decision(mid,receipt('verify','pass'))
+  self.r.append_decision(mid,receipt('close','done'))
+  with self.assertRaisesRegex(ValueError,'Gate|coverage|decision'):
+   self.r.close_task(mid,'done')
  def test_uncertain_and_failure_gate_refuse_route(self):
   for choice,review in [('SKIP',False),('NEW',True)]:
    s=self.begin('Build app');v=receipt('gate',choice);v['result']['needs_review']=review;self.r.append_decision(s['mission_id'],v)

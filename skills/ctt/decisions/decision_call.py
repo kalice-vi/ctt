@@ -462,8 +462,11 @@ def audit_state(state):
                   and (d.get("step") != "gate" or d.get("intake_revision", 0) == state.get("workflow", {}).get("intake_revision", 0))
                   and (d.get("step") not in ("verify", "close") or d.get("verification_fingerprint") == verification_fingerprint(state))]
     counts = {phase: sum(normalize_phase(d.get("step")) == phase for d in successful) for phase in PHASE_ORDER}
+    # Only explicit workflow execution marks make optional phases required.
+    # A receipt can exist for research/strategy/etc. without that phase being
+    # part of the selected contract; counting every receipt here diverges from
+    # the runtime's policy-owned required phases.
     used = {normalize_phase(p) for p in state.get("workflow", {}).get("executed_phases", [])}
-    used.update(normalize_phase(d.get("step")) for d in rows)
     policy = state.get("workflow", {}).get("decision_policy", "phase_legacy")
     tier = state.get("workflow", {}).get("tier")
     base = (["gate"] if tier == "lite" else ["gate", "verify", "close"]) if policy == "adaptive" else (

@@ -29,7 +29,12 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 3. After usable NEW/CONTINUE, load `references/09-router.md` and call `ctt_task(action="route")`. If custom tools are absent:
    `python3 "<CTT_ROOT>/scripts/task_cli.py" route --mission-id "<mission_id>"`
    Read `response.state.workflow.tier`. Do not assign your own tier or edit required phases. The router is code-owned; it does not add a pointless model call.
-4. Load only the selected branch before action. For a new host task with
+4. Load only the selected branch before action. For substantial work, use the
+   adaptive top-down plan in `references/04-design.md` before creating the main
+   artifact: core outcome, whole-result frame, consequential typed relations,
+   then the nearest branch and a checked first usable slice. Lite stays light.
+   The runtime records plan revisions; it cannot judge whether the plan is wise.
+   For a new host task with
    `pyramid.required`, load `references/workflow.md` and open the workflow gate
    with `ctt_workflow(action="menu")`; select progressively with real bound
    receipts, read one page at a time and advance with observed source IDs.
@@ -40,7 +45,7 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 
 `<CTT_ROOT>` is `skill_dir` returned by skill_view. Use absolute native paths. If runtime tools are unavailable, bundled `scripts/task_cli.py` supplies begin/status/checkpoint/route/step/verify/close/decision/workflow; use `--help`. `workflow --workflow-action menu|select|page|next|reflect|propose|activate` works standalone and never reads a key file. It returns `{ok,state}`. Do not repeatedly search for missing tools.
 
-- Intake/tool hooks journal isolated tasks and observations. Semantic plan/constraints/progress are explicit checkpoint updates. Native `ctt_task(action="status").state.observations.items` supplies actual page-work/check IDs with freshness flags; use it instead of terminal SQL to discover handles.
+- Intake/tool hooks journal isolated tasks and observations. Semantic plan/constraints/progress are explicit checkpoint updates. Checkpoint a substantial plan before the main artifact and revise it when a cross-part contract or higher-layer assumption fails. Native `ctt_task(action="status").state.observations.items` supplies actual page-work/check IDs with freshness flags; use it instead of terminal SQL to discover handles.
 - A checkpoint is not rollback, external readback, process restart or proof. Inspect unconfirmed writes before retry.
 - Load `references/06-verify.md` before artifact checks; it includes supported browser helpers and observed source_tool_call_id → Verify event → selected Decision coverage → Close recipes.
 - `ctt_task(action="verify",payload={result:"pass",checks:[{id,verdict:"pass",source_tool_call_id}],gaps:[]})` must reference actual observations. Generic checkpoint cannot certify pass. Unknown handles, blocking gaps and stale edited files cannot be hidden.

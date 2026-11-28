@@ -48,4 +48,15 @@ class PhaseContract(unittest.TestCase):
         for d in state['decisions']: d['verification_fingerprint']=dec.verification_fingerprint(state)
         self.assertTrue(dec.audit_state(state)['workflow_decisions_complete'])
 
+    def test_optional_receipt_does_not_change_policy_required_phases(self):
+        state={'workflow':{'decision_policy':'adaptive','tier':'standard'},
+               'decisions':[{'request_id':p,'step':p,'inference_succeeded':True,
+                             'decision_valid':True,'actual_model':'gemini-decision-1'}
+                            for p in ['gate','research','execute','verify','close']]}
+        for d in state['decisions']:
+            d['verification_fingerprint']=dec.verification_fingerprint(state)
+        report=dec.audit_state(state)
+        self.assertEqual(report['required_decision_phases'],['gate','verify','close'])
+        self.assertEqual(report['missing_required_decision_phases'],[])
+
 if __name__=='__main__': unittest.main(verbosity=2)

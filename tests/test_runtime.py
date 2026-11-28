@@ -133,15 +133,17 @@ class Continue(Base):
         a = self.reg.ensure("s1", "Build a clock app", "intake-1")
         self.reg.record_tool("s1", "", "terminal", {}, {"exit_code":0}, "verify-unit")
         self.reg.checkpoint(a["mission_id"], "verification", {"result": "pass", "checks": [{"id":"unit","verdict":"pass","source_tool_call_id":"verify-unit"}]})
-        done = self.reg.close_task(a["mission_id"], "done")
-        self.assertEqual(done["status"], "done")
+        # This lifecycle test does not manufacture Gate/Verify/Close receipts:
+        # a finished partial task is also non-resumable by a new intake.
+        done = self.reg.close_task(a["mission_id"], "partial")
+        self.assertEqual(done["status"], "partial")
         self.assertIsNone(self.reg.resolve(session_id="s1"))
         b = self.reg.ensure("s1", "Build a weather app", "intake-2")
         self.assertNotEqual(b["mission_id"], a["mission_id"])
         self.assertEqual(b["route"], "NEW")
         again = self.reg.ensure("s1", "Build a clock app", "intake-1")
         self.assertEqual(again["mission_id"], a["mission_id"])
-        self.assertEqual(again["status"], "done")
+        self.assertEqual(again["status"], "partial")
 
     def test_resolve_by_mission_id_and_host_task_alias(self):
         st = self.reg.ensure("s1", "Build a clock app", "intake-1", host_task_id="host-9")
@@ -311,7 +313,8 @@ class TypedMerge(Base):
         self.assertEqual(out["session_id"], "s1")
         self.assertNotEqual(out["tracking"].get("decision_calls"), 99)
         self.assertEqual(out["status"], "active")
-        self.assertEqual(out["plan"], {"steps": ["a"]})
+        self.assertEqual(out["plan"]["steps"], ["a"])
+        self.assertEqual(out["plan"]["revision"], 1)
         self.assertEqual(out["verification"]["result"], "pending")
         self.assertEqual(out["constraints"], ["no prod writes"])
         self.assertEqual(out["next_action"], "verify it")
@@ -374,9 +377,11 @@ class Close(Base):
             self.reg.close_task(st["mission_id"], "done")
         self.reg.record_tool("s1", "", "terminal", {}, {"exit_code":0}, "verify-x")
         self.reg.checkpoint(st["mission_id"], "verification", {"result":"pass","checks":[{"id":"x","verdict":"pass","source_tool_call_id":"verify-x"}]})
-        out = self.reg.close_task(st["mission_id"], "done", next_action="")
-        self.assertEqual(out["status"], "done")
-        self.assertEqual(out["verification"]["result"], "pass")
+        # A passing artifact check cannot substitute for the policy's actual
+        # Gate/Verify/Close decisions on a new event-driven mission.
+        with self.assertRaisesRegex(ValueError, "(Latest usable Gate decision|required|Missing decision coverage)"):
+            self.reg.close_task(st["mission_id"], "done", next_action="")
+        self.assertEqual(self.reg.get(st["mission_id"])["verification"]["result"], "pass")
 
     def test_close_partial_and_blocked_allowed_without_pass(self):
         a = self.reg.ensure("s1", "Build a clock app", "intake-1")

@@ -15,6 +15,45 @@ The helper builds a typed question and closed options from state, calls **gemini
 
 Turn strategy/research into an executable, verifiable plan. Skip for trivial one-shot tasks (record `skip_design`).
 
+## Adaptive top-down plan (Snowflake-inspired, not a fixed template)
+For substantial, unfamiliar, creative or interdependent work, checkpoint a
+compact plan **before** the main artifact. Keep `steps`, `hitl`, `fallback` for
+compatibility; add the semantic fields below through `ctt_task(action="checkpoint")`.
+The SQLite journal owns revisions; do not set `revision` or `history` yourself.
+
+1. **Core:** name the result and its value in one sentence. Record independent
+   `criteria`, `boundaries`, and unknowns separately: one sentence cannot hide
+   competing user outcomes or high-stakes restrictions.
+2. **Frame:** name the major outcome parts before detailing any one part.
+   Cover the whole deliverable; three to five is a useful prompt, never a
+   validator. Identify an owner/check for each essential outcome.
+3. **Relationships:** map only consequential interfaces as short typed lines:
+   `A —[handoff/dependency/shared constraint/conflict/feedback]→ B;
+   contract; observable integration check`. In structured plans use `relations`
+   with `from`, `to`, `type`, `contract`, `check` pointing to named `frame`
+   members. Mark independent branches as independent; no invented arrows or
+   mandatory diagram. Test the *connections*, not merely isolated parts.
+4. **Detail nearest branch:** record its inputs/outputs, dependencies, reuse
+   candidate, major risk and exit check. Keep distant parts at milestone level;
+   complete a coherent frame first rather than polishing a leaf. If one
+   unknown could invalidate the frame, run a bounded risk probe now and revise
+   the affected higher layer, even before other branches are detailed.
+5. **First usable artifact:** define the smallest end-to-end slice that
+   demonstrates the core user value on its real consumption surface. A stub
+   that merely runs is not a passing MVP. Reserve an evidence-linked check
+   before feature expansion or optional polish.
+6. **Quality/stop:** distinguish essential quality from optional polish; set
+   a bounded repair budget and stopping rule. Local defects get local repair;
+   structural defects require replan at the layer whose assumption failed.
+   Recheck the exact final bytes after any repair. The agent's desire to
+   perfect a result is not authorization to run an unbounded loop.
+
+For Lite or truly one-step work use the smallest useful criterion and action;
+do not generate a decorative frame or a diagram. A plan shape alone cannot
+prove quality: test user-visible outcomes and compare time/cost on diverse
+task families before claiming that this planning method outperforms a simpler
+one. The relation map is a *hypothesis* until that evaluation exists.
+
 ## Design checklist (distilled: workflow automation + safe loops)
 1. **Suitability & scope (when automating):** assess repetitiveness, rule clarity, data availability, error tolerance, and stakes. Keep high-stakes judgment/approval human-owned (HITL); automate low-risk/recoverable parts first.
 2. **Decidable goal & boundaries:** set machine-checkable done criteria where possible (tests, diff, counts, artifact/exit, reconciliation). Define what must NOT happen (anti-Goodhart/guardrails).
@@ -22,7 +61,7 @@ Turn strategy/research into an executable, verifiable plan. Skip for trivial one
 4. **Reliability & loop damping:** retries with cap/backoff, fallback/escalation, idempotence where relevant, hard stop on repeated *unchanged* failure. No unbounded spin; after a failed path, diagnose evidence and try a different authorized path rather than abandoning a feasible outcome.
 5. **Verification plan (for 06):** independent/deterministic checks preferred (build/type/lint/tests, diff review, runtime/smoke, security/sanity, external read-back/reconciliation) and evidence to collect. Map every user-visible criterion to a decisive observation on the actual artifact, including an adversarial counterexample where appropriate; cosmetic or subjective criteria need a real review surface, not a syntax proxy.
 6. **Risk, HITL & rollback:** classify reversible/internal vs external/irreversible actions; require confirmation for high-stakes side effects; define rollback/compensation and failure handling.
-7. **State update:** write `plan`, `boundaries`, `hitl`, `fallback` into `mission-state.json`.
+7. **State update:** checkpoint `plan`, `boundaries`, `hitl`, `fallback` through `ctt_task`; `mission-state.json` is a derived read-only projection.
 
 ## Rules
 - Prefer reconciliation to external facts over self-assertion when possible.
