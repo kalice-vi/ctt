@@ -1,14 +1,15 @@
 # Intent-frame review checkpoint — not approved for installation
 
-The initial standalone CLI import error was fixed, and targeted intent/safety tests now pass. The full suite and independent review **have not passed for this revision**. This is a work-in-progress development branch, not a release or a benchmark treatment.
+This development branch is **work in progress, not a release or benchmark treatment**. The corrected HTML-only Hermes-only and Superpowers comparators are frozen and linked from the public CTT README; no CTT creative iteration has been run. The original provider-failed comparison remains historical and is not scored.
 
-The independent review of the immediately preceding source revision found cross-domain misroutes even after earlier counterexamples were covered. The reproducible classes are:
+The parser/source revision at SHA-256 `ctt_intent_frames.py=5bbc3308afb4ce4934140f55b98adcecd873ff67dfa417a67403f9f74a437009`, `ctt_workflow_service.py=5ba71223f9be9be7bbcd83ca8deee946ee8c42af5b0fdb314eda2a4f0ae3bd00` passed the bounded per-file suite (**90 files, 664 tests, zero failures/timeouts**, receipt `film-video-benchmark/ctt-suite-frames-v4-per-file.jsonl` in the local benchmark workspace). Independent adversarial review of those same source bytes nevertheless returned **`passed=false`** (`ctt-independent-review-frames-v4.json`). Its seven new examples were then reproduced as actual packet misroutes, committed as RED tests in `a501abd`; the current tests therefore fail by design until repaired. The review's custom probes were blocked, so its predictions alone were not treated as execution evidence.
 
-- A marketing email campaign or incident runbook expressed without the exact keyword pair remains unrecognized; a lesson/storyboard about marketing is mistaken for marketing.
-- A vocabulary quiz, poem, or Python script may become `general` despite an explicit action/target.
-- Example or quotation scope can consume the next independent command, or lose scope over a newline.
-- Coordinated prohibitions may be mistaken for positive edits; genuine contrasting requests may be dropped.
-- Output destination formats such as `CSV → JSON`, quoted `CSV`, and Excel workbook are confused with input format.
-- Direct helper inputs are not always preprocessed exactly as workflow packets.
+Current failure classes cross task domains, not benchmark subjects:
 
-**Next safety gate:** Replace brittle keyword/regex scope assumptions with an unambiguous local action-target/output representation, add packet-level cross-domain counterexamples, require a full final-hash suite and independent review. Until then, keep plugin installation and the CTT-only creative reruns blocked. The published comparator clips and four comparator SVGs stay frozen. This checkpoint does not consume one of the five permitted CTT creative cycles.
+- Code-file edits can be overridden by education or incidental research nouns; an incidental path extension can instead override a document target.
+- Explanatory or sample instructions can become independent work after semicolons or `then`, while genuine commands must be kept outside example scope.
+- A delivered format can be lost to a later explanatory format or to an earlier working artifact (`deliver CSV`).
+- Raw helper labels and sanitized decision packets must agree **without** leaking private path text. The previous policy redaction removed explicit targets; raw classification can overreact to incidental paths.
+- Separate pre-existing defense-in-depth concern: receipt-level `needs_review` and confidence checks in `_check_choice` deserve their own test/fix; the bundled canonical helper already guards its own response and no bypass has been demonstrated.
+
+**Release gate remains closed:** redesign the action/target/format scope representation without one-off Tea Ride/village/city keywords; run all packet/direct-helper RED cases, full final-hash suite, package/privacy/doctor checks, and independent adversarial review on the **same exact bytes**. Do not install a rejected revision or launch CTT film/SVG treatments until those gates pass. A green suite on superseded source hashes is archival evidence, not current approval. The maximum of five CTT-only creative cycles remains unspent.
