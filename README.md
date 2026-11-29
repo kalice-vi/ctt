@@ -129,7 +129,7 @@ is **not a valid completed HTML comparison**:
 The **corrected HTML-first comparator redo** used two fresh isolated sessions,
 Hermes-only and Hermes + Superpowers, from upstream source commit
 `84912273179ebe54d8a4746a3e83845cfaf4e4d8` and a byte-identical
-[brief](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/html-redo-brief.md)
+[brief](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/html-redo-brief.md)
 (SHA-256 `6d7c66558d2c28fa61d868e0033034dc5f1f15782a59ed5b5e439826e0f1ab31`).
 Both sessions exited 0 and delivered modified offline HTML/source and notes;
 filmed MP4 files were **not** their deliverables. Source, score, synth and player
@@ -142,8 +142,8 @@ Superpowers run reported headless fullscreen denied. A sampled 54.6-second
 frame has an ambiguous rider/wing overlap; still images cannot establish a
 persistent glitch or rank the motion. No blinded creative verdict is claimed.
 
-- [Hermes-only redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/88_film.js) · [air/flock source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/66_air.js) · [notes](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/NOTES.md)
-- [Superpowers redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/NOTES.md)
+- [Hermes-only redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/hermes-only-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/hermes-only-redo/88_film.js) · [air/flock source](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/hermes-only-redo/66_air.js) · [notes](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/hermes-only-redo/NOTES.md)
+- [Superpowers redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/superpowers-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/superpowers-redo/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/4f7c980cb52fe11cbad42c2cde1aea8cac0659d6/benchmark-film/html/superpowers-redo/NOTES.md)
 
 Download each HTML file and open it offline; GitHub's raw-file endpoint may
 serve it as a download rather than execute a browser film inline. The two
