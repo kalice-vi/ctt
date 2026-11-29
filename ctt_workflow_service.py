@@ -20,11 +20,17 @@ HERE = Path(__file__).resolve().parent
 
 
 def classify_intent(raw):
-    """Load the sibling parser even when this service is loaded by file path."""
+    """Load only this bundle's parser, even after foreign module preloading."""
     name = 'ctt_intent_frames'
+    path = (HERE / (name + '.py')).resolve()
     module = sys.modules.get(name)
-    if module is None:
-        spec = importlib.util.spec_from_file_location(name, HERE / (name + '.py'))
+    origin = getattr(module, '__file__', None)
+    try:
+        trusted = isinstance(origin, (str, Path)) and Path(origin).resolve() == path
+    except (OSError, ValueError, TypeError):
+        trusted = False
+    if not trusted or not callable(getattr(module, 'classify', None)):
+        spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)

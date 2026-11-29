@@ -98,7 +98,7 @@ def intent_text(value):
   value=match.group(0)
   tail=value[len(value.rstrip('.!?')):]
   return '[local artifact]'+tail
- text=re.sub(r'[A-Za-z]:[\\/][^\s\"<>]+', path_label, text)
+ text=re.sub(r'(?<![\w.:/])(?:[A-Za-z]:[\\/]|\\\\|/(?!/))[^\s\"<>]+', path_label, text)
  noun=r'(?:configuration|plugins|(?:any )?other applications?)'
  nouns=noun+r'(?:\s*(?:,\s*(?:(?:or|and)\s+)?|(?:or|and)\s+)'+noun+r')*'
  clause=r'(?:do not|don\'t)\s+(?:(?:change|modify)\s+'+nouns+r'|upload local data(?: or change configuration)?)'

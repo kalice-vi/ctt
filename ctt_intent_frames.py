@@ -154,6 +154,9 @@ def _clean_head(value):
 
 def _target_kind(head, action):
     h = head.lower()
+    # An explicit document head outranks incidental subject-matter nouns.
+    if re.match(r"(?:(?:legal|technical|project)\s+)?(?:contract|agreement|memorandum|specification|brief)\b", h):
+        return "documents"
     if re.search(r"\b(?:application form|grant application|code of conduct|dress code)\b", h):
         return "documents"
     if re.search(r"\b(?:research\s+(?:note|report)|research note)\b", h):
@@ -260,6 +263,12 @@ def _polarity(segment, action_start, action):
     return "prohibited", False
 
 
+def _multiple_outputs(body):
+    """Reject a format choice/list in one action, not an input-to-output pair."""
+    name = r"(?:" + _FORMAT_RE + r"|xml|docx)"
+    return re.search(r"\b" + name + r"\b\s+(?:files?\s+)?(?:and|or)\s+(?:(?:a|an)\s+)?\b" + name + r"\b", body, re.I) is not None
+
+
 def parse(raw) -> ParseResult:
     """Parse bounded local frames; no prefix classification on overflow."""
     if not isinstance(raw, str):
@@ -283,6 +292,7 @@ def parse(raw) -> ParseResult:
         return ParseResult("ambiguous", reason_codes=("alternative_action",))
 
     frames = []
+    mixed_negative_scope = False
     for segment, relation in _split_segments(text, spans, example_start):
         local_spans, _ = _quote_spans(segment)
         segment_masked = _mask(segment, local_spans or [])
@@ -302,6 +312,12 @@ def parse(raw) -> ParseResult:
             matches.append(candidate)
         segment_example = re.search(r"\b(?:example|sample(?:\s+instruction)?|hypothetical\s+exercise)\s*:\s*", segment_masked, re.I)
         segment_hypothetical = bool(re.search(r"\bhypothetical\b", segment_masked, re.I))
+        if (len(matches) > 1 and re.search(r"\bnever\b", segment_masked[:matches[0].start()], re.I)
+                and re.search(r"\band\b", segment_masked[matches[0].end():matches[1].start()], re.I)
+                and not re.search(r"\bnever\b", segment_masked[matches[0].end():matches[1].start()], re.I)):
+            mixed_negative_scope = True
+            # Do not guess whether the second action inherits 'never'.
+            continue
         for index, match in enumerate(matches):
             action = match.group(0).lower()
             prefix = segment_masked[:match.start()].lower()
@@ -311,6 +327,8 @@ def parse(raw) -> ParseResult:
                 continue
             end = matches[index + 1].start() if index + 1 < len(matches) else len(segment)
             body = segment[match.end():end].strip(" ,:;")
+            if _multiple_outputs(body):
+                return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
             mode = "directive"
             if re.search(r"\b(?:example|sample|hypothetical|quoting|containing)\b", prefix, re.I):
                 mode = "example"
@@ -334,6 +352,8 @@ def parse(raw) -> ParseResult:
 
     if re.search(r"\bhypothetical\b", masked, re.I) and len(frames) > 1:
         frames = frames[:1]
+    if not frames and mixed_negative_scope:
+        return ParseResult("ambiguous", reason_codes=("mixed_negative_scope",))
     if not frames:
         return ParseResult("unsupported", reason_codes=("no_directive",))
     affirmative = [f for f in frames if f.polarity == "affirmative" and f.mode == "directive"]
@@ -435,7 +455,7 @@ def classify(value):
 
 
 def events(raw):
-    """Compatibility extraction view over the bounded frames."""
+    """Compatibility extraction view with fixed labels, never private heads."""
     result = parse(raw)
-    return tuple(Event(f.action, f.target.head, f.target.head, "output" if f.output_role else "work")
+    return tuple(Event(f.action, f.target.kind, f.target.kind, "output" if f.output_role else "work")
                  for f in result.frames if f.polarity == "affirmative" and f.mode == "directive")
