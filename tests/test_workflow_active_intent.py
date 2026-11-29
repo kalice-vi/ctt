@@ -124,6 +124,74 @@ class ActionScopedFeatures(unittest.TestCase):
                     self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
                                      (domain, task, artifact))
 
+    def test_fourth_review_cross_domain_scope_and_output(self):
+        cases = (
+            ('Write a training document with this example:\nUpdate dashboard.html.', 'documents', 'create_document', 'document'),
+            ('Write a document quoting "Update dashboard.html; rebuild chart.js" as an example.', 'documents', 'create_document', 'document'),
+            ('Reconcile the payroll ledger and deliver a spreadsheet.', 'accounting', 'reconcile', 'spreadsheet'),
+            ('Design a marketing campaign for a bakery and deliver a document.', 'marketing', 'marketing', 'document'),
+            ('Create an operations runbook and deliver a document.', 'operations', 'automate', 'document'),
+            ('Integrate the API.', 'app-development', 'integrate_api', 'api'),
+            ('Create a grant application letter; deliver a document.', 'documents', 'create_document', 'document'),
+            ('Update the museum brochure about the website; deliver a PDF.', 'documents', 'create_document', 'document'),
+            ('Update the knitting pattern for an app-themed scarf; deliver a document.', 'creative', 'creative', 'document'),
+            ('Write a document. Export the JSON records as CSV.', 'documents', 'create_document', 'csv'),
+            ('Convert JSON records to CSV.', 'data-processing', 'transform_data', 'csv'),
+            ('Do not remove photos and update gallery.html; write a document.', 'documents', 'create_document', 'document'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal, domain, task, artifact in cases:
+                with self.subTest(goal=goal):
+                    state = {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}}
+                    packet = instance._features(state, gate_id='root', revision='a' * 64)
+                    self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                     (domain, task, artifact))
+
+    def test_architecture_revision_cross_domain_and_scope_red(self):
+        cases = (
+            ('Design an email campaign for a florist; deliver a document.', 'marketing', 'marketing', 'document'),
+            ('Update the incident response runbook; deliver a document.', 'operations', 'automate', 'document'),
+            ('Reconcile receivables and payables; deliver a spreadsheet.', 'accounting', 'reconcile', 'spreadsheet'),
+            ('Update a lesson about marketing campaign metrics; deliver a document.', 'education', 'teach', 'document'),
+            ('Create a storyboard for a marketing campaign; deliver a document.', 'creative', 'creative', 'document'),
+            ('Create a vocabulary quiz; deliver a document.', 'education', 'teach', 'document'),
+            ('Write a poem about winter; deliver a text file.', 'creative', 'creative', 'text'),
+            ('Build a Python script to validate addresses.', 'app-development', 'build_app', 'python-script'),
+            ('Write a document with an example budget; update checkout.html.', 'app-development', 'build_app', 'html'),
+            ('Write a document quoting the phrase. Update "booking.html".', 'app-development', 'build_app', 'html'),
+            ('Never upload customer data and update checkout.html; write a document.', 'documents', 'create_document', 'document'),
+            ('Do not update checkout.html, but please create a JSON file.', 'data-processing', 'create_json', 'json'),
+            ('Create a document, then update checkout.html.', 'app-development', 'build_app', 'html'),
+            ('Convert CSV records into a JSON file.', 'data-processing', 'transform_data', 'json'),
+            ('Convert JSON records to `CSV`.', 'data-processing', 'transform_data', 'csv'),
+            ('Write a document; export the CSV input to an Excel workbook.', 'documents', 'create_document', 'spreadsheet'),
+            ('Write a document; save JSON records in CSV format.', 'documents', 'create_document', 'csv'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal, domain, task, artifact in cases:
+                with self.subTest(goal=goal):
+                    state = {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}}
+                    packet = instance._features(state, gate_id='root', revision='a' * 64)
+                    self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                     (domain, task, artifact))
+
+    def test_direct_labels_equal_packet_labels(self):
+        cases = ('Integrate the API.', 'Reconcile the payroll ledger.',
+                 'Write a document quoting "Update dashboard.html".',
+                 'Rebuild index.html and verify playback.')
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal in cases:
+                with self.subTest(goal=goal):
+                    text = policy.intent_text(goal)
+                    packet = instance._features({'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                                                gate_id='root', revision='a'*64)
+                    self.assertEqual((service.neutral_domain(text), service.neutral_task_type(text),
+                                      service.neutral_artifact(text)),
+                                     (packet['domain'], packet['task_type'], packet['artifact_type']))
+
     def test_packet_has_only_fixed_labels_and_preserves_authoritative_flags(self):
         goal = 'Improve the JavaScript application and rebuild index.html. Keep private client records at ' + 'C:' + '/Users/' + 'synthetic/secret.txt local.'
         with tempfile.TemporaryDirectory() as folder:
