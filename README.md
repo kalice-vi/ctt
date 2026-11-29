@@ -96,6 +96,34 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
+## The Tea Ride — two frozen film comparisons (CTT pending)
+
+These are **actual independently rendered clips** from the existing
+[Three.js/WebGL film](https://github.com/ChetasLua/the-tea-ride), not the SVG key
+art shown below. Both agents edited separate clean copies of the same upstream
+commit `84912273179ebe54d8a4746a3e83845cfaf4e4d8` using the same brief
+(SHA-256 `bd1cfc3ef9de519fae1447b8d435572ad975058bf9f1ffd9b5f1a9614a5fc3c3`),
+model `gpt-6.1-sol`, and `120`-turn/`1200`-second limits. The extracted segment
+covers **43.8–60.0 seconds** of the 81.6-second browser film. Click a poster to
+open its original MP4; the source-quality video may download rather than play
+inside GitHub's README.
+
+| Hermes only | Hermes + Superpowers (one documented infrastructure recovery) |
+|:---:|:---:|
+| [![Hermes-only Tea Ride film poster](https://raw.githubusercontent.com/kalice-vi/ctt/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-hermes-only-poster.jpg)](https://raw.githubusercontent.com/kalice-vi/ctt/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-hermes-only.mp4) | [![Superpowers Tea Ride film poster](https://raw.githubusercontent.com/kalice-vi/ctt/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-superpowers-poster.jpg)](https://raw.githubusercontent.com/kalice-vi/ctt/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-superpowers.mp4) |
+| [Original MP4 (25 MB)](https://github.com/kalice-vi/ctt/blob/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-hermes-only.mp4) · SHA-256 `4ac3430c2f7cd946d0b1b3dbaf3b3f53e7c973b3854ec1b783b9cb1ffd241ca4` | [Original MP4 (25 MB)](https://github.com/kalice-vi/ctt/blob/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film/tea-ride-superpowers.mp4) · SHA-256 `68e8c20917ce1c4b292bf676f349e9dcc435f5273c7d200305bc3feed86f4992` |
+
+Independent machine checks passed **9/9 for each final MP4**: 16.200323-second
+H.264 video at 960×540 with 972 decoded frames (~60 fps), moving/nonblank
+frames, and audible AAC stereo at 48 kHz. These checks do **not** measure
+artistic merit or prove either workflow superior. The initial Superpowers
+attempt failed before film edits; its **single recovery** was preserved as a
+separate attempt, not silently substituted. The initial CTT attempt did not
+produce an improved film. A CTT-only rerun, blinded visual comparison and any
+claim of a winner remain **pending**; the comparator source and clips are frozen.
+The [visual asset commit](https://github.com/kalice-vi/ctt/tree/29af96d4983a4f4d72f4c04eac4d5766553cf193/benchmark-film)
+contains the original binary MP4 files, not a re-encoded thumbnail as evidence.
+
 ## Nine matched SVG sessions: fantasy village, city district and Tea Ride
 
 The same `qwen3.8-flash` model and budget ran in nine isolated sessions,
