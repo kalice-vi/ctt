@@ -54,6 +54,32 @@ class ReviewEighth(unittest.TestCase):
                     self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
                                      ('general', 'general', 'none'))
 
+    def test_unsupported_output_formats_abstain_in_direct_and_packet(self):
+        cases = (
+            'Convert CSV to EPUB.', 'Convert CSV to JSON and EPUB.',
+            'Write a report as PDF or EPUB.', 'Create an EPUB.',
+            'Export records as EPUB.', 'Generate an EPUB or JSON.',
+            'Save the records in DOCX.', 'Convert JSON to XML.',
+            'Convert CSV to Parquet.', 'Export records as YAML.',
+            'Convert CSV to AVIF.', 'Export records in TOML.',
+            'Write a note about the website; deliver it in DOCX.',
+            'Convert CSV to randomfmt.',
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal in cases:
+                with self.subTest(goal=goal):
+                    self.assertNotEqual(frames.parse(goal).status, 'resolved')
+                    self.assertEqual(frames.classify(goal), ('general', 'general', 'none'))
+                    packet = self.packet(instance, goal)
+                    self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                     ('general', 'general', 'none'))
+
+    def test_unknown_input_format_is_not_a_second_output(self):
+        goal = 'Convert EPUB to JSON.'
+        self.assertEqual(frames.parse(goal).status, 'resolved')
+        self.assertEqual(frames.classify(goal)[-1], 'json')
+
     def test_single_input_to_single_output_remains_resolved(self):
         cases = (
             ('Convert CSV records into JSON.', ('data-processing', 'transform_data', 'json')),

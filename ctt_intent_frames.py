@@ -28,6 +28,10 @@ _CODE_SUFFIXES = ("html", "htm", "js", "jsx", "ts", "tsx", "py", "css")
 _FORMATS = ("csv", "json", "html", "xlsx", "excel", "workbook", "spreadsheet", "pdf", "document", "report", "audio", "text", "txt")
 _FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "spreadsheet", "pdf": "document", "audio": "other", "txt": "text"}
 _FORMAT_RE = r"(?:" + "|".join(_FORMATS) + r")"
+# Common concrete output types without an artifact label in this catalogue.
+# This is a capability boundary, not a task-subject vocabulary.
+_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav")
+_UNSUPPORTED_RE = r"(?:" + "|".join(_UNSUPPORTED_FORMATS) + r")"
 _PATH_RE = re.compile(r"(?<![\w.])(?:[A-Za-z]:[\\/]|/)[^\s\"'`<>]+|(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css|json|csv|xlsx|pdf|txt)\b", re.I)
 _QUOTE_PAIRS = {"'": "'", '"': '"', "`": "`", "“": "”", "‘": "’"}
 
@@ -269,6 +273,27 @@ def _multiple_outputs(body):
     return re.search(r"\b" + name + r"\b\s+(?:files?\s+)?(?:and|or)\s+(?:(?:a|an)\s+)?\b" + name + r"\b", body, re.I) is not None
 
 
+def _unsupported_output(body, action):
+    """Abstain when the requested output names a format without a safe label."""
+    unknown = _UNSUPPORTED_RE
+    if re.search(r"\b(?:to|into|as|in|output|format|file|files)\s+(?:an?\s+|the\s+)?\b" + unknown + r"\b", body, re.I):
+        return True
+    known_or_unknown = r"(?:" + _FORMAT_RE + r"|" + unknown + r")"
+    if re.search(r"\b" + known_or_unknown + r"\b\s+(?:files?\s+)?(?:and|or)\s+(?:an?\s+|the\s+)?\b" + unknown + r"\b", body, re.I):
+        return True
+    if action in {"convert", "transform"}:
+        # Conversion has an explicit destination role; a missing catalogue
+        # label must not be replaced by the source format.
+        destination = re.search(r"\b(?:to|into)\s+(?:an?\s+|the\s+)?([a-z][\w-]*)\b", body, re.I)
+        if destination and destination.group(1).lower() not in _FORMATS and destination.group(1).lower() != "file":
+            return True
+    if action in {"convert", "transform"} and re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b\s+(?:from\s+\S+\s+)?(?:to|into)\b", body, re.I):
+        return False  # Unknown input format; the requested output is separate.
+    if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render", "convert", "transform"}:
+        return re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b", body, re.I) is not None
+    return False
+
+
 def parse(raw) -> ParseResult:
     """Parse bounded local frames; no prefix classification on overflow."""
     if not isinstance(raw, str):
@@ -329,6 +354,8 @@ def parse(raw) -> ParseResult:
             body = segment[match.end():end].strip(" ,:;")
             if _multiple_outputs(body):
                 return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
+            if _unsupported_output(body, action):
+                return ParseResult("unsupported", tuple(frames), ("unsupported_output_format",))
             mode = "directive"
             if re.search(r"\b(?:example|sample|hypothetical|quoting|containing)\b", prefix, re.I):
                 mode = "example"
