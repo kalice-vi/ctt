@@ -220,6 +220,35 @@ class ActionScopedFeatures(unittest.TestCase):
                     self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
                                      (domain, task, artifact))
 
+    def test_sixth_review_new_packet_cross_domain_failures(self):
+        # A code target beats descriptive nouns, while example scenarios and
+        # attached files/formats do not become the requested deliverable.
+        cases = (
+            ('Update the vocabulary cache in lexicon.py.',
+             'app-development', 'build_app', 'python-script'),
+            ('Update the backend with a research report attached.',
+             'app-development', 'build_app', 'app'),
+            ('Write a handbook explaining the procedure: first compare invoices, then build a banking app as a hypothetical exercise.',
+             'documents', 'create_document', 'document'),
+            ('Write a handbook with this example: Create a vocabulary quiz; update kiosk.ts.',
+             'documents', 'create_document', 'document'),
+            ('Write a policy; export the result as PDF with documentation in HTML.',
+             'documents', 'create_document', 'document'),
+            ('Write a policy; deliver CSV.',
+             'documents', 'create_document', 'csv'),
+            ('Update the museum brochure at C:/public/synthetic/archive.js.',
+             'documents', 'create_document', 'document'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal, domain, task, artifact in cases:
+                with self.subTest(goal=goal):
+                    packet = instance._features(
+                        {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                        gate_id='root', revision='a' * 64)
+                    self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                     (domain, task, artifact))
+
     def test_raw_local_code_path_keeps_safe_type_without_leaking_path(self):
         # The packet must agree with raw direct helpers even after local-path
         # redaction; only fixed labels may leave the host.
