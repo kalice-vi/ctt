@@ -17,6 +17,19 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def classify_intent(raw):
+    """Load the sibling parser even when this service is loaded by file path."""
+    name = 'ctt_intent_frames'
+    module = sys.modules.get(name)
+    if module is None:
+        spec = importlib.util.spec_from_file_location(name, HERE / (name + '.py'))
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return module.classify(raw)
+
 _CATALOG_MODULES = {}
 FIT_IDS = ('keep', 'improve', 'create_child', 'core_proposal', 'insufficient_evidence')
 FIT_DESCRIPTIONS = {
@@ -84,8 +97,72 @@ def _has(text, pattern):
     return re.search(pattern, str(text).lower()) is not None
 
 
+def _active_intent(text):
+    """Local scope projection: active work, not examples or prohibitions.
+
+    Do not use this for risk flags; those remain conservative intake evidence.
+    This projection cannot authorize actions or leave the fixed-label packet.
+    """
+    text = str(text).lower()
+    quoted = r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|`[^`]*`|(?<!\w)\'(?:\\.|[^\'\\])*\''
+    # Formatting around an edit target is not an example. Quoted filenames
+    # inside a document/example clause are not executable instructions.
+    def keep_target(match):
+        prefix = text[:match.start()]
+        clause = re.split(r'[;!?\n]|\.(?=\s|$)', prefix)[-1]
+        if re.search(r'\b(?:quoting|example|containing)\b', clause):
+            return match.group(0)
+        return match.group(1) + ' ' + match.group(2)
+    text = re.sub(
+        r'\b(improve|refine|rebuild|modify|update)\s+["`“]([a-z0-9_.-]+\.(?:html|js))["`”]',
+        keep_target, text)
+    text = re.sub(quoted, ' ', text)
+    chunks = re.split(r'(\.(?=\s|$)|[;!?\n])', text)
+    active = []
+    for part in chunks:
+        if not part or re.fullmatch(r'[.;!?\n]', part):
+            active.append(part)
+            continue
+        # Negation scopes to the whole coordinated action. Constraints about
+        # uploads/configuration may be followed by an independent affirmative
+        # edit after comma/and/and then; a negated rebuild+update is not one.
+        if re.search(r'\b(?:do not|don\'t|never)\s+', part):
+            def remove_negative(m):
+                value = m.group(0)
+                if re.match(r'(?:please\s+)?(?:do not|don\'t|never)\s+(?:upload|change configuration)\b', value):
+                    boundary = re.search(r'(?:,\s*|\b(?:and\s+then|and|but)\s+)(?=improve|refine|rebuild|modify|update|fix|integrate|write|compare|research)\b', value)
+                    if boundary:
+                        return ' ' + value[boundary.end():]
+                return ' '
+            part = re.sub(r'\b(?:please\s+)?(?:do not|don\'t|never)\s+[^;!?\n]*', remove_negative, part)
+        active.append(part)
+    text = ''.join(active)
+    # Documents/forms/lessons contain words with a non-software meaning.
+    text = re.sub(r'\bapplication form\b', 'document form', text)
+    text = re.sub(r'\bcode of conduct\b', 'conduct policy document', text)
+    return text
+
+
+def _positive_code_revision(text):
+    """Require the edited object, not an incidental output format/keyword."""
+    for clause in re.split(r'[;!?\n]+|\.(?=\s|$)', _active_intent(text)):
+        if _has(clause, r'^\s*(?:research|investigate|compare)\s+(?:ways?|how|whether|options?)\b'):
+            continue
+        # The noun phrase after the action must start with an executable
+        # target. Do not treat "postal code" or "export HTML" as code edits.
+        match = re.search(r'\b(?:improve|refine|rebuild|modify|update)\s+(?:(?:the|this|existing|current|live|offline|source)\s+)*(?:[\w.-]+\.(?:html|js)|html|javascript|js|ui|app|application|website|webpage|codebase|code)\b', clause)
+        if match and not _has(clause[match.end():], r'^\s+(?:(?:\w+\s+){0,2})(?:lesson|report|examples?|design\s+for\s+(?:a\s+)?(?:pitch|slides?|presentation))\b'):
+            return True
+    return False
+
+
 def neutral_domain(text):
     """One fixed catalogue family label; never derived from private names/paths."""
+    text = _active_intent(text)
+    if _positive_code_revision(text):
+        return 'app-development'
+    if _has(text, r'\b(?:research|investigate)\s+(?:ways?|how|whether|options?)\b'):
+        return 'research'
     if _has(text, r'\b(app|application|website|script|game|api|debug|fix|frontend|backend)\b'):
         return 'app-development'
     if _has(text, r'\b(research|investigate|citations|sources|survey|documentation|compare|source links)\b'):
@@ -108,12 +185,15 @@ def neutral_domain(text):
 
 
 def neutral_task_type(text):
-    if _has(text, r'\b(fix|debug|repair|bug)\b'):
+    text = _active_intent(text)
+    if _has(text, r'\b(?:fix|debug|repair)\s+(?:(?:the|this|a|an)\s+)?(?:\w+\s+){0,3}bug\b') or _has(text, r'\b(?:fix|debug|repair)\s+(?:(?:the|this|a|an)\s+)?(?:html|javascript|js|ui|app|application|website|webpage|codebase|[\w.-]+\.(?:js|html))\b'):
         return 'fix_app'
-    if _has(text, r'\b(game)\b'):
+    if _has(text, r'\b(?:design|create|build|refine|modify|update)\s+(?:(?:the|this|a|an)\s+)?game\b'):
         return 'design_game'
-    if _has(text, r'\b(api|integration|endpoint)\b'):
+    if _has(text, r'\b(?:integrate|connect|implement)\s+(?:(?:the|this|a|an)\s+)?api\b'):
         return 'integrate_api'
+    if _positive_code_revision(text):
+        return 'build_app'
     if _has(text, r'\b(json)\b') and _has(text, r'\b(create|make|generate)\b'):
         return 'create_json'
     if _has(text, r'\b(reconcil|match|compare accounts)\b'):
@@ -301,6 +381,8 @@ class WorkflowService:
         """Fixed-label feature contract; sanitize_evidence allowlists it locally."""
         policy_spec = _load_local_policy(self.bundle_root)
         text = _norm(policy_spec.intent_text(state.get('goal', '')))
+        domain_label, task_label, artifact_label = classify_intent(policy_spec.intent_text(state.get('goal', '')))
+        active_text = _active_intent(text)
         workflow = state.get('workflow') or {}
         flags = dict(workflow.get('intake_features') or {})
         # Routed upward signals are authoritative changed evidence too. Retain
@@ -314,10 +396,10 @@ class WorkflowService:
             'phase': 'workflow_fit' if fit else 'workflow_gate',
             'gate_id': gate_id or (state.get('pyramid') or {}).get('gate_id') or 'root',
             'tier': self._tier(state),
-            'domain': neutral_domain(text),
-            'task_type': neutral_task_type(text),
-            'artifact_type': neutral_artifact(text),
-            'task_scale': neutral_scale(text),
+            'domain': domain_label,
+            'task_type': task_label,
+            'artifact_type': artifact_label,
+            'task_scale': neutral_scale(active_text),
             'revision': bound_revision,
             'workflow_revision': bound_revision,
             'intake_revision': int((state.get('workflow') or {}).get('intake_revision') or 0),

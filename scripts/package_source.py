@@ -25,6 +25,7 @@ ALLOWED_ROOT_FILES = {
     "ctt_runtime.py",
     "ctt_workflows.py",
     "ctt_workflow_service.py",
+    "ctt_intent_frames.py",
     "plugin.yaml",
     "README.md",
     "AGENTS.md",

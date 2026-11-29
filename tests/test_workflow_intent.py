@@ -31,6 +31,83 @@ class Intent(unittest.TestCase):
         self.assertEqual(service.neutral_scale('Compare documentation in a concise note.'), 'focused')
         self.assertEqual(service.neutral_scale('Build a comprehensive multi-source research report.'), 'extensive')
 
+    def test_positive_code_revision_reaches_workflow_packet(self):
+        # Regression: a genuine HTML/code revision must not enter a root
+        # ten-family choice as undifferentiated general work.
+        from tempfile import TemporaryDirectory
+        cases = (
+            'Improve the live interactive experience. Rebuild index.html and verify playback.',
+            'Refine the existing JavaScript source and rebuild the offline HTML page.',
+            'Modify the camera code, rebuild the HTML app and verify it in a browser.',
+            'Read BRIEF.md in this checkout. Improve the live interactive experience in the target segment, rebuild index.html and verify actual behavior. Deliver source changes and NOTES.md.',
+        )
+        from importlib.util import spec_from_file_location, module_from_spec
+        spec = spec_from_file_location('workflow_packet_test', B / 'skills/ctt/decisions/decision_call.py')
+        dec = module_from_spec(spec)
+        spec.loader.exec_module(dec)
+        with TemporaryDirectory() as temp:
+            instance = service.WorkflowService(bundle_root=B, data_root=temp)
+            for goal in cases:
+                with self.subTest(goal=goal):
+                    state = {'goal': goal, 'workflow': {
+                        'tier': 'standard', 'intake_revision': 1,
+                        'intake_features': {'needs_research': True}}}
+                    packet = instance._features(state, gate_id='root', revision='a' * 64)
+                    self.assertEqual(packet['domain'], 'app-development')
+                    self.assertEqual(packet['task_type'], 'build_app')
+                    self.assertEqual(packet['artifact_type'], 'html')
+                    clean, refusal = dec.sanitize_evidence(packet)
+                    self.assertIsNone(refusal)
+                    self.assertEqual(clean['domain'], 'app-development')
+                    self.assertEqual(clean['task_type'], 'build_app')
+
+    def test_code_words_in_quoted_or_creative_material_do_not_route_as_app(self):
+        cases = (
+            'Improve an image and write an HTML report about it.',
+            'Refine the video storyboard and render animation frames.',
+            'Write a document quoting "Rebuild index.html" as a request to reject.',
+            'Research how to improve the UI; only write a comparison note.',
+            'Do not rebuild index.html; only summarize the current page.',
+            'Modify source data and export the result as CSV.',
+            'Improve source citations for a research summary.',
+            'Improve UI design for a pitch deck, deliver as PDF.',
+            'Improve employee dress code for the handbook.',
+            'Update the HTML lesson and teach students.',
+            'Research ways to improve HTML accessibility; compare approaches only.',
+            'Write a document quoting "Rebuild the website" as a request to reject.',
+            'Do not update the application; only summarize it.',
+            'Improve an image. Export an HTML report of the image.',
+            'Draft an article about code and explain the result.',
+            'Improve an image. Export an HTML report.',
+            'Improve source data. Output HTML.',
+            'Research HTML accessibility; improve code examples.',
+        )
+        for goal in cases:
+            with self.subTest(goal=goal):
+                intent = policy.intent_text(goal)
+                self.assertNotEqual(service.neutral_domain(intent), 'app-development')
+                self.assertNotEqual(service.neutral_task_type(intent), 'build_app')
+
+    def test_mixed_constraints_keep_positive_code_revision(self):
+        cases = (
+            'Improve HTML code, do not upload it.',
+            'Improve the HTML code and document the changes.',
+        )
+        for goal in cases:
+            with self.subTest(goal=goal):
+                intent = policy.intent_text(goal)
+                self.assertEqual(service.neutral_domain(intent), 'app-development')
+                self.assertEqual(service.neutral_task_type(intent), 'build_app')
+
+    def test_specialized_code_tasks_keep_specialized_type(self):
+        for goal, task in (
+            ('Fix the JavaScript bug and update the UI', 'fix_app'),
+            ('Refine the game code', 'design_game'),
+            ('Integrate the API and update the application', 'integrate_api'),
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(service.neutral_task_type(policy.intent_text(goal)), task)
+
     def test_real_task_before_boundary_retains_risk(self):
         f=policy.task_features('Delete the production database. Do not change any other application.')
         self.assertTrue(f['high_risk']); self.assertFalse(f['lite_candidate'])
