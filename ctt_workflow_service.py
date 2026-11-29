@@ -98,62 +98,8 @@ def _has(text, pattern):
 
 
 def _active_intent(text):
-    """Local scope projection: active work, not examples or prohibitions.
-
-    Do not use this for risk flags; those remain conservative intake evidence.
-    This projection cannot authorize actions or leave the fixed-label packet.
-    """
-    text = str(text).lower()
-    quoted = r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|`[^`]*`|(?<!\w)\'(?:\\.|[^\'\\])*\''
-    # Formatting around an edit target is not an example. Quoted filenames
-    # inside a document/example clause are not executable instructions.
-    def keep_target(match):
-        prefix = text[:match.start()]
-        clause = re.split(r'[;!?\n]|\.(?=\s|$)', prefix)[-1]
-        if re.search(r'\b(?:quoting|example|containing)\b', clause):
-            return match.group(0)
-        return match.group(1) + ' ' + match.group(2)
-    text = re.sub(
-        r'\b(improve|refine|rebuild|modify|update)\s+["`“]([a-z0-9_.-]+\.(?:html|js))["`”]',
-        keep_target, text)
-    text = re.sub(quoted, ' ', text)
-    chunks = re.split(r'(\.(?=\s|$)|[;!?\n])', text)
-    active = []
-    for part in chunks:
-        if not part or re.fullmatch(r'[.;!?\n]', part):
-            active.append(part)
-            continue
-        # Negation scopes to the whole coordinated action. Constraints about
-        # uploads/configuration may be followed by an independent affirmative
-        # edit after comma/and/and then; a negated rebuild+update is not one.
-        if re.search(r'\b(?:do not|don\'t|never)\s+', part):
-            def remove_negative(m):
-                value = m.group(0)
-                if re.match(r'(?:please\s+)?(?:do not|don\'t|never)\s+(?:upload|change configuration)\b', value):
-                    boundary = re.search(r'(?:,\s*|\b(?:and\s+then|and|but)\s+)(?=improve|refine|rebuild|modify|update|fix|integrate|write|compare|research)\b', value)
-                    if boundary:
-                        return ' ' + value[boundary.end():]
-                return ' '
-            part = re.sub(r'\b(?:please\s+)?(?:do not|don\'t|never)\s+[^;!?\n]*', remove_negative, part)
-        active.append(part)
-    text = ''.join(active)
-    # Documents/forms/lessons contain words with a non-software meaning.
-    text = re.sub(r'\bapplication form\b', 'document form', text)
-    text = re.sub(r'\bcode of conduct\b', 'conduct policy document', text)
-    return text
-
-
-def _positive_code_revision(text):
-    """Require the edited object, not an incidental output format/keyword."""
-    for clause in re.split(r'[;!?\n]+|\.(?=\s|$)', _active_intent(text)):
-        if _has(clause, r'^\s*(?:research|investigate|compare)\s+(?:ways?|how|whether|options?)\b'):
-            continue
-        # The noun phrase after the action must start with an executable
-        # target. Do not treat "postal code" or "export HTML" as code edits.
-        match = re.search(r'\b(?:improve|refine|rebuild|modify|update)\s+(?:(?:the|this|existing|current|live|offline|source)\s+)*(?:[\w.-]+\.(?:html|js)|html|javascript|js|ui|app|application|website|webpage|codebase|code)\b', clause)
-        if match and not _has(clause[match.end():], r'^\s+(?:(?:\w+\s+){0,2})(?:lesson|report|examples?|design\s+for\s+(?:a\s+)?(?:pitch|slides?|presentation))\b'):
-            return True
-    return False
+    """Return normalized text for scale only; frame scope stays parser-owned."""
+    return _norm(text)
 
 
 def neutral_domain(text):

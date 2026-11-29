@@ -1,252 +1,441 @@
-"""Local, lossless action/target projection for fixed-label workflow evidence.
+"""Bounded, local action/target/input/output intent projection.
 
-This parser is deliberately conservative: it recognizes explicit work events and
-keeps the original goal out of the decision packet. It does not authorize work,
-set risk flags or attempt unrestricted natural-language understanding.
+The parser deliberately keeps scope and relationships until the final projection.
+It never sends raw goals across a boundary, never authorizes work, and returns
+fixed labels (or a safe general abstention) when the local grammar is unsure.
 """
+from __future__ import annotations
+
 from dataclasses import dataclass
 import re
 import unicodedata
 
-_ACTION = r'(?:improve|refine|rebuild|modify|update|fix|debug|repair|integrate|connect|implement|research|investigate|compare|write|draft|create|build|make|generate|transform|convert|clean|reconcile|export|deliver|teach|design|summari[sz]e|read|verify|test|check|render|publish|save|develop)'
-_QUOTE_END = {'"': '"', "'": "'", '`': '`', '“': '”', '‘': '’'}
-_FORMAT = r'(?:csv|json|html|xlsx|excel|workbook|spreadsheet|pdf|document|report|audio|text|txt)'
-_FORMAT_MAP = {'xlsx': 'spreadsheet', 'excel': 'spreadsheet', 'workbook': 'spreadsheet',
-               'pdf': 'document', 'audio': 'other', 'txt': 'text'}
-_CODE_FILE = re.compile(r'(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css)\b')
-_SOFTWARE = re.compile(r'\b(?:html|javascript|js|frontend|backend|website|webpage|web\s+app|codebase|source\s+code|application|app|ui)\b')
-_NONCODE_OBJECT = re.compile(r'\b(?:application form|code of conduct|dress code|postal code|source data|html\s+(?:lesson|curriculum|tutorial|worksheet)|ui\s+design\s+for\s+(?:a\s+)?(?:printed|poster|pitch|slides?|presentation))\b')
-_DOC = re.compile(r'\b(?:document|draft|letter|policy|handbook|article|note)\b')
-_RESEARCH = re.compile(r'\b(?:research|investigate|compare|sources|citations|documentation|source links)\b')
-_DATA = re.compile(r'\b(?:json|csv|dataset|data|spreadsheet|xlsx|excel|report)\b')
-_CREATIVE = re.compile(r'\b(?:image|video|film|animation|poster|pitch deck|storyboard|audio|creative|design|asset)\b')
+MAX_CHARS = 4096
+MAX_TOKENS = 512
+MAX_FRAMES = 16
+
+_ACTIONS = (
+    "summarize", "summarise", "investigate", "reconcile", "transform",
+    "generate", "implement", "integrate", "compare", "research", "convert",
+    "improve", "refine", "rebuild", "modify", "update", "fix", "debug",
+    "repair", "connect", "write", "draft", "create", "build", "make",
+    "clean", "export", "deliver", "teach", "design", "save", "render",
+    "publish", "develop", "read", "verify", "test", "check", "upload",
+    "delete", "remove", "edit", "change",
+)
+_ACTION_RE = re.compile(r"\b(?:" + "|".join(sorted(_ACTIONS, key=len, reverse=True)) + r")\b", re.I)
+_CODE_SUFFIXES = ("html", "htm", "js", "jsx", "ts", "tsx", "py", "css")
+_FORMATS = ("csv", "json", "html", "xlsx", "excel", "workbook", "spreadsheet", "pdf", "document", "report", "audio", "text", "txt")
+_FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "spreadsheet", "pdf": "document", "audio": "other", "txt": "text"}
+_FORMAT_RE = r"(?:" + "|".join(_FORMATS) + r")"
+_PATH_RE = re.compile(r"(?<![\w.])(?:[A-Za-z]:[\\/]|/)[^\s\"'`<>]+|(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css|json|csv|xlsx|pdf|txt)\b", re.I)
+_QUOTE_PAIRS = {"'": "'", '"': '"', "`": "`", "“": "”", "‘": "’"}
+
+
+@dataclass(frozen=True)
+class Target:
+    """Local target relation; ``head`` and paths never leave this module."""
+
+    head: str
+    kind: str = "generic"
+    file_type: str | None = None
+    path_role: str = "unknown"
+
+
+@dataclass(frozen=True)
+class ActionFrame:
+    """A bounded action and its locally owned arguments."""
+
+    action: str
+    polarity: str = "affirmative"
+    mode: str = "directive"
+    target: Target = Target("")
+    input_format: str | None = None
+    output_format: str | None = None
+    output_role: str | None = None
+    coordination: str = "independent"
+    parent_scope: str | None = None
+
+
+@dataclass(frozen=True)
+class ParseResult:
+    status: str
+    frames: tuple[ActionFrame, ...] = ()
+    reason_codes: tuple[str, ...] = ()
+
 
 @dataclass(frozen=True)
 class Event:
+    """Compatibility view retained for callers that used the old extractor."""
+
     verb: str
     object: str
     clause: str
-    role: str = 'work'
+    role: str = "work"
 
 
 def normalize(value):
-    """Fold accents and spaces but retain sentence/newline boundaries."""
-    value = unicodedata.normalize('NFKD', str(value)).lower()
-    value = ''.join(ch for ch in value if not unicodedata.combining(ch))
-    return '\n'.join(' '.join(part.split()) for part in value.splitlines())
+    """Normalize accents and whitespace without deleting scope boundaries."""
+    value = unicodedata.normalize("NFKD", str(value)).lower()
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return "\n".join(" ".join(part.split()) for part in value.splitlines())
 
 
-def _quoted_projection(clause):
-    """Scan balanced quotes without mistaking contractions for quoted spans."""
-    out = []
+def _quote_spans(text):
+    spans = []
     i = 0
-    while i < len(clause):
-        ch = clause[i]
-        if ch not in _QUOTE_END or (ch == "'" and i and i+1 < len(clause)
-                                   and clause[i-1].isalnum() and clause[i+1].isalnum()):
-            out.append(ch)
+    depth = 0
+    max_depth = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "'" and i and i + 1 < len(text) and text[i - 1].isalnum() and text[i + 1].isalnum():
             i += 1
             continue
-        end = clause.find(_QUOTE_END[ch], i+1)
+        close = _QUOTE_PAIRS.get(ch)
+        if close is None:
+            i += 1
+            continue
+        end = text.find(close, i + 1)
         if end < 0:
-            out.append(ch)
-            i += 1
-            continue
-        body = clause[i+1:end].strip()
-        before = ''.join(out)
-        local = re.split(r'\.(?=\s|$)|[;!?\n]|\b(?:but|and then|then)\b', before)[-1]
-        example = re.search(r'\b(?:quoting|quote|example|sample|instruction|containing|phrase)\b', local)
-        direct = re.search(r'\b'+_ACTION+r'\s+(?:(?:the|this|existing|current)\s+)?$', local)
-        output = re.search(r'\b(?:as|to|into|in)\s*$', local)
-        if not example and ((direct and _CODE_FILE.fullmatch(body)) or
-                            (output and re.fullmatch(_FORMAT, body))):
-            out.append(body)
-        else:
-            out.append(' ')
+            return None, max_depth
+        depth += 1
+        max_depth = max(max_depth, depth)
+        spans.append((i, end + 1, text[i + 1:end]))
+        depth -= 1
         i = end + 1
-    return ''.join(out)
+    return spans, max_depth
 
 
-def _parts(raw):
-    # Resolve quotation/example scope before splitting punctuation.
-    projected = _quoted_projection(normalize(raw))
-    projected = _CODE_FILE.sub(lambda m: m.group().replace('.', '\uFFF0'), projected)
-    # A colon introduces quoted/sample instruction data, not a new command.
-    # Its scope ends at a sentence boundary, not at a semicolon within it.
-    projected = re.sub(r'\b(?:containing\s+the\s+example|with\s+this\s+sample\s+instruction)\s*:[^.!?\n]*(?:\.(?=\s|$)|$)', '. ', projected)
-    projected = re.sub(
-        r'\b(?:quoting|quote|sample instruction|containing the example|with this example)\b[^.!?;]*(?:\.(?=\s|$)|;|$)',
-        '. ', projected)
-    pending_example = False
-    for sentence in re.split(r'\.(?=\s|$)|[;!?\n]+', projected):
-        sentence = sentence.replace('\uFFF0', '.').strip(' ,.:')
-        if not sentence:
+def _mask(text, spans):
+    chars = list(text)
+    for start, end, _ in spans:
+        for i in range(start, end):
+            chars[i] = " "
+    return "".join(chars)
+
+
+def _example_start(masked):
+    match = re.search(r"\b(?:this\s+)?(?:example|sample(?:\s+instruction)?|hypothetical\s+exercise)\s*:\s*", masked, re.I)
+    return match.end() if match else None
+
+
+def _split_segments(text, spans, example_start):
+    """Split only top-level boundaries; example payload stays one scope."""
+    masked = _mask(text, spans)
+    cuts = []
+    action_names = "|".join(sorted(_ACTIONS, key=len, reverse=True))
+    for match in re.finditer(r"\.(?=\s|$)|[;!?\n]+|\b(?:and\s+then|then)\b|,\s*(?=(?:" + action_names + r")\b)", masked, re.I):
+        if example_start is not None and match.end() >= example_start:
             continue
-        if pending_example:
-            pending_example = False
-            continue
-        if re.search(r'\b(?:this example|sample instruction)\s*:\s*$', sentence):
-            pending_example = True
-            sentence = re.sub(r'\b(?:with this example|sample instruction)\s*:\s*$', '', sentence).strip(' ,.:')
-        if not sentence:
-            continue
-        neg = re.search(r'\b(?:do not|don\'t|never)\s+', sentence)
-        if neg:
-            prefix = sentence[:neg.start()].strip(' ,')
-            if prefix:
-                yield prefix
-            tail = sentence[neg.end():]
-            contrast = re.search(r'\bbut\s+(?:please\s+)?(?='+_ACTION+r'\b)', tail)
-            if contrast:
-                yield tail[contrast.end():].strip(' ,')
+        cuts.append((match.start(), match.end(), "coordination" if match.group(0).strip().lower() in {"then", "and then"} else "boundary"))
+    out = []
+    start = 0
+    for cut_start, cut_end, relation in cuts:
+        if cut_start > start:
+            segment = text[start:cut_start].strip()
+            if segment:
+                out.append((segment, relation))
+        start = cut_end
+    tail = text[start:].strip()
+    if tail:
+        out.append((tail, "independent"))
+    return out
+
+
+def _format_name(value):
+    return _FORMAT_MAP.get(value.lower(), value.lower())
+
+
+def _clean_head(value):
+    value = re.sub(r"[\"'`“”‘’]", "", value)
+    value = re.sub(r"^\s*(?:a|an|the|this|that|existing|current|live|offline|source)\s+", "", value, flags=re.I)
+    return value.strip(" ,.:;\n").lower()
+
+
+def _target_kind(head, action):
+    h = head.lower()
+    if re.search(r"\b(?:application form|grant application|code of conduct|dress code)\b", h):
+        return "documents"
+    if re.search(r"\b(?:research\s+(?:note|report)|research note)\b", h):
+        return "research"
+    if re.search(r"\b(?:policy|document|handbook|brochure|letter|article|note|memo|manual|form|report)\b", h) and not re.search(r"\b(?:postal code|dataset|source data|records?|json|csv|spreadsheet|xlsx|excel|data)\b", h):
+        return "documents"
+    if re.search(r"\b(?:ui\s+design\s+for|storyboard|poem|poster|image|illustration|map|audio|video|film|animation|art|knitting|scarf|asset|pitch deck|creative)\b", h):
+        return "creative"
+    if re.search(r"\b(?:lesson|curriculum|tutorial|worksheet|quiz|student|students|syllabus|course|vocabulary)\b", h) and not re.search(r"\bapplication\b", h):
+        return "education"
+    if re.search(r"\b(?:application|app|codebase|source code|website|webpage|web app|frontend|backend|dashboard|script|python|javascript|typescript|html|ui|api|game|cache|loader|validation)\b", h):
+        return "software"
+    if re.search(r"\b(?:campaign|advert|advertising|brand|audience|promotion|marketing|email campaign)\b", h) and not re.search(r"\bapplication\b", h):
+        return "marketing"
+    if re.search(r"\b(?:runbook|incident|sop|workflow|operations?|process|inventory|automation|pipeline)\b", h) and not re.search(r"\b(?:script|application|dashboard)\b", h):
+        return "operations"
+    if re.search(r"\b(?:ledger|receivables?|payables?|invoice|tax|bank|salary|financial|accounting|bookkeep|reconciliation)\b", h) and not re.search(r"\b(?:script|application|code|dashboard)\b", h):
+        return "accounting"
+    if re.search(r"\b(?:postal code|dataset|source data|records?|json|csv|spreadsheet|xlsx|excel|data)\b", h):
+        return "data"
+    if re.search(r"\b(?:research|sources|citations|comparison)\b", h) or action in {"research", "investigate", "compare", "summarize", "summarise"}:
+        return "research"
+    return "generic"
+
+
+def _target(body, action):
+    body = body.strip()
+    path_matches = list(_PATH_RE.finditer(body))
+    path = path_matches[0].group(0).rstrip(".,;:!?)]") if path_matches else ""
+    before_path = body[:path_matches[0].start()] if path_matches else body
+    relation = "identity"
+    if path_matches and re.search(r"\b(?:at|in|from|attached|stored|located)\s*$", before_path, re.I):
+        relation = "storage"
+    file_type = None
+    if path:
+        suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+        file_type = suffix if suffix in _CODE_SUFFIXES else None
+    head_source = before_path if path_matches else body
+    head_source = re.split(r"\b(?:at|in|from|with|about|containing|explaining|quoting|as an? example|as a sample)\b", head_source, maxsplit=1, flags=re.I)[0]
+    head_source = re.split(r"\band\s+(?:document|do not|don't|never|write|draft|explain|add|integrate)\b", head_source, maxsplit=1, flags=re.I)[0]
+    head = _clean_head(head_source)
+    if not head and path:
+        head = path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+    kind = _target_kind(head, action)
+    if file_type in _CODE_SUFFIXES and (kind not in {"documents", "creative"} or re.search(r"\b(?:loader|validation|script|code|cache|reconciliation)\b", head)):
+        kind = "software"
+    return Target(head=head, kind=kind, file_type=file_type, path_role=relation if path else "unknown")
+
+
+def _formats(body, action=None):
+    spans, _ = _quote_spans(body)
+    masked = re.sub(r"[\"'`“”‘’]", "", body)
+    masked = re.split(r"\bwith\s+(?:examples?|documentation|docs?)\b", masked, maxsplit=1, flags=re.I)[0]
+    hits = list(re.finditer(r"\b" + _FORMAT_RE + r"\b", masked, re.I))
+    found = [(m.group(0).lower(), m.start()) for m in hits]
+    input_format = None
+    output_format = None
+    for name, pos in found:
+        prefix = masked[:pos]
+        after = masked[pos + len(name):]
+        if re.search(r"\b(?:to|into|as|output|deliver|save)\s*$", prefix, re.I):
+            if output_format is None:
+                output_format = _format_name(name)
+        elif re.search(r"\b(?:from|in)\s*$", prefix, re.I):
+            if input_format is None:
+                input_format = _format_name(name)
+        elif output_format is None and re.match(r"\s*(?:file|format)\b", after, re.I):
+            output_format = _format_name(name)
+    if action in {"convert", "transform"} and len(found) >= 2:
+        input_format = _format_name(found[0][0])
+        output_format = _format_name(found[-1][0])
+    elif action in {"save", "export"} and len(found) >= 2:
+        input_format = _format_name(found[0][0])
+        output_format = _format_name(found[-1][0])
+    if output_format is None:
+        direct = re.search(r"\b(?:deliver|save|render|export|create|make|generate|write)\s+(?:a\s+|an\s+|the\s+)?(?:file\s+as\s+)?(?:`?)(" + _FORMAT_RE + r")(?:`)?\b", masked, re.I)
+        if direct:
+            output_format = _format_name(direct.group(1))
+    if output_format is None and action in {"create", "make", "generate", "write", "draft", "deliver", "save", "render"}:
+        direct = re.match(r"\s*(?:a\s+|an\s+|the\s+)?(" + _FORMAT_RE + r")\b", masked, re.I)
+        if direct:
+            output_format = _format_name(direct.group(1))
+    if input_format and output_format == input_format and len(found) >= 2:
+        output_format = _format_name(found[-1][0])
+    return input_format, output_format
+
+
+def _polarity(segment, action_start, action):
+    prefix = segment[:action_start].lower()
+    neg = list(re.finditer(r"\b(?:do not|don't|never)\b", prefix))
+    if not neg:
+        return "affirmative", False
+    last = neg[-1]
+    between = prefix[last.end():]
+    if last.group(0).lower() == "never":
+        return "prohibited", False
+    if re.search(r"\bbut\b", between, re.I):
+        return "affirmative", True
+    first_action = _ACTION_RE.search(between)
+    first = first_action.group(0).lower() if first_action else ""
+    narrow = first in {"upload", "change", "modify"} and (first == "upload" or re.search(r"\bconfiguration\b", between))
+    if narrow and action != first:
+        return "affirmative", True
+    return "prohibited", False
+
+
+def parse(raw) -> ParseResult:
+    """Parse bounded local frames; no prefix classification on overflow."""
+    if not isinstance(raw, str):
+        return ParseResult("unsupported", reason_codes=("non_text",))
+    if len(raw) > MAX_CHARS:
+        return ParseResult("limit_exceeded", reason_codes=("character_limit",))
+    if len(re.findall(r"\S+", raw)) > MAX_TOKENS:
+        return ParseResult("limit_exceeded", reason_codes=("token_limit",))
+    text = normalize(raw)
+    spans, depth = _quote_spans(text)
+    if spans is None:
+        return ParseResult("unsupported", reason_codes=("unbalanced_quote",))
+    if depth > 4:
+        return ParseResult("limit_exceeded", reason_codes=("nesting_limit",))
+    masked = _mask(text, spans)
+    example_start = _example_start(masked)
+    if re.search(r"\b(?:if|unless|whether|depending on)\b", masked, re.I) and not re.search(r"\b(?:research|investigate|compare)\b", masked, re.I):
+        return ParseResult("ambiguous", reason_codes=("conditional_scope",))
+    alternative_actions = [action for action in _ACTIONS if action not in {"upload", "delete", "remove", "edit", "change"}]
+    if re.search(r"\bor\b\s+(?:" + "|".join(alternative_actions) + r")\b", masked, re.I):
+        return ParseResult("ambiguous", reason_codes=("alternative_action",))
+
+    frames = []
+    for segment, relation in _split_segments(text, spans, example_start):
+        local_spans, _ = _quote_spans(segment)
+        segment_masked = _mask(segment, local_spans or [])
+        raw_matches = list(_ACTION_RE.finditer(segment_masked))
+        matches = []
+        for candidate in raw_matches:
+            candidate_action = candidate.group(0).lower()
+            candidate_prefix = segment_masked[:candidate.start()].lower()
+            if re.search(r"\b(?:how\s+to|ways?\s+to|about\s+how\s+to|explaining)\s*$", candidate_prefix):
                 continue
-            first = re.match(r'\s*(\w+)', tail)
-            independent = first and first.group(1) == 'upload' and re.match(r'upload\s+anything\b', tail)
-            boundary = re.search(r'(?:,\s*|\band\s+then\s+|\band\s+)(?='+_ACTION+r'\b)', tail)
-            if independent and boundary and not re.search(r'\bor\s+'+_ACTION+r'\b', tail[boundary.end():]):
-                yield tail[boundary.end():].strip(' ,')
-            continue
-        yield sentence
+            if candidate_action == "design" and re.search(r"\b(?:ui|interface|graphic)\s*$", candidate_prefix):
+                continue
+            if candidate_action in {"research", "investigate", "compare"} and re.search(r"\b(?:with|attached|as|in)\s*$", candidate_prefix):
+                continue
+            if candidate_action in {"research", "investigate", "compare"} and re.search(r"\b(?:write|draft|create)\s+(?:a|an|the)\s*$", candidate_prefix):
+                continue
+            matches.append(candidate)
+        segment_example = re.search(r"\b(?:example|sample(?:\s+instruction)?|hypothetical\s+exercise)\s*:\s*", segment_masked, re.I)
+        segment_hypothetical = bool(re.search(r"\bhypothetical\b", segment_masked, re.I))
+        for index, match in enumerate(matches):
+            action = match.group(0).lower()
+            prefix = segment_masked[:match.start()].lower()
+
+            if ((segment_example and match.start() >= segment_example.end()) or
+                    (segment_hypothetical and index > 0)):
+                continue
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(segment)
+            body = segment[match.end():end].strip(" ,:;")
+            mode = "directive"
+            if re.search(r"\b(?:example|sample|hypothetical|quoting|containing)\b", prefix, re.I):
+                mode = "example"
+            if re.search(r"\b(?:explaining|about how to|ways? to)\b", body, re.I) and action not in {"write", "draft", "create"}:
+                mode = "explanation"
+            if action in {"summarize", "summarise"} and re.search(r"\binstead\b", body, re.I):
+                mode = "explanation"
+            polarity, _ = _polarity(segment, match.start(), action)
+            target = _target(body, action)
+            input_format, output_format = _formats(body, action)
+            output_role = "requested_result" if output_format else None
+            if action in {"export", "deliver", "render", "save"}:
+                output_role = output_role or "requested_result"
+            coordination = "coordinated" if relation == "coordination" or re.search(r"\b(?:and|then)\b", segment[:match.start()], re.I) else "independent"
+            frames.append(ActionFrame(action=action, polarity=polarity, mode=mode, target=target,
+                                      input_format=input_format, output_format=output_format,
+                                      output_role=output_role, coordination=coordination,
+                                      parent_scope=None))
+            if len(frames) > MAX_FRAMES:
+                return ParseResult("limit_exceeded", reason_codes=("frame_limit",))
+
+    if re.search(r"\bhypothetical\b", masked, re.I) and len(frames) > 1:
+        frames = frames[:1]
+    if not frames:
+        return ParseResult("unsupported", reason_codes=("no_directive",))
+    affirmative = [f for f in frames if f.polarity == "affirmative" and f.mode == "directive"]
+    output_frames = [f for f in affirmative if f.output_format and f.action in {"export", "deliver", "render", "save"}]
+    if re.search(r"\b(?:deliver|export|save|render)\b[^.;!?\n]*\b(" + _FORMAT_RE + r")\b[^.;!?\n]*\band\b[^.;!?\n]*\b(" + _FORMAT_RE + r")\b", masked, re.I):
+        return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
+    if len(output_frames) > 1:
+        formats = {f.output_format for f in output_frames}
+        if len(formats) > 1 and not any(f.input_format for f in output_frames):
+            return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
+    return ParseResult("resolved", tuple(frames), ())
+
+
+def _primary_frames(result):
+    return [f for f in result.frames if f.polarity == "affirmative" and f.mode == "directive"]
+
+
+def _kind(frame):
+    if frame.action in {"research", "investigate", "compare", "summarize", "summarise"}:
+        return "research"
+    return frame.target.kind
+
+
+def _artifact(result, primary_kind):
+    frames = _primary_frames(result)
+    outputs = [f for f in frames if f.output_format and f.action in {"export", "deliver", "render", "save", "convert", "transform"}]
+    if outputs:
+        return outputs[-1].output_format
+    software_frames = [frame for frame in frames if _kind(frame) == "software"]
+    if software_frames:
+        if any(frame.target.file_type == "html" or re.search(r"\bhtml\b", frame.target.head) for frame in software_frames):
+            return "html"
+        if any(re.search(r"\b(?:application|app)\b", frame.target.head) for frame in software_frames):
+            return "app"
+        if any(frame.target.file_type == "py" or re.search(r"\bpython(?:\s+script)?\b|\bscript\b", frame.target.head) for frame in software_frames):
+            return "python-script"
+        if any(frame.action in {"integrate", "connect", "implement"} and re.search(r"\bapi\b", frame.target.head) for frame in software_frames):
+            return "api"
+        return "app"
+    if primary_kind == "research":
+        if any(frame.output_format for frame in frames):
+            return [frame.output_format for frame in frames if frame.output_format][-1]
+        return "document"
+    for frame in frames:
+        if re.search(r"\b(?:html|csv|json|spreadsheet|xlsx|excel|document|report|audio|text|txt)\b", frame.target.head):
+            hit = re.search(r"\b(?:html|csv|json|spreadsheet|xlsx|excel|document|report|audio|text|txt)\b", frame.target.head)
+            return _format_name(hit.group(0))
+        if primary_kind == "documents" and frame.target.kind == "documents":
+            return "document"
+        if primary_kind == "research" and frame.target.kind == "research":
+            return "report" if "report" in frame.target.head else "document"
+        if primary_kind in {"documents", "research"} and re.search(r"\b(?:document|handbook|policy|letter|note|report|brochure|file)\b", frame.target.head):
+            return "report" if primary_kind == "research" and "report" in frame.target.head else "document"
+        if frame.target.kind == "creative" and re.search(r"\baudio\b", frame.target.head):
+            return "other"
+    return "none"
+
+
+def classify(value):
+    """Project a raw goal or ParseResult into fixed catalog labels only."""
+    result = value if isinstance(value, ParseResult) else parse(value)
+    if result.status != "resolved":
+        return "general", "general", "none"
+    frames = _primary_frames(result)
+    work_frames = [f for f in frames if f.action not in {"export", "deliver", "render", "save"}]
+    if not work_frames:
+        return "general", "general", "none"
+    software = [f for f in work_frames if _kind(f) == "software"]
+    if software:
+        task = "build_app"
+        for frame in software:
+            if frame.action in {"fix", "debug", "repair"}:
+                task = "fix_app"
+                break
+            if frame.action in {"integrate", "connect", "implement"} and re.search(r"\bapi\b", frame.target.head):
+                task = "integrate_api"
+                break
+            if re.search(r"\bgame\b", frame.target.head) and not re.search(r"\b(?:do not|don't|never)\b[^.;!?]*\bgame\b", frame.target.head):
+                task = "design_game"
+        return "app-development", task, _artifact(result, "software")
+
+    kinds = [_kind(f) for f in work_frames]
+    primary = next((k for k in ("research", "accounting", "marketing", "operations", "education", "documents", "creative", "data") if k in kinds), kinds[0] if kinds else "generic")
+    mapping = {
+        "research": ("research", "research"), "accounting": ("accounting", "reconcile"),
+        "marketing": ("marketing", "marketing"), "operations": ("operations", "automate"),
+        "education": ("education", "teach"), "documents": ("documents", "create_document"),
+        "creative": ("creative", "creative"),
+    }
+    if primary in mapping:
+        domain, task = mapping[primary]
+    elif primary == "data":
+        domain = "data-processing"
+        create = any(f.action in {"create", "make", "generate"} and f.output_format == "json" and not f.input_format for f in frames)
+        task = "create_json" if create else "transform_data"
+    else:
+        domain, task = "general", "general"
+    return domain, task, _artifact(result, primary)
 
 
 def events(raw):
-    """Extract independent affirmative imperatives; never emit quoted events."""
-    found = []
-    for sentence in _parts(raw):
-        # A context preamble ("Using public documentation, compare...") is
-        # not the command; the following explicit verb is.
-        sentence = re.sub(r'^using\b[^,]*,\s*(?='+_ACTION+r'\b)', '', sentence)
-        for part in re.split(r'(?:,\s*then\s+|\band\s+then\s+|\band\s+|,\s*|\bthen\s+)(?='+_ACTION+r'\b)', sentence):
-            part = re.sub(r'^\s*(?:please\s+|only\s+|then\s+|but\s+)*', '', part).strip()
-            match = re.match(r'('+_ACTION+r')\b\s*(.*)', part)
-            if not match:
-                continue
-            verb, obj = match.groups()
-            # Research/explanation of a hypothetical edit is not an edit event.
-            if verb in ('write', 'draft', 'research', 'investigate', 'compare', 'summarize', 'summarise'):
-                obj = re.split(r'\b(?:explaining|how to|ways? to|about how to|quoting|sample instruction)\b', obj)[0].strip()
-            if verb in ('read', 'verify', 'test', 'check'):
-                continue
-            found.append(Event(verb, obj, part, 'output' if verb in ('export', 'deliver', 'render', 'save') else 'work'))
-    return tuple(found)
-
-
-def _kind(event):
-    obj = event.object
-    verb = event.verb
-    target = re.split(r'\b(?:about|for|from|with|that|which|who|and)\b', obj, maxsplit=1)[0].strip(' ,.:')
-    full = obj.lower()
-    if verb in ('research', 'investigate', 'compare') or re.search(r'\b(?:research\s+(?:note|report)|research note|research report)\b', full):
-        return 'research'
-    if re.search(r'\b(?:lesson|curriculum|tutorial|worksheet|quiz|students?|syllabus|course|vocabulary)\b', target) or verb == 'teach':
-        return 'education'
-    # A source-file target outranks incidental domain vocabulary such as an
-    # image loader or email validator. Non-code artifacts keep their own kind.
-    if _CODE_FILE.search(obj) and verb in ('improve', 'refine', 'rebuild', 'modify', 'update', 'fix', 'debug', 'repair', 'integrate', 'connect', 'implement', 'build', 'create', 'develop'):
-        return 'software'
-    if re.search(r'\b(?:application form|grant application|brochure|letter|handbook|policy|article|document)\b', target):
-        return 'documents'
-    if re.search(r'\b(?:poem|storyboard|story|poster|image|illustration|map|audio|video|film|animation|art|knitting|scarf|asset|pitch deck)\b', target):
-        return 'creative'
-    if re.search(r'\b(?:campaign|newsletter|advert|advertising|brand|audience|promotion|marketing|email)\b', target):
-        return 'marketing'
-    if re.search(r'\b(?:runbook|incident|sop|workflow|operations?|process|inventory|automation|pipeline)\b', target):
-        return 'operations'
-    if verb == 'reconcile' or re.search(r'\b(?:ledger|payroll|receivables?|payables?|invoice|tax|bank|accounting|bookkeep|financial|reconciliation)\b', target):
-        return 'accounting'
-    if re.search(r'\b(?:application form|grant application)\b', target):
-        return 'documents'
-    if re.search(r'\b(?:html\s+(?:lesson|curriculum|tutorial|worksheet)|ui\s+design\s+for\s+(?:a\s+)?(?:printed|poster|pitch|slides?|presentation))\b', full):
-        return 'education' if 'html ' in full else 'creative'
-    if verb in ('fix', 'debug', 'repair') and re.search(r'\b(?:audio|film|video|image|poster)\b', target) and not _CODE_FILE.search(target):
-        return 'creative'
-    if verb in ('improve', 'refine', 'rebuild', 'modify', 'update', 'fix', 'debug', 'repair', 'integrate', 'connect', 'implement', 'build', 'create', 'develop'):
-        if _CODE_FILE.search(target) or re.search(r'\b(?:html|javascript|js|typescript|python\s+script|frontend|backend|website|webpage|web app|codebase|source code|application|app|ui|api|game code|game)\b', target):
-            return 'software'
-    if re.search(r'\b(?:application form|grant application|letter|brochure|document|handbook|policy|article|note|memo|presentation)\b', target):
-        return 'documents'
-    if re.search(r'\b(?:postal code|source data|dataset|json|csv|spreadsheet|xlsx|excel|records)\b', target):
-        return 'data'
-    if re.search(r'\b(?:data|report)\b', target):
-        return 'data'
-    return 'general'
-
-
-def _artifact(evs, primary):
-    # Destination format outranks source/input nouns.
-    output = None
-    for ev in evs:
-        if ev.role == 'output' or ev.verb in ('convert', 'transform'):
-            obj = ev.object
-            # Explanatory/example qualifiers are not delivery destinations.
-            obj = re.split(r'\b(?:with|containing|including)\s+(?:the\s+|an?\s+)?(?:examples?|samples?|quotes?)\b', obj)[0]
-            hits = list(re.finditer(r'\b(?:to|into|as|in)\s+(?:a\s+|an\s+|the\s+)?(?:`?)(csv|json|html|xlsx|excel|workbook|spreadsheet|pdf|document|report|audio|text|txt)(?:`)?\b', obj))
-            if hits:
-                name = hits[-1].group(1)
-                output = _FORMAT_MAP.get(name, name)
-            elif ev.role == 'output':
-                # An explicit delivery with no preposition still names its
-                # produced object; source formats following 'from' do not.
-                direct = re.split(r'\bfrom\b', obj)[0]
-                head = re.match(r'^\s*(?:(?:a|an|the)\s+)?(?:(?:excel|csv|json|html|xlsx|pdf)\s+)?(?:workbook|spreadsheet|document|report|audio|text|file)\b', direct)
-                if head:
-                    name = re.search(r'\b(?:excel|csv|json|html|xlsx|pdf|workbook|spreadsheet|document|report|audio|text)\b', head.group())
-                    if name:
-                        output = _FORMAT_MAP.get(name.group(), name.group())
-    if output:
-        return output
-    if primary == 'software':
-        software = [ev for ev in evs if _kind(ev) == 'software']
-        if any(re.search(r'\bhtml\b|\.html\b|\b(?:website|webpage)\b', ev.object) for ev in software):
-            return 'html'
-        if any(re.search(r'\bpython\s+script\b|\.py\b', ev.object) for ev in software):
-            return 'python-script'
-        if any(ev.verb in ('integrate', 'connect', 'implement') and re.search(r'\bapi\b', ev.object) for ev in software) and not any(re.search(r'\b(?:app|application)\b', ev.object) for ev in software):
-            return 'api'
-        return 'app'
-    for ev in evs:
-        if _kind(ev) in ('research', 'documents') and re.search(r'\b(?:document|letter|brochure|policy|article|handbook|note|memo|report)\b', ev.object):
-            return 'document'
-        hit = re.search(r'\b(?:json|csv|html|spreadsheet|xlsx|excel|document|report|audio|text|txt)\b', ev.object)
-        if hit:
-            return _FORMAT_MAP.get(hit.group(), hit.group())
-    return 'none'
-
-
-def classify(raw):
-    """Return only fixed labels; an unrecognized or ambiguous event abstains."""
-    evs = events(raw)
-    kinds = [_kind(ev) for ev in evs if ev.role == 'work']
-    primary = next((k for k in kinds if k == 'software'), kinds[0] if kinds else 'general')
-    if primary == 'software':
-        task = 'build_app'
-        for ev in evs:
-            if _kind(ev) != 'software':
-                continue
-            if ev.verb in ('fix', 'debug', 'repair'):
-                task = 'fix_app'; break
-            if ev.verb in ('integrate', 'connect', 'implement') and re.search(r'\bapi\b', ev.object):
-                task = 'integrate_api'; break
-            if re.search(r'\bgame\b', ev.object):
-                task = 'design_game'
-        domain = 'app-development'
-    elif primary == 'research':
-        domain, task = 'research', 'research'
-    elif primary == 'accounting':
-        domain, task = 'accounting', 'reconcile'
-    elif primary == 'marketing':
-        domain, task = 'marketing', 'marketing'
-    elif primary == 'operations':
-        domain, task = 'operations', 'automate'
-    elif primary == 'education':
-        domain, task = 'education', 'teach'
-    elif primary == 'documents':
-        domain, task = 'documents', 'create_document'
-    elif primary == 'creative':
-        domain, task = 'creative', 'creative'
-    elif primary == 'data':
-        domain = 'data-processing'
-        task = 'create_json' if any(ev.verb in ('create','make','generate') and re.search(r'\bjson\b',ev.object) for ev in evs) else 'transform_data'
-    else:
-        domain, task = 'general', 'general'
-    return domain, task, _artifact(evs,primary)
+    """Compatibility extraction view over the bounded frames."""
+    result = parse(raw)
+    return tuple(Event(f.action, f.target.head, f.target.head, "output" if f.output_role else "work")
+                 for f in result.frames if f.polarity == "affirmative" and f.mode == "directive")
