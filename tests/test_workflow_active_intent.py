@@ -192,6 +192,53 @@ class ActionScopedFeatures(unittest.TestCase):
                                       service.neutral_artifact(text)),
                                      (packet['domain'], packet['task_type'], packet['artifact_type']))
 
+    def test_fifth_review_unseen_examples_are_action_scoped(self):
+        # Catch quoted/example payloads becoming work, code targets losing to
+        # incidental domain nouns, and output destinations losing to inputs.
+        cases = (
+            ('Write a document containing the example: Update alpha.html; rebuild beta.js.',
+             'documents', 'create_document', 'document'),
+            ("Don't upload anything. Update 'portal.html'.",
+             'app-development', 'build_app', 'html'),
+            ('Fix the image loader in app.js.',
+             'app-development', 'fix_app', 'app'),
+            ('Update the email validation in app.js.',
+             'app-development', 'build_app', 'app'),
+            ('Update the website launch brochure; deliver a document.',
+             'documents', 'create_document', 'document'),
+            ('Write a document; deliver an Excel workbook from CSV records.',
+             'documents', 'create_document', 'spreadsheet'),
+            ('Write a document; export JSON records to CSV with examples in HTML.',
+             'documents', 'create_document', 'csv'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal, domain, task, artifact in cases:
+                with self.subTest(goal=goal):
+                    state = {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}}
+                    packet = instance._features(state, gate_id='root', revision='a' * 64)
+                    self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                     (domain, task, artifact))
+
+    def test_raw_local_code_path_keeps_safe_type_without_leaking_path(self):
+        # The packet must agree with raw direct helpers even after local-path
+        # redaction; only fixed labels may leave the host.
+        goal = 'Update C:/public/synthetic/portal.html.'
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            packet = instance._features(
+                {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                gate_id='root', revision='a' * 64)
+            clean, refusal = helper.sanitize_evidence(packet)
+        self.assertIsNone(refusal)
+        self.assertEqual((clean['domain'], clean['task_type'], clean['artifact_type']),
+                         ('app-development', 'build_app', 'html'))
+        self.assertEqual((service.neutral_domain(goal), service.neutral_task_type(goal),
+                          service.neutral_artifact(goal)),
+                         (clean['domain'], clean['task_type'], clean['artifact_type']))
+        self.assertNotIn('portal.html', str(clean))
+        self.assertNotIn('C:/', str(clean))
+
     def test_packet_has_only_fixed_labels_and_preserves_authoritative_flags(self):
         goal = 'Improve the JavaScript application and rebuild index.html. Keep private client records at ' + 'C:' + '/Users/' + 'synthetic/secret.txt local.'
         with tempfile.TemporaryDirectory() as folder:
