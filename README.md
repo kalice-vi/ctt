@@ -123,8 +123,8 @@ is **not a valid completed HTML comparison**:
   pass its own full-suite and independent-review gates before an HTML-first CTT
   run. The user-requested redo will keep earlier receipts and artifacts intact.
 
-[Hermes-only offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/NOTES.md)  
-[Superpowers recovery offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/NOTES.md)
+- [Hermes-only offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/NOTES.md)
+- [Superpowers recovery offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/NOTES.md)
 
 Download each HTML file and open it offline; GitHub's raw-file endpoint may
 serve it as a download rather than execute a browser film inline.
