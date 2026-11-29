@@ -157,64 +157,13 @@ def _positive_code_revision(text):
 
 
 def neutral_domain(text):
-    """One fixed catalogue family label; never derived from private names/paths."""
-    text = _active_intent(text)
-    if _positive_code_revision(text):
-        return 'app-development'
-    if _has(text, r'\b(?:research|investigate)\s+(?:ways?|how|whether|options?)\b'):
-        return 'research'
-    if _has(text, r'\b(app|application|website|script|game|api|debug|fix|frontend|backend)\b'):
-        return 'app-development'
-    if _has(text, r'\b(research|investigate|citations|sources|survey|documentation|compare|source links)\b'):
-        return 'research'
-    if _has(text, r'\b(json|csv|reconcil|dataset|data|spreadsheet|xlsx|report)\b'):
-        return 'data-processing'
-    if _has(text, r'\b(invoice|tax|account|bookkeep|ledger|payroll)\b'):
-        return 'accounting'
-    if _has(text, r'\b(document|contract|draft|letter|policy)\b'):
-        return 'documents'
-    if _has(text, r'\b(deploy|operations|monitor|runbook|pipeline)\b'):
-        return 'operations'
-    if _has(text, r'\b(lesson|teach|student|quiz|curriculum)\b'):
-        return 'education'
-    if _has(text, r'\b(marketing|campaign|audience|brand)\b'):
-        return 'marketing'
-    if _has(text, r'\b(creative|design|image|asset|story)\b'):
-        return 'creative'
-    return 'general'
+    """Fixed-label domain from the same local projection as the decision packet."""
+    return classify_intent(text)[0]
 
 
 def neutral_task_type(text):
-    text = _active_intent(text)
-    if _has(text, r'\b(?:fix|debug|repair)\s+(?:(?:the|this|a|an)\s+)?(?:\w+\s+){0,3}bug\b') or _has(text, r'\b(?:fix|debug|repair)\s+(?:(?:the|this|a|an)\s+)?(?:html|javascript|js|ui|app|application|website|webpage|codebase|[\w.-]+\.(?:js|html))\b'):
-        return 'fix_app'
-    if _has(text, r'\b(?:design|create|build|refine|modify|update)\s+(?:(?:the|this|a|an)\s+)?game\b'):
-        return 'design_game'
-    if _has(text, r'\b(?:integrate|connect|implement)\s+(?:(?:the|this|a|an)\s+)?api\b'):
-        return 'integrate_api'
-    if _positive_code_revision(text):
-        return 'build_app'
-    if _has(text, r'\b(json)\b') and _has(text, r'\b(create|make|generate)\b'):
-        return 'create_json'
-    if _has(text, r'\b(reconcil|match|compare accounts)\b'):
-        return 'reconcile'
-    if _has(text, r'\b(transform|convert|migrate|clean)\b'):
-        return 'transform_data'
-    if _has(text, r'\b(research|investigate|sources|documentation|compare|source links)\b'):
-        return 'research'
-    if _has(text, r'\b(marketing|campaign)\b'):
-        return 'marketing'
-    if _has(text, r'\b(document|draft|letter)\b'):
-        return 'create_document'
-    if _has(text, r'\b(automat|workflow|pipeline)\b'):
-        return 'automate'
-    if _has(text, r'\b(teach|lesson|quiz)\b'):
-        return 'teach'
-    if _has(text, r'\b(creative|design|asset)\b'):
-        return 'creative'
-    if _has(text, r'\b(build|create|make|develop|script|app)\b'):
-        return 'build_app'
-    return 'general'
+    """Fixed-label task from the same local projection as the decision packet."""
+    return classify_intent(text)[1]
 
 
 def neutral_scale(text):
@@ -222,29 +171,8 @@ def neutral_scale(text):
 
 
 def neutral_artifact(text):
-    if _has(text, r'\b(markdown|note|document)\b') and _has(text, r'\b(compare|documentation|research)\b'):
-        return 'document'
-    if _has(text, r'\b(json)\b'):
-        return 'json'
-    if _has(text, r'\b(csv)\b'):
-        return 'csv'
-    if _has(text, r'\b(html|webpage|website)\b'):
-        return 'html'
-    if _has(text, r'\b(spreadsheet|xlsx|excel)\b'):
-        return 'spreadsheet'
-    if _has(text, r'\b(python|script|\.py)\b'):
-        return 'python-script'
-    if _has(text, r'\b(document|contract|letter)\b'):
-        return 'document'
-    if _has(text, r'\b(report)\b'):
-        return 'report'
-    if _has(text, r'\b(app|application)\b'):
-        return 'app'
-    if _has(text, r'\b(api|endpoint)\b'):
-        return 'api'
-    if _has(text, r'\b(text|txt)\b'):
-        return 'text'
-    return 'none'
+    """Fixed-label output artifact from the same projection as the packet."""
+    return classify_intent(text)[2]
 
 
 class WorkflowService:
@@ -381,7 +309,7 @@ class WorkflowService:
         """Fixed-label feature contract; sanitize_evidence allowlists it locally."""
         policy_spec = _load_local_policy(self.bundle_root)
         text = _norm(policy_spec.intent_text(state.get('goal', '')))
-        domain_label, task_label, artifact_label = classify_intent(policy_spec.intent_text(state.get('goal', '')))
+        domain_label, task_label, artifact_label = classify_intent(state.get('goal', ''))
         active_text = _active_intent(text)
         workflow = state.get('workflow') or {}
         flags = dict(workflow.get('intake_features') or {})
