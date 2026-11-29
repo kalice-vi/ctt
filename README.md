@@ -12,13 +12,9 @@ Editable artwork and a clearly labelled **illustrative simulation** for the
 - `tree-model.js`, `tree-geometry.js`, `tree-model.test.cjs`, `tree-motion.test.cjs`, `tree-player.js`, `tree-template.html`: deterministic branching demo, shared route geometry and checks.
 - `index.html`: offline interactive animation; download and open locally.
 - `model.js`, `model.test.cjs`, `template.html`: deterministic timeline and editable animation source.
-- [`benchmark-311/`](benchmark-311/README.md): the primary nine-artifact comparison—three briefs × three isolated profiles—including original Tea Ride key art; all three CTT workflow sessions are explicitly partial.
-
 ## This is a story, not a measurement
 
-The historical single-run visual artifacts were removed when the six-arm
-benchmark became the primary gallery. Do not infer a general winner from the
-new one-run-per-arm comparison either.
+Do not infer agent performance from these illustrative visuals.
 
 Exactly 100 synthetic task IDs arrive one after another. Fourteen illustrate
 fix → recheck; ten stay waiting for review. The final state is 90 checked done
