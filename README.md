@@ -96,6 +96,30 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
+## Current creative comparison — works in progress
+
+The two comparator sessions have produced four original SVG maps and two
+self-contained browser films. Click an image to open its SVG:
+
+| Subject | Hermes only | Hermes + Superpowers |
+|:---|:---:|:---:|
+| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg) |
+| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg) |
+
+**The Tea Ride — offline HTML films:** download each `index.html` and open it
+locally in a browser; the raw-file link is a download, not an online player.
+
+- [Hermes-only film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/src/88_film.js)
+- [Superpowers film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/88_film.js) · [changed lantern source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/41_lamp.js)
+
+These are the actual offline HTML/Three.js films, not MP4 replacements or
+illustrative key art. Both built and opened locally with a live WebGL canvas,
+81.6-second timeline, synthesized sound and play/pause controls. The SVGs
+parsed and rendered; some image details remain imperfect. **CTT treatment
+artifacts are not yet available, and no creative-quality winner has been
+established.** A single creative sample per arm is not a general performance
+measurement.
+
 > **Catalog status.** This is the source distribution for CTT 3.1.1.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
