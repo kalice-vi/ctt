@@ -249,6 +249,53 @@ class ActionScopedFeatures(unittest.TestCase):
                     self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
                                      (domain, task, artifact))
 
+    def test_seventh_review_target_scope_and_output_roles(self):
+        # The head target and the delivered output outrank explanatory or
+        # source-format nouns; scope must not erase later independent work.
+        cases = (
+            ('Write a handbook explaining escalation; then update incident.py.',
+             'app-development', 'build_app', 'python-script'),
+            ('Write a document; export the records in JSON to CSV.',
+             'documents', 'create_document', 'csv'),
+            ('Write a document; convert the input in CSV into JSON.',
+             'documents', 'create_document', 'json'),
+            ('Write a document; export records with timestamps to CSV.',
+             'documents', 'create_document', 'csv'),
+            ('Update the payroll reconciliation script at C:/public/synthetic/payroll.py.',
+             'app-development', 'build_app', 'python-script'),
+            ('Update the inventory dashboard at inventory.ts.',
+             'app-development', 'build_app', 'app'),
+            ('Update the policy document in C:/public/synthetic/archive.js.',
+             'documents', 'create_document', 'document'),
+            ('Update the storyboard in C:/public/synthetic/archive.js.',
+             'creative', 'creative', 'none'),
+            ('Update the newsletter application.',
+             'app-development', 'build_app', 'app'),
+            ('Update the payroll application.',
+             'app-development', 'build_app', 'app'),
+            ('Update the lesson scheduling application.',
+             'app-development', 'build_app', 'app'),
+            ('Write a handbook containing this example: Update sample.py; rebuild demo.ts.',
+             'documents', 'create_document', 'document'),
+            ('Create a CSV file from JSON records.',
+             'data-processing', 'transform_data', 'csv'),
+            ('Do not change configuration and then update scheduler.py.',
+             'app-development', 'build_app', 'python-script'),
+            ('Write a document; deliver a file.',
+             'documents', 'create_document', 'document'),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
+            for goal, domain, task, artifact in cases:
+                with self.subTest(goal=goal):
+                    packet = instance._features(
+                        {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                        gate_id='root', revision='a' * 64)
+                    actual = (packet['domain'], packet['task_type'], packet['artifact_type'])
+                    self.assertEqual(actual, (domain, task, artifact))
+                    self.assertEqual((service.neutral_domain(goal), service.neutral_task_type(goal),
+                                      service.neutral_artifact(goal)), actual)
+
     def test_raw_local_code_path_keeps_safe_type_without_leaking_path(self):
         # The packet must agree with raw direct helpers even after local-path
         # redaction; only fixed labels may leave the host.
