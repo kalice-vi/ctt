@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Moonwell Hollow starter village</title>
+  <desc id="desc">A top-down fantasy RPG village map with roads, named locations, forest, stream, hills and a quest shrine.</desc>
+  <defs>
+    <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#b9c884"/><stop offset="1" stop-color="#8eae72"/></linearGradient>
+    <linearGradient id="water" x2="1" y2="1"><stop stop-color="#72c8d0"/><stop offset="1" stop-color="#3c8eac"/></linearGradient>
+    <linearGradient id="roofRed" x2="0" y2="1"><stop stop-color="#b95e4e"/><stop offset="1" stop-color="#6b3037"/></linearGradient>
+    <linearGradient id="roofBlue" x2="0" y2="1"><stop stop-color="#557e9b"/><stop offset="1" stop-color="#2c4e6c"/></linearGradient>
+    <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#f0d8a3"/><stop offset="1" stop-color="#ba9365"/></linearGradient>
+    <pattern id="grass" width="34" height="26" patternUnits="userSpaceOnUse"><path d="M6 20l3-7m0 7l4-5M25 10l2-5m0 5l4-3" stroke="#638e65" stroke-width="1.6" stroke-linecap="round" opacity=".5"/></pattern>
+    <pattern id="cobble" width="28" height="20" patternUnits="userSpaceOnUse"><path d="M1 3Q7 0 14 3t13 0M2 13q6-3 12 0t13 0" fill="none" stroke="#b9946c" stroke-width="2" opacity=".65"/></pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dx="4" dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+
+  <!-- living ground and natural boundaries -->
+  <rect width="1200" height="800" fill="url(#ground)"/>
+  <rect x="24" y="24" width="1152" height="752" rx="28" fill="url(#grass)" opacity=".68"/>
+  <path d="M24 24h1152v143c-90 22-146-17-223 7-75 24-125-9-195 8-80 20-139-19-215 5-83 26-133-13-210 8-89 24-161-17-309 14z" fill="#315b52"/>
+  <path d="M24 24h1152v83c-89 23-151-6-224 13-78 20-131-8-205 9-80 18-138-12-216 8-80 19-145-11-217 9-101 28-168-4-290 17z" fill="#477764"/>
+  <path d="M24 24h1152v42c-84 22-151 2-225 16-81 15-131-2-207 12-84 16-145-7-216 11-83 20-145-5-218 12-96 22-177-3-286 12z" fill="#63906b" opacity=".75"/>
+  <!-- pine forest line -->
+  <g fill="#274c4b" stroke="#1e3c3b" stroke-width="3">
+    <path d="M74 118l25-63 25 63h-13l22 42H65l22-42zM170 115l25-70 28 70h-14l22 46h-84l23-46zM281 112l27-67 26 67h-15l23 47h-83l22-47zM1015 111l27-67 25 67h-14l21 47h-82l23-47zM1110 110l25-64 27 64h-13l20 46h-82l23-46z"/>
+  </g>
+  <g fill="#3f7160" opacity=".9"><path d="M42 148l18-42 18 42h-9l15 29H27l15-29zM350 141l18-44 18 44h-9l15 31h-48l15-31zM930 142l18-44 18 44h-9l15 31h-48l15-31zM1150 147l18-42 18 42h-9l15 30h-48l15-30z"/></g>
+  <!-- eastern stream -->
+  <path d="M1055 112 C1010 205 1080 252 1028 338 S1078 510 1015 594 S1051 712 1001 776 L1158 776 1158 112z" fill="url(#water)" stroke="#2f708b" stroke-width="5"/>
+  <path d="M1077 132c-31 73 26 111-11 181s37 121-14 190 28 117-19 198" fill="none" stroke="#b4eef0" stroke-width="7" opacity=".7" stroke-linecap="round" stroke-dasharray="24 20"/>
+  <path d="M1029 315l49 18M1023 527l50 18M1012 693l43 17" stroke="#5d8891" stroke-width="6"/>
+  <!-- western hill terraces -->
+  <path d="M24 207q96-80 192 0t194 0q70-55 132-1v95H24z" fill="#778f69" opacity=".8"/>
+  <path d="M24 244q94-63 189 0t193 0q67-38 136-2v52H24z" fill="#a9b879" opacity=".9"/>
+  <path d="M38 218q92-53 178 1t181 0M42 263q82-42 165 1t178 0" fill="none" stroke="#d0c58d" stroke-width="5" opacity=".65"/>
+
+  <!-- entrance / exit roads: visible under all buildings -->
+  <g fill="#c9a875" stroke="#8b6d52" stroke-width="4">
+    <path d="M24 640 C180 625 266 604 392 565 S560 470 600 405 C639 339 665 273 730 244 L769 287 C704 326 690 383 647 447 S530 554 420 617 C284 695 155 712 24 714z"/>
+    <path d="M600 405 C695 450 797 516 908 607 S1060 688 1102 720 L1056 776c-70-46-123-78-193-127-111-78-199-120-305-180z"/>
+  </g>
+  <g fill="none" stroke="#ecd29c" stroke-width="9" stroke-linecap="round" opacity=".7"><path d="M44 673c166-12 276-47 375-91s174-119 227-201"/><path d="M641 444c126 67 221 148 353 233"/></g>
+  <g fill="#a87d58" opacity=".65"><ellipse cx="187" cy="650" rx="7" ry="4"/><ellipse cx="278" cy="626" rx="6" ry="4"/><ellipse cx="718" cy="493" rx="7" ry="4"/><ellipse cx="841" cy="570" rx="6" ry="4"/><ellipse cx="955" cy="646" rx="7" ry="4"/></g>
+
+  <!-- central square -->
+  <ellipse cx="608" cy="397" rx="154" ry="124" fill="#775942" opacity=".25"/>
+  <path d="M490 330Q605 279 730 336l-4 129q-119 68-236 0z" fill="#d3b47e" stroke="#87654d" stroke-width="5"/>
+  <path d="M500 344q107-44 216 2v105q-111 51-216 1z" fill="url(#cobble)" opacity=".72"/>
+  <circle cx="606" cy="393" r="57" fill="#d7b780" stroke="#755744" stroke-width="7"/>
+  <circle cx="606" cy="393" r="45" fill="#69aeb0" stroke="#e1d19e" stroke-width="8"/>
+  <path d="M574 394q32-38 64 0-32 38-64 0z" fill="#a4e0d5" opacity=".7"/>
+  <path d="M598 347v-17M598 453v17M552 393h-17M660 393h17" stroke="#f6df9d" stroke-width="5" stroke-linecap="round"/>
+  <text x="606" y="514" text-anchor="middle" fill="#5a463b" font-family="sans-serif" font-size="16" font-weight="bold" letter-spacing="2">MOONWELL SQUARE</text>
+
+  <!-- buildings -->
+  <g filter="url(#shadow)">
+    <!-- inn north-west -->
+    <g id="inn"><rect x="326" y="270" width="154" height="107" rx="7" fill="url(#stone)" stroke="#704b42" stroke-width="5"/><path d="M312 278l88-73 96 73z" fill="url(#roofRed)" stroke="#5b3540" stroke-width="6"/><path d="M330 268h144M347 253h122" stroke="#dd9970" stroke-width="5" opacity=".7"/><rect x="385" y="310" width="34" height="67" rx="3" fill="#5f4d45"/><path d="M366 300h26v29h-26zM431 300h26v29h-26z" fill="#9dd0c4" stroke="#664c45" stroke-width="4"/><circle cx="403" cy="293" r="13" fill="#f1cf78" stroke="#71473e" stroke-width="4"/><text x="403" y="245" text-anchor="middle" fill="#fff0c6" stroke="#5a3e3d" stroke-width="2" paint-order="stroke" font-family="sans-serif" font-size="19" font-weight="bold">THE LANTERN FOX</text></g>
+    <!-- smithy west -->
+    <g id="smithy"><rect x="280" y="424" width="142" height="94" rx="6" fill="#9b8068" stroke="#5e5149" stroke-width="5"/><path d="M267 431l84-61 86 61z" fill="url(#roofBlue)" stroke="#3c4b57" stroke-width="6"/><path d="M288 420h126" stroke="#8db1b1" stroke-width="5"/><rect x="333" y="457" width="34" height="61" fill="#3e4445"/><path d="M378 459q22-17 32 0v22h-32z" fill="#e7944e" stroke="#603d3b" stroke-width="3"/><path d="M388 485l18-17M387 479l-12-15" stroke="#e9cc88" stroke-width="5" stroke-linecap="round"/><text x="351" y="552" text-anchor="middle" fill="#493f3a" font-family="sans-serif" font-size="17" font-weight="bold">IRON &amp; EMBER</text></g>
+    <!-- healer east -->
+    <g id="healer"><rect x="774" y="284" width="153" height="99" rx="7" fill="#e3c991" stroke="#6e5747" stroke-width="5"/><path d="M760 292l90-71 91 71z" fill="#718d72" stroke="#486453" stroke-width="6"/><path d="M775 280h150" stroke="#b8d191" stroke-width="5"/><rect x="832" y="320" width="35" height="63" fill="#6c5647"/><rect x="787" y="313" width="35" height="28" fill="#a8d6bd" stroke="#5d7465" stroke-width="4"/><path d="M860 245v30M845 260h30" stroke="#fff5db" stroke-width="9" stroke-linecap="round"/><text x="850" y="410" text-anchor="middle" fill="#493f3a" font-family="sans-serif" font-size="17" font-weight="bold">MOSS &amp; MOON</text></g>
+    <!-- merchant south-east -->
+    <g id="merchant"><path d="M760 528h124v84H760z" fill="#c88d62" stroke="#704b42" stroke-width="5"/><path d="M744 532l78-58 79 58z" fill="#d8ac5d" stroke="#79503d" stroke-width="6"/><path d="M756 520q20 24 41 0t41 0t42 0" fill="none" stroke="#f4d58b" stroke-width="9"/><path d="M780 570h85M792 591h62" stroke="#6c4c40" stroke-width="5"/><circle cx="782" cy="556" r="9" fill="#85b77c"/><circle cx="812" cy="553" r="9" fill="#e8a35c"/><path d="M845 554l9-13 9 13-9 10z" fill="#78a5b3"/><text x="822" y="647" text-anchor="middle" fill="#493f3a" font-family="sans-serif" font-size="17" font-weight="bold">SUNBASKET STALL</text></g>
+  </g>
+
+  <!-- quest landmark -->
+  <g id="quest-landmark" filter="url(#shadow)"><ellipse cx="885" cy="168" rx="72" ry="30" fill="#536d5c" opacity=".5"/><path d="M886 201l-39-91 39-34 39 34z" fill="#9b7d9d" stroke="#574e69" stroke-width="6"/><path d="M886 201V76M847 110h78" stroke="#d8bbd0" stroke-width="6"/><circle cx="886" cy="111" r="17" fill="#f0ca70" stroke="#744e55" stroke-width="5"/><path d="M886 98v26M873 111h26" stroke="#fff0a8" stroke-width="4"/><text x="886" y="230" text-anchor="middle" fill="#fff0c6" stroke="#415348" stroke-width="4" paint-order="stroke" font-family="sans-serif" font-size="18" font-weight="bold">STARFALL SHRINE</text><text x="886" y="251" text-anchor="middle" fill="#f5e7bb" stroke="#415348" stroke-width="3" paint-order="stroke" font-family="sans-serif" font-size="12">STARTER QUEST</text></g>
+
+  <!-- trees, hedges, details -->
+  <g id="trees" stroke="#315744" stroke-width="3"><g fill="#5a8d63"><circle cx="144" cy="370" r="27"/><circle cx="191" cy="389" r="34"/><circle cx="139" cy="428" r="31"/><circle cx="204" cy="455" r="28"/><circle cx="109" cy="472" r="26"/></g><g fill="#79a66b"><circle cx="130" cy="358" r="12"/><circle cx="180" cy="374" r="14"/><circle cx="125" cy="416" r="13"/><circle cx="195" cy="443" r="12"/></g></g>
+  <g fill="#eab76c" stroke="#93684b" stroke-width="2"><circle cx="487" cy="584" r="6"/><circle cx="512" cy="600" r="6"/><circle cx="535" cy="578" r="6"/><circle cx="681" cy="581" r="6"/><circle cx="706" cy="598" r="6"/><circle cx="731" cy="579" r="6"/></g>
+  <!-- bridges and entrances -->
+  <g id="bridges"><path d="M1010 314l49 20-8 26-50-21z" fill="#866044" stroke="#5d463d" stroke-width="4"/><path d="M1013 321l43 18M1009 334l43 18" stroke="#d3a26d" stroke-width="4"/><path d="M1040 600l46 19-9 25-46-20z" fill="#866044" stroke="#5d463d" stroke-width="4"/><path d="M1043 607l40 17M1038 619l42 17" stroke="#d3a26d" stroke-width="4"/></g>
+  <!-- signpost and compass -->
+  <g id="signpost"><path d="M226 560v69" stroke="#654b3b" stroke-width="8"/><path d="M189 565h82v25h-82z" fill="#b7834f" stroke="#60463a" stroke-width="4"/><path d="M194 602h67v24h-67z" fill="#b7834f" stroke="#60463a" stroke-width="4"/><text x="230" y="583" text-anchor="middle" fill="#fff0c2" font-family="sans-serif" font-size="12" font-weight="bold">WEST GATE</text><text x="230" y="620" text-anchor="middle" fill="#fff0c2" font-family="sans-serif" font-size="11" font-weight="bold">OLD ROAD</text></g>
+  <g transform="translate(1090 680)"><circle r="39" fill="#e4ca8e" stroke="#594b42" stroke-width="4"/><path d="M0-28L8 3 0 20-8 3z" fill="#b9504d"/><path d="M0 28L8-3 0-20-8-3z" fill="#50778a"/><text y="52" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#493f3a">N</text></g>
+  <!-- integrated legend -->
+  <g id="legend" transform="translate(45 704)"><rect width="330" height="49" rx="12" fill="#304b49" opacity=".94" stroke="#d9bf83" stroke-width="3"/><text x="16" y="20" fill="#f6e6b5" font-family="sans-serif" font-size="12" font-weight="bold">MOONWELL HOLLOW  •  WAYFINDER</text><circle cx="22" cy="36" r="5" fill="#f0ca70"/><text x="34" y="40" fill="#e9ddbd" font-family="sans-serif" font-size="11">gold markers = doors / interactable entrances</text></g>
+  <!-- perimeter --> <rect x="18" y="18" width="1164" height="764" rx="34" fill="none" stroke="#d7c58b" stroke-width="7" opacity=".8"/>
+</svg>

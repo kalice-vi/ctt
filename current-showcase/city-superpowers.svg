@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Lantern Quay district map</title>
+  <desc id="desc">An illustrated contemporary waterfront city district with a central square, transit stop, café, workshop, clinic, market and a clock tower landmark.</desc>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e8d7b9"/><stop offset="1" stop-color="#c9b58e"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#255b68"/><stop offset="1" stop-color="#163c50"/></linearGradient>
+    <linearGradient id="square" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9c49d"/><stop offset="1" stop-color="#b99d78"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#76545a"/><stop offset="1" stop-color="#483d4a"/></linearGradient>
+    <pattern id="paving" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 12h24M12 0v24" stroke="#a58b6d" stroke-width="1" opacity=".27"/><path d="M3 3l3-1M17 18l4-1" stroke="#fff7dc" opacity=".22"/></pattern>
+    <pattern id="waterlines" width="90" height="30" patternUnits="userSpaceOnUse"><path d="M4 9c15-8 27 8 42 0s27 8 40 0M-20 24c15-8 27 8 42 0s27 8 40 0" fill="none" stroke="#87c2c0" stroke-width="2" opacity=".35"/></pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#29353a" flood-opacity=".25"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+
+  <!-- ground and waterfront -->
+  <rect width="1200" height="800" fill="url(#ground)"/>
+  <path d="M0 0h1200v138c-90 22-119 3-194 26-84 25-130-6-208 11-75 16-138-11-217 6-91 19-140-10-228 9-90 20-177-5-252 12-43 10-72 1-101 9z" fill="#d5c09b" opacity=".6"/>
+  <path d="M0 635c91-30 165-9 234-32 75-25 123 5 203-13 78-18 142 6 217-13 74-19 139 0 213-20 95-26 160 1 246-26 35-11 59-6 87-12v281H0z" fill="url(#water)"/>
+  <path d="M0 635c91-30 165-9 234-32 75-25 123 5 203-13 78-18 142 6 217-13 74-19 139 0 213-20 95-26 160 1 246-26 35-11 59-6 87-12v281H0z" fill="url(#waterlines)"/>
+  <path d="M0 635c91-30 165-9 234-32 75-25 123 5 203-13 78-18 142 6 217-13 74-19 139 0 213-20 95-26 160 1 246-26 35-11 59-6 87-12" fill="none" stroke="#e8c77c" stroke-width="11" opacity=".75"/>
+  <path d="M0 635c91-30 165-9 234-32 75-25 123 5 203-13 78-18 142 6 217-13 74-19 139 0 213-20 95-26 160 1 246-26 35-11 59-6 87-12" fill="none" stroke="#f6e4b2" stroke-width="3"/>
+
+  <!-- street network -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-25 250C170 219 278 280 424 249s261-21 388 2 248-18 413-37" stroke="#8b7666" stroke-width="62"/>
+    <path d="M-20 472c142-19 235-1 348-21 114-21 216-3 333 6 167 13 303-15 559-13" stroke="#8b7666" stroke-width="58"/>
+    <path d="M500-20c-20 151-16 259 2 369 19 119 7 220-5 342-3 39-2 72-6 124" stroke="#8b7666" stroke-width="55"/>
+    <path d="M952-20c-22 123-31 230-25 326 7 103 30 185 45 289" stroke="#9a806c" stroke-width="46"/>
+    <path d="M245 120c-7 96 16 177 75 242 50 55 92 80 150 112" stroke="#aa9076" stroke-width="23"/>
+    <path d="M735 105c-33 93-56 147-128 201-57 43-87 101-103 168" stroke="#aa9076" stroke-width="22"/>
+    <path d="M410 670c44-57 81-89 149-110 74-23 111-62 133-131" stroke="#aa9076" stroke-width="21"/>
+  </g>
+  <!-- road highlights and crossings -->
+  <g fill="none" stroke="#dac7a6" stroke-width="3" stroke-dasharray="18 18" opacity=".7">
+    <path d="M-25 250C170 219 278 280 424 249s261-21 388 2 248-18 413-37"/>
+    <path d="M-20 472c142-19 235-1 348-21 114-21 216-3 333 6 167 13 303-15 559-13"/>
+    <path d="M500-20c-20 151-16 259 2 369 19 119 7 220-5 342-3 39-2 72-6 124"/>
+  </g>
+  <g stroke="#f4dfb5" stroke-width="7" opacity=".8">
+    <path d="M322 228l-17 38M336 230l-17 38M350 232l-17 38M865 226l-17 38M879 224l-17 38M893 222l-17 38"/>
+    <path d="M345 442l-6 42M360 440l-6 42M375 438l-6 42M787 464l-2 42M802 463l-2 42M817 462l-2 42"/>
+  </g>
+
+  <!-- pedestrian routes -->
+  <g fill="none" stroke="#f3e5bf" stroke-width="12" opacity=".95" stroke-linecap="round">
+    <path d="M180 335C275 333 342 351 423 366"/>
+    <path d="M544 294c43 15 71 36 94 72"/>
+    <path d="M631 449c-13 42-9 83 17 119"/>
+    <path d="M760 365c54 10 91 6 139-11"/>
+    <path d="M710 579c59-19 107-20 159-3"/>
+  </g>
+  <g fill="none" stroke="#b89b73" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round">
+    <path d="M180 335C275 333 342 351 423 366M544 294c43 15 71 36 94 72M631 449c-13 42-9 83 17 119M760 365c54 10 91 6 139-11M710 579c59-19 107-20 159-3"/>
+  </g>
+
+  <!-- central public square -->
+  <g filter="url(#shadow)">
+    <path d="M395 286l177-18 126 83-19 132-182 27-119-73z" fill="url(#square)" stroke="#806d60" stroke-width="5"/>
+    <path d="M395 286l177-18 126 83-19 132-182 27-119-73z" fill="url(#paving)" opacity=".7"/>
+    <ellipse cx="553" cy="367" rx="47" ry="24" fill="#789da0" stroke="#4f7274" stroke-width="5"/>
+    <path d="M553 343v48M530 367h46" stroke="#d6e5d2" stroke-width="3"/>
+    <g fill="#627a5b"><circle cx="440" cy="315" r="11"/><circle cx="665" cy="350" r="11"/><circle cx="478" cy="467" r="11"/><circle cx="653" cy="462" r="11"/></g>
+    <g stroke="#514e48" stroke-width="5"><path d="M445 327v25M670 362v25M483 479v25M658 474v25"/></g>
+    <g fill="#69574f"><rect x="455" y="340" width="45" height="7" rx="3"/><rect x="607" y="406" width="45" height="7" rx="3"/></g>
+  </g>
+  <text x="483" y="414" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4e4a45" letter-spacing="2">COMMONS</text>
+
+  <!-- buildings: café -->
+  <g filter="url(#shadow)">
+    <path d="M111 305l123-16 42 28-5 95-156 17z" fill="#d87f5d" stroke="#684e50" stroke-width="5"/>
+    <path d="M104 304l130-22 47 29-7 18-47-22-123 19z" fill="url(#roof)" stroke="#59484c" stroke-width="4"/>
+    <path d="M134 351h111v54H130z" fill="#315765"/><path d="M145 358v43M186 353v49M227 348v51" stroke="#cce0cf" stroke-width="4"/>
+    <rect x="127" y="325" width="102" height="18" fill="#f1c37f"/><text x="136" y="339" font-family="sans-serif" font-size="13" font-weight="bold" fill="#4b4650">NORTHSTAR CAFE</text>
+    <path d="M158 414h52" stroke="#584b4a" stroke-width="8"/><circle cx="172" cy="424" r="8" fill="#ce794f"/><circle cx="197" cy="424" r="8" fill="#ce794f"/>
+  </g>
+  <text x="119" y="300" font-family="sans-serif" font-size="14" font-weight="bold" fill="#483f43">CAFÉ</text>
+
+  <!-- market -->
+  <g filter="url(#shadow)">
+    <path d="M748 142l145 8 17 104-144 17z" fill="#e4b66f" stroke="#70534c" stroke-width="5"/>
+    <path d="M737 145l165 1 20 26-164 7z" fill="#d65f55" stroke="#70494b" stroke-width="4"/>
+    <path d="M760 180h142v55H764z" fill="#fff0c2" opacity=".9"/>
+    <path d="M775 182v53M810 181v53M846 181v53M881 180v53" stroke="#7b6560" stroke-width="3"/>
+    <path d="M743 145l21 30 20-29 21 28 21-28 21 28 21-27 20 26" fill="none" stroke="#f8d490" stroke-width="7"/>
+    <rect x="783" y="210" width="100" height="17" fill="#4e7666"/><text x="797" y="223" font-family="sans-serif" font-size="13" font-weight="bold" fill="#f8edc5">MARKET HALL</text>
+    <g fill="#5c865f"><circle cx="765" cy="250" r="12"/><circle cx="900" cy="244" r="12"/></g>
+  </g>
+
+  <!-- clinic -->
+  <g filter="url(#shadow)">
+    <path d="M100 522l150-10 47 32-3 88-174 12z" fill="#d9e0d0" stroke="#566365" stroke-width="5"/>
+    <path d="M95 521l158-17 52 34-6 16-50-27-151 14z" fill="#668c88" stroke="#4d6265" stroke-width="4"/>
+    <rect x="132" y="551" width="114" height="42" fill="#eef1db" stroke="#71857d" stroke-width="3"/>
+    <path d="M183 556v32M167 572h32" stroke="#c65355" stroke-width="8"/>
+    <text x="137" y="615" font-family="sans-serif" font-size="15" font-weight="bold" fill="#465b60">CLINIC</text>
+  </g>
+
+  <!-- workshop -->
+  <g filter="url(#shadow)">
+    <path d="M754 510l150 16 31 57-12 71-174-18z" fill="#8b9594" stroke="#50565b" stroke-width="5"/>
+    <path d="M744 509l163 14 34 51-15 14-30-43-152-14z" fill="#4d5960" stroke="#41494f" stroke-width="4"/>
+    <path d="M777 552l91 9 8 65-92-10z" fill="#344a51"/><path d="M789 558v59M812 560v59M835 563v59" stroke="#bdc5ad" stroke-width="4"/>
+    <path d="M878 535l31 3-9 22-30-3z" fill="#e1ab62"/><path d="M874 585h61" stroke="#d5a65e" stroke-width="7"/>
+    <text x="774" y="648" font-family="sans-serif" font-size="15" font-weight="bold" fill="#3f4b4e">WORKSHOP</text>
+  </g>
+
+  <!-- transit stop -->
+  <g filter="url(#shadow)">
+    <path d="M442 111h91l18 39h-127z" fill="#395f69" stroke="#2e4a57" stroke-width="4"/>
+    <path d="M455 152h63v50h-63z" fill="#9eb5ab" stroke="#37545c" stroke-width="4"/>
+    <path d="M467 159h39v34h-39z" fill="#d4e0c3"/>
+    <circle cx="486" cy="129" r="13" fill="#edc56f" stroke="#614d4e" stroke-width="4"/><text x="479" y="135" font-family="sans-serif" font-size="15" font-weight="bold" fill="#4b4448">T</text>
+    <path d="M453 206h75" stroke="#4c514b" stroke-width="7"/><circle cx="468" cy="211" r="6" fill="#4c514b"/><circle cx="511" cy="211" r="6" fill="#4c514b"/>
+  </g>
+  <text x="424" y="99" font-family="sans-serif" font-size="16" font-weight="bold" fill="#40545a">TRAM STOP</text>
+
+  <!-- mission landmark clock tower -->
+  <g filter="url(#shadow)">
+    <path d="M1000 145l105 11 28 66-7 162-135-12-13-160z" fill="#9d665c" stroke="#503f48" stroke-width="6"/>
+    <path d="M975 146l77-74 86 84-8 17-78-55-63 46z" fill="url(#roof)" stroke="#4b3b48" stroke-width="5"/>
+    <path d="M1009 172h92v44h-92z" fill="#3a5c66" stroke="#4b3f48" stroke-width="4"/>
+    <circle cx="1055" cy="194" r="25" fill="#f0d795" stroke="#493f46" stroke-width="5"/><path d="M1055 176v20l13 8M1055 194h-13" stroke="#5e4b4b" stroke-width="4" fill="none"/>
+    <path d="M1010 237h96M1008 270h100M1007 303h101" stroke="#d89a69" stroke-width="8" opacity=".7"/>
+    <path d="M1022 335h26v34h-26zM1072 339h26v34h-26z" fill="#375965"/>
+    <path d="M1021 382h91" stroke="#443e45" stroke-width="8"/>
+    <path d="M1000 397l112 10" stroke="#e1bd78" stroke-width="9"/>
+  </g>
+  <path d="M1049 89l16-28 17 31-17 20z" fill="#e6b85f" stroke="#4d3d48" stroke-width="4"/>
+  <text x="966" y="438" font-family="sans-serif" font-size="18" font-weight="bold" fill="#4c3e45">CLOCKWORK TOWER</text>
+  <text x="1004" y="459" font-family="sans-serif" font-size="13" fill="#4c3e45">FIRST MISSION LANDMARK</text>
+  <path d="M1050 475v55" stroke="#d69a61" stroke-width="3" stroke-dasharray="6 6"/>
+
+  <!-- park / waterfront edge -->
+  <g>
+    <path d="M300 606c65-34 126-37 186-23 42 10 75 42 112 48 55 9 98-18 145-17 55 1 91 25 129 37l-22 71c-56-16-95-32-143-30-48 2-88 27-139 23-57-4-88-38-138-44-54-6-95 14-144 36z" fill="#6d8d66" stroke="#4e6f60" stroke-width="5"/>
+    <path d="M336 621c59-24 106-25 153-12 45 13 69 38 112 42 52 5 87-18 135-17 48 1 84 22 120 29" fill="none" stroke="#d7c78d" stroke-width="10"/>
+    <g fill="#426b5c"><circle cx="357" cy="613" r="17"/><circle cx="391" cy="601" r="14"/><circle cx="446" cy="615" r="16"/><circle cx="563" cy="659" r="18"/><circle cx="690" cy="632" r="15"/><circle cx="759" cy="658" r="17"/></g>
+    <g fill="#f0c474"><path d="M327 650h32l-16-35zM423 665h30l-15-34zM650 675h32l-16-38z"/></g>
+    <text x="430" y="713" font-family="sans-serif" font-size="17" font-weight="bold" fill="#f2e5bc" letter-spacing="2">RIVERWALK PARK</text>
+  </g>
+  <!-- dock and boat -->
+  <path d="M818 657l126-12 9 24-126 16z" fill="#815b4d" stroke="#513f45" stroke-width="4"/><path d="M868 657l-3 104" stroke="#6c4d45" stroke-width="8"/><path d="M909 653l-3 103" stroke="#6c4d45" stroke-width="8"/>
+  <path d="M940 725c34-13 81-11 112 2l-16 24-78 2z" fill="#e8b46a" stroke="#4c4b52" stroke-width="4"/><path d="M983 725v-37l32 35" fill="#f2d27f" stroke="#4c4b52" stroke-width="3"/>
+  <text x="826" y="790" font-family="sans-serif" font-size="13" fill="#d3e2d0">WATERFRONT</text>
+
+  <!-- entrance / exits -->
+  <g font-family="sans-serif" font-weight="bold" font-size="15" fill="#443e46">
+    <path d="M18 245h65" stroke="#efce83" stroke-width="9"/><path d="M18 245l18-12M18 245l18 12" fill="none" stroke="#443e46" stroke-width="4"/><text x="18" y="218">NORTH GATE</text>
+    <path d="M1148 220h46" stroke="#efce83" stroke-width="9"/><path d="M1194 220l-18-12M1194 220l-18 12" fill="none" stroke="#443e46" stroke-width="4"/><text x="1074" y="194">EAST ROAD</text>
+    <path d="M18 474h65" stroke="#efce83" stroke-width="9"/><path d="M18 474l18-12M18 474l18 12" fill="none" stroke="#443e46" stroke-width="4"/><text x="18" y="511">WEST GATE</text>
+    <path d="M570 775v-42" stroke="#efce83" stroke-width="9"/><path d="M570 733l-12 18M570 733l12 18" fill="none" stroke="#443e46" stroke-width="4"/><text x="520" y="766">SOUTH DOCK</text>
+  </g>
+
+  <!-- small navigation legend -->
+  <g transform="translate(30 40)">
+    <rect width="245" height="78" rx="12" fill="#f7e8bf" stroke="#655256" stroke-width="3" opacity=".95"/>
+    <text x="16" y="25" font-family="sans-serif" font-size="16" font-weight="bold" fill="#4d4248">LANTERN QUAY</text>
+    <text x="16" y="45" font-family="sans-serif" font-size="12" fill="#5e5350">A compact district guide</text>
+    <path d="M16 61h31" stroke="#8b7666" stroke-width="8"/><text x="55" y="65" font-family="sans-serif" font-size="11" fill="#5e5350">street</text>
+    <path d="M102 61h31" stroke="#f3e5bf" stroke-width="8"/><text x="138" y="65" font-family="sans-serif" font-size="11" fill="#5e5350">walkway</text>
+  </g>
+  <g transform="translate(1110 45)"><circle r="29" fill="#f7e8bf" stroke="#655256" stroke-width="3"/><path d="M0-19v38M-19 0h38" stroke="#655256" stroke-width="3"/><path d="M0-25l-7 12h14z" fill="#d26955"/><text x="-5" y="5" font-family="sans-serif" font-size="12" font-weight="bold" fill="#655256">N</text></g>
+</svg>
