@@ -96,7 +96,7 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-## The Tea Ride — HTML-first session benchmark (redo required)
+## The Tea Ride — HTML-first session benchmark (two frozen comparators)
 
 [The Tea Ride](https://github.com/ChetasLua/the-tea-ride) is an **81.6-second
 single-file HTML/Three.js/WebGL film**. Its deliverable is the live offline
@@ -121,21 +121,40 @@ is **not a valid completed HTML comparison**:
   scores. The primary HTML/source artifacts are linked below.
 - No CTT win/loss conclusion is drawn from that attempt. The CTT plugin must
   pass its own full-suite and independent-review gates before an HTML-first CTT
-  run. The user-requested redo will keep earlier receipts and artifacts intact.
+  run. The corrected comparator redo kept earlier receipts and artifacts intact.
 
 - [Hermes-only offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/hermes-only/NOTES.md)
 - [Superpowers recovery offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/index.html) · [source](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/41eb10c22dbb2984f79a8f6c2c85c2ec243ff376/benchmark-film/html/superpowers-recovery-1/NOTES.md)
 
-Download each HTML file and open it offline; GitHub's raw-file endpoint may
-serve it as a download rather than execute a browser film inline.
+The **corrected HTML-first comparator redo** used two fresh isolated sessions,
+Hermes-only and Hermes + Superpowers, from upstream source commit
+`84912273179ebe54d8a4746a3e83845cfaf4e4d8` and a byte-identical
+[brief](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/html-redo-brief.md)
+(SHA-256 `6d7c66558d2c28fa61d868e0033034dc5f1f15782a59ed5b5e439826e0f1ab31`).
+Both sessions exited 0 and delivered modified offline HTML/source and notes;
+filmed MP4 files were **not** their deliverables. Source, score, synth and player
+invariants and HTML-versus-build byte equality were checked. Both local
+`file:///` pages (whose bytes match the published Git blobs) loaded a canvas
+and changing scene text in a real browser. Their own Chrome QA records
+supply timeline/audio/controls and looping checks. These are agent-reported
+checks, **not** an independent full-duration playback certification. The
+Superpowers run reported headless fullscreen denied. A sampled 54.6-second
+frame has an ambiguous rider/wing overlap; still images cannot establish a
+persistent glitch or rank the motion. No blinded creative verdict is claimed.
 
-The corrected redo will launch fresh isolated sessions from the same source
-commit and byte-identical brief. Each arm must be judged from its offline HTML
-in a real browser: build/source integrity, 81.6-second timeline, live WebGL
-playback, procedural audio, controls, visible target-segment changes and
-unchanged non-target scenes. The README will be updated only after those HTML
-artifacts and receipts are verified. See the [HTML-first CTT-only protocol](https://github.com/kalice-vi/ctt/blob/work/ctt-intent-frames/docs/benchmark-ctt-only-protocol.md)
-for the locked evaluation boundary.
+- [Hermes-only redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/88_film.js) · [air/flock source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/66_air.js) · [notes](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/hermes-only-redo/NOTES.md)
+- [Superpowers redo: offline HTML](https://raw.githubusercontent.com/kalice-vi/ctt/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/index.html) · [film source](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/88_film.js) · [notes](https://github.com/kalice-vi/ctt/blob/1eb90389bd72a7c9a77288696efa3841eb1a34bc/benchmark-film/html/superpowers-redo/NOTES.md)
+
+Download each HTML file and open it offline; GitHub's raw-file endpoint may
+serve it as a download rather than execute a browser film inline. The two
+**original** HTML links above remain historical artifacts of the invalid first
+comparison, not the frozen corrected-redo comparators.
+
+CTT still has no approved film result. Its domain-neutral classifier work is
+held on the development branch: the latest independent adversarial review
+rejected it, so the full-suite and installation/CTT-only creative rerun gates
+remain closed. [Read the HTML-first CTT-only protocol](https://github.com/kalice-vi/ctt/blob/work/ctt-intent-frames/docs/benchmark-ctt-only-protocol.md)
+for the fixed evaluation boundary and five-cycle maximum.
 
 ## Nine matched SVG sessions: fantasy village, city district and Tea Ride
 
