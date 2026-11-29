@@ -2,3 +2,8 @@
 starter-village-hermes.svg -text
 starter-village-superpowers.svg -text
 starter-village-ctt.svg -text
+# Offline benchmark films must retain the exact bytes exercised by Chrome.
+benchmark-film/html/*/index.html -text
+benchmark-film/html/*/*.js -text
+benchmark-film/html/*/NOTES.md -text
+benchmark-film/html/html-redo-brief.md -text
