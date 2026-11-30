@@ -130,7 +130,8 @@ class RankingContract(unittest.TestCase):
         rank = self.require_ranker()
         fixture = ScoreTransport()
         for leak in ('[AUTH.JSON]', '[ID_RSA.pub]', '/etc/report-notes',
-                     '/var/tmp/report', '\\\\server\\share\\key'):
+                     '/var/tmp/report', '\\\\server\\share\\key',
+                     'xauth.json', 'my_id_rsa.pub', '.ENV'):
             out = rank(dict(OPTIONS, general=leak), {}, transport=fixture)
             self.assertFalse(out['ok'], leak)
             self.assertTrue(out['can_continue'], leak)

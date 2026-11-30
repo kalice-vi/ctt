@@ -49,7 +49,7 @@ _PRIVATE_MATERIAL = re.compile(
     r"(?:~[/\\]|(?<![A-Za-z0-9])/(?:home|Users|etc|var|tmp|opt|root|srv|private|mnt|media|proc|sys)/"
     r"|[A-Za-z]:[/\\])"
     r"|\\[A-Za-z0-9._-]+\\"
-    r"|(?:^|[^\w.])(?:auth\.json|credentials\.json|id_rsa|id_ed25519|\.env)[\w.-]*",
+    r"|(?:auth\.json|credentials\.json|id_rsa|id_ed25519|\.env)[\w.-]*",
     re.IGNORECASE)
 _EVIDENCE_KEYS = frozenset({
     "phase", "step", "gate_id", "workflow_id", "node_id", "page_id", "family",
@@ -1053,6 +1053,9 @@ def rank_options(options, evidence=None, *, mission_id=None, secret_scope=None,
             raise CredentialUnavailable('Native score route unavailable; main model can inspect summaries without rankings')
         body = {'model': target.get('model', 'gemini-decision-1'),
                 'input': safe_json(contract), 'questions': questions}
+        serialized = json.dumps(body, ensure_ascii=False)
+        if _PRIVATE_MATERIAL.search(serialized) or _has_secret(serialized):
+            raise ValueError('Private material in outbound ranking request')
         if fixture:
             response = transport(body)
         else:
