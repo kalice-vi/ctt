@@ -429,6 +429,10 @@ def parse(raw) -> ParseResult:
     if not frames:
         return ParseResult("unsupported", reason_codes=("no_directive",))
     affirmative = [f for f in frames if f.polarity == "affirmative" and f.mode == "directive"]
+    if not affirmative:
+        # Constraints alone are not a work request. A compatibility projection
+        # to general/general/none must not authorize singleton selection.
+        return ParseResult("unsupported", tuple(frames), ("no_affirmative_directive",))
     output_frames = [f for f in affirmative if f.output_format and f.action in {"export", "deliver", "render", "save"}]
     if re.search(r"\b(?:deliver|export|save|render)\b[^.;!?\n]*\b(" + _FORMAT_RE + r")\b[^.;!?\n]*\band\b[^.;!?\n]*\b(" + _FORMAT_RE + r")\b", masked, re.I):
         return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))

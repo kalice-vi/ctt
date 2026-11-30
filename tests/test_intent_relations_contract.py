@@ -92,7 +92,9 @@ class IntentRelationsContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
             instance.catalog = Catalog()
-            for goal in ('Write a report as XLS.', 'Never upload records and update checkout.html'):
+            for goal in ('Write a report as XLS.', 'Never upload records and update checkout.html',
+                         'Do not upload the client ledger.', 'Do not change anything.',
+                         'Do not convert CSV to JSON.'):
                 with self.subTest(goal=goal):
                     state = {'mission_id':'m-test', 'goal':goal,
                              'pyramid':{'required':True,'gate_id':'root'},
@@ -100,6 +102,18 @@ class IntentRelationsContract(unittest.TestCase):
                     instance.r = Registry(state)
                     with self.assertRaisesRegex(ValueError, 'Unresolved|intent'):
                         instance.select(state)
+
+    def test_negative_only_is_not_a_workflow_request(self):
+        cases = ('Do not upload the client ledger.',
+                 'Do not change anything.',
+                 'Do not convert CSV to JSON.')
+        for goal in cases:
+            with self.subTest(goal=goal):
+                parsed = frames.parse(goal)
+                self.assertNotEqual(parsed.status, 'resolved')
+                self.assertEqual(parsed.reason_codes, ('no_affirmative_directive',))
+                self.assertEqual(frames.classify(parsed), ('general','general','none'))
+        self.assertEqual(frames.parse('Do not upload the client ledger; write a report.').status, 'resolved')
 
 if __name__ == '__main__':
     unittest.main()
