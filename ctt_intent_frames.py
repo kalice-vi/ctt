@@ -30,7 +30,7 @@ _FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "sprea
 _FORMAT_RE = r"(?:" + "|".join(_FORMATS) + r")"
 # Common concrete output types without an artifact label in this catalogue.
 # This is a capability boundary, not a task-subject vocabulary.
-_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav", "ods", "webm", "xls", "markdown")
+_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav", "ods", "webm", "xls", "markdown", "heic", "tiff", "flac", "mov", "bmp", "zip")
 _UNSUPPORTED_RE = r"(?:" + "|".join(_UNSUPPORTED_FORMATS) + r")"
 _PATH_RE = re.compile(r"(?<![\w.])(?:[A-Za-z]:[\\/]|/)[^\s\"'`<>]+|(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css|json|csv|xlsx|pdf|txt)\b", re.I)
 _QUOTE_PAIRS = {"'": "'", '"': '"', "`": "`", "“": "”", "‘": "’"}
@@ -295,8 +295,8 @@ def _polarity(segment, action_start, action):
 
 def _multiple_outputs(body):
     """Reject a format choice/list in one action, not an input-to-output pair."""
-    name = r"(?:" + _FORMAT_RE + r"|xml|docx)"
-    return re.search(r"\b" + name + r"\b\s+(?:files?\s+)?(?:and|or)\s+(?:(?:a|an)\s+)?\b" + name + r"\b", body, re.I) is not None
+    name = r"(?:" + _FORMAT_RE + r"|" + _UNSUPPORTED_RE + r")"
+    return re.search(r"\b" + name + r"\b\s*,?\s*(?:files?\s+)?(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I) is not None
 
 
 def _unsupported_output(body, action):
@@ -333,6 +333,11 @@ def _unsupported_output(body, action):
                 return True
     if action in {"convert", "transform"} and re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b\s+(?:from\s+\S+\s+)?(?:to|into)\b", body, re.I):
         return False  # Unknown input format; the requested output is separate.
+    if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        # A format adjective directly before the produced noun is an output,
+        # not an incidental subject mention or a source-format argument.
+        if re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\b", body, re.I):
+            return True
     if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render", "convert", "transform"}:
         return re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b", body, re.I) is not None
     return False
