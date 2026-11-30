@@ -38,6 +38,18 @@ For substantial or genuinely subjective tasks, frame the whole outcome and decis
 
 A later optional runtime field may bind criterion → observation → weakness → change → fresh observation to real tool IDs and the current artifact revision. Runtime would validate shape, provenance and staleness—not taste, beauty or the truth of qualitative judgments. Add it only after the lightweight guidance has shown value on unrelated work.
 
+## Output-ownership interpretation for the implementation (WIP)
+
+The approved single-artifact contract needs one consistent distinction before changing old assertions. These are **implementation decisions under review**, not a new claim of user approval or release:
+
+- A produced result is **coequal** if it is requested by its own producer clause (`write`, `create`, `generate`, `build`, `export`, etc.) and no explicit same-result link binds it to another result. Two coequal results, including software plus a standalone document or a document plus a data export, are `ambiguous/multiple_outputs`; catalog precedence must not silently discard one. `then`, a period, or a semicolon alone does not establish a primary result.
+- An **auxiliary** result is explicitly about/for documenting the first result, e.g. `improve the app and document the changes` or `improve HTML and write a presentation about the changes`. The primary artifact label stays with the owned first result. An explicit `export the result as CSV` describes the encoding/delivery of the same result rather than a new independent result; `export JSON records as CSV` names a separate input and remains coequal with an unrelated document request.
+- A constraint is not a producer. `Do not change configuration and upload client records` has unresolved shared negation and cannot grant upload permission. A contrast (`but upload...`) or independent clause after a strong boundary (`; upload...`) may establish separate affirmative scope. Vague coordination must abstain rather than guess.
+- Format names belong to destination roles, not arbitrary adjectives, source formats or topics. Unknown named output encodings abstain; the parser may over-abstain when it cannot distinguish an unfamiliar encoding from a style/language, but it must not call an unlabelled output safely resolved.
+- Migration review must explicitly update prior tests that assumed `software wins` or `last export wins` for two unrelated outputs; never rewrite an expectation merely to get green. Keep same-result positive controls and report any loss of supported general-purpose behavior.
+
+Release requires behavior-level direct parse, `_features`, sanitized packet and singleton-selection tests for all these boundaries, then independent held-out review and full suite on the same final bytes. This implementation note is **unreviewed WIP** and does not itself authorize installation or creative trials.
+
 ## Falsifiable acceptance and release gate
 
 - Assert parse status, reason code, role ownership, action/target relationship and exact projected tuple for held-out cases across all ten catalog families. Include input/output order swaps, explicit producer outputs, unfamiliar formats, quoted examples, alternatives, mixed polarity, attachment versus target path, multiple deliverables and overflow. Renaming a subject or storage directory should not alter unrelated output labels.
