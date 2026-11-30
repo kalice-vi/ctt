@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.2.0** (pending publication). It keeps everyday
+The source tree declares **3.2.1** (pending publication). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -99,7 +99,7 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-> **Catalog status.** This is the source distribution for CTT 3.2.0.
+> **Catalog status.** This is the source distribution for CTT 3.2.1.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -110,7 +110,7 @@ and tests.
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.2.0` |
+| Plugin version | `3.2.1` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

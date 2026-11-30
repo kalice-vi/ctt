@@ -119,6 +119,6 @@ QA and visual inspection checked the exported PNGs; separate browser checks
 verified the animation's controls, counters and task conservation. Those
 checks validate this illustration, not general CTT agent quality.
 
-The current source declares version `3.2.0` (not a tagged release at the time
+The current source declares version `3.2.1` (not a tagged release at the time
 of editing); this historical animation is illustrative, not a live measurement.
 Catalog inclusion still requires upstream maintainer approval and merge.
