@@ -135,10 +135,10 @@ test('family workflows fan into a join node below their slots before pages',()=>
   assert.ok(l.edges.some(e=>e.from==='slot:'+f.id&&e.to==='join'));
   assert.equal(l.edges.some(e=>e.from==='slot:'+f.id&&e.to==='pages'),false);
  }
- assert.ok(l.edges.some(e=>e.from==='join'&&e.to==='pages'));
+ assert.ok(l.edges.some(e=>e.from==='join'&&e.to==='wcontract'));
  for(const t of m.tasks.filter(t=>t.outcome==='done')){
   const i=t.path.indexOf('workflow:'+t.workflow);
-  assert.deepEqual(t.path.slice(i+1,i+3),['join','pages']);
+  assert.deepEqual(t.path.slice(i+1,i+3),['join','wcontract']);
  }
 });
 

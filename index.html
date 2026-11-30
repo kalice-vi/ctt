@@ -15,36 +15,56 @@
 <label>Speed <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <label for="scrub">Timeline <input id="scrub" type="range" min="0" max="28" step="0.01" value="0"></label><output id="time">0.00 / 28s</output>
 </nav>
-<section class="summary" aria-label="Current task totals"><span>Submitted <strong id="submitted">0</strong>/100</span><span>In progress <strong id="active">0</strong></span><span>Checked done <strong id="done">0</strong></span><span>Waiting for review <strong id="waiting">0</strong></span><span>Not yet submitted <strong id="pending">100</strong></span></section>
+<section class="summary" aria-label="Current task totals"><span>Submitted <strong id="submitted">0</strong>/100</span><span>In progress <strong id="active">0</strong></span><span>Checked done <strong id="done">0</strong></span><span>Waiting, not closed <strong id="waiting">0</strong></span><span>Not yet submitted <strong id="pending">100</strong></span></section>
 <p id="phase" role="status">Illustration ready.</p>
-<div class="legend"><span><i style="background:#f4b860"></i>Work / fix / waiting</span><span><i style="background:#5bd6b1"></i>Check / review / done</span><span><i style="background:#344452"></i>Not yet submitted</span></div>
-<p class="notice"><b>Illustrative simulation — not a benchmark.</b> Exactly 100 synthetic task IDs arrive one after another. Timings, overlapping dots and outcomes are invented to explain the flow, not measurements of CTT throughput or execution concurrency. Fourteen tasks illustrate fix → recheck. Ten remain visibly waiting for review; no automatic approval or success is implied. This file makes no model calls, collects no telemetry and uploads nothing.</p>
+<div class="legend"><span><i style="background:#f4b860"></i>Contract / design / build / fix</span><span><i style="background:#5bd6b1"></i>Check / review / delivery</span><span><i style="background:#344452"></i>Not yet submitted</span></div>
+<p class="notice"><b>Illustrative simulation — not a benchmark.</b> Exactly 100 synthetic task IDs arrive one after another and move through the five phases the current workflow actually runs: contract → design → build → review → delivery. Fourteen tasks fail a measured check once and go fix → recheck. Ten remain visibly waiting because approval or evidence is missing; five of those never reached a reviewer at all and are counted separately as unreviewed rather than reported as reviewed. Timings, overlapping dots and outcomes are invented to explain the flow. This file makes no model calls, collects no telemetry and uploads nothing.</p>
 <footer>CTT · Complete The Tasks · <a href="https://github.com/kalice-vi/ctt" target="_blank" rel="noopener noreferrer">Source & setup</a> · Space: play/pause · R: replay</footer>
 </main>
 <script>/* Illustrative timeline only. No model calls, telemetry or benchmark data. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CTTModel=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ /* Five phases in the order the current creative-asset workflow runs them:
+      contract  freeze the bar (mandatory criteria + a measurable proxy each)
+      design    one signature choice a viewer can point at in the render
+      build     runnable baseline first, then measured checks
+      review    a separate reviewer given only brief + criteria + handle
+      delivery  evidence table, including what stayed unverified
+    check/fix/recheck is the measured loop inside build; hold is a task that
+    cannot close because approval or evidence is genuinely missing. */
+ const stages=['contract','design','build','check','fix','recheck','review','hold','delivery'];
  const duration=28;
  function makeTasks(){return Array.from({length:100},(_,i)=>{
-  const id=i+1,arrival=.75+i*.21,waits=id%10===0,rework=id%7===0;
-  const plan=[['inbox',.28],['choose',.42],['work',.8+(id%3)*.12],['check',.48]];
-  if(rework)plan.push(['fix',.5],['recheck',.42]);
-  plan.push(['review',.4]);let t=arrival;
+  const id=i+1;
+  const waits=id%10===0;                 // 10 tasks never close: missing approval/evidence
+  const selfAssessed=waits&&id%20===10;  // half of those never reached a reviewer
+  const rework=id%7===0;                 // 14 tasks fail a measured check once
+  const plan=[['contract',.22+((id%3)*.04)],['design',.20],['build',.46+(id%3)*.10]];
+  plan.push(['check',.34]);
+  if(rework)plan.push(['fix',.30],['recheck',.26]);
+  if(!selfAssessed)plan.push(['review',.34]);
+  plan.push(waits?['hold',.26]:['delivery',.30]);
+  let t=.75+(i*.21);const arrival=t;
   const segments=plan.map(([stage,length])=>{const segment={stage,start:t,end:t+length};t+=length;return segment;});
-  return {id,arrival,waits,rework,segments,finish:t};
+  return {id,arrival,waits,selfAssessed,rework,segments,finish:t,reviewed:!selfAssessed};
  });}
  const tasks=makeTasks();
  function snapshot(value){let time=typeof value==='number'&&Number.isFinite(value)?Math.min(duration,Math.max(0,value)):0;
   const items=tasks.map(t=>{
-   if(time<t.arrival)return {id:t.id,stage:'pending',progress:0};
+   if(time<t.arrival)return {id:t.id,stage:'pending',progress:0,reviewed:t.reviewed,waits:t.waits};
    const segment=t.segments.find(s=>time>=s.start&&time<s.end);
-   return {id:t.id,stage:segment?segment.stage:t.waits?'waiting':'done',progress:segment?(time-segment.start)/(segment.end-segment.start):1};
+   const stage=segment?segment.stage:(t.waits?'waiting':'done');
+   return {id:t.id,stage,progress:segment?(time-segment.start)/(segment.end-segment.start):1,
+           reviewed:t.reviewed,waits:t.waits};
   });
   const count=stage=>items.filter(t=>t.stage===stage).length;
   const pending=count('pending'),done=count('done'),waiting=count('waiting'),active=100-pending-done-waiting;
-  return {time,items,pending,done,waiting,active,submitted:100-pending,counts:Object.fromEntries(['inbox','choose','work','check','fix','recheck','review','done','waiting'].map(stage=>[stage,count(stage)]))};
+  /* Only work that actually sat in front of a reviewer counts as reviewed. */
+  const unreviewed=items.filter(t=>t.stage!=='pending'&&t.stage!=='done'&&!t.reviewed).length;
+  return {time,items,pending,done,waiting,active,unreviewed,submitted:100-pending,
+          counts:Object.fromEntries([...stages,'pending','waiting','done'].map(stage=>[stage,count(stage)]))};
  }
- return {duration,tasks,makeTasks,snapshot};
+ return {duration,tasks,makeTasks,snapshot,stages};
 });
 </script>
 <script>
@@ -53,30 +73,32 @@ const M=window.CTTModel,canvas=document.querySelector('#scene'),ctx=canvas.getCo
 const colors={ink:'#eef4f8',muted:'#b8c5d0',gold:'#f4b860',mint:'#5bd6b1',bg:'#101820',rule:'#344452'};
 let elapsed=0,speed=1,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const stages=[['inbox','REQUESTS','Arrive in order'],['choose','CHOOSE A PATH','Match the task'],['work','WORK IN STEPS','One guide at a time'],['check','CHECK THE RESULT','Open it. Test it.'],['review','REVIEW','Keep or improve'],['done','FINISH','With evidence']];
-const xs=[80,280,480,680,880,1080];
+const stages=[['contract','CONTRACT','Freeze the bar'],['design','DESIGN','One signature choice'],['build','BUILD','Baseline first, then measure'],['review','REVIEW','Separate reviewer'],['delivery','DELIVERY','Evidence, gaps included']];
+const xs=[80,300,520,740,960];
 function txt(text,x,y,size=18,color=colors.ink,weight=400){ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial';ctx.fillText(text,x,y);}
 function box(x,y,w,h,color,r=0){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 function line(x1,y1,x2,y2,color=colors.rule,width=2){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
 function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
 function paint(t){const s=M.snapshot(t);ctx.fillStyle=colors.bg;ctx.fillRect(0,0,1200,730);
  txt('CTT  /  COMPLETE THE TASKS',46,44,17,colors.gold,700);txt('ILLUSTRATIVE SIMULATION · NOT A BENCHMARK',710,44,15,colors.gold,700);
- txt('100 requests. One clear path.',46,108,43,colors.ink,700);txt('Arrive → choose → work → check → review. A task is not done just because it moved.',46,145,20,colors.muted);
- const metrics=[[s.submitted,'SUBMITTED'],[s.active,'IN PROGRESS'],[s.done,'CHECKED DONE'],[s.waiting,'WAITING FOR REVIEW']];
+ txt('100 requests. One clear path.',46,108,43,colors.ink,700);txt('Contract → design → build → review → delivery. A task is not done because it moved; it is done when a measurable check passes.',46,145,19,colors.muted);
+ const metrics=[[s.submitted,'SUBMITTED'],[s.active,'IN PROGRESS'],[s.done,'CHECKED DONE'],[s.waiting,'WAITING, NOT CLOSED']];
  metrics.forEach(([value,label],i)=>{const x=46+i*290;txt(String(value).padStart(2,'0'),x,197,32,i===2?colors.mint:i===3?colors.gold:colors.ink,700);txt(label,x+68,194,14,colors.muted,700);});
  line(46,220,1154,220);
- stages.forEach(([key,title,sub],i)=>{const x=xs[i];box(x-16,247,32,32,i<3?colors.gold:colors.mint,5);txt(String(i+1),x-6,270,19,colors.bg,700);txt(title,x-34,310,14,colors.ink,700);txt(sub,x-34,336,16,colors.muted);if(i<5){line(x+24,263,xs[i+1]-30,263);txt('›',xs[i+1]-44,271,27,colors.muted);}});
- line(80,370,1080,370,colors.rule,1);
- for(const item of s.items){if(['pending','done','waiting'].includes(item.stage))continue;
-  let i=stages.findIndex(x=>x[0]===item.stage);const fix=['fix','recheck'].includes(item.stage);if(fix)i=item.stage==='fix'?3:2;
-  const next=Math.min(i+1,5),p=item.progress*item.progress*(3-2*item.progress);const x=xs[i]+(xs[next]-xs[i])*p,y=fix?403:362+(item.id%3)*14;
-  dot(x,y,6,fix||i<3?colors.gold:colors.mint);txt(String(item.id).padStart(3,'0'),x+9,y+4,11,colors.muted);
+ stages.forEach(([key,title,sub],i)=>{const x=xs[i];box(x-16,247,32,32,i<2?colors.gold:colors.mint,5);txt(String(i+1),x-6,270,19,colors.bg,700);txt(title,x-34,310,14,colors.ink,700);txt(sub,x-34,336,16,colors.muted);if(i<4){line(x+24,263,xs[i+1]-30,263);txt('›',xs[i+1]-44,271,27,colors.muted);}});
+ line(80,412,1120,412,colors.rule,1);
+  for(const item of s.items){if(['pending','done','waiting'].includes(item.stage))continue;
+  let i=stages.findIndex(x=>x[0]===item.stage);const fix=['fix','recheck','check'].includes(item.stage);
+  if(i<0||fix)i=2;
+  const next=Math.min(i+1,4),p=item.progress*item.progress*(3-2*item.progress);const x=xs[i]+(xs[next]-xs[i])*p;
+  const row=item.id%5,y=fix?392:334+row*13;
+  dot(x,y,6,fix?colors.gold:(i<2?colors.gold:colors.mint));txt(String(item.id).padStart(3,'0'),x+9,y+4,10,colors.muted);
  }
- txt('↶  FAILED CHECK → FIX → RECHECK',510,421,14,colors.gold,700);txt('APPROVAL MISSING? STAY WAITING.',46,421,14,colors.muted,700);
+ txt('↶  FAILED CHECK → FIX → RECHECK',470,432,14,colors.gold,700);txt('NO APPROVAL OR EVIDENCE? STAYS WAITING.',46,432,14,colors.muted,700);
  txt('EVERY REQUEST STAYS ACCOUNTED FOR',46,467,16,colors.ink,700);txt('001 → 100 · sequential arrivals',820,467,16,colors.muted);
  s.items.forEach((item,i)=>{const x=46+(i%20)*56,y=490+Math.floor(i/20)*32;const c=item.stage==='done'?colors.mint:item.stage==='pending'?colors.rule:colors.gold;box(x,y,48,25,c,4);txt(String(item.id).padStart(3,'0'),x+10,y+18,13,item.stage==='pending'?'#c1cdd7':colors.bg,700);});
  const complete=s.time===M.duration;
- txt(complete?'90 checked done. 10 waiting — not silently approved.':'A check can fail. A review can wait. Progress is not proof.',46,689,23,complete?colors.mint:colors.ink,700);
+ txt(complete?'90 checked done. 10 waiting — five never reached a reviewer, so they count as unreviewed.':'A measured check can fail. A review can be missing. Progress is not proof.',46,689,21,complete?colors.mint:colors.ink,700);
  txt('Synthetic timings and outcomes · no live model calls · no performance or savings claim',46,717,14,colors.muted);
  for(const id of ['submitted','active','done','waiting','pending'])document.getElementById(id).textContent=s[id];
  document.querySelector('#time').textContent=s.time.toFixed(2)+' / 28s';document.querySelector('#scrub').value=s.time;

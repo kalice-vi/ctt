@@ -7,7 +7,10 @@ const routes=new Map(layout.edges.map(e=>[`${e.from}>${e.to}`,g.route(byId.get(e
 const $=id=>document.getElementById(id),buttons={play:$('play'),replay:$('replay'),speed:$('speed'),scrub:$('scrub'),fit:$('fit'),follow:$('follow'),zoomIn:$('zoom-in'),zoomOut:$('zoom-out')};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),pad=n=>String(n).padStart(3,'0');
 let time=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=null,selectedId=null,selectedNode=null,autoFollow=true;
-const cam={x:900,y:880,z:.40},target={x:900,y:880,z:.40};
+// Fit the whole map inside the 1200x760 viewport with a small margin. The old
+// fixed centre sat ~115px above the content, which clipped the bottom row of
+// nodes even in Overview.
+const cam={x:874,y:994,z:.40},target={x:874,y:994,z:.40};
 const palette={navy:'#0b1427',panel:'#18283f',dark:'#101e32',gold:'#f3c96a',mint:'#75eccb',ink:'#edf5ff',muted:'#afc2d7',line:'#38516b',warn:'#ffad8f',purple:'#b9a4ff'};
 function rounded(x,y,w,h,r,fill,stroke,lineWidth=1){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}}
 function line(route){ctx.beginPath();ctx.moveTo(route.ax,route.ay);for(const p of route.points.slice(1))ctx.lineTo(p.x,p.y);ctx.strokeStyle=palette.line;ctx.lineWidth=1.3;ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;}
@@ -44,7 +47,7 @@ updateText(s,v);return s;}
 function frame(stamp){if(last===null)last=stamp;const dt=Math.max(0,Math.min(.12,(stamp-last)/1000));last=stamp;if(playing){time=clamp(time+dt*Number(buttons.speed.value),0,m.duration);if(time===m.duration)playing=false;}draw();requestAnimationFrame(frame);}
 function seek(value){time=m.snapshot(value).time;playing=false;last=null;focus(m.snapshot(time));if(autoFollow){cam.x=target.x;cam.y=target.y;cam.z=target.z;}draw();return m.snapshot(time);}
 function zoom(dir){autoFollow=false;target.z=clamp(target.z*dir,.29,1.8);draw();}
-function overview(){autoFollow=false;selectedNode=null;target.x=900;target.y=880;target.z=.39;cam.x=900;cam.y=880;cam.z=.39;draw();}
+function overview(){autoFollow=false;selectedNode=null;target.x=874;target.y=994;target.z=.40;cam.x=874;cam.y=994;cam.z=.40;draw();}
 buttons.play.onclick=()=>{if(time>=m.duration)time=0;playing=!playing;last=null;draw();};buttons.replay.onclick=()=>{time=0;playing=true;last=null;draw();};buttons.speed.onchange=draw;buttons.scrub.oninput=()=>seek(Number(buttons.scrub.value));buttons.fit.onclick=overview;buttons.follow.onclick=()=>{autoFollow=!autoFollow;if(autoFollow)selectedNode=null;draw();};buttons.zoomIn.onclick=()=>zoom(1.3);buttons.zoomOut.onclick=()=>zoom(1/1.3);
 for(let id=1;id<=100;id++){const el=document.createElement('button');el.type='button';el.textContent=pad(id);el.dataset.id=String(id);el.setAttribute('aria-label','Trace task '+pad(id));el.onclick=()=>{selectedId=id;selectedNode=null;autoFollow=true;draw();};$('ledger').append(el);}
 let drag=null;canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false};canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!drag)return;const rect=canvas.getBoundingClientRect(),dx=(e.clientX-drag.x)*1200/rect.width,dy=(e.clientY-drag.y)*760/rect.height;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;autoFollow=false;cam.x=target.x=drag.cx-dx/cam.z;cam.y=target.y=drag.cy-dy/cam.z;canvas.classList.add('dragging');draw();}};canvas.onpointerup=e=>{if(drag&&!drag.moved){const r=canvas.getBoundingClientRect(),x=((e.clientX-r.left)*1200/r.width-600)/cam.z+cam.x,y=((e.clientY-r.top)*760/r.height-380)/cam.z+cam.y;const n=[...layout.nodes].reverse().find(n=>Math.abs(n.x-x)<n.w/2&&Math.abs(n.y-y)<n.h/2);if(n){selectedNode=n.id;selectedId=null;autoFollow=false;draw();}}drag=null;canvas.classList.remove('dragging');};canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12);};
