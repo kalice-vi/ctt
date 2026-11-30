@@ -1,6 +1,6 @@
 # CTT domain-neutral intent and outcome-quality redesign — proposal
 
-**Status: design only, not an approved implementation or release.** The current intent parser is unapproved. This document does not establish that any future artifact will be better.
+**Status: design direction approved; implementation remains work in progress, unreviewed for release.** This document does not establish that any future artifact will be better.
 
 ## Purpose and non-goals
 

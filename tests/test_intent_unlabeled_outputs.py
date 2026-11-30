@@ -17,6 +17,9 @@ class UnlabeledOutputs(unittest.TestCase):
             'Create a HEIC image.', 'Create a TIFF image.',
             'Generate a FLAC audio file.', 'Render a MOV video.',
             'Make a BMP graphic.', 'Create a ZIP archive.',
+            'Create a WebP image.', 'Generate a "HEIC" image.',
+            'Convert CSV to "WebP".', 'Export records as `WebP`.',
+            'Convert CSV to "randomfmt".', 'Generate a "randomfmt" image.',
         ):
             with self.subTest(goal=goal), tempfile.TemporaryDirectory() as folder:
                 result = frames.parse(goal)
@@ -33,6 +36,7 @@ class UnlabeledOutputs(unittest.TestCase):
         for goal in (
             'Create a PDF, and a CSV.', 'Export both JSON and HEIC.',
             'Create a JSON and a CSV file.',
+            'Export JSON or WebP.', 'Create a WebP image and a CSV.',
         ):
             with self.subTest(goal=goal), tempfile.TemporaryDirectory() as folder:
                 self.assertNotEqual(frames.parse(goal).status, 'resolved')
@@ -55,6 +59,9 @@ class UnlabeledOutputs(unittest.TestCase):
         for goal, expected in (
             ('Convert HEIC to JSON.', ('data-processing', 'transform_data', 'json')),
             ('Write a report about a ZIP archive.', ('documents', 'create_document', 'report')),
+            ('Convert WebP to JSON.', ('data-processing', 'transform_data', 'json')),
+            ('Write a report quoting "WebP".', ('documents', 'create_document', 'report')),
+            ('Export records as "JSON".', ('data-processing', 'transform_data', 'json')),
         ):
             with self.subTest(goal=goal):
                 self.assertEqual(frames.classify(goal), expected)

@@ -30,7 +30,7 @@ _FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "sprea
 _FORMAT_RE = r"(?:" + "|".join(_FORMATS) + r")"
 # Common concrete output types without an artifact label in this catalogue.
 # This is a capability boundary, not a task-subject vocabulary.
-_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav", "ods", "webm", "xls", "markdown", "heic", "tiff", "flac", "mov", "bmp", "zip")
+_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav", "ods", "webm", "xls", "markdown", "heic", "tiff", "flac", "mov", "bmp", "zip", "webp")
 _UNSUPPORTED_RE = r"(?:" + "|".join(_UNSUPPORTED_FORMATS) + r")"
 _PATH_RE = re.compile(r"(?<![\w.])(?:[A-Za-z]:[\\/]|/)[^\s\"'`<>]+|(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css|json|csv|xlsx|pdf|txt)\b", re.I)
 _QUOTE_PAIRS = {"'": "'", '"': '"', "`": "`", "“": "”", "‘": "’"}
@@ -218,13 +218,18 @@ def _format_body(body):
     """
     spans, _ = _quote_spans(body)
     masked = _mask(body, spans or [])
-    # A quoted *single format name* immediately in a destination slot is an
-    # argument (e.g. ``to `CSV` ``), not an example of another action.
+    # A quoted single name in a destination or produced-noun slot is an
+    # argument, even if its output format is not in the current catalogue.
+    # Quotes in explanatory content remain masked; multiword instructions
+    # never become format arguments.
     if spans:
         chars = list(masked)
         for start, end, content in spans:
-            if (content.lower() in _FORMATS + _UNSUPPORTED_FORMATS
-                    and re.search(r"\b(?:to|into|as|in)\s*$", body[:start], re.I)):
+            named = re.fullmatch(r"[a-z][\w-]{0,31}", content, re.I)
+            destination = re.search(r"\b(?:to|into|as|in)\s*$", body[:start], re.I)
+            adjective = (re.fullmatch(r"\s*(?:a|an|the)\s+", body[:start], re.I)
+                         and re.match(r"\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\b", body[end:], re.I))
+            if named and (destination or adjective):
                 chars[start + 1:end - 1] = list(body[start + 1:end - 1])
         masked = "".join(chars)
     masked = re.split(r"\b(?:quoting|explaining(?:\s+how\s+to)?|about\s+how\s+to|with\s+(?:examples?|documentation|docs?))\b",
@@ -293,19 +298,29 @@ def _polarity(segment, action_start, action):
     return "prohibited", False
 
 
-def _multiple_outputs(body):
+def _multiple_outputs(body, action=None):
     """Reject a format choice/list in one action, not an input-to-output pair."""
     name = r"(?:" + _FORMAT_RE + r"|" + _UNSUPPORTED_RE + r")"
-    return re.search(r"\b" + name + r"\b\s*,?\s*(?:files?\s+)?(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I) is not None
+    if re.search(r"\b" + name + r"\b\s*,?\s*(?:files?\s+)?(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I):
+        return True
+    if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        return re.search(r"\b" + name + r"\b\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\s+(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I) is not None
+    return False
 
 
-def _unsupported_output(body, action):
+def _unsupported_output(body, action, original_body=None):
     """Abstain when the requested output names a format without a safe label."""
     unknown = _UNSUPPORTED_RE
     # A research/compare clause can mention a format as subject or note
     # context. Its *deliverable* is owned by a separate producer clause.
     if action not in {"convert", "transform", "create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
         return False
+    if original_body is not None and action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        # A quoted single word directly modifying the produced artifact is
+        # an explicit format claim, not arbitrary quoted subject material.
+        quoted = re.match(r"\s*(?:a|an|the)\s+([\"'`])([a-z][\w-]{0,31})\1\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\b", original_body, re.I)
+        if quoted and quoted.group(2).lower() not in _FORMATS:
+            return True
     if re.search(r"\b(?:to|into|as|in|output|format|file|files)\s+(?:an?\s+|the\s+)?\b" + unknown + r"\b", body, re.I):
         return True
     known_or_unknown = r"(?:" + _FORMAT_RE + r"|" + unknown + r")"
@@ -402,9 +417,9 @@ def parse(raw) -> ParseResult:
             end = matches[index + 1].start() if index + 1 < len(matches) else len(segment)
             body = segment[match.end():end].strip(" ,:;")
             format_body = _format_body(body)
-            if _multiple_outputs(format_body):
+            if _multiple_outputs(format_body, action):
                 return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
-            if _unsupported_output(format_body, action):
+            if _unsupported_output(format_body, action, body):
                 return ParseResult("unsupported", tuple(frames), ("unsupported_output_format",))
             mode = "directive"
             if re.search(r"\b(?:example|sample|hypothetical|quoting|containing)\b", prefix, re.I):
