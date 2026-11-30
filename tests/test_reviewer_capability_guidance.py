@@ -20,7 +20,8 @@ class ReviewerCapabilityGuidanceTest(unittest.TestCase):
         self.assertIn('separate reviewer', guide)
         self.assertIn('never your notes', guide)
         self.assertIn('subagent', guide)
-        self.assertIn('self-assessed rather than independent', guide)
+        self.assertIn('first progress line', guide)
+        self.assertIn('violation', guide)
         self.assertIn('read-only', guide)
         self.assertIn('pass with polish', guide)
 
