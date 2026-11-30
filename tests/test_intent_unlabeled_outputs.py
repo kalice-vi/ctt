@@ -138,11 +138,16 @@ class UnlabeledOutputs(unittest.TestCase):
         self.assertEqual(frames.classify('Write a report from ./in/source.txt.'),
                          ('documents', 'create_document', 'report'))
 
-    def test_coequal_outputs_and_shared_negation_block_direct_and_packet_selection(self):
-        # Contract: two independently produced results are coequal, and a
-        # shared negative conjunction cannot authorize the later action.
+    def test_shared_negation_does_not_grant_work_authority(self):
+        goal = 'Do not change configuration and upload client records.'
+        result = frames.parse(goal)
+        self.assertEqual([frame.polarity for frame in result.frames], ['prohibited', 'prohibited'])
+        self.assertEqual(result.status, 'unsupported')
+        self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+
+    def test_additive_outputs_are_work_not_selection_ambiguity(self):
+        # A single routing label is not a limit on requested deliverables.
         cases = (
-            'Do not change configuration and upload client records.',
             'Write a report and generate a CSV file.',
             'Create a document, then update checkout.html.',
             'Write a document. Export JSON records as CSV.',
@@ -150,13 +155,15 @@ class UnlabeledOutputs(unittest.TestCase):
         for goal in cases:
             with self.subTest(goal=goal), tempfile.TemporaryDirectory() as folder:
                 result = frames.parse(goal)
-                self.assertNotEqual(result.status, 'resolved')
-                self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+                self.assertEqual(result.status, 'resolved')
+                self.assertGreaterEqual(len([frame for frame in result.frames
+                                             if frame.polarity == 'affirmative']), 2)
                 packet = service.WorkflowService(bundle_root=ROOT, data_root=folder)._features(
                     {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
                     gate_id='root', revision='a' * 64)
-                self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
-                                 ('general', 'general', 'none'))
+                self.assertTrue(packet['multi_step'])
+                self.assertIn(packet['domain'], service.LOCAL_ENUMS['domain'])
+                self.assertFalse(packet['ambiguous'])
 
     def test_auxiliary_and_same_result_controls_remain_resolvable(self):
         cases = (

@@ -276,6 +276,13 @@ class WorkflowService:
         for name in ('needs_research', 'multi_step', 'external_effect', 'high_risk',
                      'ambiguous', 'verification_failed'):
             flags[name] = bool(flags.get(name) or routed.get(name))
+        # Routing metadata must not erase separately requested actions merely
+        # because the fixed-label projection has room for one artifact type.
+        parsed = _intent_module().parse(state.get('goal', ''))
+        requested = [frame for frame in parsed.frames
+                     if frame.polarity == 'affirmative' and frame.mode == 'directive']
+        if len(requested) > 1:
+            flags['multi_step'] = True
         bound_revision = revision if revision is not None else self._revision()
         contract = {
             'phase': 'workflow_fit' if fit else 'workflow_gate',
