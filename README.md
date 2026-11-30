@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.2.4** (pending publication). It keeps everyday
+The source tree declares **3.2.5** (pending publication). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -99,7 +99,7 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-> **Catalog status.** This is the source distribution for CTT 3.2.4.
+> **Catalog status.** This is the source distribution for CTT 3.2.5.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -110,7 +110,7 @@ and tests.
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.2.4` |
+| Plugin version | `3.2.5` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
@@ -340,6 +340,16 @@ overridden. A retained, unvalidated improvement remains partial, not done.
 ## Setup
 
 For AI agents: [installation and operation README](docs/agent-installation.md).
+
+### Before the first task — reviewer capability
+
+CTT reviews finished work with an independent reviewer subagent instead of trusting the builder's own notes. Check this **before** you install and run tasks, and warn the user if it is not available:
+
+- the host session can start a subagent (delegation tool present);
+- the reviewer model can see artifacts (vision for stills, running the page/player for interactive work);
+- the reviewer can reach the artifact path you hand it.
+
+If one of these is missing, tell the user up front and choose a stated fallback (measured self-review labelled as such). Probe, options and wording: [agent-installation §1a](docs/agent-installation.md#1a-reviewer-capability--check-before-the-first-task).
 
 ### Development / local install (available now)
 

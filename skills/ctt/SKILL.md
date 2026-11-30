@@ -48,6 +48,10 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
    **Lite:** criterion → Execute → actual checks → explicit Verify event → deterministic Close. **Standard:** Research → optional Strategy/Design → Execute → actual checks → real Verify → real Close. **Controlled:** Standard plus explicit authority/approval safeguards before external/high-stakes action. User/host approval is separate from a model verdict.
 5. If research, ambiguity, failure, dependencies or risk emerges, call `ctt_task(action="route", signals=["needs_research"])` before the expanded work. Allowed upward signals: needs_research, ambiguous, multi_step, verification_failed, external_effect, high_risk. CLI: `--signals '["needs_research"]'`. Routes only escalate; do not relabel work to finish cheaply.
 
+## Reviewer capability — warn before promising it
+
+For work whose quality has to be judged, prefer an independent reviewer over trusting your own notes: delegate a review of the finished artifact, handing over only the brief, the required criteria and the artifact handle — never your plan or self-assessment. Before promising that, confirm the capability and say so if it is missing: the host can start a subagent, the reviewer model can see the artifact (vision for stills, running the page/player for interactive work), and it can reach the path. If any is absent, tell the user up front, name what is missing, and fall back to measured self-review explicitly labelled as self-assessed. Keep the reviewer read-only; answer every finding; keep a revision only if findings strictly decrease.
+
 ## Runtime and evidence
 
 `<CTT_ROOT>` is `skill_dir` returned by skill_view. Use absolute native paths. If runtime tools are unavailable, bundled `scripts/task_cli.py` supplies begin/status/checkpoint/route/step/verify/close/decision/workflow; use `--help`. `workflow --workflow-action menu|select|page|next|reflect|propose|activate` works standalone and never reads a key file. It returns `{ok,state}`. Do not repeatedly search for missing tools.
