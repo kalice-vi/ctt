@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def classify_intent(raw):
+def _intent_module():
     """Load only this bundle's parser, even after foreign module preloading."""
     name = 'ctt_intent_frames'
     path = (HERE / (name + '.py')).resolve()
@@ -34,7 +34,12 @@ def classify_intent(raw):
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)
-    return module.classify(raw)
+    return module
+
+
+def classify_intent(raw):
+    """Expose compatibility labels; they do not authorize selection."""
+    return _intent_module().classify(raw)
 
 _CATALOG_MODULES = {}
 FIT_IDS = ('keep', 'improve', 'create_child', 'core_proposal', 'insufficient_evidence')
@@ -503,6 +508,12 @@ class WorkflowService:
         state = self.r.get(state.get('mission_id'))
         if state is None:
             raise ValueError('Workflow task no longer exists')
+        intent = _intent_module().parse(state.get('goal', ''))
+        if intent.status != 'resolved':
+            # Fixed-label fallback is only a compatibility projection. A
+            # singleton catalogue option must not turn uncertainty into a
+            # deterministic authority to choose or mutate the mission.
+            raise ValueError('Unresolved intent: clarify before workflow selection')
         flow = self._pyramid(state)
         if flow.get('selection'):
             raise ValueError('Selected workflow revision is frozen')

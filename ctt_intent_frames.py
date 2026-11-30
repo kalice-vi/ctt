@@ -30,7 +30,7 @@ _FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "sprea
 _FORMAT_RE = r"(?:" + "|".join(_FORMATS) + r")"
 # Common concrete output types without an artifact label in this catalogue.
 # This is a capability boundary, not a task-subject vocabulary.
-_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav")
+_UNSUPPORTED_FORMATS = ("epub", "docx", "xml", "parquet", "yaml", "yml", "toml", "avif", "odt", "pptx", "ppt", "png", "jpeg", "jpg", "svg", "mp4", "wav", "ods", "webm", "xls", "markdown")
 _UNSUPPORTED_RE = r"(?:" + "|".join(_UNSUPPORTED_FORMATS) + r")"
 _PATH_RE = re.compile(r"(?<![\w.])(?:[A-Za-z]:[\\/]|/)[^\s\"'`<>]+|(?<![\w.])[\w./-]+\.(?:html?|js|jsx|ts|tsx|py|css|json|csv|xlsx|pdf|txt)\b", re.I)
 _QUOTE_PAIRS = {"'": "'", '"': '"', "`": "`", "“": "”", "‘": "’"}
@@ -210,10 +210,30 @@ def _target(body, action):
     return Target(head=head, kind=kind, file_type=file_type, path_role=relation if path else "unknown")
 
 
-def _formats(body, action=None):
+def _format_body(body):
+    """Only directive arguments participate in output binding.
+
+    A filename quoted directly as an edit target is still handled by _target
+    on the original body; quoted instructional content is not a destination.
+    """
     spans, _ = _quote_spans(body)
-    masked = re.sub(r"[\"'`“”‘’]", "", body)
-    masked = re.split(r"\bwith\s+(?:examples?|documentation|docs?)\b", masked, maxsplit=1, flags=re.I)[0]
+    masked = _mask(body, spans or [])
+    # A quoted *single format name* immediately in a destination slot is an
+    # argument (e.g. ``to `CSV` ``), not an example of another action.
+    if spans:
+        chars = list(masked)
+        for start, end, content in spans:
+            if (content.lower() in _FORMATS + _UNSUPPORTED_FORMATS
+                    and re.search(r"\b(?:to|into|as|in)\s*$", body[:start], re.I)):
+                chars[start + 1:end - 1] = list(body[start + 1:end - 1])
+        masked = "".join(chars)
+    masked = re.split(r"\b(?:quoting|explaining(?:\s+how\s+to)?|about\s+how\s+to|with\s+(?:examples?|documentation|docs?))\b",
+                      masked, maxsplit=1, flags=re.I)[0]
+    return masked
+
+
+def _formats(body, action=None):
+    masked = _format_body(body)
     hits = list(re.finditer(r"\b" + _FORMAT_RE + r"\b", masked, re.I))
     found = [(m.group(0).lower(), m.start()) for m in hits]
     input_format = None
@@ -224,9 +244,15 @@ def _formats(body, action=None):
         if re.search(r"\b(?:to|into|as|output|deliver|save)\s*$", prefix, re.I):
             if output_format is None:
                 output_format = _format_name(name)
-        elif re.search(r"\b(?:from|in)\s*$", prefix, re.I):
+        elif re.search(r"\bfrom\s*$", prefix, re.I) or (
+                action in {"convert", "transform", "export", "save"}
+                and re.search(r"\bin\s*$", prefix, re.I)
+                and re.search(r"\b(?:to|into)\s+\w+", after, re.I)):
             if input_format is None:
                 input_format = _format_name(name)
+        elif re.search(r"\bin\s*$", prefix, re.I):
+            if output_format is None:
+                output_format = _format_name(name)
         elif output_format is None and re.match(r"\s*(?:file|format)\b", after, re.I):
             output_format = _format_name(name)
     if action in {"convert", "transform"} and len(found) >= 2:
@@ -276,6 +302,10 @@ def _multiple_outputs(body):
 def _unsupported_output(body, action):
     """Abstain when the requested output names a format without a safe label."""
     unknown = _UNSUPPORTED_RE
+    # A research/compare clause can mention a format as subject or note
+    # context. Its *deliverable* is owned by a separate producer clause.
+    if action not in {"convert", "transform", "create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        return False
     if re.search(r"\b(?:to|into|as|in|output|format|file|files)\s+(?:an?\s+|the\s+)?\b" + unknown + r"\b", body, re.I):
         return True
     known_or_unknown = r"(?:" + _FORMAT_RE + r"|" + unknown + r")"
@@ -287,6 +317,20 @@ def _unsupported_output(body, action):
         destination = re.search(r"\b(?:to|into)\s+(?:an?\s+|the\s+)?([a-z][\w-]*)\b", body, re.I)
         if destination and destination.group(1).lower() not in _FORMATS and destination.group(1).lower() != "file":
             return True
+    if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        # An explicit output slot is different from an input or an arbitrary
+        # topic noun. Do not project an unrecognized destination as a known
+        # target artifact merely because both occur in the same clause.
+        destination = re.search(r"\b(?:as|in|to|into)\s+((?:an?\s+|the\s+)?)([a-z][\w-]*)\b", body, re.I)
+        if destination:
+            word = destination.group(2).lower()
+            # A path is a storage/identity argument, while a definite noun is
+            # usually a location or recipient. Both differ from format names.
+            after = body[destination.start(2):]
+            is_path = bool(re.match(r"[\w.-]+[\\/]", after))
+            definite_noun = destination.group(1).strip().lower() == "the"
+            if not is_path and word not in _FORMATS and word not in {"file", "a", "an", "the"} and not definite_noun:
+                return True
     if action in {"convert", "transform"} and re.match(r"\s*(?:an?\s+|the\s+)?" + unknown + r"\b\s+(?:from\s+\S+\s+)?(?:to|into)\b", body, re.I):
         return False  # Unknown input format; the requested output is separate.
     if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render", "convert", "transform"}:
@@ -352,9 +396,10 @@ def parse(raw) -> ParseResult:
                 continue
             end = matches[index + 1].start() if index + 1 < len(matches) else len(segment)
             body = segment[match.end():end].strip(" ,:;")
-            if _multiple_outputs(body):
+            format_body = _format_body(body)
+            if _multiple_outputs(format_body):
                 return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
-            if _unsupported_output(body, action):
+            if _unsupported_output(format_body, action):
                 return ParseResult("unsupported", tuple(frames), ("unsupported_output_format",))
             mode = "directive"
             if re.search(r"\b(?:example|sample|hypothetical|quoting|containing)\b", prefix, re.I):
@@ -406,7 +451,11 @@ def _kind(frame):
 
 def _artifact(result, primary_kind):
     frames = _primary_frames(result)
-    outputs = [f for f in frames if f.output_format and f.action in {"export", "deliver", "render", "save", "convert", "transform"}]
+    outputs = [f for f in frames if f.output_format and f.output_role == "requested_result"]
+    if primary_kind == "software":
+        # Incidental document deliverables must not change a software task's
+        # artifact. A software frame may still specify its own encoding.
+        outputs = [f for f in outputs if _kind(f) == "software"]
     if outputs:
         return outputs[-1].output_format
     software_frames = [frame for frame in frames if _kind(frame) == "software"]
@@ -447,6 +496,8 @@ def classify(value):
     frames = _primary_frames(result)
     work_frames = [f for f in frames if f.action not in {"export", "deliver", "render", "save"}]
     if not work_frames:
+        work_frames = [f for f in frames if f.action in {"export", "deliver", "render", "save"}]
+    if not work_frames:
         return "general", "general", "none"
     software = [f for f in work_frames if _kind(f) == "software"]
     if software:
@@ -463,6 +514,11 @@ def classify(value):
         return "app-development", task, _artifact(result, "software")
 
     kinds = [_kind(f) for f in work_frames]
+    # A producer whose concrete result is a document has a document target
+    # even when the request names only its format ("create a PDF").
+    if (kinds == ["generic"] and work_frames[0].action in {"create", "make", "generate", "write", "draft"}
+            and work_frames[0].output_format == "document"):
+        kinds = ["documents"]
     primary = next((k for k in ("research", "accounting", "marketing", "operations", "education", "documents", "creative", "data") if k in kinds), kinds[0] if kinds else "generic")
     mapping = {
         "research": ("research", "research"), "accounting": ("accounting", "reconcile"),
