@@ -1662,19 +1662,22 @@ class Registry:
         if kind in ('workflow_ranking', 'workflow_inspection'):
             menu = self._catalog().menu(flow.get('gate_id'), state['workflow']['tier'])
             if (payload.get('gate_id') != flow.get('gate_id')
-                    or payload.get('menu_fingerprint') != menu['fingerprint']
                     or payload.get('revision') != menu['revision']
                     or payload.get('intake_revision') != state['workflow'].get('intake_revision')):
                 raise ValueError('Ranking/preview is not bound to current scope and source')
+            if kind == 'workflow_ranking' and payload.get('menu_fingerprint') != menu['fingerprint']:
+                raise ValueError('Ranking/preview is not bound to current scope and source')
             if flow.get('selection'):
                 raise ValueError('Workflow already selected; inspect execution guidance instead')
+            eligible = {c['id'] for c in menu['choices'] if c.get('eligible')}
             if kind == 'workflow_inspection':
+                if payload.get('choice_id') not in eligible:
+                    raise ValueError('Inspected preview is not a currently eligible sibling')
                 preview = self._catalog().preview(flow.get('gate_id'), payload.get('choice_id'), state['workflow']['tier'])
                 if payload.get('summary_hash') != preview['summary_hash']:
                     raise ValueError('Preview hash differs from actual summary')
             else:
                 ranking = payload.get('ranking')
-                eligible = {c['id'] for c in menu['choices'] if c.get('eligible')}
                 if (not isinstance(ranking, list) or len(ranking) != len(eligible)
                         or {c.get('id') for c in ranking if isinstance(c, dict)} != eligible):
                     raise ValueError('Ranking must contain exactly the current siblings')

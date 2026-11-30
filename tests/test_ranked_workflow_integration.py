@@ -93,6 +93,26 @@ class RankedWorkflowIntegration(unittest.TestCase):
         self.svc.select(self.r.get(self.mid), {'choice_id': 'general', 'rationale': 'Use task-neutral guidance.'})
         self.assertEqual(self.r.get(self.mid)['pyramid']['gate_id'], 'general')
 
+    def test_inspection_survives_offered_set_fingerprint_drift(self):
+        # Learned registrations can change the offered-set fingerprint between
+        # the preview read and the journal checkpoint; the preview stays valid
+        # while source revision, eligibility and the actual summary hash hold.
+        cls = type(self.svc.catalog)
+        original = cls.menu
+        calls = {'n': 0}
+        def drifting(self_, gate_id='root', tier='standard'):
+            out = original(self_, gate_id, tier)
+            calls['n'] += 1
+            if calls['n'] >= 2:
+                out = dict(out, fingerprint='f' * 64)
+            return out
+        with patch.object(cls, 'menu', drifting):
+            out = self.svc.inspect(self.r.get(self.mid), {'choice_id': 'general'})
+        self.assertEqual(out['id'], 'general')
+        self.assertEqual(out['summary_hash'], self.svc.catalog.preview('root', 'general')['summary_hash'])
+        self.assertEqual(self.r.get(self.mid)['pyramid']['gate_id'], 'root')
+        self.assertFalse(self.r.get(self.mid)['pyramid']['selection'])
+
     def test_old_preview_revision_does_not_select_changed_source(self):
         self.assertTrue(callable(getattr(self.svc, 'inspect', None)), 'Missing preview inspection service')
         preview = self.svc.inspect(self.r.get(self.mid), {'choice_id': 'general'})
