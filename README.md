@@ -1,6 +1,6 @@
 # CTT — Complete The Tasks
 
-![CTT: from a request to a checked result](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-hero.png)
+![CTT: from a request to a checked result](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-hero.png)
 
 **Help Hermes finish what it starts.**
 
@@ -40,7 +40,7 @@ report. Domain rules, good source data and user approval still matter.
 
 ## A task, one clear step at a time
 
-![Five understandable steps, with fix/recheck and review safeguards](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-flow.png)
+![Five understandable steps, with fix/recheck and review safeguards](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-flow.png)
 
 1. **Understand** the request and what counts as done.
 2. **Choose a path** that fits the work: simple stays light, risky gets more care.
@@ -53,29 +53,35 @@ separate review. Learning is not automatic approval or guaranteed reuse.
 
 ## 100 tasks in fast-forward
 
-![Illustrative animation: 100 sequential requests, 90 checked done and 10 waiting for review](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/ctt-100-tasks.gif)
+![Illustrative animation: 100 sequential requests, 90 checked done and 10 waiting for review](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-100-tasks.gif)
 
 **Illustrative simulation — not a benchmark.** Watch exactly 100 synthetic
-task IDs arrive one after another. Some checks lead to fix → recheck; ten
-tasks remain visibly waiting for review. The final illustrative count is
-**90 checked done + 10 waiting = 100 accounted for** — not 100 guaranteed successes.
+task IDs arrive one after another and move through the five phases the workflow
+actually runs: contract → design → build → review → delivery. Fourteen fail a
+measured check once and go fix → recheck. Ten end up visibly waiting because
+approval or evidence is missing, and five of those never reached a reviewer at
+all — they are counted as unreviewed rather than reported as reviewed. The final
+illustrative count is **90 checked done + 10 waiting = 100 accounted for**, not
+100 guaranteed successes.
 
 Timings, overlapping dots and outcomes are invented to explain the flow.
 They do not measure throughput, execution concurrency, cost, token savings
 or real runs of 100 tasks. No live models or private data are used.
 
-[Download the interactive HTML](https://raw.githubusercontent.com/kalice-vi/ctt/3894f21cdea51c15591519eb79739d2042ab9f57/index.html)
+[Download the interactive HTML](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/index.html)
 and open it locally for Play/Pause, Replay, speed and timeline controls.
 The file is self-contained and works offline. See [the visual-demo guide](docs/visual-demo.md)
-for editable Kanvas artwork and the synthetic timeline source.
+for the generator sources and the synthetic timeline code.
 
 ## Follow the decisions
 
-![Illustrative fast-forward: 100 task IDs branch through Gate, tier routing, workflow selection, checks and review](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.gif)
+![Illustrative fast-forward: 100 task IDs branch through Gate, tier routing, workflow selection, the contract page, progressive steps, artifact checks and artifact review, then delivery before close](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-decision-tree.gif)
 
-[Open the interactive decision tree](https://raw.githubusercontent.com/kalice-vi/ctt/0721b14d81f42698a28ad8363046b6438ac08145/ctt-decision-tree.html) locally to trace any task ID. Pan, zoom or choose Overview;
+[Open the interactive decision tree](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-decision-tree.html) locally to trace any task ID. Pan, zoom or choose Overview;
 Auto-follow tracks the active branch. The map shows the actual ten work families
-and their workflow choices, while a live-style event log and counters show how
+and their workflow choices, then the contract page every workflow opens with, the
+progressive pages, the measured artifact checks, the separate artifact review and
+the delivery step before close, while a live-style event log and counters show how
 these **synthetic** requests move through the diagram.
 
 - **Gate:** start new, resume, or wait when the result is uncertain.
@@ -106,14 +112,14 @@ model and provider. Click an image to open its SVG:
 
 | Subject | Hermes only | Hermes + Superpowers | Hermes + CTT |
 |:---|:---:|:---:|:---:|
-| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg) |
-| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg) | [![District, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg) |
+| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg) |
+| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg) | [![District, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg) |
 
 **The Tea Ride — offline HTML films:** download each `index.html` and open it
 locally in a browser; the raw-file link is a download, not an online player.
 
-- [Hermes-only film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/src/88_film.js)
-- [Superpowers film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/88_film.js) · [changed lantern source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/41_lamp.js)
+- [Hermes-only film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-none/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-none/src/88_film.js)
+- [Superpowers film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/src/88_film.js) · [changed lantern source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/src/41_lamp.js)
 - [CTT film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/film-ctt/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/main/current-showcase/film-ctt/src/88_film.js)
 
 These are the actual offline HTML/Three.js films, not MP4 replacements or
