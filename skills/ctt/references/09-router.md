@@ -1,8 +1,8 @@
 # 09 — Router (after real Gate)
 
-Run `ctt_task(action="route")` immediately after a usable NEW/CONTINUE Gate. Or:
+Run `ctt_task(action="route")` after a usable NEW/CONTINUE Gate, or on a new pyramid task whose Gate is absent/uncertain. In the latter case the runtime records `route_source=main_fallback`, `needs_review=true`, and a conservative Standard/Controlled tier; this is guidance access, not an invented Decision approval. Or:
 `python3 "<CTT_ROOT>/scripts/task_cli.py" route --mission-id "<mission_id>"`
-Read `response.state.workflow`, not top-level fields. SQLite persists tier and required phases. No extra inference for deterministic routing; the Gate result is a prerequisite, not ignored.
+Read `response.state.workflow`, not top-level fields. SQLite persists tier and required phases. No extra inference for deterministic routing. A Gate outcome guides the route when usable; `main_fallback` is an explicitly unapproved continuity path, not successful model inference.
 
 | Tier | Selection | Branch | Required real workflow decisions |
 |---|---|---|---|

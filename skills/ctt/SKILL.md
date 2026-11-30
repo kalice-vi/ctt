@@ -21,12 +21,12 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 1. Invoke `ctt:ctt`, read the exact runtime task via `ctt_task(action="status")`, and load `references/00-contract.md` once. SQLite is authoritative; do not write the derived state JSON.
 2. Run the real Gate with `ctt_task(action="decision", phase="gate")` so the
    host supplies the active profile secret scope. Read `ok`, `decision`,
-   `confidence`, `needs_review`; failed/uncertain Gate is not permission to route.
+   `confidence`, `needs_review`. An uncertain or missing Decision is not an approved verdict, but does not stop the main model. New pyramid tasks can use `route_source=main_fallback` to load conservative Standard/Controlled guidance; keep working on authorized steps and preserve the unresolved decision for later review.
    If native tools are unavailable, use bundled `scripts/task_cli.py decision
    --mission-id <id> --phase gate` in a host-managed environment. A standalone
    subprocess without public credentials must report unavailable, never open a
    credential file or invent an inference.
-3. After usable NEW/CONTINUE, load `references/09-router.md` and call `ctt_task(action="route")`. If custom tools are absent:
+3. For usable NEW/CONTINUE **or** a new pyramid task whose Decision needs review, load `references/09-router.md` and call `ctt_task(action="route")`. If custom tools are absent:
    `python3 "<CTT_ROOT>/scripts/task_cli.py" route --mission-id "<mission_id>"`
    Read `response.state.workflow.tier`. Do not assign your own tier or edit required phases. The router is code-owned; it does not add a pointless model call.
 4. Load only the selected branch before action. For substantial work, use the
@@ -40,8 +40,10 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
    The runtime records plan revisions; it cannot judge whether the plan is wise.
    For a new host task with
    `pyramid.required`, load `references/workflow.md` and open the workflow gate
-   with `ctt_workflow(action="menu")`; select progressively with real bound
-   receipts, read one page at a time and advance with observed source IDs.
+   with `ctt_workflow(action="menu")`; Decision suggests a branch. On uncertainty
+   or disagreement, use `ctt_workflow(action="select", choice_id="<eligible>",
+   rationale="<bounded reason>")` for an explicitly main-owned choice, not a
+   fabricated Decision receipt. Read one page at a time and advance with observed source IDs.
    **Lite:** criterion → Execute → actual checks → explicit Verify event → deterministic Close. **Standard:** Research → optional Strategy/Design → Execute → actual checks → real Verify → real Close. **Controlled:** Standard plus explicit authority/approval safeguards before external/high-stakes action. User/host approval is separate from a model verdict.
 5. If research, ambiguity, failure, dependencies or risk emerges, call `ctt_task(action="route", signals=["needs_research"])` before the expanded work. Allowed upward signals: needs_research, ambiguous, multi_step, verification_failed, external_effect, high_risk. CLI: `--signals '["needs_research"]'`. Routes only escalate; do not relabel work to finish cheaply.
 
@@ -60,8 +62,8 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 
 Default: gemini-decision-1, native POST /v1beta/decisions, typed closed options, zero generated rationale. Uses the installer's GEMINI_API_KEY/GOOGLE_API_KEY; no key ships. Host fallback is separately attributed, not Gemini.
 
-- Lite: real Gate mandatory; verification and close are evidence-linked/deterministic.
-- Standard/Controlled: real Gate, independent Verify and Close mandatory. Material route/replan/tradeoff uncertainty requires a semantic call; mechanical advance does not.
+- Lite: attempt the real Gate when available; uncertain/missing Decision keeps the work in Standard-or-higher `main_fallback` and retains review status. Verification and close are evidence-linked; do not claim a model call occurred when it did not.
+- Standard/Controlled: ask real Gate, Verify and Close when available. A failed/uncertain Decision never halts authorized main-model work; preserve receipts and continue with checked guidance. Completion approval remains distinct from progress. Material route/replan/tradeoff uncertainty may request semantic advice; mechanical advance does not.
 - Legacy/unrouted states retain existing audit. Context classification cannot substitute for Verify.
 - Private content stays local; bundled phases send sanitized metadata by default. No model grants permission or overrides failed deterministic checks.
 - `decision_call.py --state ... --audit` checks coverage offline. Report actual `tracking.gemini-decision-1_calls` and key routes; failures/cache/dry-run/vision are not successful inference.

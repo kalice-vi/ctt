@@ -1279,10 +1279,19 @@ class Registry:
                 proposed=payload.get('workflow',{})
                 features=policy.merge_features(policy.task_features(state['goal']),state.get('workflow',{}).get('intake_features') or policy.task_features(state['goal']))
                 signals=[k for k in policy.UPWARD_SIGNALS if proposed.get('features',{}).get(k)]
-                selected=policy.select_tier(features,state.get('workflow',{}).get('tier'),signals)
                 gates=[d for d in _canonical_decision_rows(state.get('decisions',[])) if d.get('step')=='gate']
                 gate=gates[-1] if gates else {};result=gate.get('result',{})
-                if not(self._phase_receipt_usable(gate) and gate.get('inference_succeeded') and gate.get('decision_valid') and result.get('decision') in ('NEW','CONTINUE') and not result.get('needs_review') and gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0)):raise ValueError('Fresh usable Gate required')
+                usable=(self._phase_receipt_usable(gate) and gate.get('inference_succeeded') and
+                        gate.get('decision_valid') and result.get('decision') in ('NEW','CONTINUE') and
+                        not result.get('needs_review') and gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0))
+                if not usable and not state.get('pyramid',{}).get('required'):
+                    raise ValueError('Fresh usable Gate required')
+                selected=policy.select_tier(features,state.get('workflow',{}).get('tier'),
+                                            signals if usable else signals+['multi_step'])
+                if not usable:
+                    selected.update(route_source='main_fallback', needs_review=True)
+                else:
+                    selected.update(route_source='decision', needs_review=False)
                 if proposed!=selected:raise ValueError('Route payload is not authoritative policy selection')
             if kind.startswith("workflow_") and kind != "workflow_route":
                 self._validate_pyramid_event(con, state, kind, payload)
@@ -1711,7 +1720,18 @@ class Registry:
             if kind == 'workflow_reflection' and (not flow.get('selection') or flow.get('current_page') is not None):
                 raise ValueError('Complete selected workflow before final fit assessment')
             choice = payload.get("choice_id") if kind == "workflow_choice" else payload.get("action")
+            main_owned = kind == "workflow_choice" and payload.get('selection_source') == 'main'
             deterministic = kind == "workflow_choice" and payload.get("deterministic") is True
+            if main_owned:
+                if deterministic or payload.get('request_id') or payload.get('input_fingerprint'):
+                    raise ValueError('Main workflow choice cannot claim Decision or deterministic authority')
+                reason = payload.get('rationale')
+                if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+                    raise ValueError('Main workflow choice requires a bounded rationale')
+                if redact(reason) != reason or _SECRET_VALUE.search(reason):
+                    raise ValueError('Main workflow choice rationale contains private material')
+                if payload.get('eligible_count') is not None or payload.get('no_inference'):
+                    raise ValueError('Main workflow choice cannot claim a singleton derivation')
             if deterministic:
                 # A single eligible catalogue choice is selected by code, never
                 # by an invented model receipt. No inference is counted.
@@ -1720,7 +1740,7 @@ class Registry:
                     raise ValueError("Deterministic selection requires one eligible catalog choice")
                 if not re.fullmatch(r"[0-9a-f]{64}", str(payload.get("revision") or "")):
                     raise ValueError("Deterministic selection requires a frozen catalog revision")
-            else:
+            elif not main_owned:
                 phase = "workflow_gate" if kind == "workflow_choice" else "workflow_fit"
                 rows = [d for d in _canonical_decision_rows(state.get("decisions", []))
                         if d.get("request_id") == payload.get("request_id") and d.get("step") == phase]
@@ -1738,18 +1758,21 @@ class Registry:
                 if current_tier and payload.get('tier') != current_tier:
                     raise ValueError('Workflow selection tier no longer matches current routed tier')
                 current_intake = int(state.get('workflow', {}).get('intake_revision') or 0)
-                bound_intake = payload.get('intake_revision') if deterministic else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
+                bound_intake = payload.get('intake_revision') if deterministic or main_owned else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
                 if bound_intake != current_intake:
                     raise ValueError('Workflow choice receipt intake revision no longer current')
-                if not deterministic:
+                if not deterministic and not main_owned:
                     contract = receipt.get('feature_contract') or {}
                     if contract and (contract.get('revision') != payload.get('revision') or contract.get('menu_revision') != payload.get('catalog_menu_fingerprint')):
                         raise ValueError('Workflow choice receipt catalogue revision/menu does not match selection')
                 catalog = self._catalog()
                 menu = catalog.menu(flow.get('gate_id'), current_tier)
                 eligible = [option for option in menu['choices'] if option.get('eligible')]
-                if not deterministic:
+                if not deterministic and not main_owned:
                     self._validate_choice_menu(receipt, catalog.choice_options(menu))
+                if main_owned and (not re.fullmatch(r'[0-9a-f]{64}', str(payload.get('revision') or ''))
+                                   or payload.get('menu_fingerprint') != menu['fingerprint']):
+                    raise ValueError('Main workflow choice is not bound to the current menu/revision')
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
                 selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), current_tier)
@@ -1852,11 +1875,20 @@ class Registry:
         gates=[d for d in _canonical_decision_rows(state.get("decisions",[])) if d.get("step")=="gate"]
         gate=gates[-1] if gates else {}
         result=gate.get("result",{})
-        if not (self._phase_receipt_usable(gate) and gate.get("inference_succeeded") and gate.get("decision_valid") and result.get("decision") in ("NEW","CONTINUE") and not result.get("needs_review") and gate.get("intake_revision",0)==state.get("workflow",{}).get("intake_revision",0)):
+        usable=(self._phase_receipt_usable(gate) and gate.get("inference_succeeded") and
+                gate.get("decision_valid") and result.get("decision") in ("NEW","CONTINUE") and
+                not result.get("needs_review") and
+                gate.get("intake_revision",0)==state.get("workflow",{}).get("intake_revision",0))
+        if not usable and not state.get('pyramid',{}).get('required'):
             raise ValueError("Usable real Gate decision required before router")
         old=state.get("workflow",{})
         features=policy.merge_features(policy.task_features(state['goal']),old.get('intake_features') or policy.task_features(state['goal']))
-        selected=policy.select_tier(features,old.get("tier"),signals)
+        selected=policy.select_tier(features,old.get("tier"),
+                                    signals if usable else list(signals)+['multi_step'])
+        if not usable:
+            selected.update(route_source='main_fallback', needs_review=True)
+        else:
+            selected.update(route_source='decision', needs_review=False)
         return self.checkpoint(mission_id,"workflow_route",{"workflow":selected})
 
     def close_task(self, mission_id, status, next_action=""):

@@ -80,7 +80,7 @@ class IntentRelationsContract(unittest.TestCase):
         # a known output encoding; abstention is safer than a false artifact.
         self.assertNotEqual(frames.parse('Write a report in French.').status, 'resolved')
 
-    def test_unresolved_intent_blocks_even_a_single_eligible_choice(self):
+    def test_unresolved_intent_returns_advice_without_auto_selecting_singleton(self):
         class Registry:
             def __init__(self, state): self.state = state
             def get(self, mission_id): return self.state
@@ -88,7 +88,7 @@ class IntentRelationsContract(unittest.TestCase):
         class Catalog:
             def menu(self, *args): return {'gate_id':'root', 'tier':'standard', 'choices':[{'id':'general', 'eligible':True}], 'revision':'x', 'fingerprint':'y'}
             def choice_options(self, menu): return {'general':'fallback'}
-            def choose(self, *args): raise AssertionError('must not choose a fallback')
+            def choose(self, *args): raise AssertionError('must not auto-select a fallback')
         with tempfile.TemporaryDirectory() as folder:
             instance = service.WorkflowService(bundle_root=ROOT, data_root=folder)
             instance.catalog = Catalog()
@@ -100,8 +100,11 @@ class IntentRelationsContract(unittest.TestCase):
                              'pyramid':{'required':True,'gate_id':'root'},
                              'workflow':{'tier':'standard','intake_revision':1}}
                     instance.r = Registry(state)
-                    with self.assertRaisesRegex(ValueError, 'Unresolved|intent'):
-                        instance.select(state)
+                    result = instance.select(state)
+                    self.assertTrue(result['needs_review'])
+                    self.assertFalse(result['selected'])
+                    self.assertEqual(result['suggested_choice'], 'general')
+                    self.assertIn('main model', result['next'])
 
     def test_negative_only_is_not_a_workflow_request(self):
         cases = ('Do not upload the client ledger.',

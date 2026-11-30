@@ -515,12 +515,6 @@ class WorkflowService:
         state = self.r.get(state.get('mission_id'))
         if state is None:
             raise ValueError('Workflow task no longer exists')
-        intent = _intent_module().parse(state.get('goal', ''))
-        if intent.status != 'resolved':
-            # Fixed-label fallback is only a compatibility projection. A
-            # singleton catalogue option must not turn uncertainty into a
-            # deterministic authority to choose or mutate the mission.
-            raise ValueError('Unresolved intent: clarify before workflow selection')
         flow = self._pyramid(state)
         if flow.get('selection'):
             raise ValueError('Selected workflow revision is frozen')
@@ -532,6 +526,43 @@ class WorkflowService:
         options = self.catalog.choice_options(menu)
         if not options:
             raise ValueError('No usable workflow choices at this gate')
+        if args.get('choice_id') is not None:
+            # A main-owned choice is never a forged Decision receipt. The
+            # registry rechecks the current menu, tier and exact source.
+            choice = args['choice_id']
+            reason = args.get('rationale')
+            if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+                raise ValueError('Main choice needs a bounded non-empty rationale')
+            if self.r.redact(reason) != reason:
+                raise ValueError('Main choice rationale contains private material')
+            if choice not in options:
+                raise ValueError('Main choice is not eligible in the current menu')
+            engine = self.catalog.choose(gate_id, choice, tier)
+            payload = {
+                'request_id': '', 'choice_id': choice, 'kind': engine['kind'],
+                'gate_id': gate_id, 'tier': tier, 'selection_source': 'main',
+                'rationale': reason.strip(),
+                'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                'catalog_menu_fingerprint': menu['fingerprint'],
+                'menu_fingerprint': menu['fingerprint'],
+                'revision': engine['revision'],
+                'content_hash': engine.get('content_hash', ''),
+                'workflow_id': engine.get('workflow_id', ''),
+                'first_page': engine.get('page_id', ''),
+            }
+            state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
+            return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
+                    'selection_source': 'main', 'inference_counted': False,
+                    'revision': engine['revision'], 'content_hash': engine.get('content_hash', ''),
+                    'workflow_id': engine.get('workflow_id', ''),
+                    'first_page': engine.get('page_id', ''),
+                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'state': state}
+        intent = _intent_module().parse(state.get('goal', ''))
+        if intent.status != 'resolved':
+            return {'needs_review': True, 'selected': False, 'suggested_choice': 'general' if 'general' in options else None,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; retain the whole goal and all outcomes.',
+                    'state': state}
         if len(options) == 1:
             # One eligible catalogue choice: code selects it. No invented
             # receipt and no fake inference; journal records the derivation.
@@ -565,18 +596,43 @@ class WorkflowService:
         evidence = self._features(state, gate_id=gate_id, menu=menu)
         question_id = 'gate-' + re.sub(r'[^A-Za-z0-9_-]', '-', gate_id)[:24] + '-' + menu['fingerprint'][:12]
         if self.helper is None:
-            raise ValueError('Choice helper unavailable; workflow selection refused')
-        self._refuse_rejected_retry(state, options, evidence, question_id, menu)
-        result = self.helper.choose_options(
-            options=options, evidence=evidence, phase='workflow_gate',
-            mission_id=state['mission_id'], secret_scope=self.secret_scope,
-            question_id=question_id)
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: Decision unavailable; main model chooses an eligible guide with rationale.',
+                    'state': state}
+        try:
+            self._refuse_rejected_retry(state, options, evidence, question_id, menu)
+        except ValueError as exc:
+            if 'previously rejected' not in str(exc):
+                raise
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; do not repeat unchanged inference.',
+                    'state': state}
+        try:
+            result = self.helper.choose_options(
+                options=options, evidence=evidence, phase='workflow_gate',
+                mission_id=state['mission_id'], secret_scope=self.secret_scope,
+                question_id=question_id)
+        except (RuntimeError, TimeoutError, OSError):
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: Decision unavailable; main model chooses an eligible guide with rationale.',
+                    'state': state}
         choice = result.get('decision')
-        if choice not in options:
-            raise ValueError('Typed decision is not an eligible menu choice')
+        if not result.get('ok') or result.get('needs_review') or choice not in options:
+            receipt = result.get('receipt') if isinstance(result.get('receipt'), dict) else {}
+            if receipt.get('request_id'):
+                state = self._ensure_receipt(state, receipt)
+            return {'needs_review': True, 'selected': False,
+                    'suggested_choice': choice if choice in options else None,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; do not repeat unchanged inference.',
+                    'state': state}
         receipt, fingerprint = self._check_choice(result, 'workflow_gate', choice, menu=menu)
         self._check_binding(state, receipt, phase='workflow_gate', menu=menu)
         state = self._ensure_receipt(state, receipt)
+        if args.get('advisory') is True:
+            return {'needs_review': False, 'selected': False,
+                    'suggested_choice': choice, 'selection_source': 'decision',
+                    'next': 'NEXT: main model selects an eligible guide with rationale; the recommendation is not a work veto.',
+                    'state': state}
         engine = self.catalog.choose(gate_id, choice, tier)
         if engine['revision'] != menu['revision'] or engine['menu_fingerprint'] != menu['fingerprint']:
             raise ValueError('Catalogue menu/revision changed during selection')

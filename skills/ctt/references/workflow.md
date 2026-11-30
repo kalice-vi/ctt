@@ -7,28 +7,11 @@ through a checkpoint.
 
 ## Order of operations
 
-1. Real Gate (`ctt_task(action="decision", phase="gate")` or the bundled helper),
-   then `ctt_task(action="route")`. Never assign a tier yourself. `menu` refuses
-   a task without a routed tier.
+1. Real Gate when available (`ctt_task(action="decision", phase="gate")` or the bundled helper), then `ctt_task(action="route")`. An absent/uncertain Decision on a new pyramid task records a conservative `main_fallback` route with `needs_review`, not a forged receipt; keep the main model working on permitted parts. Never assign a tier yourself. `menu` still needs a routed tier.
 2. `ctt_workflow(action="menu")` — opens **only** the current gate. The menu
    carries a catalogue `fingerprint` and `revision`, tier eligibility and at
    most one page of choices. There is no full-tree dump.
-3. `ctt_workflow(action="select")` — calls the native typed Decisions API over
-   a fixed-label feature contract (`domain`, `task_type`, `artifact_type`,
-   bounded booleans and `intake_revision`/`menu_revision`/`workflow_revision`).
-   No raw goal text, name, path or secret crosses the API boundary. The receipt
-   must be a real, non-review, native inference whose `input_fingerprint`
-   matches the exact menu; otherwise the tool refuses. A gate choice advances
-   to that family's gate; a workflow choice freezes the selection and its
-   `content_hash`. When the catalogue offers exactly one eligible choice, the
-   tool selects it deterministically and marks `deterministic: true` with
-   `inference_counted: false` — no receipt is invented. A rejected identical
-   packet is not retried: the service checks its mission journal and returns
-   the prior `request_id`/fingerprint before another inference. Changing a
-   caller `choice_id` does not change the packet or force a selection. Gather
-   genuinely changed task/menu evidence or report blocked/partial; do not keep
-   retrying to obtain a higher confidence. This guard suppresses sequential
-   retries, not identical calls already in flight concurrently.
+3. `ctt_workflow(action="select", advisory=true)` asks the Decision model for a recommendation without selecting; `ctt_workflow(action="select", choice_id="<eligible>", rationale="<bounded reason>")` then records the main model's choice, including an evidence-backed disagreement. A default `select` remains a legacy automatic selection path when a valid Decision confidently chooses. Uncertain/unavailable Decision returns `needs_review` and leaves the menu open; do not stop work or retry an unchanged packet. The main-owned choice is bound to the current tier/menu/revision, not attributed to Decision. The Decision packet uses fixed labels (`domain`, `task_type`, `artifact_type`, bounded booleans and intake/menu revision); no raw goal, path, name or secret crosses the API boundary. A gate choice advances to that family's gate; a workflow choice freezes its `content_hash`. With exactly one eligible option the old default can select deterministically without invented receipt. Source-linked work and current checks still govern completion; no recommendation grants side-effect permission.
 4. `ctt_workflow(action="page")` — returns **only** the current page and its
    node: immutable `content_hash`, node `source_ids` with hashes, and the guide.
    A later `page_id` that is not current is refused.
