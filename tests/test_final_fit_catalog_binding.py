@@ -51,19 +51,18 @@ class FinalFitAndSelection(unittest.TestCase):
     def test_catalog_growth_during_selection_cannot_bind_new_revision_to_old_menu(self):
         before = self.state()
         old_revision = self.service._revision()
-        fixture = fake_choice('general', 'catalog-race')
-        def grown_catalog(**kwargs):
-            candidate = self.service.catalog.materialize(['contract','test','delivery'],
-                'Concurrent catalogue branch', 'general')
-            proposed = self.service.catalog.propose(candidate)
-            result = self.service.catalog.activate(proposed['proposal_hash'],
-                fixtures.engine_evidence(proposed['candidate_hash']))
-            self.assertTrue(result['activated'], result)
-            self.assertNotEqual(self.service._revision(), old_revision)
-            return fixture(**kwargs)
-        with patch.object(self.helper, 'choose_options', grown_catalog):
-            with self.assertRaisesRegex(ValueError, 'catalog|menu|revision'):
-                self.service.select(before, {'gate_id':'root'})
+        menu = self.service.catalog.menu('root', self.service._tier(before))
+        candidate = self.service.catalog.materialize(['contract','test','delivery'],
+            'Concurrent catalogue branch', 'general')
+        proposed = self.service.catalog.propose(candidate)
+        result = self.service.catalog.activate(proposed['proposal_hash'],
+            fixtures.engine_evidence(proposed['candidate_hash']))
+        self.assertTrue(result['activated'], result)
+        self.assertNotEqual(self.service._revision(), old_revision)
+        # A main choice bound to the menu read before growth must be refused.
+        with self.assertRaisesRegex(ValueError, 'catalog|menu|revision'):
+            self.service.select(self.state(), {'choice_id': 'general',
+                'rationale': 'Main selects the general family.', 'revision': menu['revision']})
         self.assertEqual(self.state()['pyramid']['gate_id'], 'root')
         self.assertFalse(self.state()['pyramid']['selection'])
 

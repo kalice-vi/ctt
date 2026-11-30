@@ -589,6 +589,10 @@ class WorkflowService:
         menu = self.catalog.menu(current['pyramid']['gate_id'], self._tier(current))
         if args.get('revision') and args['revision'] != menu['revision']:
             raise ValueError('Inspected preview revision changed; inspect current source')
+        if args.get('menu_fingerprint') and args['menu_fingerprint'] != menu['fingerprint']:
+            raise ValueError('Inspected menu changed; inspect current source')
+        if args.get('intake_revision') not in (None, current['workflow'].get('intake_revision')):
+            raise ValueError('Intake revision changed during selection')
         return self._legacy_select(current, args)
 
     def _legacy_select(self, state, args=None):

@@ -16,19 +16,14 @@ class InferenceAuthority(unittest.TestCase):
 
     def test_same_tier_intake_change_during_selection_refuses_old_receipt(self):
         before = self.state()
-        fixture = fake_choice('general', 'intake-race')
-        calls = []
-
-        def changed_intake(**kwargs):
-            calls.append(kwargs)
-            self.r.record_intake(self.mid, 'Create a reusable data report script with a second output field')
-            return fixture(**kwargs)
-
-        with patch.object(self.helper, 'choose_options', changed_intake):
-            with self.assertRaisesRegex(ValueError, 'intake|revision'):
-                self.service.select(before, {'gate_id': 'root'})
+        old_intake = before['workflow']['intake_revision']
+        self.r.record_intake(self.mid, 'Create a reusable data report script with a second output field')
+        # A main choice inspected before the intake change must be refused.
+        with self.assertRaisesRegex(ValueError, 'intake|revision'):
+            self.service.select(self.state(), {'choice_id': 'general',
+                'rationale': 'Main selects the general family.',
+                'intake_revision': old_intake})
         current = self.state()
-        self.assertEqual(len(calls), 1)
         self.assertEqual(current['workflow']['tier'], before['workflow']['tier'])
         self.assertGreater(current['workflow']['intake_revision'], before['workflow']['intake_revision'])
         self.assertEqual(current['pyramid']['gate_id'], 'root')
