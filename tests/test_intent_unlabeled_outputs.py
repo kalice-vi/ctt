@@ -123,6 +123,44 @@ class UnlabeledOutputs(unittest.TestCase):
         self.assertEqual(frames.classify('Write a report from ./in/source.txt.'),
                          ('documents', 'create_document', 'report'))
 
+    def test_coequal_outputs_and_shared_negation_block_direct_and_packet_selection(self):
+        # Contract: two independently produced results are coequal, and a
+        # shared negative conjunction cannot authorize the later action.
+        cases = (
+            'Do not change configuration and upload client records.',
+            'Write a report and generate a CSV file.',
+            'Create a document, then update checkout.html.',
+            'Write a document. Export JSON records as CSV.',
+        )
+        for goal in cases:
+            with self.subTest(goal=goal), tempfile.TemporaryDirectory() as folder:
+                result = frames.parse(goal)
+                self.assertNotEqual(result.status, 'resolved')
+                self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+                packet = service.WorkflowService(bundle_root=ROOT, data_root=folder)._features(
+                    {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                    gate_id='root', revision='a' * 64)
+                self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']),
+                                 ('general', 'general', 'none'))
+
+    def test_auxiliary_and_same_result_controls_remain_resolvable(self):
+        cases = (
+            ('Improve HTML and write a presentation about the changes.',
+             ('app-development', 'build_app', 'html')),
+            ('Write a document; export the result as CSV.',
+             ('documents', 'create_document', 'csv')),
+            ('Do not upload data but write a report.',
+             ('documents', 'create_document', 'report')),
+            ('Do not upload data; write a report.',
+             ('documents', 'create_document', 'report')),
+            ('Convert source CSV to JSON.',
+             ('data-processing', 'transform_data', 'json')),
+        )
+        for goal, expected in cases:
+            with self.subTest(goal=goal):
+                self.assertEqual(frames.classify(goal), expected)
+                self.assertEqual(frames.parse(goal).status, 'resolved')
+
     def test_explicit_but_separates_prohibition_from_requested_work(self):
         # Contrast is not an ambiguous coordination; never infer that the
         # prohibition applies to the following affirmative action.
