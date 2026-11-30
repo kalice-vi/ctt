@@ -126,6 +126,22 @@ class RankingContract(unittest.TestCase):
         self.assertEqual(fixture.calls, [])
         self.assertNotIn(secret, json.dumps(out))
 
+    def test_private_material_filenames_are_refused_before_transport(self):
+        rank = self.require_ranker()
+        fixture = ScoreTransport()
+        for leak in ('Ref auth.json here', 'see .env_production', 'credentials.json',
+                     'id_rsa', 'C:/Users/x', '~/secret'):
+            bad = dict(OPTIONS, general=leak)
+            out = rank(bad, {}, transport=fixture)
+            self.assertFalse(out['ok'], leak)
+            self.assertTrue(out['can_continue'], leak)
+            self.assertEqual(fixture.calls, [], leak)
+            self.assertNotIn(leak, json.dumps(out))
+        out = rank(dict(OPTIONS, general='Environment setup notes for the report.'), {},
+                   transport=fixture)
+        self.assertTrue(out['ok'], out.get('error'))
+        self.assertEqual(len(fixture.calls), 1)
+
     def test_singleton_is_only_advice_without_inference(self):
         rank = self.require_ranker()
         fixture = ScoreTransport()
