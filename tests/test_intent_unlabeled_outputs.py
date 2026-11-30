@@ -45,6 +45,40 @@ class UnlabeledOutputs(unittest.TestCase):
                 packet = instance._features({'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}}, gate_id='root', revision='a'*64)
                 self.assertEqual((packet['domain'], packet['task_type'], packet['artifact_type']), ('general', 'general', 'none'))
 
+    def test_coordinated_producers_do_not_drop_a_deliverable(self):
+        for goal in ('Create a JSON summary and a CSV appendix.',
+                     'Build a data-cleaning script and write a PDF deployment guide.',
+                     'Build a data-cleaning script and write a guide.'):
+            with self.subTest(goal=goal), tempfile.TemporaryDirectory() as folder:
+                result = frames.parse(goal)
+                self.assertEqual(result.status, 'ambiguous')
+                self.assertEqual(result.reason_codes, ('multiple_outputs',))
+                self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+                packet = service.WorkflowService(bundle_root=ROOT, data_root=folder)._features(
+                    {'goal': goal, 'workflow': {'tier': 'standard', 'intake_revision': 1}},
+                    gate_id='root', revision='a'*64)
+                self.assertEqual((packet['domain'],packet['task_type'],packet['artifact_type']),
+                                 ('general','general','none'))
+
+    def test_coordinated_prohibitions_do_not_turn_into_permission(self):
+        goal = 'Do not upload local data or change configuration, and create a report.'
+        result = frames.parse(goal)
+        self.assertEqual(result.status, 'resolved')
+        self.assertEqual([(f.action, f.polarity) for f in result.frames],
+                         [('upload', 'prohibited'), ('change', 'prohibited'), ('create', 'affirmative')])
+        self.assertEqual(frames.classify(result), ('documents','create_document','report'))
+
+    def test_unknown_acronym_format_in_output_adjective_abstains(self):
+        goal = 'Create a DICOM image of a product.'
+        result = frames.parse(goal)
+        self.assertEqual(result.status, 'unsupported')
+        self.assertEqual(result.reason_codes, ('unsupported_output_format',))
+        self.assertEqual(frames.classify(result), ('general','general','none'))
+        self.assertEqual(frames.classify('Convert DICOM to JSON.'),
+                         ('data-processing','transform_data','json'))
+        self.assertEqual(frames.classify('Write a report about DICOM images.'),
+                         ('documents','create_document','report'))
+
     def test_explicit_but_separates_prohibition_from_requested_work(self):
         # Contrast is not an ambiguous coordination; never infer that the
         # prohibition applies to the following affirmative action.

@@ -290,6 +290,10 @@ def _polarity(segment, action_start, action):
         return "prohibited", False
     if re.search(r"\bbut\b", between, re.I):
         return "affirmative", True
+    # The alternative after a prohibited action remains within that ban.
+    # This check must precede the narrow-upload exception below.
+    if re.search(r"\bor\s*$", between, re.I):
+        return "prohibited", False
     first_action = _ACTION_RE.search(between)
     first = first_action.group(0).lower() if first_action else ""
     narrow = first in {"upload", "change", "modify"} and (first == "upload" or re.search(r"\bconfiguration\b", between))
@@ -304,6 +308,10 @@ def _multiple_outputs(body, action=None):
     if re.search(r"\b" + name + r"\b\s*,?\s*(?:files?\s+)?(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I):
         return True
     if action in {"create", "make", "generate", "write", "draft", "deliver", "export", "save", "render"}:
+        # Two independently named results of one production action cannot be
+        # represented by the catalogue's single requested-artifact field.
+        if re.search(r"\b" + name + r"\b\s+[a-z-]+\s+and\s+(?:an?\s+|the\s+)?\b" + name + r"\b\s+[a-z-]+\b", body, re.I):
+            return True
         return re.search(r"\b" + name + r"\b\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\s+(?:and|or)\s+(?:(?:a|an|the)\s+)?\b" + name + r"\b", body, re.I) is not None
     return False
 
@@ -372,6 +380,14 @@ def parse(raw) -> ParseResult:
         return ParseResult("unsupported", reason_codes=("unbalanced_quote",))
     if depth > 4:
         return ParseResult("limit_exceeded", reason_codes=("nesting_limit",))
+    raw_spans, _ = _quote_spans(raw)
+    raw_directives = _mask(raw, raw_spans or [])
+    # Case survives only here: a type-like uppercase modifier of a produced
+    # artifact is a claimed output encoding. If it lacks a catalogue label,
+    # resolving to artifact "none" would misrepresent the requested result.
+    upper_output = re.search(r"\b(?:create|make|generate|render|export|save|deliver)\s+(?:a|an|the)\s+([A-Z]{2,12})\s+(?:image|graphic|audio|video|film|archive|file)\b", raw_directives, re.I)
+    if upper_output and upper_output.group(1).isupper() and upper_output.group(1).lower() not in _FORMATS:
+        return ParseResult("unsupported", reason_codes=("unsupported_output_format",))
     masked = _mask(text, spans)
     example_start = _example_start(masked)
     if re.search(r"\b(?:if|unless|whether|depending on)\b", masked, re.I) and not re.search(r"\b(?:research|investigate|compare)\b", masked, re.I):
@@ -401,6 +417,13 @@ def parse(raw) -> ParseResult:
             matches.append(candidate)
         segment_example = re.search(r"\b(?:example|sample(?:\s+instruction)?|hypothetical\s+exercise)\s*:\s*", segment_masked, re.I)
         segment_hypothetical = bool(re.search(r"\bhypothetical\b", segment_masked, re.I))
+
+        if (len(matches) >= 2 and matches[0].group(0).lower() == "build"
+                and matches[1].group(0).lower() in {"write", "draft", "create"}
+                and re.search(r"\b(?:and|then)\b", segment_masked[matches[0].end():matches[1].start()], re.I)
+                and re.search(r"\b(?:script|app|application)\b", segment_masked[matches[0].end():matches[1].start()], re.I)
+                and re.search(r"\b(?:guide|report|document|appendix)\b", segment_masked[matches[1].end():], re.I)):
+            return ParseResult("ambiguous", tuple(frames), ("multiple_outputs",))
         if (len(matches) > 1 and re.search(r"\bnever\b", segment_masked[:matches[0].start()], re.I)
                 and re.search(r"\band\b", segment_masked[matches[0].end():matches[1].start()], re.I)
                 and not re.search(r"\bnever\b", segment_masked[matches[0].end():matches[1].start()], re.I)):
