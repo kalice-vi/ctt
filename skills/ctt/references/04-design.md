@@ -50,6 +50,15 @@ The SQLite journal owns revisions; do not set `revision` or `history` yourself.
    Recheck the exact final bytes after any repair. The agent's desire to
    perfect a result is not authorization to run an unbounded loop.
 
+For substantial or subjective work, state each decisive criterion in terms of
+the outcome the user can actually consume, including technical correctness and
+usability or perceived quality where relevant. When a real tradeoff exists,
+name the chosen approach, a materially different alternative and a falsifier:
+an observation that would make the choice wrong. Do not manufacture a fixed
+number of alternatives for a clear one-step task. Reserve a bounded observation
+and repair pass on the actual artifact; passing a plan schema is not a quality
+verdict. Keep risk, approval and specialist-skill boundaries unchanged.
+
 For Lite or truly one-step work use the smallest useful criterion and action;
 do not generate a decorative frame or a diagram. A plan shape alone cannot
 prove quality: test user-visible outcomes and compare time/cost on diverse

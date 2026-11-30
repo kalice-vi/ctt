@@ -22,6 +22,12 @@ Carry out the plan with tools. Make real progress each turn; do not narrate inte
 4. **Respect boundaries:** no out-of-scope/destructive/irreversible side effects without required confirmation. For external state changes, verify by read-back when feasible.
 5. **Handle failure with recovery:** read the actual error, diagnose the violated assumption and try a different bounded authorized path (another tool, existing component, smaller slice, or delegated specialist). Check the new result. A local defect gets local repair, but a failed cross-part relation or frame-invalidating assumption replans at the affected higher layer. On repeated unchanged failure, stop spinning → replan/branch/block, preserving the first artifact and evidence; do not abandon a feasible user outcome solely because one tool failed.
 6. **Refine after function:** treat the first usable artifact as staging, not completion. After its core check, repair any failed essential criteria in bounded iterations and recheck; do only polish needed to meet a stated criterion. When every essential criterion passes on the final bytes, freeze them and proceed to Verify → Decision → Close. Optional polish after closure is a separate task, never a reason to invalidate an already verified result. Reserve turns/time for full Verify and handoff rather than ending with an untested draft.
+   For substantial work, inspect the real consumption surface after the first
+   usable artifact. Record a specific weakness tied to an observation, or an
+   evidence-backed no-change decision. Repair essential weakness within the
+   bounded budget, then obtain a fresh observation on changed bytes; a valid
+   build alone does not show that a user-visible weakness was fixed. Do not
+   turn this into a mandatory creative loop for straightforward objective work.
 7. **Persist:** update `progress`, `evidence`, `current_step_file`, `next_action` in state.
 
 ## Delegation (optional)
