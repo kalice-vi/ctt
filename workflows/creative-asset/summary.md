@@ -4,7 +4,7 @@ Creative asset with source-linked checks and complete delivery.
 
 **Fits:** the requested work matches this procedure and all outcomes can be covered.
 
-**Procedure:** contract → design → build → delivery. Read the selected node guides before their work.
+**Procedure:** contract → design → build → review → delivery. Read the selected node guides before their work.
 
 **Not a fit unchanged:** the purpose, prerequisites, dependencies or requested outcomes materially differ.
 
