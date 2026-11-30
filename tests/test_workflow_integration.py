@@ -54,6 +54,8 @@ def fake_choice(decision, request_id='wf-req', *, test_mode=False, needs_review=
             'endpoint': 'https://generativelanguage.googleapis.com/v1beta/decisions',
             'inference_succeeded': not test_mode, 'decision_valid': not test_mode,
             'test_mode': test_mode, 'native_decisions': True,
+            'network_called': not test_mode,
+            'http_status': None if test_mode else 200,
             'input_fingerprint': fingerprint, 'feature_contract': ev,
             'option_ids': sorted(opts), 'option_criteria': opts, 'question_id': kw.get('question_id'),
             'criteria_fingerprint': hashlib.sha256(json.dumps(opts,sort_keys=True,separators=(',', ':'),ensure_ascii=False).encode()).hexdigest(),

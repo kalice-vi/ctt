@@ -126,6 +126,21 @@ class RankingContract(unittest.TestCase):
         self.assertEqual(fixture.calls, [])
         self.assertNotIn(secret, json.dumps(out))
 
+    def test_private_material_variants_are_refused_case_insensitively(self):
+        rank = self.require_ranker()
+        fixture = ScoreTransport()
+        for leak in ('[AUTH.JSON]', '[ID_RSA.pub]', '/etc/report-notes',
+                     '/var/tmp/report', '\\\\server\\share\\key'):
+            out = rank(dict(OPTIONS, general=leak), {}, transport=fixture)
+            self.assertFalse(out['ok'], leak)
+            self.assertTrue(out['can_continue'], leak)
+            self.assertEqual(fixture.calls, [], leak)
+            self.assertNotIn(leak, json.dumps(out))
+        for benign in ('Environment setup notes', 'dotenv is a library', '24/7 monitoring'):
+            out = rank(dict(OPTIONS, general=benign), {}, transport=fixture)
+            self.assertTrue(out['ok'], (benign, out.get('error')))
+            fixture.calls.clear()
+
     def test_private_material_filenames_are_refused_before_transport(self):
         rank = self.require_ranker()
         fixture = ScoreTransport()

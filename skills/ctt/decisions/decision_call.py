@@ -46,9 +46,11 @@ _SECRET_PATTERNS = (
     re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}"),
 )
 _PRIVATE_MATERIAL = re.compile(
-    r"(?:~[/\\]|(?:/home|/Users)/|[A-Za-z]:[/\\])"
-    r"|(?:^|[^\w.])(?:auth\.json|credentials\.json|id_rsa|id_ed25519|\.env)[\w.-]*"
-)
+    r"(?:~[/\\]|(?<![A-Za-z0-9])/(?:home|Users|etc|var|tmp|opt|root|srv|private|mnt|media|proc|sys)/"
+    r"|[A-Za-z]:[/\\])"
+    r"|\\[A-Za-z0-9._-]+\\"
+    r"|(?:^|[^\w.])(?:auth\.json|credentials\.json|id_rsa|id_ed25519|\.env)[\w.-]*",
+    re.IGNORECASE)
 _EVIDENCE_KEYS = frozenset({
     "phase", "step", "gate_id", "workflow_id", "node_id", "page_id", "family",
     "tier", "check_id", "verdict", "status", "checks", "failures", "metrics",

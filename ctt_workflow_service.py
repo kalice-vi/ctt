@@ -352,6 +352,9 @@ class WorkflowService:
             raise ValueError('Low-confidence decision needs review; no selection')
         if not result.get('native_decisions'):
             raise ValueError('Native typed Decisions receipt required')
+        if (receipt.get('native_decisions') is not True or receipt.get('network_called') is not True
+                or receipt.get('http_status') != 200 or not str(receipt.get('actual_model') or '').strip()):
+            raise ValueError('Receipt lacks native transport provenance')
         fingerprint = result.get('input_fingerprint')
         if not fingerprint or receipt.get('input_fingerprint') != fingerprint:
             raise ValueError('Receipt is not bound to the exact input fingerprint')
