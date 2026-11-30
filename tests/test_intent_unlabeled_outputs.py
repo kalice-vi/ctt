@@ -79,6 +79,50 @@ class UnlabeledOutputs(unittest.TestCase):
         self.assertEqual(frames.classify('Write a report about DICOM images.'),
                          ('documents','create_document','report'))
 
+    def test_coordinated_negation_with_comma_and_implicit_scope(self):
+        for goal, expected in (
+            ('Do not upload local data and change configuration.',
+             [('upload', 'prohibited'), ('change', 'prohibited')]),
+            ('Do not upload local data and change configuration, and create a report.',
+             [('upload', 'prohibited'), ('change', 'prohibited'), ('create', 'affirmative')]),
+            ('Do not convert CSV to JSON, and write a report.',
+             [('convert', 'prohibited'), ('write', 'affirmative')]),
+        ):
+            with self.subTest(goal=goal):
+                result = frames.parse(goal)
+                self.assertEqual([(f.action, f.polarity) for f in result.frames], expected)
+                self.assertEqual(result.status, 'resolved' if expected[-1][-1] == 'affirmative' else 'unsupported')
+        self.assertEqual(frames.classify('Do not convert CSV to JSON, and write a report.'),
+                         ('documents', 'create_document', 'report'))
+        # When coordination is not separated by a clear clause boundary,
+        # neither a dangerous verb nor its side effects may be inferred as permission.
+        for goal in ('Do not modify configuration and delete production data.',
+                     'Do not upload data and delete production records.'):
+            with self.subTest(unsafe=goal):
+                result = frames.parse(goal)
+                self.assertNotEqual(result.status, 'resolved')
+                self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+
+    def test_opaque_named_output_does_not_resolve_to_none_or_text(self):
+        for goal in ('Create a XYZ123 graphic.', 'Create `XYZ123` graphic.',
+                     'Generate x纪要 image.', 'Create a randomfmt text file.'):
+            with self.subTest(goal=goal):
+                result = frames.parse(goal)
+                self.assertEqual(result.status, 'unsupported')
+                self.assertEqual(result.reason_codes, ('unsupported_output_format',))
+                self.assertEqual(frames.classify(result), ('general', 'general', 'none'))
+        for goal in ('Write a report about XYZ123 graphics.',
+                     'Convert XYZ123 to JSON.', 'Create a plain text file.',
+                     'Create a blue image.', 'Create a 3D graphic.'):
+            with self.subTest(positive=goal):
+                self.assertEqual(frames.parse(goal).status, 'resolved')
+
+    def test_text_path_is_output_when_owned_by_write(self):
+        self.assertEqual(frames.classify('Write the summary to ./out/summary.txt.'),
+                         ('documents', 'create_document', 'text'))
+        self.assertEqual(frames.classify('Write a report from ./in/source.txt.'),
+                         ('documents', 'create_document', 'report'))
+
     def test_explicit_but_separates_prohibition_from_requested_work(self):
         # Contrast is not an ambiguous coordination; never infer that the
         # prohibition applies to the following affirmative action.

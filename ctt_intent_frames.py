@@ -128,7 +128,7 @@ def _split_segments(text, spans, example_start):
     masked = _mask(text, spans)
     cuts = []
     action_names = "|".join(sorted(_ACTIONS, key=len, reverse=True))
-    for match in re.finditer(r"\.(?=\s|$)|[;!?\n]+|\b(?:and\s+then|then)\b|,\s*(?=(?:" + action_names + r")\b)", masked, re.I):
+    for match in re.finditer(r"\.(?=\s|$)|[;!?\n]+|\b(?:and\s+then|then)\b|,\s*(?=(?:and\s+)?(?:" + action_names + r")\b)", masked, re.I):
         if example_start is not None and match.end() >= example_start:
             continue
         cuts.append((match.start(), match.end(), "coordination" if match.group(0).strip().lower() in {"then", "and then"} else "boundary"))
@@ -158,6 +158,8 @@ def _clean_head(value):
 
 def _target_kind(head, action):
     h = head.lower()
+    if action in {"write", "draft"} and re.match(r"summary\b", h) and not re.search(r"\bto\b", h):
+        return "documents"
     # An explicit document head outranks incidental subject-matter nouns.
     if re.match(r"(?:(?:legal|technical|project)\s+)?(?:contract|agreement|memorandum|specification|brief)\b", h):
         return "documents"
@@ -199,6 +201,8 @@ def _target(body, action):
         suffix = path.rsplit(".", 1)[-1].lower() if "." in path else ""
         file_type = suffix if suffix in _CODE_SUFFIXES else None
     head_source = before_path if path_matches else body
+    if path_matches:
+        head_source = re.sub(r"\bto\s*$", "", head_source, flags=re.I)
     head_source = re.split(r"\b(?:at|in|from|with|about|containing|explaining|quoting|as an? example|as a sample)\b", head_source, maxsplit=1, flags=re.I)[0]
     head_source = re.split(r"\band\s+(?:document|do not|don't|never|write|draft|explain|add|integrate)\b", head_source, maxsplit=1, flags=re.I)[0]
     head = _clean_head(head_source)
@@ -276,6 +280,10 @@ def _formats(body, action=None):
             output_format = _format_name(direct.group(1))
     if input_format and output_format == input_format and len(found) >= 2:
         output_format = _format_name(found[-1][0])
+    if output_format is None and action in {"write", "draft", "create", "make"}:
+        path = _PATH_RE.search(body)
+        if path and re.search(r"\bto\s*$", body[:path.start()], re.I) and re.search(r"\.txt\b", path.group(0), re.I):
+            output_format = "text"
     return input_format, output_format
 
 
@@ -294,6 +302,11 @@ def _polarity(segment, action_start, action):
     # This check must precede the narrow-upload exception below.
     if re.search(r"\bor\s*$", between, re.I):
         return "prohibited", False
+    # A coordinated configuration mutation after a prohibition remains a
+    # constraint; the narrow-upload exemption below is for a distinct task.
+    if action in {"change", "modify"} and re.search(r"\band\s*$", between, re.I):
+        if re.match(r"\s+(?:the\s+)?configuration\b", segment[action_start + len(action):], re.I):
+            return "prohibited", False
     first_action = _ACTION_RE.search(between)
     first = first_action.group(0).lower() if first_action else ""
     narrow = first in {"upload", "change", "modify"} and (first == "upload" or re.search(r"\bconfiguration\b", between))
@@ -329,6 +342,18 @@ def _unsupported_output(body, action, original_body=None):
         quoted = re.match(r"\s*(?:a|an|the)\s+([\"'`])([a-z][\w-]{0,31})\1\s+(?:image|graphic|audio|video|film|archive|file|document|report|spreadsheet|presentation)\b", original_body, re.I)
         if quoted and quoted.group(2).lower() not in _FORMATS:
             return True
+        # Opaque type-like modifiers are not ordinary style adjectives. The
+        # catalogue cannot label mixed alphanumeric, mixed-script or explicit
+        # *fmt output names; do not silently discard them as artifact "none".
+        unquoted = re.sub(r"[`\"']", "", original_body)
+        modifier = re.match(r"\s*(?:a|an|the)?\s*([\w-]+)\s+(?:text\s+)?(?:image|graphic|audio|video|film|archive|file)\b", unquoted, re.I)
+        if modifier:
+            name = modifier.group(1)
+            alpha = any(c.isalpha() for c in name)
+            mixed_alnum = alpha and any(c.isdigit() for c in name)
+            mixed_script = any(ord(c) > 127 for c in name) and any(c.isascii() and c.isalpha() for c in name)
+            if name.lower() not in _FORMATS and (mixed_alnum and not name[0].isdigit() or mixed_script or name.lower().endswith("fmt")):
+                return True
     if re.search(r"\b(?:to|into|as|in|output|format|file|files)\s+(?:an?\s+|the\s+)?\b" + unknown + r"\b", body, re.I):
         return True
     known_or_unknown = r"(?:" + _FORMAT_RE + r"|" + unknown + r")"
@@ -418,6 +443,13 @@ def parse(raw) -> ParseResult:
         segment_example = re.search(r"\b(?:example|sample(?:\s+instruction)?|hypothetical\s+exercise)\s*:\s*", segment_masked, re.I)
         segment_hypothetical = bool(re.search(r"\bhypothetical\b", segment_masked, re.I))
 
+        # A coordinated destructive verb after a prohibition is not a new
+        # authorization. Without an explicit boundary or contrast, abstain.
+        if (len(matches) >= 2
+                and re.search(r"\b(?:do not|don't|never)\b", segment_masked[:matches[0].start()], re.I)
+                and matches[1].group(0).lower() in {"delete", "remove"}
+                and re.search(r"\band\s*$", segment_masked[matches[0].end():matches[1].start()], re.I)):
+            return ParseResult("ambiguous", tuple(frames), ("mixed_negative_scope",))
         if (len(matches) >= 2 and matches[0].group(0).lower() == "build"
                 and matches[1].group(0).lower() in {"write", "draft", "create"}
                 and re.search(r"\b(?:and|then)\b", segment_masked[matches[0].end():matches[1].start()], re.I)
