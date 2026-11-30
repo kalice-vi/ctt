@@ -86,6 +86,13 @@ Red flags (do not claim): "should/probably/seems", satisfaction before evidence,
 4. **Adversarial final review:** ask what is most likely wrong or missing despite passing tests. Recheck the actual result after revisions; an earlier pass cannot certify changed bytes. Stop polishing only when essential criteria pass at their intended surface and remaining improvements are low-value or constrained by the agreed budget, or report partial/blocked honestly. Perfection is not an unbounded retry license.
 5. **Classify result:** `pass` | `fail` | `partial` | `blocked` from the observed criterion-level evidence, not the number of model calls. Bugfix/regression — prove the original symptom red/green; delegated work — inspect actual artifacts/diff/output rather than trusting the agent's report.
 
+For substantial or subjective work, keep technical validity, workflow
+completion and perceived quality as separate verdicts. Trace criterion →
+observation → weakness or evidence-backed no-change → bounded repair → fresh
+observation of the changed result. If the real user-visible consumption surface
+cannot be inspected, report that criterion unverified rather than substituting
+a proxy or inventing a quality win. This does not alter runtime authority.
+
 ## Completion freeze and bounded checks
 Do not freeze at the first structural pass: `staging artifact → core check → essential repair → all criteria pass → freeze exact final bytes → Verify/Close`. Polish is allowed before freeze only to satisfy a stated criterion; optional polish is a separate task after closure. A suspicion is a hypothesis: test it against the real behavior or consumption surface once; if it is disproved, do not edit speculatively. A later edit invalidates the old verdict: rerun decisive checks on the final bytes and register fresh evidence before another Verify/Close. Disclose genuinely out-of-scope limitations, but an untested required criterion is blocking even if the test tool is unavailable. Reserve enough time for evidence registration and handoff; a budget limit yields partial work, not a fictional pass.
 

@@ -1,5 +1,5 @@
 """Offline journal-bound retry regressions; fixtures are not live inference.
-Repeating a rejected exact choice packet must not call its helper again.
+An unchanged rejected packet is not retried, but main-owned work can continue.
 """
 import copy
 import hashlib
@@ -35,55 +35,70 @@ class RejectedWorkflowRetry(unittest.TestCase):
         return {'ok':True,'decision':receipt['result']['decision'],'needs_review':True,
                 'native_decisions':True,'test_mode':False,'input_fingerprint':fp,'receipt':receipt}
 
-    def test_repeat_and_preferred_labels_reuse_refusal_without_new_call(self):
+    def test_repeat_and_preferred_labels_return_continuation_without_new_call(self):
         stale=self.c.state_now()
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaisesRegex(ValueError,'Low-confidence'):self.svc.select(stale)
+            first=self.svc.select(stale)
+            self.assertTrue(first['needs_review'])
             journal_before=self.c.r.journal(self.c.mid)
-            for choice in (None,'general','app-development','build-app'):
+            for choice in (None, 'build-app'):
                 with self.subTest(choice=choice):
-                    with self.assertRaisesRegex(ValueError,'previously rejected|unchanged'):
-                        self.svc.select(stale,{'choice_id':choice})
+                    if choice is None:
+                        out=self.svc.select(stale)
+                        self.assertFalse(out.get('selected',False))
+                    else:
+                        with self.assertRaisesRegex(ValueError,'eligible'):
+                            self.svc.select(stale,{'choice_id':choice,
+                                                   'rationale':'Use the current menu only.'})
             self.assertEqual(len(self.calls),1)
             self.assertEqual(self.c.r.journal(self.c.mid),journal_before)
+            selected=self.svc.select(stale,{'choice_id':'app-development',
+                                            'rationale':'Main chooses the relevant eligible family.'})
+            self.assertEqual(selected['selection_source'],'main')
             self.assertFalse(self.c.state_now()['pyramid']['selection'])
 
     def test_new_service_and_registry_still_observe_durable_refusal(self):
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(self.c.state_now())
+            first=self.svc.select(self.c.state_now())
+            self.assertTrue(first['needs_review'])
             registry=type(self.c.r)(self.c.host.root(),bundle_root=self.c.bundle)
             other=integration.WS(self.c.bundle,self.c.host.root(),registry,self.helper)
-            with self.assertRaisesRegex(ValueError,'previously rejected|unchanged'):
-                other.select(self.c.state_now())
+            out=other.select(self.c.state_now())
+            self.assertTrue(out['needs_review'])
         self.assertEqual(len(self.calls),1)
 
     def test_changed_intake_has_fresh_packet_but_stale_passed_state_is_not_authority(self):
         stale=self.c.state_now()
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(stale)
+            first=self.svc.select(stale)
+            self.assertTrue(first['needs_review'])
             self.c.r.record_intake(self.c.mid,'Create and verify a JSON file')
             self.c.r.append_decision(self.c.mid,{'request_id':'fresh-intake-gate','step':'gate',
                 'status':'succeeded','actual_model':'gemini-decision-1','inference_succeeded':True,
                 'decision_valid':True,'test_mode':False,'result':{'decision':'NEW','needs_review':False}})
             self.c.r.route_task(self.c.mid)
-            with self.assertRaisesRegex(ValueError,'Low-confidence'):self.svc.select(stale)
+            fresh=self.svc.select(stale)
+            self.assertTrue(fresh['needs_review'])
         self.assertEqual(len(self.calls),2)
         self.assertNotEqual(self.calls[0]['input_fingerprint'],self.calls[1]['input_fingerprint'])
 
     def test_changed_catalogue_menu_allows_fresh_attempt(self):
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(self.c.state_now())
+            first=self.svc.select(self.c.state_now())
+            self.assertTrue(first['needs_review'])
             path=self.c.bundle/'workflows/gates/root.json'
             data=json.loads(path.read_text());data['title']=data['title']+' revised'
             path.write_text(json.dumps(data),encoding='utf-8')
             self.svc.catalog=type(self.svc.catalog)(self.c.bundle)
-            with self.assertRaisesRegex(ValueError,'Low-confidence'):self.svc.select(self.c.state_now())
+            fresh=self.svc.select(self.c.state_now())
+            self.assertTrue(fresh['needs_review'])
         self.assertEqual(len(self.calls),2)
         self.assertNotEqual(self.calls[0]['input_fingerprint'],self.calls[1]['input_fingerprint'])
 
     def test_unrelated_mission_rejection_does_not_block(self):
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(self.c.state_now())
+            first=self.svc.select(self.c.state_now())
+            self.assertTrue(first['needs_review'])
         other=self.c.r.ensure('other-session','Create a reusable data report script','other-intake')['mission_id']
         self.c.r.record_intake(other,'Create a reusable data report script');self.c.r.enable_pyramid(other)
         self.c.r.append_decision(other,{'request_id':'other-gate','step':'gate','status':'succeeded',
@@ -93,12 +108,14 @@ class RejectedWorkflowRetry(unittest.TestCase):
         called=[]
         def stop(**kw):called.append(True);raise RuntimeError('fresh unrelated attempt')
         with patch.object(self.helper,'choose_options',stop):
-            with self.assertRaisesRegex(RuntimeError,'fresh unrelated'):self.svc.select(self.c.r.get(other))
+            out=self.svc.select(self.c.r.get(other))
+            self.assertTrue(out['needs_review'])
         self.assertEqual(called,[True])
 
     def test_cross_profile_journal_rejection_does_not_block(self):
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(self.c.state_now())
+            first=self.svc.select(self.c.state_now())
+            self.assertTrue(first['needs_review'])
         other_root=Path(self.c.tmp.name)/'other-profile-data'
         registry=type(self.c.r)(other_root,bundle_root=self.c.bundle)
         mid=registry.ensure('profile-b','Create a reusable data report script','profile-b-intake')['mission_id']
@@ -112,14 +129,17 @@ class RejectedWorkflowRetry(unittest.TestCase):
         called=[]
         def stop(**kw):called.append(True);raise RuntimeError('fresh profile attempt')
         with patch.object(self.helper,'choose_options',stop):
-            with self.assertRaisesRegex(RuntimeError,'fresh profile'):svc.select(registry.get(mid))
+            out=svc.select(registry.get(mid))
+            self.assertTrue(out['needs_review'])
         self.assertEqual(called,[True])
 
     def test_changed_authoritative_feature_allows_new_packet(self):
         with patch.object(self.helper,'choose_options',self.rejected):
-            with self.assertRaises(ValueError):self.svc.select(self.c.state_now())
+            first=self.svc.select(self.c.state_now())
+            self.assertTrue(first['needs_review'])
             self.c.r.route_task(self.c.mid,signals=['needs_research'])
-            with self.assertRaisesRegex(ValueError,'Low-confidence'):self.svc.select(self.c.state_now())
+            fresh=self.svc.select(self.c.state_now())
+            self.assertTrue(fresh['needs_review'])
         self.assertEqual(len(self.calls),2)
         self.assertNotEqual(self.calls[0]['input_fingerprint'],self.calls[1]['input_fingerprint'])
 
@@ -127,13 +147,15 @@ class RejectedWorkflowRetry(unittest.TestCase):
         fake=integration.fake_choice('general','offline-success')
         with patch.object(self.helper,'choose_options',fake):
             out=self.svc.select(self.c.state_now())
-        self.assertEqual(out['choice_id'],'general')
-        self.assertEqual(self.c.state_now()['pyramid']['gate_id'],'general')
+        # Bare select is advisory now: the confident receipt is a suggestion,
+        # not an automatic freeze. Main still owns the actual choice.
+        self.assertEqual(out['suggested_choice'],'general')
+        self.assertFalse(out['selected'])
+        self.assertEqual(self.c.state_now()['pyramid']['gate_id'],'root')
 
     def test_stale_projection_cannot_unfreeze_an_existing_selection(self):
-        fake=integration.fake_choice('general','offline-frozen')
-        with patch.object(self.helper,'choose_options',fake):
-            self.svc.select(self.c.state_now())
+        self.svc.select(self.c.state_now(), {'choice_id': 'general',
+            'rationale': 'Main selects the general family covering the whole task.'})
         state=self.c.state_now()
         state['pyramid']={'required':True,'selection':{},'gate_id':'root'}
         called=[]

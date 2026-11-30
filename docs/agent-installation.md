@@ -18,6 +18,18 @@ or instruction hierarchy.
   for live Gate / Verify / Close decisions; absent key reports `unavailable`, never a
   fabricated inference.
 
+## 1a. Reviewer capability — check before the first task
+
+CTT's review step asks for an independent reviewer rather than self-assessment. That needs three things you should confirm **before** promising a review to the user:
+
+1. **Delegation**: the host session can start a subagent (a delegation tool or equivalent). Without it there is no independent reviewer.
+2. **Sight**: the reviewer model can actually see the artifact — vision for images, and the ability to run the page/player for interactive media. Confirm the subagent model has vision; do not assume the main model's vision transfers to the subagent.
+3. **Reach**: the reviewer can open the artifact at its real path (same workspace, or a copy you hand over) and read the frames/screenshots you captured.
+
+Cheapest probe: delegate a one-line task ("describe what is visible in <path>.png") and check that the answer matches the file rather than the brief.
+
+If any piece is missing, say so to the user **before** the work starts, name what is missing, and offer the options: configure a vision-capable subagent model, enable delegation, or accept measured self-review whose findings are labelled self-assessed. Never report a review as independent when it was not.
+
 ## 2. Install
 
 ### Local checkout (current)

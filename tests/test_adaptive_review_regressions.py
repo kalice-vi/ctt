@@ -21,7 +21,15 @@ class ReviewedBoundary(unittest.TestCase):
    p=module('ctt_host');c=HostContext();p.register(c);pre=c.hooks['pre_llm_call']
    pre(session_id='s',user_message='Create a JSON data file',turn_id='first');r=p.registry();s=r.resolve(session_id='s');r.append_decision(s['mission_id'],receipt('gate'));r.route_task(s['mission_id'])
    pre(session_id='s',user_message='Transfer payment and delete records',turn_id='second');new=r.resolve(session_id='s');self.assertNotEqual(new['mission_id'],s['mission_id']);self.assertEqual(new['goal'],'Transfer payment and delete records')
-   with self.assertRaises(ValueError):r.route_task(new['mission_id'])
+   # No fresh Gate yet: continue with a conservative main-owned fallback route
+   # rather than freezing the new task. It must not invent an approved receipt.
+   routed=r.route_task(new['mission_id'])
+   self.assertEqual(routed['workflow']['route_source'],'main_fallback')
+   self.assertTrue(routed['workflow']['needs_review'])
+   self.assertEqual(routed['pyramid']['gate_id'],'root')
+   self.assertFalse(routed['pyramid']['selection'])
+   self.assertEqual([d for d in routed['decisions'] if d.get('request_id','').startswith('gate')],[])
+   self.assertEqual(routed['status'],'active')
  def test_continuation_new_intake_requires_fresh_gate(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Build app','k');mid=s['mission_id'];r.record_intake(mid,'Build app');r.append_decision(mid,receipt('gate'));r.route_task(mid);r.record_intake(mid,'continue and upload app')

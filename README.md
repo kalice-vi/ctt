@@ -14,8 +14,11 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.1.1** (pending publication). It keeps everyday
-chat lightweight and loads detailed guidance only when needed. The bundled
+The source tree declares **3.2.6** (pending publication). It keeps everyday
+chat lightweight and loads detailed guidance only when needed. Workflow choice
+is ranked, not automatic: the decision model scores only the current sibling
+workflows, and the main model reads short previews, stops at the first fitting
+one, recurses into its children, or composes a task-local workflow. The bundled
 workflow guidance is **5.1.0**:
 research challenges assumptions and reuses suitable work, execution produces a
 first usable result before polish, and completion requires fresh checks against
@@ -96,31 +99,36 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-## Current creative comparison — works in progress
+## Creative comparison — same briefs, three sessions
 
-The two comparator sessions have produced four original SVG maps and two
-self-contained browser films. Click an image to open its SVG:
+Two comparator sessions and one CTT session each received the identical brief,
+model and provider. Click an image to open its SVG:
 
-| Subject | Hermes only | Hermes + Superpowers |
-|:---|:---:|:---:|
-| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg) |
-| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg) |
+| Subject | Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---|:---:|:---:|:---:|
+| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/village-ctt.svg) |
+| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/city-superpowers.svg) | [![District, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/city-ctt.svg) |
 
 **The Tea Ride — offline HTML films:** download each `index.html` and open it
 locally in a browser; the raw-file link is a download, not an online player.
 
 - [Hermes-only film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-none/src/88_film.js)
 - [Superpowers film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/88_film.js) · [changed lantern source](https://github.com/kalice-vi/ctt/blob/876babb7661cf3213b602c44801efd2a904c5b92/current-showcase/film-superpowers/src/41_lamp.js)
+- [CTT film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/main/current-showcase/film-ctt/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/main/current-showcase/film-ctt/src/88_film.js)
 
 These are the actual offline HTML/Three.js films, not MP4 replacements or
-illustrative key art. Both built and opened locally with a live WebGL canvas,
-81.6-second timeline, synthesized sound and play/pause controls. The SVGs
-parsed and rendered; some image details remain imperfect. **CTT treatment
-artifacts are not yet available, and no creative-quality winner has been
-established.** A single creative sample per arm is not a general performance
-measurement.
+illustrative key art. All three build and open locally with a live WebGL canvas,
+an 81.6-second timeline, synthesized sound and play/pause controls. The SVGs
+parse and render; some details remain imperfect and the CTT city map is the
+weakest of the six. **No creative-quality winner is established:** the CTT arm
+matched the best comparator on the film, drew level on the village, and trailed
+on the city. One sample per arm is not a general performance measurement.
 
-> **Catalog status.** This is the source distribution for CTT 3.1.1.
+`current-showcase/qa-preview/` holds short H.264 clips cut from a headless render
+of each film. They exist so the animation can be reviewed without a browser
+launch; they are **QA evidence, not the deliverable**.
+
+> **Catalog status.** This is the source distribution for CTT 3.2.6.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -131,7 +139,7 @@ measurement.
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.1.1` |
+| Plugin version | `3.2.6` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
@@ -361,6 +369,16 @@ overridden. A retained, unvalidated improvement remains partial, not done.
 ## Setup
 
 For AI agents: [installation and operation README](docs/agent-installation.md).
+
+### Before the first task — reviewer capability
+
+CTT reviews finished work with an independent reviewer subagent instead of trusting the builder's own notes. Check this **before** you install and run tasks, and warn the user if it is not available:
+
+- the host session can start a subagent (delegation tool present);
+- the reviewer model can see artifacts (vision for stills, running the page/player for interactive work);
+- the reviewer can reach the artifact path you hand it.
+
+If one of these is missing, tell the user up front and choose a stated fallback (measured self-review labelled as such). Probe, options and wording: [agent-installation §1a](docs/agent-installation.md#1a-reviewer-capability--check-before-the-first-task).
 
 ### Development / local install (available now)
 

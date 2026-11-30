@@ -16,6 +16,31 @@ def guide(path: Path) -> str:
 
 
 class GeneralQualityLoopGuidance(unittest.TestCase):
+    def test_substantial_work_owns_criterion_alternative_and_falsifier(self):
+        for path in (REF / '04-design.md', NODES / 'design' / 'guide.md'):
+            with self.subTest(path=path):
+                text = guide(path)
+                for marker in ('criterion', 'alternative', 'falsifier', 'tradeoff'):
+                    self.assertIn(marker, text)
+                self.assertIn('subjective', text)
+
+    def test_review_repair_is_bounded_and_observes_changed_result(self):
+        for path in (REF / '05-execute.md', REF / '06-verify.md',
+                     NODES / 'build' / 'guide.md', NODES / 'review' / 'guide.md'):
+            with self.subTest(path=path):
+                text = guide(path)
+                for marker in ('weakness', 'bounded', 'repair', 'observation'):
+                    self.assertIn(marker, text)
+                self.assertIn('no-change', text)
+
+    def test_quality_verdict_is_distinct_from_technical_validity(self):
+        for path in (REF / '06-verify.md', NODES / 'test' / 'guide.md'):
+            with self.subTest(path=path):
+                text = guide(path)
+                self.assertIn('technical validity', text)
+                self.assertIn('perceived quality', text)
+                self.assertIn('user-visible', text)
+
     def test_research_challenges_unknowns_and_checks_reuse_before_build(self):
         for path in (REF / '02-research.md', NODES / 'research' / 'guide.md'):
             with self.subTest(path=path):
@@ -81,9 +106,9 @@ class ReleaseVersionConsistency(unittest.TestCase):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         catalog = (ROOT / 'docs' / 'catalog-submission.md').read_text(encoding='utf-8')
         skill = (REF.parent / 'SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('version: 3.1.1', plugin)
-        self.assertIn('| Plugin version | `3.1.1` |', readme)
-        self.assertIn('version: "3.1.1"', catalog)
+        self.assertIn('version: 3.2.6', plugin)
+        self.assertIn('| Plugin version | `3.2.6` |', readme)
+        self.assertIn('version: "3.2.6"', catalog)
         self.assertIn('version: 5.1.0', skill)
         self.assertIn('| Bundled skill version | `5.1.0` |', readme)
         self.assertNotIn('version: 5.0.0', skill)

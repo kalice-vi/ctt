@@ -33,8 +33,8 @@ def main():
     ap.add_argument('--status',default='partial');ap.add_argument('--force-new',action='store_true')
     ap.add_argument('--signals',default='[]');ap.add_argument('--phase',default='gate')
     ap.add_argument('--options');ap.add_argument('--evidence');ap.add_argument('--question-id')
-    ap.add_argument('--workflow-action',default='status',dest='workflow_action',help='menu|select|page|next|review|reflect|propose|activate')
-    ap.add_argument('--gate-id');ap.add_argument('--choice-id');ap.add_argument('--page-id');ap.add_argument('--next-page')
+    ap.add_argument('--workflow-action',default='status',dest='workflow_action',help='menu|rank|inspect|select|compose|page|next|review|reflect|propose|activate')
+    ap.add_argument('--gate-id');ap.add_argument('--choice-id');ap.add_argument('--rationale');ap.add_argument('--revision');ap.add_argument('--page-id');ap.add_argument('--next-page')
     ap.add_argument('--source-tool-call-ids',default='[]');ap.add_argument('--node-sequence',default='[]')
     ap.add_argument('--title');ap.add_argument('--target');ap.add_argument('--parent-gate');ap.add_argument('--new-nodes',default='[]')
     args=ap.parse_args()
@@ -81,7 +81,10 @@ def main():
                     proposal_args['new_nodes'] = json.loads(args.new_nodes)
                 operation={
                     'menu':lambda:service.menu(state,{}),
-                    'select':lambda:service.select(state,{k:v for k,v in {'gate_id':args.gate_id}.items() if v}),
+                    'rank':lambda:service.rank(state,{k:v for k,v in {'gate_id':args.gate_id}.items() if v}),
+                    'inspect':lambda:service.inspect(state,{'choice_id':args.choice_id}),
+                    'select':lambda:service.select(state,{k:v for k,v in {'gate_id':args.gate_id,'choice_id':args.choice_id,'rationale':args.rationale,'revision':args.revision}.items() if v}),
+                    'compose':lambda:service.compose(state,{**proposal_args,'choice_id':args.choice_id}),
                     'page':lambda:service.page(state,{k:v for k,v in {'page_id':args.page_id}.items() if v}),
                     'next':lambda:service.next(state,{'page_id':args.page_id,'next_page':args.next_page,
                         'source_tool_call_ids':json.loads(args.source_tool_call_ids)}),

@@ -17,6 +17,30 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+
+def _intent_module():
+    """Load only this bundle's parser, even after foreign module preloading."""
+    name = 'ctt_intent_frames'
+    path = (HERE / (name + '.py')).resolve()
+    module = sys.modules.get(name)
+    origin = getattr(module, '__file__', None)
+    try:
+        trusted = isinstance(origin, (str, Path)) and Path(origin).resolve() == path
+    except (OSError, ValueError, TypeError):
+        trusted = False
+    if not trusted or not callable(getattr(module, 'classify', None)):
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return module
+
+
+def classify_intent(raw):
+    """Expose compatibility labels; they do not authorize selection."""
+    return _intent_module().classify(raw)
+
 _CATALOG_MODULES = {}
 FIT_IDS = ('keep', 'improve', 'create_child', 'core_proposal', 'insufficient_evidence')
 FIT_DESCRIPTIONS = {
@@ -84,57 +108,19 @@ def _has(text, pattern):
     return re.search(pattern, str(text).lower()) is not None
 
 
+def _active_intent(text):
+    """Return normalized text for scale only; frame scope stays parser-owned."""
+    return _norm(text)
+
+
 def neutral_domain(text):
-    """One fixed catalogue family label; never derived from private names/paths."""
-    if _has(text, r'\b(app|application|website|script|game|api|debug|fix|frontend|backend)\b'):
-        return 'app-development'
-    if _has(text, r'\b(research|investigate|citations|sources|survey|documentation|compare|source links)\b'):
-        return 'research'
-    if _has(text, r'\b(json|csv|reconcil|dataset|data|spreadsheet|xlsx|report)\b'):
-        return 'data-processing'
-    if _has(text, r'\b(invoice|tax|account|bookkeep|ledger|payroll)\b'):
-        return 'accounting'
-    if _has(text, r'\b(document|contract|draft|letter|policy)\b'):
-        return 'documents'
-    if _has(text, r'\b(deploy|operations|monitor|runbook|pipeline)\b'):
-        return 'operations'
-    if _has(text, r'\b(lesson|teach|student|quiz|curriculum)\b'):
-        return 'education'
-    if _has(text, r'\b(marketing|campaign|audience|brand)\b'):
-        return 'marketing'
-    if _has(text, r'\b(creative|design|image|asset|story)\b'):
-        return 'creative'
-    return 'general'
+    """Fixed-label domain from the same local projection as the decision packet."""
+    return classify_intent(text)[0]
 
 
 def neutral_task_type(text):
-    if _has(text, r'\b(fix|debug|repair|bug)\b'):
-        return 'fix_app'
-    if _has(text, r'\b(game)\b'):
-        return 'design_game'
-    if _has(text, r'\b(api|integration|endpoint)\b'):
-        return 'integrate_api'
-    if _has(text, r'\b(json)\b') and _has(text, r'\b(create|make|generate)\b'):
-        return 'create_json'
-    if _has(text, r'\b(reconcil|match|compare accounts)\b'):
-        return 'reconcile'
-    if _has(text, r'\b(transform|convert|migrate|clean)\b'):
-        return 'transform_data'
-    if _has(text, r'\b(research|investigate|sources|documentation|compare|source links)\b'):
-        return 'research'
-    if _has(text, r'\b(marketing|campaign)\b'):
-        return 'marketing'
-    if _has(text, r'\b(document|draft|letter)\b'):
-        return 'create_document'
-    if _has(text, r'\b(automat|workflow|pipeline)\b'):
-        return 'automate'
-    if _has(text, r'\b(teach|lesson|quiz)\b'):
-        return 'teach'
-    if _has(text, r'\b(creative|design|asset)\b'):
-        return 'creative'
-    if _has(text, r'\b(build|create|make|develop|script|app)\b'):
-        return 'build_app'
-    return 'general'
+    """Fixed-label task from the same local projection as the decision packet."""
+    return classify_intent(text)[1]
 
 
 def neutral_scale(text):
@@ -142,29 +128,8 @@ def neutral_scale(text):
 
 
 def neutral_artifact(text):
-    if _has(text, r'\b(markdown|note|document)\b') and _has(text, r'\b(compare|documentation|research)\b'):
-        return 'document'
-    if _has(text, r'\b(json)\b'):
-        return 'json'
-    if _has(text, r'\b(csv)\b'):
-        return 'csv'
-    if _has(text, r'\b(html|webpage|website)\b'):
-        return 'html'
-    if _has(text, r'\b(spreadsheet|xlsx|excel)\b'):
-        return 'spreadsheet'
-    if _has(text, r'\b(python|script|\.py)\b'):
-        return 'python-script'
-    if _has(text, r'\b(document|contract|letter)\b'):
-        return 'document'
-    if _has(text, r'\b(report)\b'):
-        return 'report'
-    if _has(text, r'\b(app|application)\b'):
-        return 'app'
-    if _has(text, r'\b(api|endpoint)\b'):
-        return 'api'
-    if _has(text, r'\b(text|txt)\b'):
-        return 'text'
-    return 'none'
+    """Fixed-label output artifact from the same projection as the packet."""
+    return classify_intent(text)[2]
 
 
 class WorkflowService:
@@ -301,6 +266,8 @@ class WorkflowService:
         """Fixed-label feature contract; sanitize_evidence allowlists it locally."""
         policy_spec = _load_local_policy(self.bundle_root)
         text = _norm(policy_spec.intent_text(state.get('goal', '')))
+        domain_label, task_label, artifact_label = classify_intent(state.get('goal', ''))
+        active_text = _active_intent(text)
         workflow = state.get('workflow') or {}
         flags = dict(workflow.get('intake_features') or {})
         # Routed upward signals are authoritative changed evidence too. Retain
@@ -309,15 +276,22 @@ class WorkflowService:
         for name in ('needs_research', 'multi_step', 'external_effect', 'high_risk',
                      'ambiguous', 'verification_failed'):
             flags[name] = bool(flags.get(name) or routed.get(name))
+        # Routing metadata must not erase separately requested actions merely
+        # because the fixed-label projection has room for one artifact type.
+        parsed = _intent_module().parse(state.get('goal', ''))
+        requested = [frame for frame in parsed.frames
+                     if frame.polarity == 'affirmative' and frame.mode == 'directive']
+        if len(requested) > 1:
+            flags['multi_step'] = True
         bound_revision = revision if revision is not None else self._revision()
         contract = {
             'phase': 'workflow_fit' if fit else 'workflow_gate',
             'gate_id': gate_id or (state.get('pyramid') or {}).get('gate_id') or 'root',
             'tier': self._tier(state),
-            'domain': neutral_domain(text),
-            'task_type': neutral_task_type(text),
-            'artifact_type': neutral_artifact(text),
-            'task_scale': neutral_scale(text),
+            'domain': domain_label,
+            'task_type': task_label,
+            'artifact_type': artifact_label,
+            'task_scale': neutral_scale(active_text),
             'revision': bound_revision,
             'workflow_revision': bound_revision,
             'intake_revision': int((state.get('workflow') or {}).get('intake_revision') or 0),
@@ -378,6 +352,9 @@ class WorkflowService:
             raise ValueError('Low-confidence decision needs review; no selection')
         if not result.get('native_decisions'):
             raise ValueError('Native typed Decisions receipt required')
+        if (receipt.get('native_decisions') is not True or receipt.get('network_called') is not True
+                or receipt.get('http_status') != 200 or not str(receipt.get('actual_model') or '').strip()):
+            raise ValueError('Receipt lacks native transport provenance')
         fingerprint = result.get('input_fingerprint')
         if not fingerprint or receipt.get('input_fingerprint') != fingerprint:
             raise ValueError('Receipt is not bound to the exact input fingerprint')
@@ -534,7 +511,94 @@ class WorkflowService:
         return {'menu': menu, 'frozen': bool(flow.get('selection')),
                 'next': NEXT_GATE % gate_id}
 
+    SELECTION_GUIDANCE = (
+        'Main model: be meticulous, objective and critically skeptical of every ranking. '
+        'Compare the preview against the original whole goal, outcomes, constraints and prerequisites. '
+        'Read highest score first; when sufficiently suitable, choose and stop reading lower siblings. '
+        'Rank is not proof of fit; if none fits, compose a task workflow from plan/nodes. '
+        'For a chosen parent, rank only its own children and repeat. Advice failure never stops authorized work.'
+    )
+
+    def rank(self, state, args=None):
+        """Score only the current sibling summaries without committing a choice."""
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        flow, tier = self._pyramid(state), self._tier(state)
+        if flow.get('selection'):
+            raise ValueError('Workflow selected; read its current guidance instead')
+        gate = flow.get('gate_id') or 'root'
+        if args.get('gate_id') and args['gate_id'] != gate:
+            raise ValueError('Ranking is limited to the current sibling group')
+        menu = self.catalog.menu(gate, tier)
+        eligible = [c for c in menu['choices'] if c.get('eligible')]
+        options, missing = {}, []
+        for choice in eligible:
+            try:
+                options[choice['id']] = self.catalog.preview(gate, choice['id'], tier)['summary']
+            except ValueError:
+                missing.append(choice['id'])
+        evidence = self._features(state, gate_id=gate, menu=menu)
+        result = {}
+        if not missing and callable(getattr(self.helper, 'rank_options', None)):
+            try:
+                result = self.helper.rank_options(options, evidence, mission_id=state['mission_id'], secret_scope=self.secret_scope)
+            except (RuntimeError, OSError, ValueError):
+                result = {}
+        ranking = result.get('ranking') or []
+        valid = (not missing and len(ranking) == len(eligible)
+                 and {x.get('id') for x in ranking if isinstance(x, dict)} == {x['id'] for x in eligible})
+        if not valid:
+            ranking = [{'id': c['id'], 'score': None, 'confidence': None} for c in eligible]
+            result = {}
+        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence')} for x in ranking]
+        receipt = result.get('receipt') or {}
+        if receipt.get('request_id'):
+            state = self._ensure_receipt(state, receipt)
+        source = result.get('source') or 'unavailable'
+        payload = {'gate_id': gate, 'ranking': compact, 'source': source,
+                   'request_id': receipt.get('request_id', ''),
+                   'input_fingerprint': result.get('input_fingerprint', ''),
+                   'menu_fingerprint': menu['fingerprint'], 'revision': menu['revision'],
+                   'intake_revision': state['workflow']['intake_revision']}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_ranking', payload)
+        by_id = {x['id']: x for x in eligible}
+        return {'ranking': [{**x, 'summary_source': by_id[x['id']].get('summary_source'),
+                             'summary_hash': by_id[x['id']].get('summary_hash')} for x in compact],
+                'selected': False, 'can_continue': True, 'source': source,
+                'needs_review': bool(result.get('needs_review', True)),
+                'missing_previews': missing, 'revision': menu['revision'],
+                'menu_fingerprint': menu['fingerprint'], 'selection_guidance': self.SELECTION_GUIDANCE,
+                'next': 'NEXT: inspect the highest-ranked summary; choose only if sufficiently suitable, otherwise inspect the next or compose.',
+                'state': state}
+
+    def inspect(self, state, args=None):
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        flow = self._pyramid(state)
+        gate, tier = flow.get('gate_id') or 'root', self._tier(state)
+        preview = self.catalog.preview(gate, args.get('choice_id'), tier)
+        state = self.r.checkpoint(state['mission_id'], 'workflow_inspection', {
+            'gate_id': gate, 'choice_id': preview['id'], 'summary_hash': preview['summary_hash'],
+            'revision': preview['revision'], 'menu_fingerprint': preview['menu_fingerprint'],
+            'intake_revision': state['workflow']['intake_revision']})
+        return {**preview, 'selection_guidance': self.SELECTION_GUIDANCE, 'state': state}
+
     def select(self, state, args=None):
+        args = args or {}
+        current = self.r.get(state['mission_id'])
+        if args.get('choice_id') is None:
+            # Bare select is advisory: it can suggest, never freeze a winner.
+            return self._legacy_select(current, {**args, 'advisory': True})
+        menu = self.catalog.menu(current['pyramid']['gate_id'], self._tier(current))
+        if args.get('revision') and args['revision'] != menu['revision']:
+            raise ValueError('Inspected preview revision changed; inspect current source')
+        if args.get('menu_fingerprint') and args['menu_fingerprint'] != menu['fingerprint']:
+            raise ValueError('Inspected menu changed; inspect current source')
+        if args.get('intake_revision') not in (None, current['workflow'].get('intake_revision')):
+            raise ValueError('Intake revision changed during selection')
+        return self._legacy_select(current, args)
+
+    def _legacy_select(self, state, args=None):
         args = args or {}
         if self.r is None:
             raise ValueError('Workflow selection requires authoritative runtime state')
@@ -552,6 +616,43 @@ class WorkflowService:
         options = self.catalog.choice_options(menu)
         if not options:
             raise ValueError('No usable workflow choices at this gate')
+        if args.get('choice_id') is not None:
+            # A main-owned choice is never a forged Decision receipt. The
+            # registry rechecks the current menu, tier and exact source.
+            choice = args['choice_id']
+            reason = args.get('rationale')
+            if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+                raise ValueError('Main choice needs a bounded non-empty rationale')
+            if self.r.redact(reason) != reason:
+                raise ValueError('Main choice rationale contains private material')
+            if choice not in options:
+                raise ValueError('Main choice is not eligible in the current menu')
+            engine = self.catalog.choose(gate_id, choice, tier)
+            payload = {
+                'request_id': '', 'choice_id': choice, 'kind': engine['kind'],
+                'gate_id': gate_id, 'tier': tier, 'selection_source': 'main',
+                'rationale': reason.strip(),
+                'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                'catalog_menu_fingerprint': menu['fingerprint'],
+                'menu_fingerprint': menu['fingerprint'],
+                'revision': engine['revision'],
+                'content_hash': engine.get('content_hash', ''),
+                'workflow_id': engine.get('workflow_id', ''),
+                'first_page': engine.get('page_id', ''),
+            }
+            state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
+            return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
+                    'selection_source': 'main', 'inference_counted': False,
+                    'revision': engine['revision'], 'content_hash': engine.get('content_hash', ''),
+                    'workflow_id': engine.get('workflow_id', ''),
+                    'first_page': engine.get('page_id', ''),
+                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'state': state}
+        intent = _intent_module().parse(state.get('goal', ''))
+        if intent.status != 'resolved':
+            return {'needs_review': True, 'selected': False, 'suggested_choice': 'general' if 'general' in options else None,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; retain the whole goal and all outcomes.',
+                    'state': state}
         if len(options) == 1:
             # One eligible catalogue choice: code selects it. No invented
             # receipt and no fake inference; journal records the derivation.
@@ -585,18 +686,43 @@ class WorkflowService:
         evidence = self._features(state, gate_id=gate_id, menu=menu)
         question_id = 'gate-' + re.sub(r'[^A-Za-z0-9_-]', '-', gate_id)[:24] + '-' + menu['fingerprint'][:12]
         if self.helper is None:
-            raise ValueError('Choice helper unavailable; workflow selection refused')
-        self._refuse_rejected_retry(state, options, evidence, question_id, menu)
-        result = self.helper.choose_options(
-            options=options, evidence=evidence, phase='workflow_gate',
-            mission_id=state['mission_id'], secret_scope=self.secret_scope,
-            question_id=question_id)
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: Decision unavailable; main model chooses an eligible guide with rationale.',
+                    'state': state}
+        try:
+            self._refuse_rejected_retry(state, options, evidence, question_id, menu)
+        except ValueError as exc:
+            if 'previously rejected' not in str(exc):
+                raise
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; do not repeat unchanged inference.',
+                    'state': state}
+        try:
+            result = self.helper.choose_options(
+                options=options, evidence=evidence, phase='workflow_gate',
+                mission_id=state['mission_id'], secret_scope=self.secret_scope,
+                question_id=question_id)
+        except (RuntimeError, TimeoutError, OSError):
+            return {'needs_review': True, 'selected': False,
+                    'next': 'NEXT: Decision unavailable; main model chooses an eligible guide with rationale.',
+                    'state': state}
         choice = result.get('decision')
-        if choice not in options:
-            raise ValueError('Typed decision is not an eligible menu choice')
+        if not result.get('ok') or result.get('needs_review') or choice not in options:
+            receipt = result.get('receipt') if isinstance(result.get('receipt'), dict) else {}
+            if receipt.get('request_id'):
+                state = self._ensure_receipt(state, receipt)
+            return {'needs_review': True, 'selected': False,
+                    'suggested_choice': choice if choice in options else None,
+                    'next': 'NEXT: main model chooses an eligible guide with rationale; do not repeat unchanged inference.',
+                    'state': state}
         receipt, fingerprint = self._check_choice(result, 'workflow_gate', choice, menu=menu)
         self._check_binding(state, receipt, phase='workflow_gate', menu=menu)
         state = self._ensure_receipt(state, receipt)
+        if args.get('advisory') is True:
+            return {'needs_review': False, 'selected': False,
+                    'suggested_choice': choice, 'selection_source': 'decision',
+                    'next': 'NEXT: main model selects an eligible guide with rationale; the recommendation is not a work veto.',
+                    'state': state}
         engine = self.catalog.choose(gate_id, choice, tier)
         if engine['revision'] != menu['revision'] or engine['menu_fingerprint'] != menu['fingerprint']:
             raise ValueError('Catalogue menu/revision changed during selection')
@@ -625,6 +751,41 @@ class WorkflowService:
             'state': state,
         }
 
+    def compose(self, state, args=None):
+        """Use a main-authored task procedure now; promotion is a separate act."""
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        reason = args.get('rationale')
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+            raise ValueError('Composition requires a bounded main-model rationale')
+        plan = self.catalog.task_plan(args.get('title'), args.get('node_sequence'), args.get('new_nodes', []))
+        if self.r.redact(plan) != plan or self.r.redact(reason) != reason:
+            raise ValueError('Task guidance contains credential material or exceeds journal string bounds; keep permitted work in the main plan')
+        first = self.catalog.task_page(plan)
+        tier = self._tier(state)
+        selected = {'workflow_id': first['workflow_id'], 'first_page': first['page_id'],
+                    'content_hash': first['content_hash'], 'revision': first['revision'],
+                    'scope': 'task_local', 'selection_source': 'main', 'request_id': '',
+                    'tier': tier, 'intake_revision': state['workflow'].get('intake_revision', 0)}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_composition', {
+            'gate_id': state['pyramid']['gate_id'], 'tier': tier,
+            'intake_revision': state['workflow'].get('intake_revision', 0),
+            'rationale': reason.strip(), 'plan': plan, 'selection': selected})
+        return {**selected, 'promoted': False, 'next': 'NEXT: read the first task-local node and work on all goal outcomes.', 'state': state}
+
+    def _selected_page(self, state, page_id=None):
+        flow = state['pyramid']
+        selected = flow['selection']
+        if selected.get('scope') == 'task_local':
+            return self.catalog.task_page(flow['task_plan'], page_id)
+        return self.catalog.page(selected['workflow_id'], page_id)
+
+    def _selected_node(self, state, node_id):
+        flow = state['pyramid']
+        if flow['selection'].get('scope') == 'task_local':
+            return self.catalog.task_node(flow['task_plan'], node_id)
+        return self.catalog.node(node_id)
+
     def page(self, state, args=None):
         args = args or {}
         flow = self._pyramid(state)
@@ -636,10 +797,10 @@ class WorkflowService:
             raise ValueError('Selected workflow pages are complete')
         if args.get('page_id') and args['page_id'] != current:
             raise ValueError('Only the current workflow page may be read')
-        page = self.catalog.page(selection['workflow_id'], current)
+        page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
-        node = self.catalog.node(page['node_id'])
+        node = self._selected_node(state, page['node_id'])
         state = self.r.checkpoint(state['mission_id'], 'workflow_page_read', {
             'page_id': current, 'node_id': node['node_id'],
             'content_hash': page['content_hash'],
@@ -665,7 +826,7 @@ class WorkflowService:
         current = flow.get('current_page')
         if not current or flow.get('read_page') != current:
             raise ValueError('Read the current page before advancing')
-        page = self.catalog.page(selection['workflow_id'], current)
+        page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
         allowed = list(page['next'])
@@ -701,7 +862,7 @@ class WorkflowService:
         verification = state.get('verification') or {}
         if verification.get('result') != 'pass':
             raise ValueError('Current passing verification evidence required for main review')
-        if self.catalog.page(selection['workflow_id'], selection['first_page'])['content_hash'] != selection.get('content_hash'):
+        if self._selected_page(state, selection['first_page'])['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed before main review')
         action = payload.get('action')
         rationale = str(payload.get('rationale') or '')
@@ -1051,6 +1212,12 @@ class WorkflowService:
         return result
 
     def dispatch(self, state, action, args=None):
+        if action == 'rank':
+            return self.rank(state, args)
+        if action == 'inspect':
+            return self.inspect(state, args)
+        if action == 'compose':
+            return self.compose(state, args)
         if action == 'menu':
             return self.menu(state, args)
         if action == 'select':
