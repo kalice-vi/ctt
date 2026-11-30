@@ -94,6 +94,21 @@ class UnlabeledOutputs(unittest.TestCase):
                 self.assertEqual(result.status, 'resolved' if expected[-1][-1] == 'affirmative' else 'unsupported')
         self.assertEqual(frames.classify('Do not convert CSV to JSON, and write a report.'),
                          ('documents', 'create_document', 'report'))
+        # An unseparated conjunction of side-effecting actions inherits the
+        # same prohibition; the order of the verbs must not change permission.
+        for goal, actions in (
+            ('Do not change configuration and upload client records.',
+             ('change', 'upload')),
+            ('Do not upload client records and change configuration.',
+             ('upload', 'change')),
+            ('Do not modify configuration and publish client records.',
+             ('modify', 'publish')),
+        ):
+            with self.subTest(shared_prohibition=goal):
+                result = frames.parse(goal)
+                self.assertNotEqual(result.status, 'resolved')
+                self.assertTrue(all(f.polarity == 'prohibited' for f in result.frames))
+                self.assertEqual(tuple(f.action for f in result.frames), actions)
         # When coordination is not separated by a clear clause boundary,
         # neither a dangerous verb nor its side effects may be inferred as permission.
         for goal in ('Do not modify configuration and delete production data.',

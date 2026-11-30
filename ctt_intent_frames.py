@@ -24,6 +24,9 @@ _ACTIONS = (
     "delete", "remove", "edit", "change",
 )
 _ACTION_RE = re.compile(r"\b(?:" + "|".join(sorted(_ACTIONS, key=len, reverse=True)) + r")\b", re.I)
+# Actions that directly affect external state are never inferred as permitted
+# merely because another external action is inside a shared prohibition.
+_EXTERNAL_ACTIONS = frozenset({"upload", "publish", "delete", "remove", "change", "modify", "edit"})
 _CODE_SUFFIXES = ("html", "htm", "js", "jsx", "ts", "tsx", "py", "css")
 _FORMATS = ("csv", "json", "html", "xlsx", "excel", "workbook", "spreadsheet", "pdf", "document", "report", "audio", "text", "txt")
 _FORMAT_MAP = {"xlsx": "spreadsheet", "excel": "spreadsheet", "workbook": "spreadsheet", "pdf": "document", "audio": "other", "txt": "text"}
@@ -311,6 +314,11 @@ def _polarity(segment, action_start, action):
     first = first_action.group(0).lower() if first_action else ""
     narrow = first in {"upload", "change", "modify"} and (first == "upload" or re.search(r"\bconfiguration\b", between))
     if narrow and action != first:
+        # Two external actions under a shared 'do not ... and ...' scope
+        # are constraints, not an inferred second authorization. The narrow
+        # exception still permits explicitly scoped local work afterwards.
+        if action in _EXTERNAL_ACTIONS and re.search(r"\band\s*$", between, re.I):
+            return "prohibited", False
         return "affirmative", True
     return "prohibited", False
 
