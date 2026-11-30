@@ -50,7 +50,7 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 
 ## Reviewer capability — warn before promising it
 
-For work whose quality has to be judged, prefer an independent reviewer over trusting your own notes: delegate a review of the finished artifact, handing over only the brief, the required criteria and the artifact handle — never your plan or self-assessment. Before promising that, confirm the capability and say so if it is missing: the host can start a subagent, the reviewer model can see the artifact (vision for stills, running the page/player for interactive work), and it can reach the path. If any is absent, tell the user up front, name what is missing, and fall back to measured self-review explicitly labelled as self-assessed. Keep the reviewer read-only; answer every finding; keep a revision only if findings strictly decrease.
+For work whose quality has to be judged, prefer an independent reviewer over trusting your own notes: delegate a review of the finished artifact, handing over only the brief, the required criteria and the artifact handle — never your plan or self-assessment. Announce the capability in your first progress line, before building: whether the host can start a subagent, whether the reviewer model can see the artifact (vision for stills, running the page/player for interactive work), and whether it can reach the path. If any is absent, say so up front, name what is missing, and fall back to measured self-review explicitly labelled as self-assessed; silently reviewing your own work and calling it review is a violation. Keep the reviewer read-only; answer every finding; keep a revision only if findings strictly decrease.
 
 ## Runtime and evidence
 
