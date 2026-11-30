@@ -30,6 +30,7 @@ def module(name, path=None):
 
 
 WS = module('integration_workflow_service', B / 'ctt_workflow_service.py').WorkflowService
+DEC = module('integration_decision_call', B / 'skills/ctt/decisions/decision_call.py')
 
 
 def fake_choice(decision, request_id='wf-req', *, test_mode=False, needs_review=False):
@@ -147,15 +148,18 @@ class WorkflowIntegration(unittest.TestCase):
         return self.r.get(self.mid)
 
     def select_path(self, workflow='general-json-check', family='general'):
-        with patch.object(self.host.helper(), 'choose_options', fake_choice(family, 'root-choice')):
-            root = self.call('menu')
-            first = self.call('select', gate_id='root')
+        # Main-owned choice: no Decision auto-selection is exercised here.
+        root = self.call('menu')
+        first = self.call('select', choice_id=family,
+                          rationale='Main selects the family covering the whole task.')
         self.assertEqual(first['kind'], 'gate')
         self.assertEqual(first['choice_id'], family)
-        with patch.object(self.host.helper(), 'choose_options', fake_choice(workflow, 'leaf-choice')):
-            leaf = self.call('select')
+        self.assertEqual(first['selection_source'], 'main')
+        leaf = self.call('select', choice_id=workflow,
+                         rationale='Main selects the workflow covering dependencies and outcomes.')
         self.assertEqual(leaf['kind'], 'workflow')
         self.assertEqual(leaf['choice_id'], workflow)
+        self.assertEqual(leaf['selection_source'], 'main')
         return root, leaf
 
     def observe(self, label):
@@ -201,10 +205,19 @@ class WorkflowIntegration(unittest.TestCase):
 
     def test_gate_selection_is_bound_to_exact_menu_revision_and_intake(self):
         menu = self.call('menu')['menu']
-        fixture = fake_choice('app-development', 'gate-bound')
-        with patch.object(self.host.helper(), 'choose_options', fixture):
-            out = self.call('select', gate_id='root')
-        evidence = fixture.calls[0]['evidence']
+        calls = []
+        def fake_rank(options, evidence=None, **kw):
+            calls.append({'options': options, 'evidence': dict(evidence or {})})
+            return {'ok': True, 'ranking': [{'id': k, 'score': 2.0, 'confidence': 0.9}
+                                            for k in options],
+                    'selected': False, 'can_continue': True, 'source': 'fixture',
+                    'test_mode': True, 'receipt': {},
+                    'input_fingerprint': DEC.rank_fingerprint(options, evidence)}
+        with patch.object(self.host.helper(), 'rank_options', fake_rank):
+            ranked = self.call('rank')
+        self.assertTrue(ranked['ok'], ranked.get('error'))
+        self.assertEqual(len(calls), 1)
+        evidence = calls[0]['evidence']
         self.assertEqual(evidence['gate_id'], 'root')
         self.assertEqual(evidence['tier'], menu['tier'])
         self.assertEqual(evidence['revision'], menu['revision'])
@@ -213,10 +226,18 @@ class WorkflowIntegration(unittest.TestCase):
         self.assertEqual(evidence['intake_revision'], self.state_now()['workflow']['intake_revision'])
         self.assertIn(evidence['domain'], {'general', 'data-processing', 'app-development', 'research'})
         self.assertIsInstance(evidence['needs_research'], bool)
-        self.assertEqual(out['menu_fingerprint'], fixture.calls[0]['receipt']['input_fingerprint'])
-        self.assertEqual(out['catalog_menu_fingerprint'], menu['fingerprint'])
+        self.assertEqual(ranked['menu_fingerprint'], menu['fingerprint'])
+        self.assertFalse(ranked['selected'])
+        self.assertEqual(self.state_now()['pyramid']['gate_id'], 'root')
+        out = self.call('select', choice_id='app-development',
+                        rationale='Main selects the family covering the whole requested app work.')
+        self.assertEqual(out['selection_source'], 'main')
+        self.assertFalse(out['inference_counted'])
         self.assertEqual(self.state_now()['pyramid']['gate_id'], 'app-development')
-        self.assertEqual(fixture.calls[0]['phase'], 'workflow_gate')
+        history = self.state_now()['pyramid']['gate_history'][-1]
+        self.assertEqual(history['menu_fingerprint'], menu['fingerprint'])
+        self.assertEqual(history['intake_revision'], menu['revision'] and self.state_now()['workflow']['intake_revision'])
+        self.assertFalse(history['request_id'])
 
     def test_leaf_selection_pages_and_advance_use_immutable_catalog(self):
         self.select_path(workflow='build-app', family='app-development')

@@ -147,13 +147,15 @@ class RejectedWorkflowRetry(unittest.TestCase):
         fake=integration.fake_choice('general','offline-success')
         with patch.object(self.helper,'choose_options',fake):
             out=self.svc.select(self.c.state_now())
-        self.assertEqual(out['choice_id'],'general')
-        self.assertEqual(self.c.state_now()['pyramid']['gate_id'],'general')
+        # Bare select is advisory now: the confident receipt is a suggestion,
+        # not an automatic freeze. Main still owns the actual choice.
+        self.assertEqual(out['suggested_choice'],'general')
+        self.assertFalse(out['selected'])
+        self.assertEqual(self.c.state_now()['pyramid']['gate_id'],'root')
 
     def test_stale_projection_cannot_unfreeze_an_existing_selection(self):
-        fake=integration.fake_choice('general','offline-frozen')
-        with patch.object(self.helper,'choose_options',fake):
-            self.svc.select(self.c.state_now())
+        self.svc.select(self.c.state_now(), {'choice_id': 'general',
+            'rationale': 'Main selects the general family covering the whole task.'})
         state=self.c.state_now()
         state['pyramid']={'required':True,'selection':{},'gate_id':'root'}
         called=[]

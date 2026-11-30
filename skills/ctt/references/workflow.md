@@ -11,7 +11,27 @@ through a checkpoint.
 2. `ctt_workflow(action="menu")` — opens **only** the current gate. The menu
    carries a catalogue `fingerprint` and `revision`, tier eligibility and at
    most one page of choices. There is no full-tree dump.
-3. `ctt_workflow(action="select", advisory=true)` asks the Decision model for a recommendation without selecting; `ctt_workflow(action="select", choice_id="<eligible>", rationale="<bounded reason>")` then records the main model's choice, including an evidence-backed disagreement. A default `select` remains a legacy automatic selection path when a valid Decision confidently chooses. Uncertain/unavailable Decision returns `needs_review` and leaves the menu open; do not stop work or retry an unchanged packet. The main-owned choice is bound to the current tier/menu/revision, not attributed to Decision. The Decision packet uses fixed labels (`domain`, `task_type`, `artifact_type`, bounded booleans and intake/menu revision); no raw goal, path, name or secret crosses the API boundary. A gate choice advances to that family's gate; a workflow choice freezes its `content_hash`. With exactly one eligible option the old default can select deterministically without invented receipt. Source-linked work and current checks still govern completion; no recommendation grants side-effect permission.
+3. `ctt_workflow(action="rank")` — one native score request scores only the
+   current siblings against a fixed suitability rubric and returns
+   `score`, `confidence`, `summary_source`/`summary_hash` per candidate. It
+   never selects and never reads lower levels. No credentials, malformed
+   scores, ties or all-low results keep catalogue order and a main-owned
+   continuation path.
+   `ctt_workflow(action="inspect", choice_id=...)` returns one short
+   source-bound Markdown preview plus critical-selection guidance. Read in
+   descending score order and stop at the first *sufficiently suitable*
+   candidate; ranking is advice, not proof of fit. Only then call
+   `ctt_workflow(action="select", choice_id=..., rationale=...)`. Selecting a
+   family exposes only its children; repeat rank→inspect→select there.
+   If no candidate fits, `ctt_workflow(action="compose", title=...,
+   node_sequence=[...], new_nodes=[...], rationale=...)` records a task-local
+   procedure from the plan and shared nodes and continues immediately;
+   reusable promotion is a later, separately reviewed step. Legacy automatic
+   `select` remains only for states without the ranking workflow.
+   Context/packet rules: fixed labels (`domain`, `task_type`, `artifact_type`,
+   bounded booleans, intake/menu revision) plus public previews; no raw goal,
+   path, name or secret crosses the boundary. Never fabricate a Decision
+   receipt for a rank, inspection, selection or composition.
 4. `ctt_workflow(action="page")` — returns **only** the current page and its
    node: immutable `content_hash`, node `source_ids` with hashes, and the guide.
    A later `page_id` that is not current is refused.

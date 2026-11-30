@@ -139,8 +139,15 @@ class BypassTerminalPromotion(unittest.TestCase):
         self.assertEqual(unchanged['workflow']['tier'], before['workflow']['tier'])
         self.assertEqual(new['route'], 'NEW')
         self.assertFalse(new.get('workflow', {}).get('tier'))
-        with self.assertRaises(ValueError):
-            r.route_task(new['mission_id'])
+        # Fresh unrouted task: main-fallback routing continues conservatively
+        # and never fabricates an approved Gate receipt.
+        routed = r.route_task(new['mission_id'])
+        self.assertEqual(routed['workflow']['route_source'], 'main_fallback')
+        self.assertTrue(routed['workflow']['needs_review'])
+        self.assertEqual(routed['pyramid']['gate_id'], 'root')
+        self.assertFalse(routed['pyramid']['selection'])
+        self.assertEqual(routed['status'], 'active')
+        self.assertFalse(any(d.get('step') == 'gate' for d in routed['decisions']))
         self.ctx.hooks['post_tool_call'](
             session_id='old', tool_name='terminal', args={'command': 'write'},
             result={'exit_code': 0}, tool_call_id='observed-after-promotion')

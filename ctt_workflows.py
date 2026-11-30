@@ -93,6 +93,12 @@ _RESERVED_NODE_FILES = frozenset({'node.json', 'guide.md'})
 _PROCESS_LOCKS = {}
 
 
+def _letter_token(text, length=12):
+    """Stable non-hex token so composed IDs cannot look like a credential."""
+    raw = hashlib.sha256(str(text).encode('utf-8')).hexdigest()
+    return ''.join(chr(ord('a') + int(c, 16)) for c in raw[:length])
+
+
 def digest(value):
     """Stable sha256 over canonical JSON, text or bytes."""
     if isinstance(value, bytes):
@@ -671,11 +677,39 @@ class Catalog:
         gates, workflows = self._load()[2], self._load()[3]
         gate = gates[gate_id]['meta']
         choices = self._choices(gate_id, gates, workflows, tier)
+        for choice in choices:
+            source = self._preview_source(choice)
+            path = self._path(*source.split('/'))
+            choice['summary_source'] = source
+            choice['summary_hash'] = digest(path.read_bytes()) if path.is_file() else ''
         payload = {'gate_id': gate_id, 'title': gate.get('title', gate_id),
                    'tier': tier, 'choices': choices}
         payload['fingerprint'] = digest(payload)
         payload['revision'] = self._revision()
         return payload
+
+    @staticmethod
+    def _preview_source(choice):
+        ident = choice['id']
+        if choice['kind'] == 'gate' and not ident.startswith('learned-'):
+            return 'workflows/gates/%s.md' % ident
+        return 'workflows/%s/summary.md' % ident
+
+    def preview(self, gate_id, choice_id, tier='standard'):
+        """Read only one offered candidate's short Markdown, never its guides."""
+        menu = self.menu(gate_id, tier)
+        choice = next((c for c in menu['choices'] if c['id'] == choice_id), None)
+        if choice is None or not choice['eligible']:
+            raise ValueError('Preview candidate is not eligible in the current menu')
+        path = self._path(*choice['summary_source'].split('/'))
+        if not path.is_file():
+            raise ValueError('Missing summary preview; repair catalog or compose task guidance')
+        text = path.read_text(encoding='utf-8')
+        if not text.strip() or len(text.encode('utf-8')) > 2400:
+            raise ValueError('Invalid summary preview size')
+        return {'id': choice_id, 'kind': choice['kind'], 'summary': text,
+                'source': choice['summary_source'], 'summary_hash': choice['summary_hash'],
+                'revision': menu['revision'], 'menu_fingerprint': menu['fingerprint']}
 
     def choose(self, gate_id, choice_id, tier='standard'):
         """Follow one menu choice. Returns only the next gate or the first page."""
@@ -698,6 +732,9 @@ class Catalog:
         """Hash workflow source plus every node file reachable from its pages."""
         workflow_dir = self._path('workflows', workflow_id)
         files = {}
+        summary = self._path('workflows', workflow_id, 'summary.md')
+        if summary.is_file():
+            files['summary.md'] = digest(summary.read_bytes())
         for entry in sorted(workflow_dir.glob('*.json')):
             if entry.is_symlink():
                 continue
@@ -777,6 +814,70 @@ class Catalog:
                 'content_hash': self._node_digest(node_id)}
 
     # --------------------------------------------------------------- learning
+    def task_plan(self, title, sequence, new_nodes=()):
+        """Normalize task-local guidance, not reusable source or executable code."""
+        if not isinstance(title, str) or not title.strip() or len(title) > 120:
+            raise ValueError('Task workflow needs a short title')
+        if not isinstance(sequence, list) or not sequence or len(sequence) > 8:
+            raise ValueError('Task workflow needs a bounded sequence of at most 8 nodes')
+        if not isinstance(new_nodes, (list, tuple)):
+            raise ValueError('New task nodes must be a list')
+        local = {}
+        for spec in new_nodes:
+            if (not isinstance(spec, dict) or set(spec) - {'node_id', 'title', 'guide'}
+                    or not _is_id(spec.get('node_id')) or not isinstance(spec.get('guide'), str)
+                    or not spec['guide'].strip() or len(spec['guide'].encode('utf-8')) > 12000
+                    or spec['node_id'] in local):
+                raise ValueError('Task-local new node must be bounded guidance only, never executable source')
+            local[spec['node_id']] = {'node_id': spec['node_id'],
+                'title': str(spec.get('title') or spec['node_id'])[:120], 'guide': spec['guide'],
+                'kind': 'guide', 'executable': False, 'version': 'task', 'summary': ''}
+        hashes = {}
+        for ident in sequence:
+            if not _is_id(ident):
+                raise ValueError('Unsafe task node ID')
+            if ident in local:
+                hashes[ident] = digest(local[ident])
+            else:
+                try:
+                    hashes[ident] = self._node_digest(ident)
+                except (OSError, ValueError, json.JSONDecodeError) as exc:
+                    raise ValueError('unknown or unreadable task node: %r' % (ident,)) from exc
+        if set(local) - set(sequence):
+            raise ValueError('Every new task node must appear in its node sequence')
+        result = {'title': title.strip(), 'node_sequence': list(sequence),
+                  'new_nodes': local, 'node_hashes': hashes}
+        result['content_hash'] = digest(result)
+        return result
+
+    def task_page(self, plan, page_id=None):
+        normalized = self.task_plan(plan['title'], plan['node_sequence'],
+            [{'node_id': n['node_id'], 'title': n['title'], 'guide': n['guide']}
+             for n in plan.get('new_nodes', {}).values()])
+        if normalized != plan:
+            raise ValueError('Task-local node source changed or plan content drift')
+        pages = ['%02d-%s' % (i + 1, n) for i, n in enumerate(plan['node_sequence'])]
+        if sum(len(v['guide'].encode('utf-8')) for v in plan['new_nodes'].values()) > 12000:
+            raise ValueError('Task workflow must stay bounded for the journal; plan in smaller steps')
+        ident = page_id or pages[0]
+        if ident not in pages:
+            raise ValueError('Unknown task-local page')
+        index = pages.index(ident)
+        return {'workflow_id': 'plan-' + _letter_token(plan['content_hash']), 'page_id': ident,
+                'title': plan['title'], 'node_id': plan['node_sequence'][index],
+                'next': pages[index + 1:index + 2], 'terminal': index == len(pages) - 1,
+                'content_hash': plan['content_hash'], 'revision': plan['content_hash']}
+
+    def task_node(self, plan, node_id):
+        self.task_page(plan)
+        if node_id not in plan['node_sequence']:
+            raise ValueError('Task node is not part of the current plan')
+        if node_id not in plan['new_nodes']:
+            return self.node(node_id)
+        spec = plan['new_nodes'][node_id]
+        return {**spec, 'sources': [], 'source_ids': [node_id],
+                'content_hash': plan['node_hashes'][node_id]}
+
     def materialize(self, sequence, title, parent_gate):
         """Build a hash-bound candidate workflow from existing shared node IDs."""
         if not isinstance(sequence, (list, tuple)) or not sequence:
@@ -1113,6 +1214,12 @@ class Catalog:
                 'learning': {'candidate_hash': candidate_hash,
                              'parent_gate': candidate['parent_gate'], 'version': 'v1'}}
         files['workflows/%s/workflow.json' % workflow_id] = json.dumps(meta, indent=2) + '\n'
+        files['workflows/%s/summary.md' % workflow_id] = (
+            '# ' + candidate['title'] + '\n\n'
+            'Use when this node sequence covers the whole task and its checks.\n\n'
+            '**Procedure:** ' + ' → '.join(sequence) + '.\n\n'
+            '**Do not use unchanged:** if a requested outcome, prerequisite or constraint is missing.\n'
+            'Main model assesses fit critically; rank is advice, not approval.\n')
         for index, node_id in enumerate(sequence):
             page_id = '%02d-%s' % (index + 1, node_id)
             nxt = ['%02d-%s' % (index + 2, sequence[index + 1])] if index + 1 < len(sequence) else []

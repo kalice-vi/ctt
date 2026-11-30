@@ -508,7 +508,90 @@ class WorkflowService:
         return {'menu': menu, 'frozen': bool(flow.get('selection')),
                 'next': NEXT_GATE % gate_id}
 
+    SELECTION_GUIDANCE = (
+        'Main model: be meticulous, objective and critically skeptical of every ranking. '
+        'Compare the preview against the original whole goal, outcomes, constraints and prerequisites. '
+        'Read highest score first; when sufficiently suitable, choose and stop reading lower siblings. '
+        'Rank is not proof of fit; if none fits, compose a task workflow from plan/nodes. '
+        'For a chosen parent, rank only its own children and repeat. Advice failure never stops authorized work.'
+    )
+
+    def rank(self, state, args=None):
+        """Score only the current sibling summaries without committing a choice."""
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        flow, tier = self._pyramid(state), self._tier(state)
+        if flow.get('selection'):
+            raise ValueError('Workflow selected; read its current guidance instead')
+        gate = flow.get('gate_id') or 'root'
+        if args.get('gate_id') and args['gate_id'] != gate:
+            raise ValueError('Ranking is limited to the current sibling group')
+        menu = self.catalog.menu(gate, tier)
+        eligible = [c for c in menu['choices'] if c.get('eligible')]
+        options, missing = {}, []
+        for choice in eligible:
+            try:
+                options[choice['id']] = self.catalog.preview(gate, choice['id'], tier)['summary']
+            except ValueError:
+                missing.append(choice['id'])
+        evidence = self._features(state, gate_id=gate, menu=menu)
+        result = {}
+        if not missing and callable(getattr(self.helper, 'rank_options', None)):
+            try:
+                result = self.helper.rank_options(options, evidence, mission_id=state['mission_id'], secret_scope=self.secret_scope)
+            except (RuntimeError, OSError, ValueError):
+                result = {}
+        ranking = result.get('ranking') or []
+        valid = (not missing and len(ranking) == len(eligible)
+                 and {x.get('id') for x in ranking if isinstance(x, dict)} == {x['id'] for x in eligible})
+        if not valid:
+            ranking = [{'id': c['id'], 'score': None, 'confidence': None} for c in eligible]
+            result = {}
+        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence')} for x in ranking]
+        receipt = result.get('receipt') or {}
+        if receipt.get('request_id'):
+            state = self._ensure_receipt(state, receipt)
+        source = result.get('source') or 'unavailable'
+        payload = {'gate_id': gate, 'ranking': compact, 'source': source,
+                   'request_id': receipt.get('request_id', ''),
+                   'input_fingerprint': result.get('input_fingerprint', ''),
+                   'menu_fingerprint': menu['fingerprint'], 'revision': menu['revision'],
+                   'intake_revision': state['workflow']['intake_revision']}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_ranking', payload)
+        by_id = {x['id']: x for x in eligible}
+        return {'ranking': [{**x, 'summary_source': by_id[x['id']].get('summary_source'),
+                             'summary_hash': by_id[x['id']].get('summary_hash')} for x in compact],
+                'selected': False, 'can_continue': True, 'source': source,
+                'needs_review': bool(result.get('needs_review', True)),
+                'missing_previews': missing, 'revision': menu['revision'],
+                'menu_fingerprint': menu['fingerprint'], 'selection_guidance': self.SELECTION_GUIDANCE,
+                'next': 'NEXT: inspect the highest-ranked summary; choose only if sufficiently suitable, otherwise inspect the next or compose.',
+                'state': state}
+
+    def inspect(self, state, args=None):
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        flow = self._pyramid(state)
+        gate, tier = flow.get('gate_id') or 'root', self._tier(state)
+        preview = self.catalog.preview(gate, args.get('choice_id'), tier)
+        state = self.r.checkpoint(state['mission_id'], 'workflow_inspection', {
+            'gate_id': gate, 'choice_id': preview['id'], 'summary_hash': preview['summary_hash'],
+            'revision': preview['revision'], 'menu_fingerprint': preview['menu_fingerprint'],
+            'intake_revision': state['workflow']['intake_revision']})
+        return {**preview, 'selection_guidance': self.SELECTION_GUIDANCE, 'state': state}
+
     def select(self, state, args=None):
+        args = args or {}
+        current = self.r.get(state['mission_id'])
+        if args.get('choice_id') is None:
+            # Bare select is advisory: it can suggest, never freeze a winner.
+            return self._legacy_select(current, {**args, 'advisory': True})
+        menu = self.catalog.menu(current['pyramid']['gate_id'], self._tier(current))
+        if args.get('revision') and args['revision'] != menu['revision']:
+            raise ValueError('Inspected preview revision changed; inspect current source')
+        return self._legacy_select(current, args)
+
+    def _legacy_select(self, state, args=None):
         args = args or {}
         if self.r is None:
             raise ValueError('Workflow selection requires authoritative runtime state')
@@ -661,6 +744,41 @@ class WorkflowService:
             'state': state,
         }
 
+    def compose(self, state, args=None):
+        """Use a main-authored task procedure now; promotion is a separate act."""
+        args = args or {}
+        state = self.r.get(state['mission_id'])
+        reason = args.get('rationale')
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
+            raise ValueError('Composition requires a bounded main-model rationale')
+        plan = self.catalog.task_plan(args.get('title'), args.get('node_sequence'), args.get('new_nodes', []))
+        if self.r.redact(plan) != plan or self.r.redact(reason) != reason:
+            raise ValueError('Task guidance contains credential material or exceeds journal string bounds; keep permitted work in the main plan')
+        first = self.catalog.task_page(plan)
+        tier = self._tier(state)
+        selected = {'workflow_id': first['workflow_id'], 'first_page': first['page_id'],
+                    'content_hash': first['content_hash'], 'revision': first['revision'],
+                    'scope': 'task_local', 'selection_source': 'main', 'request_id': '',
+                    'tier': tier, 'intake_revision': state['workflow'].get('intake_revision', 0)}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_composition', {
+            'gate_id': state['pyramid']['gate_id'], 'tier': tier,
+            'intake_revision': state['workflow'].get('intake_revision', 0),
+            'rationale': reason.strip(), 'plan': plan, 'selection': selected})
+        return {**selected, 'promoted': False, 'next': 'NEXT: read the first task-local node and work on all goal outcomes.', 'state': state}
+
+    def _selected_page(self, state, page_id=None):
+        flow = state['pyramid']
+        selected = flow['selection']
+        if selected.get('scope') == 'task_local':
+            return self.catalog.task_page(flow['task_plan'], page_id)
+        return self.catalog.page(selected['workflow_id'], page_id)
+
+    def _selected_node(self, state, node_id):
+        flow = state['pyramid']
+        if flow['selection'].get('scope') == 'task_local':
+            return self.catalog.task_node(flow['task_plan'], node_id)
+        return self.catalog.node(node_id)
+
     def page(self, state, args=None):
         args = args or {}
         flow = self._pyramid(state)
@@ -672,10 +790,10 @@ class WorkflowService:
             raise ValueError('Selected workflow pages are complete')
         if args.get('page_id') and args['page_id'] != current:
             raise ValueError('Only the current workflow page may be read')
-        page = self.catalog.page(selection['workflow_id'], current)
+        page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
-        node = self.catalog.node(page['node_id'])
+        node = self._selected_node(state, page['node_id'])
         state = self.r.checkpoint(state['mission_id'], 'workflow_page_read', {
             'page_id': current, 'node_id': node['node_id'],
             'content_hash': page['content_hash'],
@@ -701,7 +819,7 @@ class WorkflowService:
         current = flow.get('current_page')
         if not current or flow.get('read_page') != current:
             raise ValueError('Read the current page before advancing')
-        page = self.catalog.page(selection['workflow_id'], current)
+        page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
         allowed = list(page['next'])
@@ -737,7 +855,7 @@ class WorkflowService:
         verification = state.get('verification') or {}
         if verification.get('result') != 'pass':
             raise ValueError('Current passing verification evidence required for main review')
-        if self.catalog.page(selection['workflow_id'], selection['first_page'])['content_hash'] != selection.get('content_hash'):
+        if self._selected_page(state, selection['first_page'])['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed before main review')
         action = payload.get('action')
         rationale = str(payload.get('rationale') or '')
@@ -1087,6 +1205,12 @@ class WorkflowService:
         return result
 
     def dispatch(self, state, action, args=None):
+        if action == 'rank':
+            return self.rank(state, args)
+        if action == 'inspect':
+            return self.inspect(state, args)
+        if action == 'compose':
+            return self.compose(state, args)
         if action == 'menu':
             return self.menu(state, args)
         if action == 'select':

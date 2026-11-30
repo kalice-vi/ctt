@@ -39,11 +39,12 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
    Lite stays light.
    The runtime records plan revisions; it cannot judge whether the plan is wise.
    For a new host task with
-   `pyramid.required`, load `references/workflow.md` and open the workflow gate
-   with `ctt_workflow(action="menu")`; Decision suggests a branch. On uncertainty
-   or disagreement, use `ctt_workflow(action="select", choice_id="<eligible>",
-   rationale="<bounded reason>")` for an explicitly main-owned choice, not a
-   fabricated Decision receipt. Read one page at a time and advance with observed source IDs.
+   `pyramid.required`, load `references/workflow.md` and call
+   `ctt_workflow(action="rank")` for advisory sibling scores, `inspect` each
+   preview from highest score until one is sufficiently suitable, then
+   `select(choice_id, rationale)`. Do not trust the ranking; be meticulous and
+   critical. If none fits, `compose` a task-local procedure from the plan and
+   existing nodes (new guidance nodes allowed) and continue immediately.
    **Lite:** criterion → Execute → actual checks → explicit Verify event → deterministic Close. **Standard:** Research → optional Strategy/Design → Execute → actual checks → real Verify → real Close. **Controlled:** Standard plus explicit authority/approval safeguards before external/high-stakes action. User/host approval is separate from a model verdict.
 5. If research, ambiguity, failure, dependencies or risk emerges, call `ctt_task(action="route", signals=["needs_research"])` before the expanded work. Allowed upward signals: needs_research, ambiguous, multi_step, verification_failed, external_effect, high_risk. CLI: `--signals '["needs_research"]'`. Routes only escalate; do not relabel work to finish cheaply.
 
@@ -64,6 +65,7 @@ Default: gemini-decision-1, native POST /v1beta/decisions, typed closed options,
 
 - Lite: attempt the real Gate when available; uncertain/missing Decision keeps the work in Standard-or-higher `main_fallback` and retains review status. Verification and close are evidence-linked; do not claim a model call occurred when it did not.
 - Standard/Controlled: ask real Gate, Verify and Close when available. A failed/uncertain Decision never halts authorized main-model work; preserve receipts and continue with checked guidance. Completion approval remains distinct from progress. Material route/replan/tradeoff uncertainty may request semantic advice; mechanical advance does not.
+- Workflow choice is main-owned. `rank` asks the native score API for sibling suitability scores only; `inspect` reads one short source-bound preview; main selects critically or `compose`s a task-local procedure. Rank never selects, never vetoes and never substitutes for whole-goal reasoning. If a sibling fits adequately, stop reading lower candidates.
 - Legacy/unrouted states retain existing audit. Context classification cannot substitute for Verify.
 - Private content stays local; bundled phases send sanitized metadata by default. No model grants permission or overrides failed deterministic checks.
 - `decision_call.py --state ... --audit` checks coverage offline. Report actual `tracking.gemini-decision-1_calls` and key routes; failures/cache/dry-run/vision are not successful inference.

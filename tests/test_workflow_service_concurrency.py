@@ -122,10 +122,12 @@ class ServiceConcurrencyIntegration(unittest.TestCase):
         return result, fixture
 
     def select_path(self):
-        self.choose('general', 'root-choice', 'menu')
-        first, _ = self.choose('general', 'root-choice', 'select', {'gate_id': 'root'})
+        self.service.menu(self.state(), {})
+        first = self.service.select(self.state(), {'choice_id': 'general',
+            'rationale': 'Main selects the family covering the whole task.'})
         self.assertEqual(first['kind'], 'gate')
-        leaf, _ = self.choose('general-json-check', 'leaf-choice', 'select')
+        leaf = self.service.select(self.state(), {'choice_id': 'general-json-check',
+            'rationale': 'Main selects the workflow covering dependencies and outcomes.'})
         self.assertEqual(leaf['kind'], 'workflow')
         return leaf['state']
 

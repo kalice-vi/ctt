@@ -56,8 +56,8 @@ class IntegrationSecurity(unittest.TestCase):
             'result':{'decision':'NEW','needs_review':False}})
         c.r.route_task(fresh)
         svc = c.host.service()
-        with patch.object(c.host.helper(),'choose_options',fake_choice('general','niche-root')):
-            svc.select(c.r.get(fresh))
+        svc.select(c.r.get(fresh), {'choice_id': 'general',
+            'rationale': 'Main selects the general family covering the whole task.'})
         svc.helper = SimpleNamespace(choose_options=capture)
         with self.assertRaises(StopAtChoice):
             svc.select(c.r.get(fresh))
