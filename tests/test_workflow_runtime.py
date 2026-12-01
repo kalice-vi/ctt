@@ -134,9 +134,40 @@ class WorkflowRuntime(unittest.TestCase):
             self.r.record_tool('synthetic-session', '', 'terminal', {}, result, source)
             with self.assertRaisesRegex(ValueError, 'failed|current|after|read'):
                 self.r.checkpoint(self.mid, 'workflow_advance', {'page_id':'01-contract','node_id':'contract','next_page':'02-build','source_tool_call_ids':[source]})
-        with self.assertRaisesRegex(ValueError, 'after|read|stale'):
-            self.r.checkpoint(self.mid, 'workflow_advance', {'page_id':'01-contract','node_id':'contract','next_page':'02-build','source_tool_call_ids':['before-read']})
         self.assertEqual(self.r.get(self.mid)['pyramid']['current_page'], '01-contract')
+
+    def test_observation_from_a_previous_page_cannot_advance_the_next_one(self):
+        """Cross-page reuse is the stale case; within one page either order is work.
+
+        The window opens when the previous page completed, so evidence recorded before
+        this page's read but after the last advance is this page's own work - three
+        recorded arms did the work first and read the guide afterwards. Evidence from
+        before that boundary still belongs to an earlier page and stays refused.
+        """
+        self.choose()
+        catalog = self.r._catalog()
+        page1 = catalog.page(self.r.get(self.mid)['pyramid']['selection']['workflow_id'], '01-contract')
+        self.r.checkpoint(self.mid, 'workflow_page_read',
+                          {'page_id': page1['page_id'], 'node_id': page1['node_id']})
+        self.r.record_tool('synthetic-session', '', 'terminal', {}, {'exit_code': 0}, 'page-one-work')
+        self.r.checkpoint(self.mid, 'workflow_advance', {
+            'page_id': page1['page_id'], 'node_id': page1['node_id'],
+            'next_page': page1['next'][0], 'source_tool_call_ids': ['page-one-work']})
+        page2 = catalog.page(self.r.get(self.mid)['pyramid']['selection']['workflow_id'], page1['next'][0])
+        # read page two, then work it: both orders are this page's own work
+        self.r.checkpoint(self.mid, 'workflow_page_read',
+                          {'page_id': page2['page_id'], 'node_id': page2['node_id']})
+        self.r.record_tool('synthetic-session', '', 'terminal', {}, {'exit_code': 0}, 'page-two-work')
+        with self.assertRaisesRegex(ValueError, 'previous page|earlier page|started at'):
+            self.r.checkpoint(self.mid, 'workflow_advance', {
+                'page_id': page2['page_id'], 'node_id': page2['node_id'],
+                'next_page': page2['next'][0] if page2['next'] else None,
+                'source_tool_call_ids': ['page-one-work']})
+        state = self.r.checkpoint(self.mid, 'workflow_advance', {
+            'page_id': page2['page_id'], 'node_id': page2['node_id'],
+            'next_page': page2['next'][0] if page2['next'] else None,
+            'source_tool_call_ids': ['page-two-work']})
+        self.assertEqual(state['pyramid']['current_page'], page2['next'][0] if page2['next'] else None)
 
     def test_failed_actual_check_cannot_certify_verification(self):
         self.r.record_tool('synthetic-session', '', 'terminal', {}, {'exit_code': 1, 'output': 'assertion failed'}, 'failed-check')

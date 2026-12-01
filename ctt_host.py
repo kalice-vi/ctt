@@ -84,11 +84,20 @@ def load_hot(name,path=None):
 HOT_MODULES=('ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
 
 def disk_stamp():
-    """Identity of the bytes currently on disk, loaded or not."""
+    """Identity of the bytes currently on disk, loaded or not.
+
+    Feed each module's sha256 digest, the same 32 bytes code_stamp feeds for a loaded
+    module. Hashing the raw file here made code != code_disk on every healthy process,
+    because the two sides digested different things: a caller that treats the mismatch
+    as "the process is older than the tree" then had no way to ever see them agree, so
+    the stamp could only ever raise a false alarm - and a gate that always fires is one
+    you learn to ignore.
+    """
     h=hashlib.sha256()
     for name in HOT_MODULES:
         p=HERE/(name+'.py')
-        h.update(name.encode());h.update(p.read_bytes() if p.is_file() else b'<missing>')
+        h.update(name.encode())
+        h.update(hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b'<missing>')
     return h.hexdigest()[:16]
 
 def code_stamp():

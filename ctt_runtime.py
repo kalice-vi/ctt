@@ -2018,6 +2018,14 @@ class Registry:
             reads = [row['seq'] for row in con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='workflow_page_read' AND seq>?", (state['mission_id'], last_advance))
                      if json.loads(row['payload_json']).get('page_id') == payload.get('page_id')]
             read_seq = min(reads) if reads else 0
+            # The page's evidence window opens when the previous page completed, not when
+            # this page was read. Three recorded arms did the page work first and read the
+            # guide afterwards - a natural order for a page whose own instruction is to
+            # inspect what you already built - and every one was refused for evidence that
+            # was inside its page but older than the read. Ordering inside one page is the
+            # session's business; what must not happen is evidence reused from an earlier
+            # page, which the `used` check below still refuses.
+            window_start = last_advance
             for source in sources:
                 seq, observed = observations[source]
                 if (str(observed.get('tool_name', '')).startswith('ctt_') or
@@ -2026,14 +2034,20 @@ class Registry:
                     raise ValueError('Workflow bookkeeping is not observed page work')
                 if observed.get('observed_failed'):
                     raise ValueError('Failed observations cannot complete the current workflow page')
-                if not read_seq or seq <= read_seq:
+                if not read_seq:
                     raise ValueError(
-                        'Workflow completion evidence must occur after the current page read: '
-                        'page %r was read at event %s but source %r was observed at event %s. '
-                        'Do the page work with a real tool now (write_file/terminal for a guide '
-                        'page), then read its id from ctt_task(action="status") '
-                        '.state.observations.items and advance with that id.'
-                        % (payload.get('page_id'), read_seq or 'never', source, seq))
+                        'Workflow completion evidence needs the current page to be read first: '
+                        'page %r has no page read in this window. Call '
+                        'ctt_workflow(action="page") for it, then advance.'
+                        % (payload.get('page_id'),))
+                if seq <= window_start:
+                    raise ValueError(
+                        'Workflow completion evidence must come from this page: page %r '
+                        'started at event %s but source %r was observed at event %s, before '
+                        'the page began. Use an observation made while working this page; the '
+                        'most recent are in ctt_task(action="status")'
+                        '.state.observations.items.'
+                        % (payload.get('page_id'), window_start, source, seq))
             successors = page['next']
             following = payload.get('next_page')
             if (successors and following not in successors) or (not successors and following is not None):

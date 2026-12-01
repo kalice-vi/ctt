@@ -81,13 +81,25 @@ class ComposeRationale(unittest.TestCase):
 class AdvanceRefusalIsActionable(unittest.TestCase):
     """The refusal text must name the page and where a fresh id comes from."""
 
-    def test_stale_source_message_names_page_and_next_step(self):
+    def test_refusal_names_page_and_where_fresh_ids_live(self):
         source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
-        i = source.find('Workflow completion evidence must occur after the current page read')
+        i = source.find('Workflow completion evidence must come from this page')
         self.assertGreater(i, 0)
         window = source[i:i + 700]
         self.assertIn('ctt_task', window)
-        self.assertIn('page', window)
+        self.assertIn('observations.items', window)
+
+    def test_evidence_window_opens_at_previous_page_not_at_the_read(self):
+        """Work-then-read is a legitimate order inside one page.
+
+        Three recorded arms built the page's work and read its guide afterwards, and
+        all three were refused for evidence that was inside the page but older than
+        the read. Reuse across pages is still refused by the `used` check.
+        """
+        source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
+        self.assertIn('window_start = last_advance', source)
+        self.assertIn('if seq <= window_start:', source)
+        self.assertNotIn('if not read_seq or seq <= read_seq:', source)
 
     def test_unknown_source_message_lists_recent_ids(self):
         source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
