@@ -63,6 +63,27 @@ LOCAL_ENUMS = {
 }
 NEXT_GATE = 'NEXT: call ctt_workflow(action="select", gate_id="%s") with a real typed choice receipt.'
 NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with real tools, then advance with observed source_tool_call_ids.'
+def page_advance_hint(page_id, following):
+    """The obligation carried by every page read.
+
+    A session that reads one page and then declares the task done has to be told,
+    in the payload it just received, that the workflow continues and that a close
+    is refused until every page is complete. Stating it only in a reference file
+    is not enough: a recorded run built the whole artifact after page one, then
+    tried to close, and only then read the document that described advancing.
+    """
+    ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
+    if ids:
+        return ('NEXT: perform this page with real tools, obtain observed IDs via '
+                'ctt_task(action="status").state.observations.items (not terminal SQL), then call '
+                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]). '
+                'This page is not the last: the workflow continues to %s, and a close before every '
+                'page is complete is refused.' % (page_id, ', '.join(ids)))
+    return ('NEXT: this is the final page. Once the artifact is verified, call '
+            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]) '
+            'to close the workflow.' % (page_id,))
+
+
 NEXT_PAGE = 'NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]).'
 NEXT_ADVANCE = 'NEXT: call ctt_workflow(action="page") to read the next page; no page skipping.'
 NEXT_DONE = 'NEXT: verify the artifact, then call ctt_workflow(action="review") with bounded current observations; explicit reflect stays optional native.'
@@ -815,7 +836,8 @@ class WorkflowService:
             'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
                         for s in node['sources']],
         }
-        return {'page': safe_page, 'node': safe_node, 'next': NEXT_PAGE, 'state': state}
+        return {'page': safe_page, 'node': safe_node,
+                'next': page_advance_hint(current, page.get('next')), 'state': state}
 
     def next(self, state, args=None):
         args = args or {}

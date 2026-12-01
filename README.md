@@ -12,7 +12,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.2**, released as [v3.3.2](https://github.com/kalice-vi/ctt/releases/tag/v3.3.2). It keeps everyday
+The source tree declares **3.3.3**, released as [v3.3.3](https://github.com/kalice-vi/ctt/releases/tag/v3.3.3). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -23,6 +23,28 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.3.3
+
+The protocol worked and was still not used. In the first clean run on a restarted
+host, selection succeeded — ranking, gate, workflow, page — and the contract guide
+reached the model verbatim. The session then read **one page of five**, built the
+whole artifact, and tried to close. The close was correctly refused ("Selected
+workflow pages are not complete"), and only after that refusal did the session read
+the reference that explains `next`. By then the artifact was final, so the review and
+reflection guidance — the part written to catch exactly the defects the artifact
+still had — was never delivered.
+
+The obligation now travels inside the payload the session already has:
+
+- every page read returns a `next` instruction that names the successor page, the
+  exact call to make, and states that a close before every page is complete is
+  refused;
+- the final page says so instead, so the same field never reads as "keep going".
+
+Stated in a document, the rule is optional until the session opens the document.
+Stated in the page it just received, it is not.
+
 
 ## What changed in 3.3.2
 
@@ -284,8 +306,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.2, published as
-> [release v3.3.2](https://github.com/kalice-vi/ctt/releases/tag/v3.3.2).
+> **Catalog status.** This is the source distribution for CTT 3.3.3, published as
+> [release v3.3.3](https://github.com/kalice-vi/ctt/releases/tag/v3.3.3).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -296,7 +318,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.2` |
+| Plugin version | `3.3.3` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
