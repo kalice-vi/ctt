@@ -134,7 +134,9 @@ full source.
 - Hermes + Superpowers — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/pelican-superpowers.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/NOTES.md)
 - Hermes + CTT — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/pelican-ctt.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/NOTES.md)
 
-Measured from the rendered frames, plus one visual rating pass per artifact:
+Measured from the rendered frames, and judged by reviewers that had never seen
+the work: three fresh sessions, each given only the brief and three frames, no
+history and no hint about what to look for.
 
 | | Hermes only | + Superpowers | + CTT |
 |:---|:---:|:---:|:---:|
@@ -143,32 +145,55 @@ Measured from the rendered frames, plus one visual rating pass per artifact:
 | Animation approach | CSS keyframes | CSS keyframes | CSS keyframes |
 | Motion energy | 1.03 | 1.37 | **3.43** |
 | Canvas that moves | 3.0 % | 3.2 % | **5.9 %** |
-| Loop seam | 0.40 | 1.83 | **0.00** |
-| Visual rating | 4.5 / 10 | 5.5 / 10 | 3 / 10 |
+| Worst local frame jump | 1.5 | 1.5 | **5.8** |
+| Independent verdict | **fail**, 6/10 | **pass**, 5/10 | **fail**, 0.8/10 |
 
 All three pass the mechanical checks: the inline SVG parses as XML, no reference
 in any of them would trigger a network fetch, and every one animates.
 
-**The CTT arm is the slowest and the most animated, and its drawing is the worst
-— and those two facts have the same cause.** Three groups in its SVG carry both a
+The two reviews disagree in a way worth reading carefully. The only artifact that
+passed is the Superpowers one, and it passed at 5/10 — lower than the Hermes-only
+artifact, which was rated 6/10 and still failed. A single reviewer's score is not
+a measurement; the pattern across artifacts is. Here the pattern is consistent:
+the CTT artifact was placed last by a wide margin and neither of the other two
+was placed last by both.
+
+**The CTT arm is the slowest, the most animated, and the worst drawn, and its best
+metric is an artefact of its own bug.** Three groups in its SVG carry both a
 `transform="translate(…)"` attribute *and* a CSS class whose keyframes set
 `transform:`. A CSS `transform` overrides the presentation attribute, so the
-pelican's wing and both legs are detached and rotate around the SVG origin
-instead of around the body. That is the pale shape clipped at the top-left corner
-of its frame: it is the wing and legs, torn off the bird. It also inflates the
-motion numbers, because the loose parts swing near the origin — so CTT's best
-metric here is an artefact of its own bug, not evidence of better animation.
+pelican's wing and both legs are torn off the body and rotate around the SVG
+origin. Nothing else in either comparator has that shape: the same scan finds
+**0, 0 and 3** such groups. The loose parts swinging near the origin are also why
+CTT scores highest on motion — the number rewards the defect.
 
-Every arm was honest about what it had not done, and the difference is in what
-each one claimed to have done. Hermes-only and Superpowers both wrote that they
-had not opened a browser. CTT opened one, confirmed the animations reported
-`running`, looked at a screenshot, and then *changed its `transform-origin`
-values* — and that change is what detached the limbs. Checking that animations
-run is not checking that they run in the right place.
+**Its loop is not clean either.** The road dashes repeat every 80 px, but the
+ground scrolls 48 px per cycle and then resets, so every cycle jumps 32 px. An
+independent reviewer found that; on the road band alone the reset frame differs by
+30.9 against a normal 5–9. This README previously reported a seamless loop for
+CTT, because the metric compared the last frame of a 4 s capture with the first —
+and 4 s is exactly four cycles, which hides the seam by construction. The metric
+was wrong, not the animation.
+
+**None of this was introduced by CTT's own repair loop.** The first version it
+wrote already had the detached limbs; the eight patches that followed changed
+`transform-origin`, and two of them changed nothing at all. What CTT spent its
+budget on was not the drawing. Of 110 tool calls, 54 were its own bookkeeping
+(33 `ctt_workflow`, 21 `ctt_task`), and 22 failed outright — 12 of the workflow
+calls and every one of the 8 `tool_call` payloads. The artifact was written at
+call 3; the CTT guidance was loaded at call 4.
+
+That is also why the arm's own verdict is the least trustworthy thing it
+produced. Hermes-only and Superpowers both wrote that they never opened a browser.
+CTT opened one, confirmed nine animations reported `running`, looked at a
+screenshot, and closed with a claim of a "throat pouch" and "legs pedaling" that
+the delivered file does not contain. Checking that animations run is not checking
+that they run in the right place.
 
 **No winner is established.** CTT lost on the drawing and on time; it won on the
-numbers, for the wrong reason. One artifact per arm, one rating pass per artifact,
-is not a performance measurement.
+numbers, for the wrong reason. One artifact per arm and one reviewer per artifact
+is still not a performance measurement, and the two reviewers disagreed about
+where the pass line sits.
 
 `current-showcase/` also holds the earlier, independent village and city SVG
 comparison above. The film benchmark it replaced is gone: every arm there was
