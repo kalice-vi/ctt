@@ -1358,9 +1358,20 @@ class Registry:
                 raise ValueError(
                     f"refusing done: verification.result is {result!r}, requires 'pass'")
             if status == "done" and current.get("unfinished_actions"):
+                # Name the handles, not only opaque call ids: the release path is
+                # process_manage(action="poll", session_id=<handle>) and the call id
+                # alone gives the caller nothing to act on.
+                running = current.get("background_operations") or {}
+                hints = []
+                for handle, origins in list(running.items()):
+                    origins = origins if isinstance(origins, list) else [origins]
+                    hints.append(f"{handle} -> {', '.join(map(str, origins))}")
+                detail = "; ".join(hints) if hints else "no background handles recorded"
                 raise ValueError(
                     "refusing done: unfinished external actions remain: "
-                    + ", ".join(current["unfinished_actions"]))
+                    + ", ".join(current["unfinished_actions"])
+                    + " (release each with process_manage(action=\"poll\", session_id=<handle>): "
+                    + detail + ")")
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD and kind in ('state_update','adopt_state') and ('plan' in payload or 'plan' in payload.get('merged',{})):
             raise ValueError('plan checkpoint too large for the journal; reduce plan detail')
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD:
@@ -1994,7 +2005,12 @@ class Registry:
             observations = {json.loads(row['payload_json']).get('tool_call_id'): (row['seq'], json.loads(row['payload_json'])) for row in
                 con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='tool_observed'", (state['mission_id'],))}
             if not sources or any(not isinstance(s, str) or s not in observations for s in sources):
-                raise ValueError("Workflow advance requires actual observed source IDs")
+                known = sorted(observations)[-5:]
+                raise ValueError(
+                    'Workflow advance requires actual observed source IDs: page %r got %r. '
+                    'These are the most recent observed ids; pick the ones produced by this '
+                    'page\'s own work, or perform the page work first: %s'
+                    % (payload.get('page_id'), sources, ', '.join(known) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
                 raise ValueError("Observed workflow completion source already used by an earlier page")
@@ -2011,7 +2027,13 @@ class Registry:
                 if observed.get('observed_failed'):
                     raise ValueError('Failed observations cannot complete the current workflow page')
                 if not read_seq or seq <= read_seq:
-                    raise ValueError('Workflow completion evidence must occur after the current page read')
+                    raise ValueError(
+                        'Workflow completion evidence must occur after the current page read: '
+                        'page %r was read at event %s but source %r was observed at event %s. '
+                        'Do the page work with a real tool now (write_file/terminal for a guide '
+                        'page), then read its id from ctt_task(action="status") '
+                        '.state.observations.items and advance with that id.'
+                        % (payload.get('page_id'), read_seq or 'never', source, seq))
             successors = page['next']
             following = payload.get('next_page')
             if (successors and following not in successors) or (not successors and following is not None):

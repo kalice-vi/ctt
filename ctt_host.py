@@ -304,6 +304,29 @@ def register(ctx):
         _, available = public_origin()
         return {'turn_origin': {'available': available,
                 'fallback': 'preserve_active_task_explicit_new' if not available else None}}
+    def release_announced_handles(session_id, text):
+        """Clear background handles named by a gateway completion notice.
+
+        A `terminal(background=true)` observation records `deferred: running` and the
+        only later evidence of its exit is the notification text, which no tool call
+        carries. Without this, `unfinished_actions` never empties on its own and every
+        close has to be unblocked by polling each handle by hand.
+        """
+        state = registry().resolve(session_id=session_id)
+        running = (state or {}).get('background_operations') or {}
+        named = [h for h in re.findall(r'\bproc_[A-Za-z0-9]+', str(text or '')) if h in running]
+        released = []
+        for handle in dict.fromkeys(named):
+            origins = running[handle]
+            origins = origins if isinstance(origins, list) else [origins]
+            for origin in origins:
+                try:
+                    registry().checkpoint(state['mission_id'], 'tool_rollback',
+                                          {'tool_call_id': str(origin)})
+                except (KeyError, ValueError):
+                    continue
+            released.append(handle)
+        return released
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
@@ -329,6 +352,16 @@ def register(ctx):
             info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."
             fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
             return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
+        if load_hot('ctt_policy').machinery_text(user_message):
+            # Machinery prose is a log line, not a request: create nothing from it.
+            # A completion notice is also the only signal that a background handle
+            # finished, so release the handles it names - nothing else emits
+            # completed_handle for them.
+            released = release_announced_handles(str(session_id), user_message)
+            note = ' Do not create a task for it; act only on the user\'s actual request if one is present.'
+            if released:
+                note += ' Released finished background handles: ' + ', '.join(released) + '.'
+            return {'context':'CTT: this turn carries gateway machinery text, not user work.' + note}
         features=load_hot('ctt_policy')
         fresh=bool(current and current.get('goal')!=goal and not features.is_continuation(user_message) and not (is_first_turn and current.get('parent_session_id') and not current.get('decisions')))
         state=registry().ensure(str(session_id),goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()),parent_session_id=parent_session_id or '',host_task_id=task_id or '',force_new=fresh)

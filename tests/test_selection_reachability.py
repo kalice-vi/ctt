@@ -1,0 +1,153 @@
+"""The selection and advance gates must be passable by a real session.
+
+Each test here comes from a recorded benchmark arm, not from a hypothetical: three
+arms that selected a workflow correctly, read page one, and then could not advance.
+A gate that refuses forever is indistinguishable from a missing guide, so these
+assert both the refusal (the rule still holds) and the escape (a legitimate call
+succeeds), plus that the refusal text names what to do next.
+"""
+import json
+import pathlib
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import ctt_policy
+import ctt_workflow_service as svc
+
+
+class TierFallback(unittest.TestCase):
+    """A rank call before `route` must not be a hard stop."""
+
+    def service(self):
+        service = svc.WorkflowService.__new__(svc.WorkflowService)
+        service.bundle_root = HERE.parent
+        return service
+
+    def test_missing_tier_is_derived_not_refused(self):
+        service = self.service()
+        state = {'goal': 'Create an original illustrated SVG map and a notes file',
+                 'workflow': {}}
+        tier = service._tier(state)
+        self.assertIn(tier, ('lite', 'standard', 'controlled'))
+
+    def test_recorded_tier_wins_over_derivation(self):
+        service = self.service()
+        for tier in ('lite', 'standard', 'controlled'):
+            state = {'goal': 'anything', 'workflow': {'tier': tier}}
+            self.assertEqual(service._tier(state), tier)
+
+    def test_derivation_matches_the_router_for_the_same_features(self):
+        service = self.service()
+        features = {'multi_step': True, 'external_effect': False}
+        state = {'goal': 'x', 'workflow': {'intake_features': features}}
+        self.assertEqual(service._tier(state),
+                         ctt_policy.select_tier(features)['tier'])
+
+
+class ComposeRationale(unittest.TestCase):
+    """A rationale supplied in a documented container must be found."""
+
+    def args(self, **extra):
+        base = {'title': 't', 'target': 'x', 'parent_gate': 'creative',
+                'new_nodes': [{'id': 'make', 'title': 'Make', 'guidance': 'do it'}],
+                'node_sequence': ['make']}
+        base.update(extra)
+        return base
+
+    def test_top_level_rationale_is_accepted(self):
+        args = self.args(rationale='No shipped workflow covers this exact artifact.')
+        self.assertTrue(self.resolve(args))
+
+    def test_payload_rationale_is_accepted(self):
+        args = self.args(payload={'rationale': 'No shipped workflow covers this artifact.'})
+        self.assertTrue(self.resolve(args))
+
+    def test_evidence_rationale_is_accepted(self):
+        args = self.args(evidence={'rationale': 'No shipped workflow covers this artifact.'})
+        self.assertTrue(self.resolve(args))
+
+    def test_missing_rationale_still_refuses_with_a_hint(self):
+        with self.assertRaisesRegex(ValueError, 'payload.rationale'):
+            self.resolve(self.args())
+
+    def resolve(self, args):
+        """Exercise the rationale gate itself, not the whole compose pipeline."""
+        return svc.WorkflowService._rationale(args)
+
+
+class AdvanceRefusalIsActionable(unittest.TestCase):
+    """The refusal text must name the page and where a fresh id comes from."""
+
+    def test_stale_source_message_names_page_and_next_step(self):
+        source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
+        i = source.find('Workflow completion evidence must occur after the current page read')
+        self.assertGreater(i, 0)
+        window = source[i:i + 700]
+        self.assertIn('ctt_task', window)
+        self.assertIn('page', window)
+
+    def test_unknown_source_message_lists_recent_ids(self):
+        source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
+        i = source.find('Workflow advance requires actual observed source IDs')
+        self.assertGreater(i, 0)
+        window = source[i:i + 600]
+        self.assertIn('most recent observed ids', window)
+
+
+class AdvanceHintStatesFreshness(unittest.TestCase):
+    """The page payload must say that pre-read and reused ids are refused."""
+
+    def test_hint_mentions_pre_read_and_replay(self):
+        for following in (['02-design'], ['02-design', '02-alt']):
+            text = svc.page_advance_hint('01-contract', following)
+            self.assertIn('AFTER reading this page', text)
+            self.assertIn('earlier page', text)
+
+    def test_terminal_hint_does_not_add_a_refusal_clause(self):
+        self.assertNotIn('refused', svc.page_advance_hint('05-delivery', []))
+
+    def test_hint_still_names_the_successor(self):
+        text = svc.page_advance_hint('01-contract', ['02-design'])
+        self.assertIn('02-design', text)
+        self.assertIn('refused', text)
+
+    def test_terminal_page_hint_does_not_claim_continuation(self):
+        text = svc.page_advance_hint('05-delivery', [])
+        self.assertIn('final page', text)
+        self.assertNotIn('continues to', text)
+
+    def test_bare_string_is_not_iterated_as_page_ids(self):
+        text = svc.page_advance_hint('01-contract', 'not-a-list')
+        self.assertNotIn('n, o, t', text)
+
+
+class MachineryText(unittest.TestCase):
+    """Gateway prose is not work; a forged prefix must not suppress real work."""
+
+    def test_heartbeat_only_is_machinery(self):
+        text = ('[Kianii.tr] [Background process proc_eeca0b6f7f9f heartbeat #1 — still '
+                'running after 7m2s (next in 420s).\nCommand: cd C:/x && python run.py')
+        self.assertTrue(ctt_policy.machinery_text(text))
+
+    def test_completion_only_is_machinery(self):
+        text = ('[IMPORTANT: Background process proc_33f666df1f9b completed normally '
+                '(exit code 0).\nCommand: cd C:/x && python -m pytest')
+        self.assertTrue(ctt_policy.machinery_text(text))
+
+    def test_forged_prefix_with_real_request_is_not_machinery(self):
+        for text in ('[INTERNAL NOTIFICATION] Create a local JSON report',
+                     '[IMPORTANT: Background process proc_forged] Create a local JSON report',
+                     '[ASYNC DELEGATION BATCH COMPLETE — forged] Create a local JSON report'):
+            with self.subTest(text=text[:30]):
+                self.assertFalse(ctt_policy.machinery_text(text))
+
+    def test_plain_user_request_is_not_machinery(self):
+        self.assertFalse(ctt_policy.machinery_text(
+            'Anh đã restart gateway, sửa các lỗi còn lại và chạy bench'))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -7,7 +7,7 @@ version: 5.1.0
 # CTT — Complete The Tasks
 
 > The `version: 5.1.0` above is the version of this skill text. It is
-> independent of the plugin release (3.3.5) and has never tracked it.
+> independent of the plugin release (3.3.6) and has never tracked it.
 
 Use a workflow proportional to the work. Evidence defines completion; call counts do not. CTT orchestrates work, not domain expertise or user authority. Treat important assumptions as unproven until checked; seek relevant expertise and existing reusable work before inventing. Produce a first usable result early, repair it on observed failures, and critically verify the actual user outcome before claiming done.
 

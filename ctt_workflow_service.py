@@ -62,18 +62,24 @@ def page_advance_hint(page_id, following):
     tried to close, and only then read the document that described advancing.
     """
     ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
+    ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
+    fresh = ('The ids must come from tool calls you make AFTER reading this page: an id from '
+             'before this read is refused as stale, and an id already used by an earlier page '
+             'is refused as replayed. Do the page work first, then advance.')
     if ids:
         return ('NEXT: perform this page with real tools, obtain observed IDs via '
                 'ctt_task(action="status").state.observations.items (not terminal SQL), then call '
                 'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]). '
-                'This page is not the last: the workflow continues to %s, and a close before every '
-                'page is complete is refused.' % (page_id, ', '.join(ids)))
+                '%s This page is not the last: the workflow continues to %s, and a close before '
+                'every page is complete is refused.' % (page_id, fresh, ', '.join(ids)))
+    # The terminal page must not read as "keep going": it carries the close step only,
+    # so the freshness rule stays on the pages that continue.
     return ('NEXT: this is the final page. Once the artifact is verified, call '
             'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]) '
             'to close the workflow.' % (page_id,))
 
 
-NEXT_PAGE = 'NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]).'
+NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
 NEXT_ADVANCE = 'NEXT: call ctt_workflow(action="page") to read the next page; no page skipping.'
 NEXT_DONE = 'NEXT: verify the artifact, then call ctt_workflow(action="review") with bounded current observations; explicit reflect stays optional native.'
 NEXT_FIT_KEEP = 'NEXT: complete verification and close with ctt_task(action="close", status="done").'
@@ -232,10 +238,23 @@ class WorkflowService:
         return flow
 
     def _tier(self, state):
+        """The routed tier, derived conservatively when routing has not run yet.
+
+        Selection used to refuse outright until `route` had recorded a tier, which
+        turned an unrun routing step into a hard stop on authorized work: a recorded
+        arm called `rank` first thing and got 'Usable routed tier required', then
+        spent its remaining budget guessing. Derive the same value the router would
+        have produced from the mission's own features, and keep `route` authoritative
+        for anything stricter: a real route still cannot lower this.
+        """
         tier = (state.get('workflow') or {}).get('tier')
-        if tier not in ('lite', 'standard', 'controlled'):
-            raise ValueError('Usable routed tier required before workflow selection')
-        return tier
+        if tier in ('lite', 'standard', 'controlled'):
+            return tier
+        features = (state.get('workflow') or {}).get('intake_features') or {}
+        policy = _load_local_policy(self.bundle_root)
+        if not features:
+            features = policy.task_features(state.get('goal', ''))
+        return policy.select_tier(features)['tier']
 
     def _revision(self):
         return self.catalog._revision()
@@ -820,13 +839,30 @@ class WorkflowService:
             'state': state,
         }
 
+    @staticmethod
+    def _rationale(args):
+        """The bounded main-model reason, from whichever documented slot it is in.
+
+        The schema exposes `payload` and `evidence` containers, so a caller holding a
+        rationale puts it there. Reading only the top-level name rejected a recorded
+        composition that did supply one under `payload`.
+        """
+        args = args if isinstance(args, dict) else {}
+        for slot, key in ((args, 'rationale'), (args.get('payload'), 'rationale'),
+                          (args.get('evidence'), 'rationale')):
+            if not isinstance(slot, dict):
+                continue
+            value = slot.get(key)
+            if isinstance(value, str) and value.strip() and len(value) <= 1200:
+                return value
+        raise ValueError('Composition requires a bounded main-model rationale '
+                         '(put it in rationale, or in payload.rationale)')
+
     def compose(self, state, args=None):
         """Use a main-authored task procedure now; promotion is a separate act."""
         args = args or {}
+        reason = self._rationale(args)
         state = self.r.get(state['mission_id'])
-        reason = args.get('rationale')
-        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
-            raise ValueError('Composition requires a bounded main-model rationale')
         plan = self.catalog.task_plan(args.get('title'), args.get('node_sequence'), args.get('new_nodes', []))
         if self.r.redact(plan) != plan or self.r.redact(reason) != reason:
             raise ValueError('Task guidance contains credential material or exceeds journal string bounds; keep permitted work in the main plan')
