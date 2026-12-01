@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.0** (pending publication). It keeps everyday
+The source tree declares **3.3.0**, released as [v3.3.0](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -233,7 +233,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.0.
+> **Catalog status.** This is the source distribution for CTT 3.3.0, published as
+> [release v3.3.0](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
