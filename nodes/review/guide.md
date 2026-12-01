@@ -5,3 +5,36 @@ Independence beats self-assessment: judge through a separate reviewer that did n
 Check that capability **first**, before writing the artifact, and say so in your very first progress line: whether the host can start a subagent, whether the reviewer model can see the artifact (images for stills, running the real page or player for interactive media), and whether it can reach the path. One short sentence is enough: "independent review available" or "no subagent/vision here, so review will be self-assessed". Then build accordingly. Discovering the gap at the end and presenting your own check as review is a violation, and so is silence: a deliverable whose review was never independent must carry that label where the user will read it.
 
 Keep the reviewer read-only and make it answer in structured findings: what it saw, where (coordinates, frame or metric), which criterion breaks, severity (blocking or polish), and a final PASS / PASS WITH POLISH / FAIL. Ask it to assume failure, look for the disconfirming case before granting a pass, and to report anything that feels wrong but is uncovered as a candidate criterion with a reason instead of inventing a requirement. The builder must answer every finding — repair or rebut with evidence — and may keep a revision only if the findings strictly decrease; otherwise restore the previous snapshot.
+
+
+## Two reviewers, two different questions
+
+An input reviewer checks the plan before any artifact exists; its findings are
+about criteria. An output reviewer checks the finished artifact; its findings are
+about the artifact. Neither substitutes for the other, and a run that only ever
+self-assessed has not been reviewed at all.
+
+Give the output reviewer: the brief verbatim, the approved plan including the
+Tier 3 items the user accepted, and the artifact with rendered evidence - images
+for stills, the running page or player for interactive work. Never the notes, the
+plan commentary or any earlier review.
+
+Then prompt it, verbatim after those inputs. The sentence asked for stays in its
+original Vietnamese:
+
+    Không bắt buộc nhưng nếu có thể thì bạn hãy thêm tiêu chí cho tầng 1 và
+    tầng 2, hãy khách quan, cầu toàn nhất có thể, nhưng mục đích là để task
+    tốt hơn chứ không phải chặn hẳn tiến trình task.
+
+It may add criteria, never modify or remove one already agreed. Grade Tier 3 only
+for the items the user approved; an unapproved item is not a defect.
+
+Split its additions into two lists, or the loop never converges:
+
+- `apply_now` - criteria derivable from the brief and the approved plan. These
+  judge this artifact.
+- `carry_forward` - good criteria invented while looking at this artifact. Record
+  them for the next run; they do not fail this one.
+
+A reviewer that sees the artifact and only then writes the criteria has moved the
+goalposts. The split is what keeps "add criteria" from becoming "fail forever".

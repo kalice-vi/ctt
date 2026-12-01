@@ -53,8 +53,13 @@ def iter_files(root: Path, include_tests: bool = False):
     for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
         if not path.is_file():
             continue
-        parts = set(path.relative_to(root).parts[:-1])
+        rel = path.relative_to(root)
+        parts = set(rel.parts[:-1])
         if parts & skip or any(p.startswith("learned-") for p in parts):
+            continue
+        if rel.as_posix() == ".git":
+            # A linked worktree keeps .git as a file holding the real gitdir path;
+            # skipping directories alone leaves that pointer to be scanned as content.
             continue
         yield path
 

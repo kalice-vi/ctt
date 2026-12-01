@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.2.6** (pending publication). It keeps everyday
+The source tree declares **3.3.0** (pending publication). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -25,6 +25,38 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.3.0
+
+This release tightens what "checked" is allowed to mean. It came out of a failure:
+in a recorded single-prompt benchmark, a CTT session closed by reporting a finished,
+verified artifact whose pelican had its wing and both legs torn off the body, and
+whose road reset visibly every cycle. Every mechanical check it ran passed. The
+checks were real; they were simply not asking whether the thing was right.
+
+- **Criteria are written in three tiers.** Mandatory (the user's own words),
+  quality (what the craft requires), and proposed extension (what would make the
+  artifact genuinely usable — standards, law, practice — that the user did not ask
+  for). Every Tier 3 item carries an estimated cost and is proposed for the user to
+  accept or reject; it is never assumed. An unbudgeted extension turns a bounded
+  task into an open project.
+- **An input reviewer checks the plan before anything is built.** It sees the brief
+  and the plan, nothing else, and hunts for criteria that cannot be measured
+  ("recognizable", with no pass condition) and steps that cannot produce the
+  outcome they claim. This is the cheapest place to fix a weak bar, because the
+  artifact does not exist yet.
+- **An output reviewer checks the finished artifact.** Brief, approved plan, and
+  the artifact with rendered evidence — never the notes or any earlier review. It
+  may add criteria, never weaken one, and its additions are split: criteria
+  derivable from the brief grade this artifact, while criteria invented while
+  looking at it carry forward to the next run. Without that split, "add criteria"
+  becomes "fail forever".
+- **The retro must read evidence, not memory.** Both reviewers' findings and the
+  tool ledger, including how much of the budget the protocol itself consumed. The
+  run above spent 54 of 110 tool calls on bookkeeping and 22 of them failed.
+- **Pruning is evidenced.** A quality criterion may be retired only after three
+  graded runs that never passed; a mandatory criterion may never be retired by the
+  session, only by the user.
 
 ## What it looks like in practice
 
@@ -201,7 +233,7 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.2.6.
+> **Catalog status.** This is the source distribution for CTT 3.3.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -212,7 +244,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.2.6` |
+| Plugin version | `3.3.0` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

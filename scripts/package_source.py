@@ -103,7 +103,9 @@ def collect(root: Path) -> tuple[list[tuple[str, Path]], list[dict]]:
         parts = path.relative_to(root).parts
         # Git internals and generated caches are pruned, not reported as refusals.
         if any(p in {"__pycache__", ".git", ".cache", ".pytest_cache", "dist",
-                     "node_modules"} for p in parts[:-1]):
+                     "node_modules"} for p in parts[:-1]) or rel == ".git":
+            # A linked worktree stores .git as a file pointing at the real repo,
+            # so pruning directories alone leaves it in the package as a refusal.
             continue
         ok, reason = classify(root, path)
         if ok:

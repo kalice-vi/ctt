@@ -767,7 +767,11 @@ class Catalog:
         return digest(files)
 
     def page(self, workflow_id, page_id=None):
-        """One page: node_id + next only. Guide text is never included."""
+        """One page: node_id + next only. Guide text is never included.
+
+        The guide travels on the node, not the page (see the service's `page`
+        action), so a page stays pure routing and is cheap to hash and compare.
+        """
         if not _is_id(workflow_id):
             raise ValueError('unsafe workflow id: %r' % (workflow_id,))
         try:
@@ -784,8 +788,9 @@ class Catalog:
         next_ids = data.get('next', [])
         if not isinstance(next_ids, list):
             raise ValueError('bad next list in page %s/%s' % (workflow_id, page_id))
+        node_id = data.get('node_id')
         return {'workflow_id': workflow_id, 'page_id': page_id,
-                'title': data.get('title', page_id), 'node_id': data.get('node_id'),
+                'title': data.get('title', page_id), 'node_id': node_id,
                 'next': list(next_ids), 'terminal': not next_ids,
                 'content_hash': self._workflow_hash(workflow_id),
                 'revision': self._revision()}
