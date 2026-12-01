@@ -6,7 +6,7 @@ MODULES={}
 
 def load(name,path=None):
     if name not in MODULES:
-        spec=importlib.util.spec_from_file_location('ctt_v4_'+name,path or HERE/(name+'.py'))
+        spec=importlib.util.spec_from_file_location(name,path or HERE/(name+'.py'))
         obj=importlib.util.module_from_spec(spec);sys.modules[spec.name]=obj;spec.loader.exec_module(obj);MODULES[name]=obj
     return MODULES[name]
 

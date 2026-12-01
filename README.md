@@ -12,7 +12,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.1**, released as [v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.1). It keeps everyday
+The source tree declares **3.3.2**, released as [v3.3.2](https://github.com/kalice-vi/ctt/releases/tag/v3.3.2). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -23,6 +23,23 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.3.2
+
+No behaviour changed. Two inaccuracies were fixed:
+
+- **Loaded modules report their real names.** The host registered submodules under a
+  synthetic alias (`ctt_v4_policy`), so a traceback or a `sys.modules` dump named a
+  version that never existed. They register as `ctt_policy`, `ctt_runtime` and so
+  on. No module in the tree does a plain `import ctt_*`, so nothing can resolve to
+  the wrong copy.
+- **The README now says where the three-tier framework lives.** It is in `contract`
+  — the first page of all 25 workflows — plus `design`, `review` and `reflection`.
+  The execution nodes stay one short paragraph each, deliberately: repeating the
+  framework on a page read once buys no new decision, and it would charge roughly
+  3 KB of near-identical text to every task that opens one. The previous wording
+  read as if all sixteen nodes carried the tiers.
+
 
 ## What changed in 3.3.1
 
@@ -68,6 +85,12 @@ checks were real; they were simply not asking whether the thing was right.
   for). Every Tier 3 item carries an estimated cost and is proposed for the user to
   accept or reject; it is never assumed. An unbudgeted extension turns a bounded
   task into an open project.
+   These tiers live in the nodes that write and grade criteria: `contract` — the
+   first page of all 25 workflows — plus `design`, `review` and `reflection`. The
+   execution nodes (`build`, `json-data`, `debugging`, `data-transform`, `marketing`
+   and the rest) stay one short paragraph each. Repeating the framework into a page
+   read once buys no new decision, and it would charge roughly 3 KB of near-identical
+   text to every task that opens one.
 - **An input reviewer checks the plan before anything is built.** It sees the brief
   and the plan, nothing else, and hunts for criteria that cannot be measured
   ("recognizable", with no pass condition) and steps that cannot produce the
@@ -261,8 +284,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.1, published as
-> [release v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.1).
+> **Catalog status.** This is the source distribution for CTT 3.3.2, published as
+> [release v3.3.2](https://github.com/kalice-vi/ctt/releases/tag/v3.3.2).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -273,7 +296,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.1` |
+| Plugin version | `3.3.2` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
