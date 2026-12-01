@@ -14,7 +14,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.0**, released as [v3.3.0](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0). It keeps everyday
+The source tree declares **3.3.1**, released as [v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.1). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -25,6 +25,36 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.3.1
+
+3.3.0 shipped a blocker: **no session could select a workflow at all.**
+
+A recorded arm asked for the workflow menu four times, received the same menu each
+time, and had every `select` rejected as `Workflow catalogue menu/revision does not
+match checkpoint`. With no selection there is no page, and the page is what carries
+the node guidance - so the arm ran the whole task having read zero bytes of it.
+
+The menu hands out choices with optional provenance (`summary_source`,
+`summary_hash`) and a fingerprint computed over that full list. A caller can be
+given the same choices with those two keys trimmed, in which case the value it can
+echo is the fingerprint of the trimmed form. Both are the same menu at two levels
+of detail, and the validator compared against exactly one of them with `==`. Neither
+value was wrong; the equality test was.
+
+- `select` now accepts either fingerprint the server can derive from the live
+  catalogue. This does not weaken the binding: the caller still has to produce a
+  value that only the current catalogue yields, and an unrelated value is refused.
+- The catalogue module is reloaded when its source signature changes. A long-lived
+  process otherwise keeps the first version it imported for its whole life, so an
+  upgraded bundle was served from the previous version's code - which is how a
+  process that reported the new version still emitted the old menu.
+
+This release also corrects how 3.3.0 was cut. 3.3.0 was published on a targeted
+test run while the full suite had not yet been executed on that commit; the full
+suite afterwards reported failures. The versions here are published only after a
+full run of the suite on the exact commit, with the exit status read directly
+rather than through a pipe.
 
 ## What changed in 3.3.0
 
@@ -233,8 +263,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.0, published as
-> [release v3.3.0](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0).
+> **Catalog status.** This is the source distribution for CTT 3.3.1, published as
+> [release v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -245,7 +275,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.0` |
+| Plugin version | `3.3.1` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

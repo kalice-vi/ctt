@@ -534,13 +534,52 @@ class Registry:
         self._bound_catalog_root = root
 
     def _catalog(self):
-        if self._workflow_catalog is None:
-            path = self.bundle_root / 'ctt_workflows.py'
+        """Load the catalogue, and reload it when its source changes on disk.
+
+        A long-lived process keeps the first module it imported for its whole life,
+        so an upgraded bundle was served from stale code: the menu the model
+        received was built by the previous version, carried that version's
+        fingerprint, and every selection against the new code's menu was rejected
+        as a mismatch. Keying the cache on the source signature makes an upgrade
+        take effect without a restart.
+        """
+        path = self.bundle_root / 'ctt_workflows.py'
+        try:
+            stat = path.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            signature = None
+        if self._workflow_catalog is None or getattr(self, '_workflow_signature', None) != signature:
             spec = importlib.util.spec_from_file_location('ctt_registry_catalog_' + uuid.uuid4().hex, path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
+            self._workflow_module = module
+            self._workflow_signature = signature
             self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
         return self._workflow_catalog
+
+    def _menu_fingerprints(self, menu):
+        """Every fingerprint the server can derive for this exact menu.
+
+        ``menu()`` fingerprints the choice list it returns. A caller may be handed
+        those choices with the optional provenance keys trimmed, and the value it
+        can echo is then the fingerprint of that trimmed form. Both are computed
+        here from the live catalogue, so accepting either still proves the caller
+        saw the current menu - it does not weaken the binding.
+        """
+        digest = getattr(self._workflow_module, 'digest', None)
+        out = {menu.get('fingerprint')}
+        if digest is not None:
+            base = {'gate_id': menu.get('gate_id'), 'title': menu.get('title'),
+                    'tier': menu.get('tier')}
+            for choices in (menu.get('choices') or [],
+                            [{k: v for k, v in c.items() if k not in ('summary_source', 'summary_hash')}
+                             for c in menu.get('choices') or []]):
+                try:
+                    out.add(digest({**base, 'choices': choices}))
+                except Exception:
+                    pass
+        return {x for x in out if isinstance(x, str) and x}
 
     # ------------------------------------------------------------------ plumbing
     def _connect(self):
@@ -1665,7 +1704,7 @@ class Registry:
                     or payload.get('revision') != menu['revision']
                     or payload.get('intake_revision') != state['workflow'].get('intake_revision')):
                 raise ValueError('Ranking/preview is not bound to current scope and source')
-            if kind == 'workflow_ranking' and payload.get('menu_fingerprint') != menu['fingerprint']:
+            if kind == 'workflow_ranking' and payload.get('menu_fingerprint') not in self._menu_fingerprints(menu):
                 raise ValueError('Ranking/preview is not bound to current scope and source')
             if flow.get('selection'):
                 raise ValueError('Workflow already selected; inspect execution guidance instead')
@@ -1840,22 +1879,22 @@ class Registry:
                 bound_intake = payload.get('intake_revision') if deterministic or main_owned else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
                 if bound_intake != current_intake:
                     raise ValueError('Workflow choice receipt intake revision no longer current')
-                if not deterministic and not main_owned:
-                    contract = receipt.get('feature_contract') or {}
-                    if contract and (contract.get('revision') != payload.get('revision') or contract.get('menu_revision') != payload.get('catalog_menu_fingerprint')):
-                        raise ValueError('Workflow choice receipt catalogue revision/menu does not match selection')
                 catalog = self._catalog()
                 menu = catalog.menu(flow.get('gate_id'), current_tier)
+                if not deterministic and not main_owned:
+                    contract = receipt.get('feature_contract') or {}
+                    if contract and (contract.get('revision') != payload.get('revision') or contract.get('menu_revision') not in self._menu_fingerprints(menu)):
+                        raise ValueError('Workflow choice receipt catalogue revision/menu does not match selection')
                 eligible = [option for option in menu['choices'] if option.get('eligible')]
                 if not deterministic and not main_owned:
                     self._validate_choice_menu(receipt, catalog.choice_options(menu))
                 if main_owned and (not re.fullmatch(r'[0-9a-f]{64}', str(payload.get('revision') or ''))
-                                   or payload.get('menu_fingerprint') != menu['fingerprint']):
+                                   or payload.get('menu_fingerprint') not in self._menu_fingerprints(menu)):
                     raise ValueError('Main workflow choice is not bound to the current menu/revision')
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
                 selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), current_tier)
-                if payload.get('catalog_menu_fingerprint') != menu['fingerprint'] or payload.get('revision') != menu['revision']:
+                if payload.get('catalog_menu_fingerprint') not in self._menu_fingerprints(menu) or payload.get('revision') != menu['revision']:
                     raise ValueError('Workflow catalogue menu/revision does not match checkpoint')
                 if payload.get('kind') != selected['kind']:
                     raise ValueError('Workflow choice kind differs from actual catalogue')
