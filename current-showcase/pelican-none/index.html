@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedal-powered pelican</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: #d9edf0; color: #183746;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    main { width: min(100%, 1000px); }
+    svg { display: block; width: 100%; height: auto; border-radius: 22px; box-shadow: 0 18px 50px #24434a26; }
+    .spokes-left { transform-box: view-box; transform-origin: 300px 420px; animation: roll 4s linear infinite; }
+    .spokes-right { transform-box: view-box; transform-origin: 620px 420px; animation: roll 4s linear infinite; }
+    .pedals { transform-box: view-box; transform-origin: 455px 420px; animation: pedal 2s linear infinite; }
+    .rider { transform-box: view-box; transform-origin: 430px 286px; animation: ride-bob 1s ease-in-out infinite; }
+    .wing { transform-box: view-box; transform-origin: 413px 270px; animation: wing-flutter 1.2s ease-in-out infinite; }
+    .cloud-a { animation: drift 18s linear infinite; }
+    .cloud-b { animation: drift 24s linear infinite reverse; }
+    .road-dash { animation: road 1.6s linear infinite; }
+    @keyframes roll { to { transform: rotate(360deg); } }
+    @keyframes pedal { to { transform: rotate(360deg); } }
+    @keyframes ride-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes wing-flutter { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-5deg); } }
+    @keyframes drift { from { transform: translateX(-180px); } to { transform: translateX(900px); } }
+    @keyframes road { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .spokes-left, .spokes-right, .pedals, .rider, .wing, .cloud-a, .cloud-b, .road-dash { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="title desc">
+    <title id="title">A pelican rides a bicycle</title>
+    <desc id="desc">A cream-feathered pelican pedals a teal bicycle along a sunny road. The wheels and pedals turn, the rider bobs, and clouds drift by.</desc>
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a9dce8"/><stop offset="1" stop-color="#eff5d5"/></linearGradient>
+      <linearGradient id="feather" x2="0.8" y2="1"><stop stop-color="#fffdf1"/><stop offset="1" stop-color="#e5ddc5"/></linearGradient>
+      <linearGradient id="frame" x2="0" y2="1"><stop stop-color="#258f8c"/><stop offset="1" stop-color="#14636f"/></linearGradient>
+    </defs>
+    <rect width="900" height="560" fill="url(#sky)"/>
+    <circle cx="730" cy="105" r="42" fill="#ffd56d" opacity=".92"/>
+    <g fill="#fffdf2" opacity=".78">
+      <g class="cloud-a"><ellipse cx="180" cy="112" rx="44" ry="15"/><circle cx="160" cy="103" r="19"/><circle cx="184" cy="96" r="25"/><circle cx="207" cy="106" r="17"/></g>
+      <g class="cloud-b"><ellipse cx="590" cy="170" rx="38" ry="13"/><circle cx="572" cy="162" r="16"/><circle cx="593" cy="155" r="22"/><circle cx="613" cy="166" r="15"/></g>
+    </g>
+    <path d="M0 335 Q170 270 330 328 T650 315 T900 320 V560 H0Z" fill="#b9d29d"/>
+    <path d="M0 378 Q190 326 360 367 T700 358 T900 365 V560 H0Z" fill="#8fb889"/>
+    <path d="M0 452 Q230 421 470 454 T900 435 V560 H0Z" fill="#e8d8ad"/>
+    <path d="M0 478 Q220 449 440 481 T900 462" fill="none" stroke="#d0bd8f" stroke-width="4" opacity=".6"/>
+    <g class="road-dash" fill="#fff8df" opacity=".8"><rect x="65" y="493" width="48" height="5" rx="2.5"/><rect x="215" y="482" width="48" height="5" rx="2.5"/><rect x="365" y="493" width="48" height="5" rx="2.5"/><rect x="515" y="481" width="48" height="5" rx="2.5"/><rect x="665" y="487" width="48" height="5" rx="2.5"/><rect x="815" y="477" width="48" height="5" rx="2.5"/></g>
+
+    <!-- Bicycle: two complete wheels and a connected diamond frame. -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#254c54" stroke-width="7">
+        <circle cx="300" cy="420" r="77" fill="#f6f2de" stroke-width="9"/>
+        <circle cx="620" cy="420" r="77" fill="#f6f2de" stroke-width="9"/>
+      </g>
+      <g class="spokes-left" stroke="#9ab0a5" stroke-width="2">
+        <path d="M300 343V497 M223 420H377 M245.6 365.6L354.4 474.4 M354.4 365.6L245.6 474.4"/>
+      </g>
+      <g class="spokes-right" stroke="#9ab0a5" stroke-width="2">
+        <path d="M620 343V497 M543 420H697 M565.6 365.6L674.4 474.4 M674.4 365.6L565.6 474.4"/>
+      </g>
+      <g stroke="url(#frame)" stroke-width="12">
+        <path d="M300 420L400 330L455 420L300 420Z"/>
+        <path d="M400 330L550 330L455 420 M550 330L620 420"/>
+        <path d="M550 330L565 278 M538 278H585"/>
+        <path d="M380 326H420"/>
+      </g>
+      <g stroke="#254c54" stroke-width="7"><circle cx="455" cy="420" r="11" fill="#f2b84b"/><circle cx="300" cy="420" r="5" fill="#254c54"/><circle cx="620" cy="420" r="5" fill="#254c54"/></g>
+      <g class="pedals" stroke="#254c54" stroke-width="6"><path d="M455 420L480 395 M470 395H490 M455 420L430 445 M420 445H440"/></g>
+      <path d="M536 273Q562 265 587 274" stroke="#254c54" stroke-width="8"/>
+      <path d="M395 325L411 325" stroke="#254c54" stroke-width="6"/>
+    </g>
+
+    <!-- A broad bill and throat pouch make the rider unmistakably pelican-like. -->
+    <g class="rider">
+      <!-- legs and webbed feet -->
+      <g fill="none" stroke="#d77b35" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M415 302L448 343L480 396"/>
+        <path d="M445 303L424 352L433 439"/>
+      </g>
+      <path d="M469 395Q481 390 491 396L480 403L496 405Q485 413 472 406Z" fill="#e58d3c"/>
+      <path d="M422 438Q433 433 441 441L432 447L447 450Q434 457 421 449Z" fill="#e58d3c"/>
+      <!-- body and far wing -->
+      <ellipse cx="424" cy="277" rx="57" ry="45" fill="url(#feather)" stroke="#8b8066" stroke-width="3"/>
+      <path d="M407 260Q378 258 370 280Q391 294 422 290Q435 279 407 260Z" fill="#d7d0ba" stroke="#8b8066" stroke-width="2"/>
+      <!-- near wing, layered feather tips -->
+      <g class="wing">
+        <path d="M405 248Q446 242 463 272Q450 300 410 297Q391 285 405 248Z" fill="#eee8d5" stroke="#8b8066" stroke-width="3"/>
+        <path d="M410 257Q424 276 445 287M402 268Q419 284 438 294M421 250Q438 265 455 278" fill="none" stroke="#c6bda6" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- neck, head, crest -->
+      <path d="M421 265Q397 237 388 211L413 197Q435 224 451 250Z" fill="url(#feather)" stroke="#8b8066" stroke-width="3"/>
+      <path d="M379 166Q389 142 416 151Q439 159 432 185Q427 207 403 210Q378 207 372 190Q369 177 379 166Z" fill="url(#feather)" stroke="#8b8066" stroke-width="3"/>
+      <path d="M378 159Q365 145 367 136Q382 146 389 150" fill="#e8e0c9" stroke="#8b8066" stroke-width="2"/>
+      <circle cx="410" cy="171" r="5" fill="#263a37"/><circle cx="411" cy="169" r="1.6" fill="#fff"/>
+      <!-- upper bill -->
+      <path d="M430 174Q485 166 556 180Q510 191 435 190Z" fill="#e6a83f" stroke="#9d642a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M433 190Q482 197 535 186Q520 213 485 224Q460 218 433 190Z" fill="#e77e61" stroke="#ad5548" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M439 191Q477 198 521 189" fill="none" stroke="#f5b48f" stroke-width="3"/>
+      <path d="M436 184Q480 181 530 183" fill="none" stroke="#fff0bd" stroke-width="2" opacity=".8"/>
+      <!-- little shoulder scarf -->
+      <path d="M400 222Q411 232 426 224L420 241Q408 243 399 234Z" fill="#d67555"/>
+    </g>
+
+    <g fill="#315f53" opacity=".8"><path d="M118 376q-7-18 0-27q8 12 4 27m5 0q1-22 11-28q2 17-7 29"/><path d="M780 363q-7-18 0-27q8 12 4 27m5 0q1-22 11-28q2 17-7 29"/></g>
+  </svg>
+</main>
+</body>
+</html>

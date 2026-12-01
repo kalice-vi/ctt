@@ -1,0 +1,56 @@
+{
+  "pelican-none": {
+    "index.html": {
+      "bytes": 8030,
+      "sha256": "3ea4949a5ff214f273642766b7fb6ea12347ef2058c5a0e9a305ba72f7bafc84"
+    },
+    "NOTES.md": {
+      "bytes": 1255,
+      "sha256": "4815c4b5cf5f778c4e12be745e065750e0e0048d0a53aa078b55d761e1fad63b"
+    },
+    "pelican-none.gif": {
+      "bytes": 1007133,
+      "sha256": "54982dd8bad870d48afd488bf15198a0858cfb6574383ebf62c9118f9f3205f4"
+    },
+    "pelican-none.mp4": {
+      "bytes": 263680,
+      "sha256": "537a7bcee4349608d5f9eb32b39414ef86d636198dbfb9011544e4ff26e785e4"
+    }
+  },
+  "pelican-superpowers": {
+    "index.html": {
+      "bytes": 7841,
+      "sha256": "82af9808b5e03de1680eb30028cf61b6182cff3e36445116cbc78e9fbf42ea03"
+    },
+    "NOTES.md": {
+      "bytes": 1154,
+      "sha256": "3be3e502c77a03515a3c4b1c1601e1ef94ede2f855497ff6f9beff9b4318fd3b"
+    },
+    "pelican-superpowers.gif": {
+      "bytes": 1122636,
+      "sha256": "34e1140523bc8e96303a3315f87ec645e47a347e01e924e29c977cacdbb9400d"
+    },
+    "pelican-superpowers.mp4": {
+      "bytes": 542031,
+      "sha256": "50b5952368a8eed2a247ed5d4b9a9b6b66d57c3e8c33fdbda994421269f789f5"
+    }
+  },
+  "pelican-ctt": {
+    "index.html": {
+      "bytes": 7502,
+      "sha256": "600490c527eeb3bb8f3f93f533ec79f8ab5807c4fcf0d3905ede7cb83f8202d9"
+    },
+    "NOTES.md": {
+      "bytes": 1443,
+      "sha256": "b58810eda3d6876e61194d33ef6a2bceea81e56d5c22fb8990a81da2629e673d"
+    },
+    "pelican-ctt.gif": {
+      "bytes": 1080578,
+      "sha256": "1a73818eb4702602f98efd5fc0788a827c17c1f5aeb96a4abb8163ade5955be8"
+    },
+    "pelican-ctt.mp4": {
+      "bytes": 154692,
+      "sha256": "d2a6e58749acd23bd95669f164d6b02171003d92d3d1227e8b1cc335ea4cf4ba"
+    }
+  }
+}
