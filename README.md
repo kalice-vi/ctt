@@ -1,7 +1,5 @@
 # CTT — Complete The Tasks
 
-![CTT: from a request to a checked result](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-hero.png)
-
 **Help Hermes finish what it starts.**
 
 CTT gives Hermes a clear path from your request to a checked result. It breaks
@@ -264,7 +262,7 @@ byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
 > **Catalog status.** This is the source distribution for CTT 3.3.1, published as
-> [release v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.0).
+> [release v3.3.1](https://github.com/kalice-vi/ctt/releases/tag/v3.3.1).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
