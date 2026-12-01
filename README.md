@@ -12,7 +12,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.3**, released as [v3.3.3](https://github.com/kalice-vi/ctt/releases/tag/v3.3.3). It keeps everyday
+The source tree declares **3.3.5**, released as [v3.3.5](https://github.com/kalice-vi/ctt/releases/tag/v3.3.5). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -23,6 +23,73 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.3.5
+
+Editing a behaviour module now takes effect on the next tool call, without restarting
+the host. One restart is needed to install this, and none afterwards.
+
+**Three tiers, and only three.** The core — `ctt_host`, tool registration and therefore
+the tool schema — stays immutable: changing what a tool *accepts* still needs a restart.
+Behaviour modules (`ctt_workflow_service`, `ctt_workflows`, `ctt_policy`,
+`ctt_retrieval`, `ctt_context`, `ctt_intent_frames`) are re-executed when their source
+bytes change. Workflows and guides were already data, read from disk per call.
+
+**What the loader does, and why each part exists.** It reads the file until two
+consecutive reads agree, hashes those exact bytes, compiles those exact bytes (never
+through `__pycache__`), registers the module before executing it — `@dataclass` resolves
+`sys.modules[cls.__module__]` while the class is being created — and restores the
+previous module if execution fails. A cache hit also reclaims the `sys.modules` slot if
+something installed a foreign module under the same name.
+
+**Measured, not asserted.** A marker inserted into the service module did not appear on
+the next call in a running process. The same probe now returns `a -> b`, a failing
+reload keeps the previous module, and `ctt_task status` reports `code` (the digest the
+process would execute) next to `code_disk` (the bytes on disk), so a receipt can no
+longer claim code the process never imported.
+
+**Two independent reviews, both failing first.** Round one returned five findings: policy
+still cached, a half-executed module published on failure, digest and body from two
+reads, dependencies not re-linked, and a stamp that described the disk rather than the
+loaded module. Round two confirmed those five repaired and returned four new ones: a
+syntactically valid prefix published mid-write, a self-reload deadlock, an empty file
+served as stale code, and `ctt_runtime` pinning `ctt_policy` at import. All are fixed
+and pinned by tests. The suite itself caught a fifth regression (a cached module leaving
+a hijacked `sys.modules` slot in place) before any release.
+
+**Limits, stated.** A circular reload (A loads B which loads A) is not supported. A
+writer that pauses longer than ~120 ms mid-file can still be read as a valid prefix;
+an atomic write (temp file + rename) is the only complete answer and belongs to the
+editor. The loader cache is bounded at 64 modules.
+
+**Suite on the released tree:** 783 passed, 2 skipped, 620 subtests, exit 0.
+
+
+## What changed in 3.3.4
+
+Every shipped workflow now reviews the finished artifact before delivery. Twelve of
+the twenty-five did not, and the workflow the router picked for the pelican task —
+`build-app` — was one of them. Its pages were contract, design, build, test,
+delivery: five pages, no review. So the 5,175-byte review guide, written to catch
+physical defects in an artifact, could not be reached at all, and the run shipped a
+bicycle whose rear triangle did not close and whose rider's feet never met the
+pedals.
+
+- `review` is inserted immediately before `delivery` in: `app-development-generic`,
+  `build-app`, `data-transform`, `design-2d-game`, `document-draft`,
+  `education-generic`, `fix-app`, `general-json-check`, `json-data-task`,
+  `marketing-generic`, `reconcile-data`, `website-api`. The other thirteen already
+  had one.
+- New page ids follow the predecessor's number with an `a` suffix (`04a-review`),
+  so nothing existing is renumbered and no reference moves.
+- Workflows a session composes for one task are not covered: that choice stays with
+  the session, because a task-local procedure may legitimately have no separate
+  review step.
+
+`tests/test_every_workflow_reviews.py` pins the rule for the shipped catalog: exactly
+one review page, reachable from the start page, ordered before delivery, with a
+single successor that exists.
+
 
 ## What changed in 3.3.3
 
@@ -306,8 +373,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.3, published as
-> [release v3.3.3](https://github.com/kalice-vi/ctt/releases/tag/v3.3.3).
+> **Catalog status.** This is the source distribution for CTT 3.3.5, published as
+> [release v3.3.5](https://github.com/kalice-vi/ctt/releases/tag/v3.3.5).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -318,7 +385,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.3` |
+| Plugin version | `3.3.5` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

@@ -296,7 +296,8 @@ class WorkflowIntegration(unittest.TestCase):
     def test_reflection_requires_real_receipt_and_neutral_contract(self):
         self.select_path()
         pages = self.walk()
-        self.assertEqual(len(pages), 4)
+        self.assertEqual(pages, ['01-contract', '02-json-contract', '03-test',
+                                 '03a-review', '04-delivery'])
         self.verify()
         fixture = fake_choice('keep', 'fit-fixture', test_mode=True)
         with patch.object(self.host.helper(), 'choose_options', fixture):

@@ -15,7 +15,15 @@ class TaskLocalComposition(unittest.TestCase):
 
     def test_no_fit_composes_usable_task_workflow_without_old_completion(self):
         self.assertTrue(callable(getattr(self.svc, 'compose', None)), 'No no-fit task-local workflow path')
-        before = sorted(p.relative_to(self.case.bundle).as_posix() for p in self.case.bundle.rglob('*') if p.is_file())
+        # Bytecode caches are written by the interpreter, not by compose(): the
+        # catalog is executed from source now, so a .pyc can appear at any point
+        # after the snapshot. Compare catalog content, not interpreter artifacts.
+        def bundle_files():
+            return sorted(p.relative_to(self.case.bundle).as_posix()
+                          for p in self.case.bundle.rglob('*')
+                          if p.is_file() and '__pycache__' not in p.parts
+                          and p.suffix != '.pyc')
+        before = bundle_files()
         out = self.svc.compose(self.r.get(self.mid), {
             'title': 'Whole-task plan', 'rationale': 'No existing candidate covers all required outcomes.',
             'node_sequence': ['contract', 'build', 'test', 'delivery']})
@@ -31,7 +39,7 @@ class TaskLocalComposition(unittest.TestCase):
         self.r.record_tool('s', 'host-s', 'read_file', {}, {'content': 'Observed actual contract work.'}, 'compose-work')
         advanced = self.svc.next(self.r.get(self.mid), {'source_tool_call_ids': ['compose-work']})
         self.assertEqual(advanced['current_page'], '02-build')
-        after = sorted(p.relative_to(self.case.bundle).as_posix() for p in self.case.bundle.rglob('*') if p.is_file())
+        after = bundle_files()
         self.assertEqual(before, after)
         self.assertEqual(self.r.get(self.mid)['decisions'], state['decisions'])
 

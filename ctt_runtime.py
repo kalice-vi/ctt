@@ -35,7 +35,7 @@ Public API (parent owns ``__init__.py`` / wiring):
 from __future__ import annotations
 
 import datetime as dt
-import importlib.util, sys
+import hashlib, importlib.util, sys, types
 import json
 import os
 import re
@@ -44,8 +44,36 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-_policy_spec=importlib.util.spec_from_file_location("ctt_runtime_policy",Path(__file__).resolve().parent/"ctt_policy.py")
-policy=importlib.util.module_from_spec(_policy_spec);sys.modules[_policy_spec.name]=policy;_policy_spec.loader.exec_module(policy)
+_POLICY_CACHE = {}
+
+
+def _policy():
+    """Routing and close policy read from the current bytes, not from import time.
+
+    This module is cached by the host, so holding a module object captured at import
+    would pin policy behaviour to whatever the file said when the process started.
+    """
+    path = Path(__file__).resolve().parent / "ctt_policy.py"
+    source = path.read_bytes()
+    for _ in range(6):
+        time.sleep(0.02)
+        again = path.read_bytes()
+        if again == source:
+            break
+        source = again
+    digest = hashlib.sha256(source).hexdigest()
+    entry = _POLICY_CACHE.get(digest)
+    if entry is not None:
+        return entry
+    module = types.ModuleType("ctt_runtime_policy")
+    module.__file__ = str(path)
+    module.__package__ = ""
+    exec(compile(source, str(path), "exec"), module.__dict__)
+    sys.modules["ctt_runtime_policy"] = module
+    _POLICY_CACHE.clear()
+    _POLICY_CACHE[digest] = module
+    return module
+
 
 __all__ = ["Registry", "STEPS", "EVENT_KINDS", "CLOSE_STATUSES"]
 
@@ -172,7 +200,7 @@ def _bounded_shell_inspection(text):
         return False
     command = words[0]
     if command == 'date':
-        return not policy.terminal_promotes({'command':text})
+        return not _policy().terminal_promotes({'command':text})
     if command == 'git':
         # Repository config/attributes can execute diff, textconv or fsmonitor
         # helpers even without explicit flags. No static argv is authority over
@@ -994,9 +1022,9 @@ class Registry:
             return state
 
         if kind == "intake_features":
-            old=state.setdefault("workflow",{}).get("intake_features") or policy.task_features(state["goal"])
+            old=state.setdefault("workflow",{}).get("intake_features") or _policy().task_features(state["goal"])
             new=payload.get("features",{})
-            state["workflow"]["intake_features"]=policy.merge_features(old,new) if old else new
+            state["workflow"]["intake_features"]=_policy().merge_features(old,new) if old else new
             fp=payload.get('fingerprint')
             if fp and fp!=state['workflow'].get('intake_fingerprint'):
                 state['workflow']['intake_revision']=state['workflow'].get('intake_revision',0)+1
@@ -1356,8 +1384,8 @@ class Registry:
             if kind=='workflow_route':
                 # Recompute inside transaction: never accept a caller-supplied lower tier.
                 proposed=payload.get('workflow',{})
-                features=policy.merge_features(policy.task_features(state['goal']),state.get('workflow',{}).get('intake_features') or policy.task_features(state['goal']))
-                signals=[k for k in policy.UPWARD_SIGNALS if proposed.get('features',{}).get(k)]
+                features=_policy().merge_features(_policy().task_features(state['goal']),state.get('workflow',{}).get('intake_features') or _policy().task_features(state['goal']))
+                signals=[k for k in _policy().UPWARD_SIGNALS if proposed.get('features',{}).get(k)]
                 gates=[d for d in _canonical_decision_rows(state.get('decisions',[])) if d.get('step')=='gate']
                 gate=gates[-1] if gates else {};result=gate.get('result',{})
                 usable=(self._phase_receipt_usable(gate) and gate.get('inference_succeeded') and
@@ -1365,7 +1393,7 @@ class Registry:
                         not result.get('needs_review') and gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0))
                 if not usable and not state.get('pyramid',{}).get('required'):
                     raise ValueError('Fresh usable Gate required')
-                selected=policy.select_tier(features,state.get('workflow',{}).get('tier'),
+                selected=_policy().select_tier(features,state.get('workflow',{}).get('tier'),
                                             signals if usable else signals+['multi_step'])
                 if not usable:
                     selected.update(route_source='main_fallback', needs_review=True)
@@ -1401,7 +1429,7 @@ class Registry:
                     latest_gate=gates[-1] if gates else {}
                     if not (self._phase_receipt_usable(latest_gate) and latest_gate.get('inference_succeeded') and latest_gate.get('decision_valid') and latest_gate.get('result',{}).get('decision') in ('NEW','CONTINUE') and not latest_gate.get('result',{}).get('needs_review') and latest_gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0)):
                         raise ValueError('Latest usable Gate decision required for done')
-                    required=policy.required_phases(state)
+                    required=_policy().required_phases(state)
                     missing=[phase for phase in required if not any(d.get('step')==phase for d in good)]
                     if missing:raise ValueError('Missing decision coverage: '+','.join(missing))
                 verify_rows=[d for d in _canonical_decision_rows(state.get('decisions',[]))
@@ -1677,7 +1705,7 @@ class Registry:
         return self.checkpoint(mission_id, "decision", payload, event_key=key)
 
     def enable_pyramid(self, mission_id):
-        """Enable new-host workflow contract; older tasks keep their old policy."""
+        """Enable new-host workflow contract; older tasks keep their old _policy()."""
         return self.checkpoint(mission_id, "pyramid_enable", {},
                                event_key="pyramid-enable-v1")
 
@@ -2007,8 +2035,8 @@ class Registry:
                                event_key=f"step:{uuid.uuid4().hex}")
 
     def record_intake(self, mission_id, value):
-        features=policy.task_features(value)
-        return self.checkpoint(mission_id,"intake_features",{"features":features,"fingerprint":__import__("hashlib").sha256(policy.text_of(value).encode()).hexdigest()})
+        features=_policy().task_features(value)
+        return self.checkpoint(mission_id,"intake_features",{"features":features,"fingerprint":__import__("hashlib").sha256(_policy().text_of(value).encode()).hexdigest()})
 
     def route_task(self, mission_id, signals=()):
         state=self.get(mission_id)
@@ -2023,8 +2051,8 @@ class Registry:
         if not usable and not state.get('pyramid',{}).get('required'):
             raise ValueError("Usable real Gate decision required before router")
         old=state.get("workflow",{})
-        features=policy.merge_features(policy.task_features(state['goal']),old.get('intake_features') or policy.task_features(state['goal']))
-        selected=policy.select_tier(features,old.get("tier"),
+        features=_policy().merge_features(_policy().task_features(state['goal']),old.get('intake_features') or _policy().task_features(state['goal']))
+        selected=_policy().select_tier(features,old.get("tier"),
                                     signals if usable else list(signals)+['multi_step'])
         if not usable:
             selected.update(route_source='main_fallback', needs_review=True)

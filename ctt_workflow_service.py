@@ -13,6 +13,9 @@ import importlib.util
 import json
 import re
 import sys
+import threading
+import time
+import types
 import unicodedata
 from pathlib import Path
 
@@ -20,22 +23,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def _intent_module():
-    """Load only this bundle's parser, even after foreign module preloading."""
-    name = 'ctt_intent_frames'
-    path = (HERE / (name + '.py')).resolve()
-    module = sys.modules.get(name)
-    origin = getattr(module, '__file__', None)
-    try:
-        trusted = isinstance(origin, (str, Path)) and Path(origin).resolve() == path
-    except (OSError, ValueError, TypeError):
-        trusted = False
-    if not trusted or not callable(getattr(module, 'classify', None)):
-        spec = importlib.util.spec_from_file_location(name, path)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return module
-
+    """Load this bundle's parser from its current bytes, never a stale preload."""
+    return _behaviour_module('ctt_intent_frames', HERE / 'ctt_intent_frames.py')
 
 def classify_intent(raw):
     """Expose compatibility labels; they do not authorize selection."""
@@ -91,17 +80,76 @@ NEXT_FIT_KEEP = 'NEXT: complete verification and close with ctt_task(action="clo
 NEXT_FIT_CANDIDATE = 'NEXT: collect observed review/test evidence, then call ctt_workflow(action="propose") and ctt_workflow(action="activate").'
 
 
+_BEHAVIOUR_MODULES = {}
+_BEHAVIOUR_LOCKS = {}
+_BEHAVIOUR_LOCK = threading.Lock()
+
+
+def _stable_source(path, attempts=6, pause=0.02):
+    """Read only when two consecutive reads agree, so a torn write is not executed."""
+    source = Path(path).read_bytes()
+    for _ in range(attempts):
+        time.sleep(pause)
+        again = Path(path).read_bytes()
+        if again == source:
+            return source
+        source = again
+    return source
+
+
+def _behaviour_lock(key):
+    with _BEHAVIOUR_LOCK:
+        return _BEHAVIOUR_LOCKS.setdefault(key, threading.RLock())
+
+
+def _behaviour_module(name, path, module_name=None):
+    """Execute a behaviour module from source, re-running it when its bytes change.
+
+    The bytes that are hashed are the bytes that are executed, the module is published
+    in sys.modules only after exec succeeds, and reloads are serialised per path. Those
+    three properties keep a reload from publishing half a module or a digest that does
+    not describe the body it is attached to.
+    """
+    path = Path(path)
+    key = str(path.resolve())
+    with _behaviour_lock(key):
+        source = _stable_source(path)
+        digest = hashlib.sha256(source).hexdigest()
+        entry = _BEHAVIOUR_MODULES.get(key)
+        if entry is not None and entry[0] == digest:
+            if sys.modules.get(module_name or name) is not entry[1]:
+                sys.modules[module_name or name] = entry[1]
+            return entry[1]
+        module_name = module_name or name
+        module = types.ModuleType(module_name)
+        module.__file__ = str(path)
+        module.__package__ = ''
+        # Present during exec (dataclasses look the module up), absent again if exec fails.
+        previous = sys.modules.get(module_name)
+        sys.modules[module_name] = module
+        try:
+            exec(compile(source, str(path), 'exec'), module.__dict__)
+        except BaseException:
+            restore = entry[1] if entry is not None else previous
+            if restore is None:
+                sys.modules.pop(module_name, None)
+            else:
+                sys.modules[module_name] = restore
+            raise
+        module.__source_digest__ = digest
+        sys.modules[module_name] = module
+        _BEHAVIOUR_MODULES[key] = (digest, module)
+        return module
+
+
 def _load_catalog(bundle_root):
+    """The catalogue engine is behaviour code: re-linked when its bytes change."""
     path = Path(bundle_root) / 'ctt_workflows.py'
     key = str(path.resolve())
-    if key not in _CATALOG_MODULES:
-        spec = importlib.util.spec_from_file_location('workflow_service_catalog_' + hashlib.sha256(key.encode()).hexdigest()[:12], path)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-        _CATALOG_MODULES[key] = module
-    return _CATALOG_MODULES[key]
-
+    module_name = 'workflow_service_catalog_' + hashlib.sha256(key.encode()).hexdigest()[:12]
+    module = _behaviour_module('ctt_workflows', path, module_name)
+    _CATALOG_MODULES[key] = (getattr(module, '__source_digest__', ''), module)
+    return module
 
 def _load_local_policy(bundle_root):
     path = Path(bundle_root) / 'ctt_policy.py'

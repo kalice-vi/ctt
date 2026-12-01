@@ -1,8 +1,12 @@
 """Runtime-owned CTT integration; supported hooks only, no provider replacement."""
 from pathlib import Path
-import hashlib, importlib.util, json, os, re, sys
+import hashlib, importlib.util, json, os, re, sys, threading, time, types
 HERE=Path(__file__).resolve().parent
 MODULES={}
+HOT={}
+_HOT_LOCKS={}
+_HOT_LOCK=threading.Lock()
+HOT_CACHE_LIMIT=64
 
 def load(name,path=None):
     if name not in MODULES:
@@ -10,6 +14,101 @@ def load(name,path=None):
         obj=importlib.util.module_from_spec(spec);sys.modules[spec.name]=obj;spec.loader.exec_module(obj);MODULES[name]=obj
     return MODULES[name]
 
+def _stable_source(path, attempts=6, pause=0.02):
+    """Read a file only when two consecutive reads agree.
+
+    A writer that truncates in place can expose a syntactically valid prefix; executing
+    it would publish an incomplete module that looks fine. Waiting for two identical
+    reads costs ~20 ms on a real change and removes that window for file sizes a person
+    edits by hand. It cannot beat a writer that pauses longer than the window; an atomic
+    write (temp file + replace) is the only complete answer, and that is the editor's job.
+    """
+    source = path.read_bytes()
+    for _ in range(attempts):
+        time.sleep(pause)
+        again = path.read_bytes()
+        if again == source:
+            return source
+        source = again
+    return source
+
+
+def _hot_lock(name):
+    with _HOT_LOCK:
+        return _HOT_LOCKS.setdefault(name, threading.RLock())
+
+def load_hot(name,path=None):
+    """Behaviour modules: re-execute when the source bytes change.
+
+    Properties that matter, because a loader that lies is worse than none:
+      * the digest and the executed body come from the same stable read;
+      * the module is published in sys.modules only after exec succeeds, so a failed
+        reload leaves the previous module in place;
+      * a per-name RLock serialises reloads and tolerates a module that re-enters the
+        loader for its own name while it is being executed;
+      * the cache is bounded, so names supplied by callers cannot grow it without limit.
+    """
+    path=Path(path or HERE/(name+'.py'))
+    with _hot_lock(name):
+        source=_stable_source(path)
+        digest=hashlib.sha256(source).hexdigest()
+        entry=HOT.get(name)
+        if entry is not None and entry[0]==digest:
+            if sys.modules.get(name) is not entry[1]:
+                # Something else claimed this name; our module is the trusted one.
+                sys.modules[name]=entry[1]
+            return entry[1]
+        obj=types.ModuleType(name);obj.__file__=str(path);obj.__package__=''
+        # The module must be in sys.modules *while* it executes: dataclasses (and any
+        # self-referential import) resolve sys.modules[cls.__module__] at class creation.
+        # A failure restores whatever was there before, so a torn reload still cannot
+        # leave a half-executed module behind.
+        previous=sys.modules.get(name)
+        sys.modules[name]=obj
+        try:
+            exec(compile(source,str(path),'exec'),obj.__dict__)
+        except BaseException:
+            restore=entry[1] if entry is not None else previous
+            if restore is None:
+                sys.modules.pop(name,None)
+            else:
+                sys.modules[name]=restore
+            raise
+        obj.__source_digest__=digest
+        sys.modules[name]=obj
+        HOT[name]=(digest,obj)
+        while len(HOT)>HOT_CACHE_LIMIT:
+            HOT.pop(next(iter(HOT)))
+        return obj
+
+HOT_MODULES=('ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
+
+def disk_stamp():
+    """Identity of the bytes currently on disk, loaded or not."""
+    h=hashlib.sha256()
+    for name in HOT_MODULES:
+        p=HERE/(name+'.py')
+        h.update(name.encode());h.update(p.read_bytes() if p.is_file() else b'<missing>')
+    return h.hexdigest()[:16]
+
+def code_stamp():
+    """Identity of the code this process would actually run.
+
+    Loaded modules contribute the digest they were executed from; a module not yet
+    loaded contributes its current bytes. Reporting only disk bytes would let a receipt
+    claim code that this process never imported - the exact failure that made an earlier
+    measurement wrong.
+    """
+    h=hashlib.sha256()
+    for name in HOT_MODULES:
+        entry=HOT.get(name)
+        h.update(name.encode())
+        if entry is not None:
+            h.update(bytes.fromhex(entry[0]))
+        else:
+            p=HERE/(name+'.py')
+            h.update(hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b'<missing>')
+    return h.hexdigest()[:16]
 def root():
     try:
         from hermes_constants import get_hermes_home
@@ -18,8 +117,8 @@ def root():
 def registry():return load('ctt_runtime').Registry(root())
 def helper():return load('decision_call',HERE/'skills/ctt/decisions/decision_call.py')
 def service(secret_scope=None):
-    """Task-scoped workflow integration; built from public hooks only."""
-    return load('ctt_workflow_service',HERE/'ctt_workflow_service.py').WorkflowService(
+    """Task-scoped workflow integration; behaviour modules are re-linked on change."""
+    return load_hot('ctt_workflow_service',HERE/'ctt_workflow_service.py').WorkflowService(
         HERE,root(),registry(),helper(),secret_scope)
 def dump(obj):return json.dumps(obj,ensure_ascii=False,default=str)
 def parse(raw):
@@ -185,7 +284,7 @@ def register(ctx):
                 if live:helper().save_receipt(receipt,None);registry().append_decision(state['mission_id'],receipt)
         path=HERE/'context_config.json';config=json.loads(path.read_text()) if path.is_file() else {}
         config.update({'mode':setting('context.mode',config.get('mode','shadow')),'allow_private_cloud':False})
-        outcome=load('ctt_context').Controller(root(),receipt_sink=sink,config=config).select(goal,items,task_id=state['mission_id'],public_goal=public_goal,kind=kind,mode=mode)
+        outcome=load_hot('ctt_context').Controller(root(),receipt_sink=sink,config=config).select(goal,items,task_id=state['mission_id'],public_goal=public_goal,kind=kind,mode=mode)
         registry().checkpoint(state['mission_id'],'context_selection',{'kind':kind,'selected_ids':[x['id'] for x in outcome.get('selected',[])],'dropped_ids':outcome.get('dropped_ids',[]),'uncertain_ids':outcome.get('uncertain_ids',[]),'network_called':outcome.get('network_called',False),'request_count':outcome.get('request_count',0),'question_count':outcome.get('question_count',0)})
         return outcome
     suppressed=set(); bypassed_intake={}
@@ -218,7 +317,7 @@ def register(ctx):
             # Empty input is not a deferred social task, whatever its source.
             suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
             return None
-        admission=load('ctt_policy').admission(user_message)
+        admission=load_hot('ctt_policy').admission(user_message)
         if not admission['admit']:
             suppressed.add(str(session_id));bypassed_intake[str(session_id)]=(goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()))
             return {'context':'CTT bypass: '+admission['reason']+'. Answer directly; do not create CTT state or call its Decision helper. Normal tool/skill/safety requirements still apply.'}
@@ -230,19 +329,19 @@ def register(ctx):
             info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."
             fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
             return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
-        features=load('ctt_policy')
+        features=load_hot('ctt_policy')
         fresh=bool(current and current.get('goal')!=goal and not features.is_continuation(user_message) and not (is_first_turn and current.get('parent_session_id') and not current.get('decisions')))
         state=registry().ensure(str(session_id),goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()),parent_session_id=parent_session_id or '',host_task_id=task_id or '',force_new=fresh)
         state=registry().record_intake(state['mission_id'],user_message)
         if not current or fresh:state=registry().enable_pyramid(state['mission_id'])
         extra=''
         if setting('context.skill_prefilter',True):
-            outcome=select(state,goal,load('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')
+            outcome=select(state,goal,load_hot('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')
             extra='\nSkill candidate handles (mandatory skills still apply): '+dump([{'id':x['id'],'source':x['source']} for x in outcome.get('selected',[])[:12]])
         info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."
         return {'context':(content+'\n' if is_first_turn else '')+info+extra}
     def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
-        if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load('ctt_policy').admission(child_goal)['admit']:
+        if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load_hot('ctt_policy').admission(child_goal)['admit']:
             state=registry().ensure(str(child_session_id),goal_text(child_goal),'child:'+str(child_subagent_id or child_session_id),parent_session_id=parent_session_id or '')
             registry().record_intake(state['mission_id'],child_goal)
             registry().enable_pyramid(state['mission_id'])
@@ -253,7 +352,7 @@ def register(ctx):
             suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
         # Write-ahead observation for explicitly state-changing tools. Never replay blindly.
         if str(session_id) in suppressed:
-            policy=load('ctt_policy')
+            policy=load_hot('ctt_policy')
             execution_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
             promotable=tool_name in ('web_search','web_extract','write_file','patch','browser_exec','tool_call') or (tool_name=='terminal' and policy.terminal_promotes(args)) or execution_mutation
             if not promotable:return None
@@ -348,6 +447,8 @@ def register(ctx):
             if action == 'status':
                 return dump({'ok': True, 'mission_id': state['mission_id'],
                              'tier': (state.get('workflow') or {}).get('tier'),
+                             'code': code_stamp(),
+                             'code_disk': disk_stamp(),
                              'pyramid': state.get('pyramid', {}),
                              'next': 'NEXT: call ctt_workflow(action="menu") to open the current gate.'})
             secret_scope = getattr(agent, 'secret_scope', None) or kw.get('secret_scope')
@@ -360,7 +461,7 @@ def register(ctx):
 
     workflowprops = {'action': {'type': 'string', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'reflect', 'propose', 'activate']}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
     ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Rank current sibling workflow previews (advice only), inspect one short summary, select critically or compose a task-local procedure, then read one page/node and advance with evidence.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': ['action'], 'additionalProperties': False}}, workflow, description='Progressive main-owned workflow choice with advisory sibling ranking and task-local composition.')
-    taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
+    taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
     contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}
     for name,fn,props,required,description in [('ctt_task',task,taskprops,['action'],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
     for name,fn in [('pre_llm_call',pre),('subagent_start',child),('pre_tool_call',intent),('post_tool_call',post),('transform_tool_result',transform)]:ctx.register_hook(name,fn)

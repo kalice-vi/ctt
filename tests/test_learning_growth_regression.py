@@ -25,7 +25,7 @@ class LearningGrowthRegression(unittest.TestCase):
     def test_observed_quality_gain_accepts_larger_guide_without_step_reduction(self):
         self.fx.reviewed('improve', findings=[{'weakness':'Strict type boundary is absent',
             'change':'Add exact type and key instructions', 'source_tool_call_ids':['review-guide-read']}])
-        sequence=['contract','data-transform','test','delivery']
+        sequence=['contract','data-transform','test','review','delivery']
         proposed=self.fx.call('propose',node_sequence=sequence,title='Strict JSON guidance',new_nodes=[{
             'node_id':'learned-strict-json','title':'Strict JSON validation','executable':False,
             'guide':'Check exact key sets and compare each field using strict runtime types. Reject bool as integer. '*12}])
