@@ -115,24 +115,66 @@ model and provider. Click an image to open its SVG:
 | Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/village-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/village-ctt.svg) |
 | City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg) | [![District, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/city-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/city-ctt.svg) |
 
-**The Tea Ride — offline HTML films:** download each `index.html` and open it
-locally in a browser; the raw-file link is a download, not an online player.
+**The pelican on a bicycle — animated SVG.** One prompt, three sessions, same
+model and provider, and *identical* turn and time ceilings for all three:
 
-- [Hermes-only film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-none/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-none/src/88_film.js)
-- [Superpowers film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/src/88_film.js) · [changed lantern source](https://github.com/kalice-vi/ctt/blob/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/film-superpowers/src/41_lamp.js)
-- [CTT film (`index.html`)](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/film-ctt/index.html) · [changed film source](https://github.com/kalice-vi/ctt/blob/main/current-showcase/film-ctt/src/88_film.js)
+> `Generate an SVG of a pelican riding a bicycle — animated.`
 
-These are the actual offline HTML/Three.js films, not MP4 replacements or
-illustrative key art. All three build and open locally with a live WebGL canvas,
-an 81.6-second timeline, synthesized sound and play/pause controls. The SVGs
-parse and render; some details remain imperfect and the CTT city map is the
-weakest of the six. **No creative-quality winner is established:** the CTT arm
-matched the best comparator on the film, drew level on the village, and trailed
-on the city. One sample per arm is not a general performance measurement.
+Each session delivered a self-contained offline `index.html`. The animations are
+rendered from those exact files — one full cycle of each session's slowest
+declared animation, floored at 4 s and capped at 8 s, at 12 fps — so what you see
+is the delivered code, not an impression of it. Click a frame to download the
+full source.
 
-`current-showcase/qa-preview/` holds short H.264 clips cut from a headless render
-of each film. They exist so the animation can be reviewed without a browser
-launch; they are **QA evidence, not the deliverable**.
+| Hermes only | Hermes + Superpowers | Hermes + CTT |
+|:---:|:---:|:---:|
+| [![Pelican, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/pelican-none.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/index.html) | [![Pelican, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/pelican-superpowers.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/index.html) | [![Pelican, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/pelican-ctt.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/index.html) |
+
+- Hermes only — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/pelican-none.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/NOTES.md)
+- Hermes + Superpowers — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/pelican-superpowers.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/NOTES.md)
+- Hermes + CTT — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/pelican-ctt.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/NOTES.md)
+
+Measured from the rendered frames, plus one visual rating pass per artifact:
+
+| | Hermes only | + Superpowers | + CTT |
+|:---|:---:|:---:|:---:|
+| Wall time | 245 s | 231 s | **764 s** |
+| `index.html` | 8,030 B | 7,841 B | 7,502 B |
+| Animation approach | CSS keyframes | CSS keyframes | CSS keyframes |
+| Motion energy | 1.03 | 1.37 | **3.43** |
+| Canvas that moves | 3.0 % | 3.2 % | **5.9 %** |
+| Loop seam | 0.40 | 1.83 | **0.00** |
+| Visual rating | 4.5 / 10 | 5.5 / 10 | 3 / 10 |
+
+All three pass the mechanical checks: the inline SVG parses as XML, no reference
+in any of them would trigger a network fetch, and every one animates.
+
+**The CTT arm is the slowest and the most animated, and its drawing is the worst
+— and those two facts have the same cause.** Three groups in its SVG carry both a
+`transform="translate(…)"` attribute *and* a CSS class whose keyframes set
+`transform:`. A CSS `transform` overrides the presentation attribute, so the
+pelican's wing and both legs are detached and rotate around the SVG origin
+instead of around the body. That is the pale shape clipped at the top-left corner
+of its frame: it is the wing and legs, torn off the bird. It also inflates the
+motion numbers, because the loose parts swing near the origin — so CTT's best
+metric here is an artefact of its own bug, not evidence of better animation.
+
+Every arm was honest about what it had not done, and the difference is in what
+each one claimed to have done. Hermes-only and Superpowers both wrote that they
+had not opened a browser. CTT opened one, confirmed the animations reported
+`running`, looked at a screenshot, and then *changed its `transform-origin`
+values* — and that change is what detached the limbs. Checking that animations
+run is not checking that they run in the right place.
+
+**No winner is established.** CTT lost on the drawing and on time; it won on the
+numbers, for the wrong reason. One artifact per arm, one rating pass per artifact,
+is not a performance measurement.
+
+`current-showcase/` also holds the earlier, independent village and city SVG
+comparison above. The film benchmark it replaced is gone: every arm there was
+confined to re-timing 16.2 s of a frozen upstream film, the asset files were
+byte-identical across all three by construction, and the two comparators each
+rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
 > **Catalog status.** This is the source distribution for CTT 3.2.6.
 > Catalog installation by name is available only after a Hermes maintainer
