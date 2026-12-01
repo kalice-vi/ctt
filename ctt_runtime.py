@@ -558,6 +558,28 @@ class Registry:
             self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
         return self._workflow_catalog
 
+    @staticmethod
+    def _binding_view(payload):
+        """Flatten the places a caller may put binding fields.
+
+        `select` is called with a flat payload in the documented shape, but a
+        model that only sees a menu with a `fingerprint` key reasonably writes
+        `{"payload": {"fingerprint": ...}}` or `{"evidence": {"fingerprint": ...}}`.
+        Recorded runs did exactly that and every selection was refused for a
+        missing key, not a wrong value. Nothing is trusted by flattening: each
+        field is still compared against the live catalogue.
+        """
+        view = dict(payload) if isinstance(payload, dict) else {}
+        for key in ('payload', 'evidence', 'binding'):
+            inner = view.get(key)
+            if isinstance(inner, dict):
+                for k, v in inner.items():
+                    view.setdefault(k, v)
+        for alias in ('menu_fingerprint', 'fingerprint'):
+            if not view.get('catalog_menu_fingerprint') and view.get(alias):
+                view['catalog_menu_fingerprint'] = view[alias]
+        return view
+
     def _menu_fingerprints(self, menu):
         """Every fingerprint the server can derive for this exact menu.
 
@@ -1881,6 +1903,7 @@ class Registry:
                     raise ValueError('Workflow choice receipt intake revision no longer current')
                 catalog = self._catalog()
                 menu = catalog.menu(flow.get('gate_id'), current_tier)
+                bound = self._binding_view(payload)
                 if not deterministic and not main_owned:
                     contract = receipt.get('feature_contract') or {}
                     if contract and (contract.get('revision') != payload.get('revision') or contract.get('menu_revision') not in self._menu_fingerprints(menu)):
@@ -1889,12 +1912,12 @@ class Registry:
                 if not deterministic and not main_owned:
                     self._validate_choice_menu(receipt, catalog.choice_options(menu))
                 if main_owned and (not re.fullmatch(r'[0-9a-f]{64}', str(payload.get('revision') or ''))
-                                   or payload.get('menu_fingerprint') not in self._menu_fingerprints(menu)):
+                                   or bound.get('menu_fingerprint', bound.get('catalog_menu_fingerprint')) not in self._menu_fingerprints(menu)):
                     raise ValueError('Main workflow choice is not bound to the current menu/revision')
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
                 selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), current_tier)
-                if payload.get('catalog_menu_fingerprint') not in self._menu_fingerprints(menu) or payload.get('revision') != menu['revision']:
+                if bound.get('catalog_menu_fingerprint') not in self._menu_fingerprints(menu) or bound.get('revision') != menu['revision']:
                     raise ValueError('Workflow catalogue menu/revision does not match checkpoint')
                 if payload.get('kind') != selected['kind']:
                     raise ValueError('Workflow choice kind differs from actual catalogue')

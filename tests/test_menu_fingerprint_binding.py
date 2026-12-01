@@ -73,6 +73,30 @@ class MenuFingerprintBinding(unittest.TestCase):
                             'fixture must reproduce the two distinct values from the run')
         self.assertIn(trimmed, self.rt._menu_fingerprints(self.menu))
 
+    def test_binding_fields_are_found_in_the_nested_shapes_a_caller_used(self):
+        """The recorded payloads put the fingerprint inside `payload`."""
+        fp = self.trimmed()
+        rev = self.menu['revision']
+        flat = self.rt._binding_view({'gate_id': 'root', 'choice_id': 'app-development',
+                                      'payload': {'fingerprint': fp, 'revision': rev}})
+        self.assertEqual(flat['catalog_menu_fingerprint'], fp)
+        self.assertEqual(flat['revision'], rev)
+        self.assertIn(flat['catalog_menu_fingerprint'], self.rt._menu_fingerprints(self.menu))
+
+    def test_binding_is_found_under_evidence_and_under_its_documented_name(self):
+        fp = self.menu['fingerprint']
+        for shape in ({'evidence': {'fingerprint': fp}},
+                      {'menu_fingerprint': fp},
+                      {'catalog_menu_fingerprint': fp},
+                      {'binding': {'catalog_menu_fingerprint': fp}}):
+            view = self.rt._binding_view(shape)
+            self.assertEqual(view['catalog_menu_fingerprint'], fp, shape)
+
+    def test_a_top_level_value_wins_over_a_nested_one(self):
+        view = self.rt._binding_view({'catalog_menu_fingerprint': 'a' * 64,
+                                      'payload': {'fingerprint': 'b' * 64}})
+        self.assertEqual(view['catalog_menu_fingerprint'], 'a' * 64)
+
     def test_unrelated_value_is_still_refused(self):
         self.assertNotIn('0' * 64, self.rt._menu_fingerprints(self.menu))
 
