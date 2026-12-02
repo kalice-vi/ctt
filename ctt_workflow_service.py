@@ -165,6 +165,14 @@ def _load_catalog(bundle_root, filename='ctt_workflows.py', attr='ctt_workflows'
     _CATALOG_MODULES[key] = (getattr(module, '__source_digest__', ''), module)
     return module
 
+def _contract(bundle_root=None):
+    """The contract module, loaded by path like the backends themselves."""
+    path = Path(bundle_root or HERE) / 'catalog_contract.py'
+    if not path.is_file():
+        path = HERE / 'catalog_contract.py'
+    return _load_catalog(path.parent, 'catalog_contract.py', 'catalog_contract')
+
+
 def _load_local_policy(bundle_root):
     path = Path(bundle_root) / 'ctt_policy.py'
     if not path.is_file():
@@ -283,6 +291,10 @@ class WorkflowService:
                                           lock_dir=self.data_root / "workflow-locks")
             self.digest = module.digest
             self.catalog_source = 'json'
+        # A backend that implements part of the contract cannot be swapped for one that
+        # implements all of it: the callers keep invoking the rest. Fail here, naming what is
+        # missing, instead of far away inside a gate.
+        _contract(self.bundle_root).check(self.catalog, self.catalog_source + ' catalogue')
         self.enums = dict(LOCAL_ENUMS)
         if helper is not None:
             supplied = getattr(helper, 'FEATURE_ENUMS', None)
