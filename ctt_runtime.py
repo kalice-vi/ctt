@@ -2090,16 +2090,23 @@ class Registry:
         if kind == "workflow_advance":
             if flow.get("read_page") != payload.get("page_id"):
                 raise ValueError("Read current page/node before advancing")
-            sources = payload.get("source_tool_call_ids", [])
+            sources = payload.get("source_tool_call_ids", []) or []
             observations = {json.loads(row['payload_json']).get('tool_call_id'): (row['seq'], json.loads(row['payload_json'])) for row in
                 con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='tool_observed'", (state['mission_id'],))}
-            if not sources or any(not isinstance(s, str) or s not in observations for s in sources):
+            # An empty citation list is not an error. Demanding observed ids to turn a page
+            # turned an ordinary multi-page task into a gate over the main model's work: a
+            # recorded arm called next() on the page it had just read, exactly as the hint
+            # said, was refused for citing nothing, and then wrote the artifact instead.
+            # The rule is that a citation must be real when one is given - an invented id is
+            # refused - not that the main model owes the runtime a receipt to keep working.
+            unknown = [s for s in sources if not isinstance(s, str) or s not in observations]
+            if unknown:
                 known = sorted(observations)[-5:]
                 raise ValueError(
-                    'Workflow advance requires actual observed source IDs: page %r got %r. '
-                    'These are the most recent observed ids; pick the ones produced by this '
-                    'page\'s own work, or perform the page work first: %s'
-                    % (payload.get('page_id'), sources, ', '.join(known) or 'none yet'))
+                    'Workflow advance cited ids that were never observed: %r. '
+                    'These are the most recent observed ids; cite ones produced by this '
+                    "page's own work, or advance with no citations at all: %s"
+                    % (unknown, ', '.join(known) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
                 raise ValueError("Observed workflow completion source already used by an earlier page")

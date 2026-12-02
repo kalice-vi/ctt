@@ -56,24 +56,26 @@ NEXT_GATE_WITH_OPTIONS = ('NEXT: gate %s is now the current gate and its options
                           'Call ctt_workflow(action="select", gate_id="%s", choice_id=<one of those>, '
                           'rationale=<why it fits the goal>). The parent id is no longer eligible here.')
 NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with real tools, then advance with observed source_tool_call_ids.'
-def page_advance_hint(page_id, following):
+def page_advance_hint(page_id, following, step=None, total=None):
     """The obligation carried by every page read.
 
-    Three lines, in the order the reader must do them, with the call spelled out first.
-    The earlier version led with obtaining observed tool_call_ids and only then named the
-    call, and a recorded run answered it by asking for a `rank` at a gate it had already
-    passed, then wrote the artifact without advancing. Naming the one call that moves the
-    workflow, before anything optional, is the whole point of the line.
+    The call that moves the workflow comes first; everything optional follows it. An earlier
+    version led with obtaining observed tool_call_ids and only then named the call, and a
+    recorded run answered it by asking for a rank at a gate it had already passed, then wrote
+    the artifact without advancing. Position is stated from what the plan actually knows, so
+    the reader is never told "this page is 0 of the workflow".
     """
-    ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
+    ids = [p for p in following if isinstance(p, str) and p] \
+        if isinstance(following, (list, tuple)) else []
+    where = (' This is step %d of %d.' % (step, total)) if isinstance(step, int) and total else ''
     if ids:
         return ('NEXT: do this page with real tools, then call '
-                'ctt_workflow(action="next", page_id=%r). Do not skip it: this page is %d of '
-                'the workflow and it continues to %s. A close before every page is complete '
-                'is refused. source_tool_call_ids is optional; supply observed ids if you '
-                'have them.' % (page_id, 0, ', '.join(ids)))
-    return ('NEXT: this is the final page. Verify the artifact, then call '
-            'ctt_workflow(action="next", page_id=%r) to close the workflow.' % (page_id,))
+                'ctt_workflow(action="next", page_id=%r).%s The workflow continues to %s, '
+                'so a close before every page is complete is refused. '
+                'source_tool_call_ids is optional.' % (page_id, where, ', '.join(ids)))
+    return ('NEXT: final page%s. Verify the artifact, then call '
+            'ctt_workflow(action="next", page_id=%r) to close the workflow.'
+            % (where.lower().replace('this is step', ' - step') if where else '', page_id))
 
 
 NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
@@ -1034,7 +1036,9 @@ class WorkflowService:
                              'total': total,
                              'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
                              'done': bool(page.get('terminal'))},
-                'next': page_advance_hint(current, page.get('next')), 'state': state}
+                'next': page_advance_hint(current, page.get('next'),
+                                        (index + 1) if isinstance(index, int) else None,
+                                        total), 'state': state}
 
     def next(self, state, args=None):
         args = args or {}
