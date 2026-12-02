@@ -633,7 +633,12 @@ class Registry:
         # its own copy (the service is not the only caller), so the choice has to be made
         # here too or the two would disagree on menu fingerprints - which is exactly how a
         # valid selection gets rejected as "not bound to the current menu".
-        if catalog_source(getattr(self, 'data_root', None)) == 'markdown':
+        # The service resolves the source once and binds it here. Resolving independently in
+        # both places let them disagree - one reading markdown while the other read json -
+        # and the two menus then carried different revisions, so every selection was
+        # refused as 'not bound to the current menu/revision'.
+        bound = getattr(self, 'catalog_source_name', None)
+        if (bound or catalog_source(getattr(self, 'data_root', None))) == 'markdown':
             path = self.bundle_root / 'ctt_workflows_md.py'
             root = self.bundle_root / 'md-catalog'
         else:

@@ -150,12 +150,18 @@ def _behaviour_module(name, path, module_name=None):
         return module
 
 
-def _load_catalog(bundle_root):
-    """The catalogue engine is behaviour code: re-linked when its bytes change."""
-    path = Path(bundle_root) / 'ctt_workflows.py'
+def _load_catalog(bundle_root, filename='ctt_workflows.py', attr='ctt_workflows'):
+    """The catalogue engine is behaviour code: re-linked when its bytes change.
+
+    Loaded from its path, never by a bare import. The module is not on sys.path in every
+    caller - a benchmark arm loading the plugin into a host that does not put the bundle on
+    sys.path raised "No module named 'ctt_workflows_md'" and the whole menu came back empty,
+    which reads exactly like a model that refused to choose a workflow.
+    """
+    path = Path(bundle_root) / filename
     key = str(path.resolve())
     module_name = 'workflow_service_catalog_' + hashlib.sha256(key.encode()).hexdigest()[:12]
-    module = _behaviour_module('ctt_workflows', path, module_name)
+    module = _behaviour_module(attr, path, module_name)
     _CATALOG_MODULES[key] = (getattr(module, '__source_digest__', ''), module)
     return module
 
@@ -265,11 +271,13 @@ class WorkflowService:
         # env switch exists so a benchmark arm can be run on either without editing code,
         # and so rolling back is a variable rather than a revert.
         source = resolve_catalog(self.data_root)
+        if self.r is not None:
+            # One decision, shared: the runtime builds its own menus from the same source.
+            self.r.catalog_source_name = source
         if source == 'markdown':
-            import ctt_workflows_md
-            self.catalog = ctt_workflows_md.MarkdownCatalog(
-                self.bundle_root / 'md-catalog')
-            self.digest = ctt_workflows_md.digest
+            module = _load_catalog(self.bundle_root, 'ctt_workflows_md.py', 'ctt_workflows_md')
+            self.catalog = module.MarkdownCatalog(self.bundle_root / 'md-catalog')
+            self.digest = module.digest
             self.catalog_source = 'markdown'
         else:
             module = _load_catalog(self.bundle_root)

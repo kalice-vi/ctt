@@ -282,7 +282,13 @@ class MarkdownCatalog:
                    'next': [nxt] if nxt else [], 'terminal': nxt is None,
                    'condition': step['condition'], 'index': index,
                    'total': len(wf['steps'])}
-        payload['content_hash'] = digest(payload)
+        # Workflow-level, not page-level. Every other part of the runtime treats content_hash
+        # as the identity of the selected plan and compares it on each page read and advance;
+        # the JSON catalogue returns one hash for the whole workflow. Hashing the page payload
+        # here made page two differ from the frozen selection and every advance past the first
+        # page refused with 'Selected workflow content changed; selection is frozen'.
+        payload['content_hash'] = digest({'workflow_id': workflow_id,
+                                          'steps': [s['page_id'] for s in wf['steps']]})
         return payload
 
     def node(self, node_id):
