@@ -93,6 +93,40 @@ was removed and the tree restored to HEAD; nothing is left in place.
 That is the open question, stated as precisely as I can: **the arm's behaviour does not change when
 the plugin source changes, while the plugin's own code stamp says it does.**
 
+### Round 22: the cause, and it was not the message
+
+The message oddity was a red herring. The cause is a tier disagreement, and it is provable without
+an arm run.
+
+`MarkdownCatalog.menu(gate_id, tier)` filters choices by tier, so the menu — and therefore its
+fingerprint — depends on the tier:
+
+```
+lite        n=10  fingerprint=211e538230b3a118
+standard    n=10  fingerprint=823fb2d82b855ec4
+controlled  n=10  fingerprint=48f35a22e77ab0ec
+```
+
+Same gate, same ten choices, three different fingerprints.
+
+Until this session there were two independent derivations of that tier:
+
+- `WorkflowService._tier(state)` derived it properly from the mission's own features;
+- `CTTRegistry._derived_tier(state)` imported `ctt_policy`, looked for a `Policy` class that does
+  not exist, and returned `'standard'` for every mission.
+
+So the service built the menu for one tier and the runtime validated it against a menu for
+another. Different choice set, different fingerprint, and the only thing the caller could say was
+"not bound to the current menu/revision" — which was true, and told nobody why.
+
+Both now call `ctt_policy.tier_for(state)`, which is the fix: one derivation, so the two menus
+cannot differ. `high_risk` and `external_effect` still route to `controlled`, a routed mission
+keeps its tier, and everything else is `standard` — verified directly.
+
+The short-versus-long message question is left as observed: every arm run reported the bare
+sentence while the instrumented code was on disk. It no longer blocks anything, because the
+condition it was reporting can no longer occur.
+
 ## Two things this round says about the benchmark itself
 
 **The arm cannot verify with the terminal.** Hermes refuses `python - <<PY` heredocs and
