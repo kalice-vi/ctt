@@ -47,6 +47,19 @@ Independence beats self-assessment. A run that only ever graded its own work has
 reviewed at all, and a deliverable whose review was never independent must carry that label
 where the user will read it.
 
-Check whether an independent reviewer is actually available — subagent, vision, reachable
-path — and say which, in one short sentence, in your first progress line. Discovering the
-gap at the end and presenting your own check as review is a violation; so is silence.
+Note whether an independent reviewer is actually available — subagent, vision, reachable
+path — while you work, and name it in your progress line. Do not spawn one here: at step
+one there is nothing to review yet, and a reviewer asked to grade an artifact that does not
+exist returns nothing usable.
+
+## This page opens the workflow; it is not the workflow
+
+The plan you selected is a sequence of pages, and this is step one of it. Reading this page
+and then producing the artifact by hand is the failure this workflow exists to prevent.
+
+The pages that follow hold what this text does not: the plan and its three tiers of
+criteria, the reuse check, the criteria review, the artifact review, and the delivery. None
+of it survives being remembered from here.
+
+Your next action is `ctt_workflow(action="next", page_id=<the page you just read>)` and
+then the page it names. Do that now.
