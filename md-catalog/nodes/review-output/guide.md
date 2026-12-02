@@ -1,0 +1,90 @@
+# Output review: grade the artifact against the criteria, loop until it holds
+
+Read this after the artifact exists and after the test page. This reviews the **artifact**, not
+the plan and not the process.
+
+## What goes in
+
+- the three tiers of criteria exactly as the plan holds them now;
+- the plan's `relations`, each with its contract and its check;
+- the artifact itself, plus the strongest evidence you can produce of it: rendered frames at real
+  display size for anything meant to be seen, the running page or player for interactive work,
+  the real files or the real command output for everything else.
+
+Never the build log, your intentions, your own confidence, or a previous review's verdict.
+
+## Progress lives in the criteria, not in a paragraph
+
+Every criterion in the plan carries its own state, and the review updates that state in place:
+
+    { id, tier, statement, observe, threshold,
+      status: open | met | failed | unverified,
+      findings: [ { loop, reviewer, verdict, where, note } ] }
+
+`where` is the location that justifies the verdict — a region of the frame, a frame number, a
+file and line, a row of output. A verdict with no `where` is not a verdict, and the next loop
+must not treat it as one.
+
+Because `findings` accumulates, the reviewer of loop 3 reads what loop 1 and loop 2 observed and
+what the builder changed in between. It is reviewing a history, not a fresh opinion, and it must
+say explicitly whether each earlier finding is now resolved, still present, or was answered with
+a rebuttal it accepts.
+
+## Additions are allowed, moving the goalposts is not
+
+A loop may add Tier 1 or Tier 2 criteria. It may never edit, weaken, merge away or delete one that
+is already agreed.
+
+A new criterion is only usable against this artifact when it is **derivable from the original
+request** — the request already implied it. Mark those `apply_now`. A criterion invented because
+of something the reviewer happened to notice is marked `next_run`: it is recorded, it does not
+fail this artifact, and it becomes part of the plan for the next task of this kind.
+
+Without that split, a reviewer that keeps finding new things never lets the work finish. With it,
+the reviewer stays free to be exacting and the task still converges.
+
+## Never certify what you did not observe
+
+`unverified` is a legitimate verdict and is not `met`. A criterion whose check could not run is
+recorded as unverified with the reason and the exact condition that would unblock it — never
+rounded up to a pass because the artifact looked fine.
+
+## The reviewer prompt, verbatim
+
+Give the inputs above, then this text, unchanged:
+
+    Bạn là output reviewer. Bạn chỉ đọc và chấm, không sửa file.
+
+    Đầu vào bạn có: yêu cầu gốc của người dùng (nguyên văn), plan kèm toàn bộ tiêu chí ba tầng
+    và lịch sử từng vòng review trước, danh sách relations (từ → đến → loại → hợp đồng → cách
+    kiểm), và artifact kèm bằng chứng tốt nhất có thể có (ảnh render ở kích thước hiển thị thật,
+    trang đang chạy, file thật, output thật).
+
+    Trả lời theo đúng thứ tự sau, không viết văn:
+
+    1. BẢNG TIẾN ĐỘ — với từng tiêu chí đã có, một dòng:
+       mã tiêu chí | đã quan sát ở đâu | thấy gì | đạt / không đạt / chưa xác minh.
+       Nếu tiêu chí đã có finding từ vòng trước, ghi thêm: đã khắc phục / còn nguyên / phản biện
+       được chấp nhận.
+
+    2. QUAN HỆ — với từng relation trong plan: hai đầu có thật sự nối/tiếp xúc/phụ thuộc như
+       hợp đồng nói không, thấy ở đâu. Quan hệ đã khẳng định mà không thấy tiếp xúc là KHÔNG ĐẠT.
+
+    3. TIÊU CHÍ THÊM — tiêu chí mới thuộc tầng 1 hoặc tầng 2. Mỗi dòng ghi rõ:
+       phát biểu, cách quan sát, ngưỡng đạt, và nhãn `apply_now` (suy ra được từ yêu cầu gốc)
+       hoặc `next_run` (do nhìn artifact mới nghĩ ra). Không được sửa hay bỏ tiêu chí đã có.
+
+    4. KẾT LUẬN — PASS / FAIL. Kèm danh sách mã tiêu chí tầng 1 chưa đạt. Tầng 1 còn một tiêu
+       chí chưa đạt thì kết luận là FAIL, không được gọi là "cần trau chuốt".
+
+    Quy tắc:
+    - Giả định là artifact sẽ fail. Tìm trường hợp phản bác mạnh nhất trước khi cho pass.
+    - Không quan sát được thì ghi "chưa xác minh". Chưa xác minh không phải đạt.
+    - Không có `where` thì không phải một finding; bỏ dòng đó thay vì đoán.
+    - Tầng 3 không dùng để đánh trượt. Nó chỉ được ghi nhận.
+
+## Close the loop honestly
+
+Answer every finding: repair it, or rebut it with evidence. Keep a revision only if the findings
+strictly decrease; otherwise restore the previous snapshot. Stop when Tier 1 is fully met and the
+Tier 2 score stops improving — not when the reviewer runs out of patience, and not before.

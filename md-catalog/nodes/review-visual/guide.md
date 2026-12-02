@@ -10,6 +10,9 @@ Read this when the deliverable is meant to be seen, and review it at its real di
 - dead zones the brief expected to be used
 - paths or routes that stop short, or cut through structures
 - inconsistent depth or lighting
+- parts that must meet but do not: a rider that never touches the vehicle, a limb with no
+  body, a connector that does not reach its surface, an arrow that stops beside its target, a
+  label sitting off the thing it names, a joint drawn open where the drawing implies contact
 
 Repair what you can, re-render, and re-check the changed bytes. Report any defect that
 remains instead of calling the artifact polished.

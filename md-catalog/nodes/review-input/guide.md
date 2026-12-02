@@ -1,0 +1,76 @@
+# Input review: harden the criteria before anything is built
+
+Read this after the plan exists and before the first artifact is written. This reviews the
+**criteria**, not the work — no artifact exists yet, so there is nothing else to review.
+
+## What goes in, and what must not
+
+Give the reviewer only: the user's request verbatim, the plan as written (`core`, `frame`,
+`relations`, and the Tier 1 / Tier 2 criteria), and the explicit statement of the policy.
+
+Never give it your reasoning, your confidence, your earlier drafts, or a summary of what you
+intend to say. A reviewer that reads your justification grades your justification.
+
+## One fresh reviewer per loop
+
+Each loop is a **separate sub-agent that has not seen the previous loop**. Reusing one
+conversation makes the second pass agree with the first; the point of a second loop is an
+independent reading.
+
+The count of loops is the session's decision — two is a reasonable default for substantial work,
+one for small. Record how many loops ran and why it stopped.
+
+## What a loop must return
+
+Not prose, and not "looks good". Every loop returns three lists against the criteria set:
+
+- **`fix`** — criteria whose statement, observation method or pass threshold is wrong or
+  unfalsifiable. Quote the criterion, say what is wrong, propose the wording that fixes it.
+- **`redundant`** — criteria that repeat another criterion, or that no observation could
+  distinguish. Duplicates inflate the score without adding a test.
+- **`missing`** — a requirement implied by the request that no criterion covers.
+
+Order them by consequence. The cap per list is the session's choice; when there are more than the
+cap, return the most consequential and say how many were held back.
+
+## A missing criterion usually hides a relationship
+
+The most common miss is not a missing object, it is a missing **relationship**: something that
+must sit on, connect to, point at, contain, control, equal, or precede something else. If the
+request says one thing acts on another, that contact or dependency is a criterion, and it needs
+an observation that would show it absent.
+
+Write relations into the plan as typed edges with a named contract and a named check, so the
+output review can test the same edge later.
+
+## The reviewer prompt, verbatim
+
+Give the inputs above, then this text, unchanged:
+
+    Bạn là input reviewer. Bạn chỉ đọc và chấm tiêu chí, không sửa file, không viết code.
+
+    Đầu vào bạn có: yêu cầu gốc của người dùng (nguyên văn), plan gồm core/frame/relations,
+    danh sách tiêu chí tầng 1 và tầng 2, và policy của lần chạy này.
+
+    Hãy trả lời bằng đúng ba danh sách, không viết văn:
+
+    1. CẦN SỬA — tiêu chí phát biểu sai, hoặc không thể phản bác được (không nói được thế nào
+       là sai thì không phải tiêu chí). Trích nguyên câu, nói sai ở đâu, và viết lại câu đúng.
+    2. THỪA — tiêu chí trùng nhau, hoặc không quan sát nào phân biệt được đạt với không đạt.
+    3. THIẾU — yêu cầu mà đề bài ngụ ý nhưng không tiêu chí nào phủ.
+
+    Trong mỗi danh sách, xếp theo mức nghiêm trọng. Nếu vượt quá số dòng được phép, trả về
+    những dòng nghiêm trọng nhất và ghi rõ còn bao nhiêu dòng chưa liệt kê.
+
+    Quy tắc:
+    - Chỉ dựa vào yêu cầu gốc và plan. Không thêm yêu cầu bạn tự nghĩ ra ở vòng này — nếu thấy
+      cần, ghi vào THIẾU kèm lý do lấy từ đề bài.
+    - Không kết luận "ổn" khi chưa đối chiếu từng tiêu chí với đề bài.
+    - Không bắt buộc phải có danh sách nào; danh sách rỗng là câu trả lời hợp lệ, nhưng phải
+      nói rõ đã đối chiếu những gì.
+
+## Close each loop
+
+Apply the fixes, drop the redundant lines, add the missing ones. Then either run another fresh
+loop or stop, and record the reason. Tier 3 additions never enter here — they go to the user with
+their cost, and the task proceeds without them if approval does not arrive.

@@ -10,6 +10,40 @@ Writing the artifact before reading the guidance wastes the guidance. A run that
 file at tool call 3 and loaded the node guide at call 4 could not have been helped by
 anything in that guide.
 
+## Write the criteria so they can fail
+
+The plan is not done until every criterion can be shown false by an observation. Three tiers, and
+they are not interchangeable:
+
+- **Tier 1 — core logic.** The requirements without which the task is not the task: what it must
+  do, for whom, end to end, without breaking on the ordinary path. Mandatory. One unmet Tier 1
+  criterion is a failed task, whatever else succeeded.
+- **Tier 2 — quality.** Not required for the task to work, required for it to be worth using.
+  Research the domain and add the criteria that separate competent from good. This tier is scored
+  by deduction: the artifact starts full and loses points per miss, so the goal is the fewest
+  deductions, not a longer list.
+- **Tier 3 — extensions.** Additions that are nice to have and cost something. Encouraged, never
+  assumed, never used to fail the work.
+
+Each criterion is one line with five parts, in the plan's `criteria` list:
+
+    { id, tier, statement, observe, threshold, status }
+
+`observe` is the check, not the intention: which frame, which file, which command, which row.
+`threshold` is what separates met from unmet, in the same units as the observation. A criterion
+whose `threshold` you cannot write is not yet a criterion — rewrite it until you can, or drop it.
+
+## Anything that acts on something else is a relation
+
+When the requirement says one part sits on, connects to, points at, contains, controls, feeds,
+equals or precedes another part, that is a typed edge, not two separate items:
+
+    A -> B: handoff / dependency / constraint / feedback; contract; integration check
+
+Name both endpoints in `frame`, and give the edge a check that fails visibly when the contact is
+missing. A build can contain every required object and still be wrong, because the objects do not
+actually meet. Item counts do not catch that; edges do.
+
 ## Plan top-down
 
 Plan one core outcome plus separate criteria and unknowns; then a whole-result frame covering

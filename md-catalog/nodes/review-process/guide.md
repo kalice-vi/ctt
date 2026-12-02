@@ -27,33 +27,22 @@ if essential, then list a permitted alternative check or the exact unblock condi
 
 ## Two reviewers, two different questions
 
-An **input reviewer** checks the plan before any artifact exists; its findings are about
+An **input reviewer** checks the criteria before any artifact exists; its findings are about
 criteria. An **output reviewer** checks the finished artifact; its findings are about the
-artifact. Neither substitutes for the other.
+artifact. Neither substitutes for the other, and neither may be replaced by your own opinion of
+your own work.
 
-Give the output reviewer: the brief verbatim, the approved plan including the Tier 3 items
-the user accepted, and the artifact with rendered evidence — images for stills, the running
-page or player for interactive work. Never your notes, the plan commentary, or any earlier
-review.
+- Criteria review before the build: the `review-input` page.
+- Artifact review after the build: the `review-output` page, with `review-visual` loaded first
+  when the deliverable is meant to be seen.
 
-Then prompt it verbatim, after those inputs. The sentence stays in its original Vietnamese:
+Both are loops with a fresh sub-agent per iteration, and both write their result back into the
+plan instead of into a paragraph. The contract — inputs, the verbatim reviewer prompt, the three
+returned lists, the `apply_now` / `next_run` split that keeps additions from failing forever —
+lives on those two pages. This page only says when to reach for them and what a review is for.
 
-    Không bắt buộc nhưng nếu có thể thì bạn hãy thêm tiêu chí cho tầng 1 và
-    tầng 2, hãy khách quan, cầu toàn nhất có thể, nhưng mục đích là để task
-    tốt hơn chứ không phải chặn hẳn tiến trình task.
-
-It may add criteria, never modify or remove one already agreed. Grade Tier 3 only for the
-items the user approved; an unapproved item is not a defect.
-
-Split its additions into two lists, or the loop never converges:
-
-- `apply_now` — criteria derivable from the brief and the approved plan. These judge this
-  artifact.
-- `carry_forward` — good criteria invented while looking at this artifact. Record them for
-  the next run; they do not fail this one.
-
-A reviewer that sees the artifact and only then writes the criteria has moved the goalposts.
-The split is what keeps "add criteria" from becoming "fail forever".
+The older habit worth keeping: give the reviewer the request verbatim and the artifact with its
+rendered evidence, never your notes, your plan commentary or an earlier verdict.
 
 ## Keep the reviewer read-only
 
