@@ -1,5 +1,6 @@
 """Runtime-owned CTT integration; supported hooks only, no provider replacement."""
 from pathlib import Path
+import pathlib
 import hashlib, importlib.util, json, os, re, sys, threading, time, types
 HERE=Path(__file__).resolve().parent
 MODULES={}
@@ -464,22 +465,21 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
-    _TRACE_PATH=None
     def _trace(line):
-        """One line per artifact call, only when CTT_HOOK_TRACE is set.
+        """One line per artifact call, always on, beside the mission data.
 
-        A hook that silently decides not to speak is indistinguishable from a hook that never
-        ran, and the difference decides whether a lever needs rewording or rewiring. Written to
-        CTT_HOOK_TRACE's value, which is a file path.
+        A hook that decides not to speak and a hook that never ran look identical from the
+        outside, and the difference decides whether the lever needs rewording or rewiring.
+        The first version wrote only when an env var reached the arm process, and the arm
+        does not inherit one - so the trace was empty for a reason that had nothing to do
+        with the hook. Every artifact call now leaves a line, note or no note.
         """
-        global _TRACE_PATH
         try:
-            _TRACE_PATH=_TRACE_PATH or os.environ.get('CTT_HOOK_TRACE')
-            if not _TRACE_PATH:return
-            with open(_TRACE_PATH,'a',encoding='utf-8') as fh:fh.write(line+'\n')
+            path=pathlib.Path(str(root()))/'hook-trace.log'
+            path.parent.mkdir(parents=True,exist_ok=True)
+            with open(path,'a',encoding='utf-8') as fh:fh.write(time.strftime('%H:%M:%S ')+line+'\n')
         except Exception:
             pass
-
     # Tools whose result is a confirmation the model reads before it continues. Only these
     # carry the note: they are the calls that produce or change the artifact, and a page
     # left open at one of them is the failure this hook exists to prevent. Appending to a
@@ -501,9 +501,9 @@ def register(ctx):
                 note=_open_page(state).strip() if state else ''
         except Exception as exc:
             note=''
-            if os.environ.get('CTT_HOOK_TRACE'):_trace('error %s: %r'%(tool_name,exc))
-        if os.environ.get('CTT_HOOK_TRACE'):
-            _trace('call tool=%s session=%r task=%r suppressed=%s note=%d'%(tool_name,session_id,task_id,str(session_id) in suppressed,len(note)))
+            _trace('error tool=%s %r'%(tool_name,exc))
+        if tool_name in ARTIFACT_TOOLS:
+            _trace('call tool=%s session=%s task=%s suppressed=%s page=%s note=%d'%(tool_name,session_id,task_id,str(session_id) in suppressed,(note[:28] or '-'),len(note)))
         if not note:return out
         if isinstance(result,str):
             return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result else out
