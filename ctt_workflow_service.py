@@ -224,7 +224,8 @@ class WorkflowService:
         # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
         # env switch exists so a benchmark arm can be run on either without editing code,
         # and so rolling back is a variable rather than a revert.
-        source = (os.environ.get('CTT_CATALOG') or 'json').strip().lower()
+        from ctt_runtime import catalog_source
+        source = catalog_source(self.data_root)
         if source == 'markdown':
             import ctt_workflows_md
             self.catalog = ctt_workflows_md.MarkdownCatalog(
@@ -1084,7 +1085,13 @@ class WorkflowService:
             raise ValueError('Complete all workflow pages before main review')
         verification = state.get('verification') or {}
         if verification.get('result') != 'pass':
-            raise ValueError('Current passing verification evidence required for main review')
+            raise ValueError(
+                'All %d pages are complete, but there is no passing verification on record, so '
+                'a review now would be an unverified claim. Record one first: '
+                'ctt_task(action="verify", payload={"result": "pass", "checks": [{"verdict": '
+                '"pass", "source_tool_call_id": <id of a tool call that ran a check>}]}), then '
+                'call ctt_workflow(action="review").'
+                % len(flow.get('completed_pages') or []))
         if self._selected_page(state, selection['first_page'])['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed before main review')
         action = payload.get('action')

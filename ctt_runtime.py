@@ -376,6 +376,40 @@ def _operation_facts(tool_name, args, result):
             'running': bool(started or running)}
 
 
+
+def catalog_source(data_root=None):
+    """Which catalogue to read: the env switch, then a marker file, then the JSON default.
+
+    CTT_CATALOG is the documented switch, but it only reaches a plugin that inherits the
+    launcher's environment. A benchmark arm launched as `hermes -p <profile> chat` did not
+    inherit it, so every measured run silently read the six-page JSON tree while the receipt
+    claimed the thirteen-page markdown one. A marker file gives the same switch a second,
+    inheritable path without changing what an operator sets. Precedence keeps the env
+    authoritative so rolling back stays a variable for anyone who can set one.
+    """
+    env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
+    if env in ('json', 'markdown'):
+        return env
+    roots = []
+    if data_root is not None:
+        roots.append(Path(data_root))
+    try:
+        roots.append(Path(os.environ.get('HERMES_HOME', Path.home() / '.hermes')) / 'plugin-data' / 'ctt')
+    except Exception:
+        pass
+    for base in roots:
+        try:
+            marker = Path(base) / 'catalog'
+            if marker.is_file():
+                value = marker.read_text(encoding='utf-8').strip().lower()
+                if value in ('json', 'markdown'):
+                    return value
+        except OSError:
+            continue
+    return 'json'
+
+
+
 def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
@@ -599,7 +633,7 @@ class Registry:
         # its own copy (the service is not the only caller), so the choice has to be made
         # here too or the two would disagree on menu fingerprints - which is exactly how a
         # valid selection gets rejected as "not bound to the current menu".
-        if (os.environ.get('CTT_CATALOG') or 'json').strip().lower() == 'markdown':
+        if catalog_source(getattr(self, 'data_root', None)) == 'markdown':
             path = self.bundle_root / 'ctt_workflows_md.py'
             root = self.bundle_root / 'md-catalog'
         else:
@@ -1541,7 +1575,12 @@ class Registry:
                     if source and not source[1].get('observed_check'):
                         raise ValueError('Passing verification requires an actual tool-produced check outcome')
                 if not checks or any(not isinstance(c,dict) or c.get('verdict')!='pass' or c.get('source_tool_call_id') not in observations for c in checks):
-                    raise ValueError('Passing verification requires passing checks referencing actual observed tool_call_id values')
+                    raise ValueError(
+                        'Passing verification needs checks that cite observed tool calls: send '
+                        'verdict "pass" with source_tool_call_id set to an id from a tool call '
+                        'that actually ran a check after the latest edit. Checks received: %r. '
+                        'Ids seen this mission: %s'
+                        % (checks, ', '.join(sorted(observations)[-5:]) or 'none yet'))
                 if any(not isinstance(g,dict) or g.get('blocking',True) for g in resulting_verification.get('gaps',[])):
                     raise ValueError('Blocking or unclassified verification gaps remain')
             self._append_event(con, mission_id, kind, payload, key)
