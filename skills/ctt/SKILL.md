@@ -9,6 +9,21 @@ version: 5.1.0
 > The `version: 5.1.0` above is the version of this skill text. It is
 > independent of the plugin release (3.3.6) and has never tracked it.
 
+**First action for any admitted task: call the workflow, not the file.**
+
+```
+ctt_workflow(action="menu")
+```
+
+That opens the gate for the current task and returns the choices. Then `rank`, `inspect`,
+`select` one, and `ctt_workflow(action="page", page_id=<first page>)` returns that node's
+guidance — one page at a time, `next` after each with evidence. Do this **before** writing
+any artifact. Reading this skill and then producing the file by hand is a failure of the
+skill, not a shortcut: the pages carry the domain guidance and this text does not.
+
+If a call returns `NEXT: ...`, do the call it names. If it fails, read the error and adjust —
+the tool accepts an empty object and defaults to `status`, so `{}` is always safe to start.
+
 Use a workflow proportional to the work. Evidence defines completion; call counts do not. CTT orchestrates work, not domain expertise or user authority. Treat important assumptions as unproven until checked; seek relevant expertise and existing reusable work before inventing. Produce a first usable result early, repair it on observed failures, and critically verify the actual user outcome before claiming done.
 
 ## Admission — before CTT state or inference
