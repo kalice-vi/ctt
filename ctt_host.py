@@ -336,6 +336,28 @@ def register(ctx):
                     continue
             released.append(handle)
         return released
+    def _open_page(state):
+        """The page a workflow is stopped on, phrased as the call that clears it.
+
+        Injected every turn on purpose. Four recorded runs read one or two pages and then
+        wrote the artifact by hand while a page was still open; the tool had told them what
+        to call, but only inside a tool result they had already moved past. State that is
+        re-stated at the moment of the decision is not the same as state that was mentioned
+        once, three turns ago.
+        """
+        flow = (state or {}).get('pyramid') or {}
+        selection = flow.get('selection') or {}
+        page = flow.get('current_page')
+        workflow = selection.get('workflow_id') or ''
+        if not workflow or not page:
+            return ''
+        return (' Workflow %r is open at page %r (selection %s). Before writing or editing any '
+                'artifact, clear that page: ctt_workflow(action="page", page_id=%r) and then '
+                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[...]). Producing '
+                'the artifact with a page still open abandons the workflow, and the criteria '
+                'and reviews on the pages after it are never written.'
+                % (workflow, page, selection.get('content_hash', '')[:12], page, page))
+
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
@@ -367,7 +389,7 @@ def register(ctx):
         if current and not available:
             # The old host cannot distinguish human work from machinery text.
             # Keep exact ownership; explicit begin is the new-task boundary.
-            info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."
+            info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."+_open_page(current)
             fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
             return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
         if load_hot('ctt_policy').machinery_text(user_message):
@@ -389,7 +411,7 @@ def register(ctx):
         if setting('context.skill_prefilter',True):
             outcome=select(state,goal,load_hot('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')
             extra='\nSkill candidate handles (mandatory skills still apply): '+dump([{'id':x['id'],'source':x['source']} for x in outcome.get('selected',[])[:12]])
-        info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."
+        info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."+_open_page(state)
         return {'context':(content+'\n' if is_first_turn else '')+info+extra}
     def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
         if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load_hot('ctt_policy').admission(child_goal)['admit']:
