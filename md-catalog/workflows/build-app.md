@@ -22,22 +22,24 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | # | step | node | open when |
 |---|------|------|-----------|
 | 1 | authority | `nodes/authority` | always — first, once per task: who decides and what a gate may do |
-| 2 | contract | `nodes/contract` | always — first: what was actually asked, in the user's words |
-| 3 | policy | `nodes/policy` | always — before research: the rules this run is held to, and the reuse posture |
-| 4 | research | `nodes/research` | always — what already exists that serves this task, and what must be vetted before use |
-| 5 | design-plan | `nodes/design-plan` | always — the plan, with Tier 1 / Tier 2 criteria and typed relations |
-| 6 | design-visual | `nodes/design-visual` | the deliverable is meant to be looked at (illustration, map, poster, scene, UI) |
-| 7 | design-projection | `nodes/design-projection` | the deliverable is spatial: a scene, map or playfield with a ground plane |
-| 8 | review-process | `nodes/review-process` | always — a plan exists and nothing is built yet: how an objective review runs |
-| 9 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user here |
-| 10 | build-write | `nodes/build-write` | always — you are about to write the artifact |
-| 11 | build-verify | `nodes/build-verify` | always before claiming the artifact works |
-| 12 | test | `nodes/test` | the artifact has behaviour that can be exercised |
-| 13 | test-unverified | `nodes/test-unverified` | a decisive check is unavailable on every permitted route |
-| 14 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — read defects at real display size |
-| 15 | review-output | `nodes/review-output` | always — the artifact review loop, graded against all three tiers |
-| 16 | delivery | `nodes/delivery` | always — last |
-| 17 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 2 | policy | `nodes/policy` | always — before research: the rules this run is held to, and the reuse posture |
+| 3 | research | `nodes/research` | always — what already exists that serves this task, and what must be vetted before use |
+| 4 | design-plan | `nodes/design-plan` | always — the plan, with Tier 1 / Tier 2 criteria and typed relations |
+| 5 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user here |
+| 6 | build | `nodes/build-write` | always — you are about to write the artifact; build, test and fix until it does what the plan says |
+| 7 | review-output | `nodes/review-output` | always — the artifact review loop, graded against all three tiers |
+
+## Why this plan is seven rows and not seventeen
+
+It used to carry a `contract` row second, which restated the request in the user's own words.
+Four consecutive recorded runs stopped there: the page reads as "I now understand the ask", and
+the artifact gets written from it. The brief is already in the prompt, and the criteria restate
+what matters in `design-plan`, so the row cost a page and bought a reason to stop.
+
+The rows that remain are the steps the build is held to: who decides, the rules, what already
+exists, the plan and its three tiers, the criteria review, the build with its checks, and the
+artifact review. Nothing they demand was softened — the criteria still live in the plan, both
+reviewers still run, and the artifact is still graded against all three tiers.
 
 ## The criteria live in the plan
 

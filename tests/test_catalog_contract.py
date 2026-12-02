@@ -63,7 +63,13 @@ class ContractParity(unittest.TestCase):
         self.assertTrue((BUNDLE / 'md-catalog' / 'workflows' / 'build-app.md').is_file())
         steps = md._workflow('build-app')['steps']
         self.assertEqual('authority', steps[0]['page_id'])
-        self.assertGreaterEqual(len(steps), 15)
+        # Seven mandated steps plus the authority page. The plan carried seventeen rows until
+        # the `contract` row was measured as the place four runs stopped: it reads as "I now
+        # understand the ask". Fewer rows here is the point, so this is an equality, not a floor.
+        self.assertEqual(7, len(steps))
+        self.assertEqual(['authority', 'policy', 'research', 'design-plan', 'review-input',
+                                  'build', 'review-output'],
+                                 [s['page_id'] for s in steps])
 
     def test_every_guidance_page_hands_off_to_the_next_one(self):
         """A page that does not say what comes after it is a place a run stops.
