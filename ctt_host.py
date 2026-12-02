@@ -484,13 +484,12 @@ def register(ctx):
                                       'hook_trace:%s:%d'%(line.split(' ')[0],time.time_ns()))
         except Exception:
             pass
-        try:
-            with open(str(root())+'/hook-trace.log','a',encoding='utf-8') as fh:
-                fh.write(time.strftime('%H:%M:%S ')+line+chr(10))
-        except Exception as exc:
+        for base in (str(root()),str(Path.cwd())):
             try:
-                with open(str(HERE)+'/hook-trace-error.log','a',encoding='utf-8') as fh:fh.write(repr(exc)+chr(10))
-            except Exception:pass
+                with open(base+'/hook-trace.log','a',encoding='utf-8') as fh:
+                    fh.write(time.strftime('%H:%M:%S ')+line+chr(10))
+            except Exception:
+                pass
 
     # Tools whose result is a confirmation the model reads before it continues. Only these
     # carry the note: they are the calls that produce or change the artifact, and a page
