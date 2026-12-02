@@ -1799,6 +1799,29 @@ class Registry:
             return self._catalog().task_page(flow['task_plan'], page_id)
         return self._catalog().page(selection['workflow_id'], page_id)
 
+    def _derived_tier(self, state):
+        """The tier a mission would be routed to, derived from its own features.
+
+        Selection must not require routing to have run first: a main-owned choice on an
+        unrouted mission is normal, and the runtime refusing it with 'unknown tier: None'
+        silently drops the choice. The service derives the same value in _tier; this keeps
+        validation from being stricter than the thing it validates.
+        """
+        tier = (state.get('workflow') or {}).get('tier')
+        if tier in ('lite', 'standard', 'controlled'):
+            return tier
+        features = (state.get('workflow') or {}).get('intake_features') or {}
+        try:
+            import ctt_policy as _policy
+            policy = _policy.Policy(getattr(self, 'bundle_root', None)) if hasattr(_policy, 'Policy') else None
+            if policy is None:
+                return 'standard'
+            if not features:
+                features = policy.task_features(state.get('goal', ''))
+            return policy.select_tier(features)['tier']
+        except Exception:
+            return 'standard'
+
     def _validate_pyramid_event(self, con, state, kind, payload, *, activation_commit=False):
         flow = state.get("pyramid", {})
         if not flow.get("required"):
@@ -2000,7 +2023,8 @@ class Registry:
                 # derives one from the mission's own features. Validating against the derived
                 # tier keeps an unrouted mission workable; leaving it None made every main
                 # selection fail with 'unknown tier: None' before the choice was recorded.
-                validate_tier = current_tier or payload.get('tier') or 'standard'
+                validate_tier = (current_tier or payload.get('tier')
+                                 or self._derived_tier(state))
                 current_intake = int(state.get('workflow', {}).get('intake_revision') or 0)
                 bound_intake = payload.get('intake_revision') if deterministic or main_owned else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
                 if bound_intake != current_intake:
