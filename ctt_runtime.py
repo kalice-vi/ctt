@@ -1844,25 +1844,17 @@ class Registry:
         return self._catalog().page(selection['workflow_id'], page_id)
 
     def _derived_tier(self, state):
-        """The tier a mission would be routed to, derived from its own features.
+        """The tier a mission is (or would be) routed to. One definition, in ctt_policy.
 
         Selection must not require routing to have run first: a main-owned choice on an
-        unrouted mission is normal, and the runtime refusing it with 'unknown tier: None'
-        silently drops the choice. The service derives the same value in _tier; this keeps
-        validation from being stricter than the thing it validates.
+        unrouted mission is normal, and refusing it with 'unknown tier: None' silently
+        drops the choice. This used to look for a Policy class that does not exist and
+        then return 'standard' for every mission, which is not deriving anything - a
+        high-risk unrouted mission was validated as standard.
         """
-        tier = (state.get('workflow') or {}).get('tier')
-        if tier in ('lite', 'standard', 'controlled'):
-            return tier
-        features = (state.get('workflow') or {}).get('intake_features') or {}
         try:
             import ctt_policy as _policy
-            policy = _policy.Policy(getattr(self, 'bundle_root', None)) if hasattr(_policy, 'Policy') else None
-            if policy is None:
-                return 'standard'
-            if not features:
-                features = policy.task_features(state.get('goal', ''))
-            return policy.select_tier(features)['tier']
+            return _policy.tier_for(state)
         except Exception:
             return 'standard'
 

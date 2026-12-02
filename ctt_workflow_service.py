@@ -334,7 +334,7 @@ class WorkflowService:
         policy = _load_local_policy(self.bundle_root)
         if not features:
             features = policy.task_features(state.get('goal', ''))
-        return policy.select_tier(features)['tier']
+        return policy.tier_for(state)
 
     def _revision(self):
         return self.catalog._revision()

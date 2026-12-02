@@ -169,6 +169,22 @@ def select_tier(features,previous=None,signals=()):
          'requires_authority_checkpoint':target=='controlled','features':f,
          'next_step':'references/09-router.md'}
 
+def tier_for(state):
+ """The tier this mission is (or would be) routed to.
+
+ One function so that validation, ranking and selection cannot disagree about it. The
+ workflow tier wins when routing has run; otherwise the mission's own features decide,
+ which is what the router would do - deriving it here stops a caller from having to
+ route first just to ask a question.
+ """
+ w=(state or {}).get('workflow') or {}
+ tier=w.get('tier')
+ if tier in TIERS:return tier
+ features=w.get('intake_features') or {}
+ if not features:features=task_features((state or {}).get('goal') or '')
+ try:return select_tier(features)['tier']
+ except Exception:return 'standard'
+
 def required_phases(state):
  w=state.get('workflow',{})
  if w.get('decision_policy')=='adaptive' and w.get('tier') in TIERS:
