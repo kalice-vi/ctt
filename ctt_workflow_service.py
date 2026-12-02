@@ -51,6 +51,9 @@ LOCAL_ENUMS = {
         'spreadsheet', 'document', 'report', 'app', 'api', 'none', 'other'}),
 }
 NEXT_GATE = 'NEXT: call ctt_workflow(action="select", gate_id="%s") with a real typed choice receipt.'
+NEXT_GATE_WITH_OPTIONS = ('NEXT: gate %s is now the current gate and its options are: %s. '
+                          'Call ctt_workflow(action="select", gate_id="%s", choice_id=<one of those>, '
+                          'rationale=<why it fits the goal>). The parent id is no longer eligible here.')
 NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with real tools, then advance with observed source_tool_call_ids.'
 def page_advance_hint(page_id, following):
     """The obligation carried by every page read.
@@ -596,8 +599,11 @@ class WorkflowService:
         if gate_id != (flow.get('gate_id') or 'root'):
             raise ValueError('Workflow gate is not the current gate')
         menu = self.catalog.menu(gate_id, tier)
+        options = self.catalog.choice_options(menu)
         return {'menu': menu, 'frozen': bool(flow.get('selection')),
-                'next': NEXT_GATE % gate_id}
+                'options': options,
+                'next': NEXT_GATE_WITH_OPTIONS % (gate_id, ', '.join(sorted(options)), gate_id)
+                        if options else NEXT_GATE % gate_id}
 
     SELECTION_GUIDANCE = (
         'Main model: be meticulous, objective and critically skeptical of every ranking. '
@@ -714,7 +720,14 @@ class WorkflowService:
             if self.r.redact(reason) != reason:
                 raise ValueError('Main choice rationale contains private material')
             if choice not in options:
-                raise ValueError('Main choice is not eligible in the current menu')
+                # Name the gate and the ids that would work: the two ways a caller
+                # arrives here are a stale parent id and a typo, and both are recoverable
+                # in one turn if the message says what is eligible.
+                raise ValueError(
+                    'Choice %r is not eligible at gate %r. Eligible choice ids there: %s. '
+                    'A parent gate id is not eligible inside its own child gate - pick one '
+                    'of the listed ids (or rank/inspect first).'
+                    % (choice, gate_id, ', '.join(sorted(options)) or 'none'))
             engine = self.catalog.choose(gate_id, choice, tier)
             payload = {
                 'request_id': '', 'choice_id': choice, 'kind': engine['kind'],
@@ -729,12 +742,27 @@ class WorkflowService:
                 'first_page': engine.get('page_id', ''),
             }
             state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
+            # Descending into a gate replaces the question: the old choice_id is no
+            # longer eligible there. A bare "call select again" made a recorded arm
+            # repeat the parent id, take "not eligible", and abandon the workflow with
+            # the artifact built - so name the options the new gate actually offers.
+            descent = {}
+            if engine['kind'] != 'workflow':
+                try:
+                    sub = self.catalog.menu(choice, tier)
+                    descent = {'options': self.catalog.choice_options(sub),
+                               'next': NEXT_GATE_WITH_OPTIONS % (
+                                   choice, ', '.join(sorted(self.catalog.choice_options(sub))))}
+                except Exception:
+                    descent = {}
             return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
                     'selection_source': 'main', 'inference_counted': False,
                     'revision': engine['revision'], 'content_hash': engine.get('content_hash', ''),
                     'workflow_id': engine.get('workflow_id', ''),
                     'first_page': engine.get('page_id', ''),
-                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'next': (NEXT_LEAF if engine['kind'] == 'workflow'
+                             else descent.get('next') or NEXT_GATE % choice),
+                    'options': descent.get('options'),
                     'state': state}
         intent = _intent_module().parse(state.get('goal', ''))
         if intent.status != 'resolved':

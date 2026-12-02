@@ -257,3 +257,40 @@ class CloseRefusalNamesTheRemainingPage(unittest.TestCase):
     def test_refusal_distinguishes_no_selection_from_unfinished_pages(self):
         source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
         self.assertIn('a workflow is required but none is ', source)
+
+class DescendingIntoAGateNamesItsOwnOptions(unittest.TestCase):
+    """Selecting a parent gate must answer with the child menu, not a bare "select again".
+
+    A recorded arm selected `creative` at the root gate, was told only
+    `select gate_id="creative"`, repeated `choice_id="creative"`, took
+    "Main choice is not eligible in the current menu", and abandoned the workflow with the
+    artifact already built and every page unread.
+    """
+
+    def test_service_source_names_the_child_options_on_descent(self):
+        source = (HERE.parent / 'ctt_workflow_service.py').read_text(encoding='utf-8')
+        self.assertIn('NEXT_GATE_WITH_OPTIONS', source)
+        self.assertIn('its options are', source)
+        self.assertIn('parent id is no longer eligible', source)
+
+    def test_ineligible_choice_lists_the_eligible_ids(self):
+        source = (HERE.parent / 'ctt_workflow_service.py').read_text(encoding='utf-8')
+        self.assertIn('Eligible choice ids there', source)
+        self.assertNotIn("raise ValueError('Main choice is not eligible in the current menu')", source)
+
+    def test_menu_returns_the_option_ids(self):
+        source = (HERE.parent / 'ctt_workflow_service.py').read_text(encoding='utf-8')
+        self.assertIn("'options': options,", source)
+
+    def test_root_gate_choice_is_a_gate_with_real_children(self):
+        """The descent must lead somewhere: `creative` must have a real child menu."""
+        import sys
+        sys.path.insert(0, str(HERE.parent))
+        import ctt_workflows
+        catalog = ctt_workflows.Catalog(HERE.parent)
+        engine = catalog.choose('root', 'creative', 'standard')
+        self.assertEqual(engine['kind'], 'gate')
+        children = catalog.choice_options(catalog.menu('creative', 'standard'))
+        self.assertTrue(children, 'creative gate offers no child workflow')
+        picked = catalog.choose('creative', sorted(children)[0], 'standard')
+        self.assertIn(picked['kind'], ('workflow', 'gate'))
