@@ -339,16 +339,19 @@ def register(ctx):
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
+        # Free handles a completion notice names, before any branch can return. This has to
+        # sit above every early return rather than inside one of them: the notice arrives
+        # either as a process_notification origin, or with no origin at all (this host
+        # reports turn_origin unavailable), and an early return in either shape silently
+        # skips it. Nothing in Hermes emits a completion event for a background process -
+        # its exit is only ever textual - so a skipped release binds the handle for the
+        # life of the mission. The call is a no-op unless the text names a live handle.
+        if load_hot('ctt_policy').machinery_text(user_message):
+            release_announced_handles(str(session_id), user_message)
         if origin in ('process_notification', 'delegation_result'):
             # A machinery wake may follow social bypass. It does not own that
             # user's pending promotion, even when its text is absent or empty.
             suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
-            # This return used to run before the release path below, so the one turn that
-            # actually knows a background process exited - the completion notice itself -
-            # never freed its handle. A deferred call is recorded as running and nothing
-            # else emits completed_handle for it, so release here before returning.
-            if origin == 'process_notification':
-                release_announced_handles(str(session_id), user_message)
             return None
         goal=goal_text(user_message)
         if not goal:

@@ -54,6 +54,17 @@ class NotificationReleasesHandle(unittest.TestCase):
         self.assertEqual(state.get('background_operations') or {}, {})
         self.assertNotIn('launch', state['unfinished_actions'])
 
+    def test_notice_releases_when_turn_origin_is_unavailable(self):
+        # This host reports turn_origin unavailable, so the notice arrives with no origin
+        # at all. The release must not depend on knowing the origin - it depends on the
+        # text being machinery prose that names a live handle.
+        reg, mid = self._launch_background()
+        self.ctx.turn_origin = lambda: None
+        self.pre(session_id='s', user_message=NOTICE, turn_id='notify')
+        state = reg.get(mid)
+        self.assertEqual(state.get('background_operations') or {}, {})
+        self.assertNotIn('launch', state['unfinished_actions'])
+
     def test_notice_naming_an_unknown_handle_changes_nothing(self):
         reg, mid = self._launch_background()
         before = reg.get(mid)['checkpoint_version']
