@@ -985,15 +985,31 @@ class WorkflowService:
             'source_ids': node['source_ids'],
         })
         safe_page = {k: v for k, v in page.items() if k != 'guide'}
+        # The guide carries its own position in its first line, the way a numbered file
+        # does. A driver that reads only the beginning of a payload then still learns the
+        # total and that it is not finished; a driver that reads the whole thing loses
+        # nothing. Measured: the same driver walked thirteen plain files headed
+        # "# Step N of 13" and stopped after one runtime page that did not say so inline.
+        total = page.get('total') or 0
+        index = page.get('index')
+        heading = ('# Step %d of %d: %s\n\n' % ((index + 1) if isinstance(index, int) else 0,
+                                                 total, node['node_id']))
+        for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
+            if k not in node:
+                raise ValueError('selected node is missing %s' % k)
         safe_node = {
             'node_id': node['node_id'], 'title': node['title'],
             'summary': node['summary'], 'version': node['version'],
             'kind': node['kind'], 'executable': node['executable'],
-            'guide': node['guide'], 'source_ids': node['source_ids'],
+            'guide': heading + node['guide'], 'source_ids': node['source_ids'],
             'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
                         for s in node['sources']],
         }
         return {'page': safe_page, 'node': safe_node,
+                'progress': {'step': (index + 1) if isinstance(index, int) else None,
+                             'total': total,
+                             'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
+                             'done': bool(page.get('terminal'))},
                 'next': page_advance_hint(current, page.get('next')), 'state': state}
 
     def next(self, state, args=None):
