@@ -73,6 +73,26 @@ The next step that would settle it is a single debug write inside the raise (pay
 bound fingerprint, and the runtime menu's fingerprints) collected from one arm run. I removed
 the half-finished attempt rather than leave it in the tree.
 
+### Round 19: the instrumentation did not fire
+
+I did exactly that and it produced the strongest negative evidence yet. The raise was instrumented
+to write `payload_revision`, `bound`, `menu_revision`, `menu_fingerprint`,
+`runtime_menu_fingerprints`, `gate` and `catalogue` to a file, then re-raise. One arm run:
+
+- the file was **never written**;
+- the arm still reported the short sentence;
+- a `rank` call in the same run still failed with `KeyError('tier')`, although that path had been
+  patched two commits earlier;
+- and a direct probe of the same profile reported `code == code_disk` (`4697f0ee319e549b`), so the
+  plugin host believed it was executing the bytes on disk.
+
+Both plugin trees are byte-identical, `__pycache__` was cleared, `loaded_from` is the profile tree,
+and there is no third copy. So the executed code is not the code the host reports. Instrumentation
+was removed and the tree restored to HEAD; nothing is left in place.
+
+That is the open question, stated as precisely as I can: **the arm's behaviour does not change when
+the plugin source changes, while the plugin's own code stamp says it does.**
+
 ## Two things this round says about the benchmark itself
 
 **The arm cannot verify with the terminal.** Hermes refuses `python - <<PY` heredocs and
