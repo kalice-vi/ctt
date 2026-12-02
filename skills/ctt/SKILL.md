@@ -75,9 +75,12 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
    **Then read the nodes, in order.** `ctt_workflow(action="page",
    page_id=<first page from select>)` returns the step's `node_id` and its
    `guide`. Read that guide, do the step, and advance with
-   `ctt_workflow(action="next", page_id=..., evidence=...)`; each page carries an
-   `open when` condition telling you what has to be true before you read the next
-   one, so you never need to load the whole catalogue.
+   `ctt_workflow(action="next", page_id=..., source_tool_call_ids=[...])`; each page
+   carries an `open when` condition. When that condition is false, advance past the
+   page anyway and say which condition was false — a page skipped in silence is a page
+   that was never read, and the walk is not finished until a page reports
+   `terminal: true`. The pages are cheap; abandoning the walk to produce the artifact
+   by hand is the failure this tool exists to prevent.
    The guides are the working instructions — a page whose guide you skipped is a
    step you did not actually follow, and `references/04-design.md` no longer
    holds the planning guidance you need. `references/workflow.md` documents the
