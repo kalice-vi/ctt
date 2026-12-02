@@ -1,0 +1,33 @@
+{
+  "name": "none-md",
+  "frames": 193,
+  "gif": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\round8-none-md\\none-md.gif",
+    "bytes": 1908081,
+    "size": [
+      720,
+      416
+    ]
+  },
+  "mp4": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\round8-none-md\\none-md.mp4",
+    "bytes": 805794
+  },
+  "motion_energy_mean": 1.338,
+  "motion_energy_max": 1.716,
+  "static_frame_pairs": 0,
+  "static_fraction": 0.0,
+  "loop_seam": 1.133,
+  "seam_spike_ratio": 1.26,
+  "seam_spike_frame": 131,
+  "seam_jump_abs": 8.3,
+  "seam_jump_at": {
+    "col": 3,
+    "row": 2,
+    "frame": 106,
+    "tile_median": 5.14,
+    "tile_peak": 13.44
+  },
+  "motion_bbox_frac_max": 0.0359,
+  "motion_bbox_frac_mean": 0.0317
+}
