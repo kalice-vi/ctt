@@ -378,36 +378,36 @@ def _operation_facts(tool_name, args, result):
 
 
 def catalog_source(data_root=None):
-    """Which catalogue to read: the env switch, then a marker file, then the JSON default.
+    """Which catalogue to read for THIS root: env switch, then that root's marker, then JSON.
 
-    CTT_CATALOG is the documented switch, but it only reaches a plugin that inherits the
-    launcher's environment. A benchmark arm launched as `hermes -p <profile> chat` did not
-    inherit it, so every measured run silently read the six-page JSON tree while the receipt
-    claimed the thirteen-page markdown one. A marker file gives the same switch a second,
-    inheritable path without changing what an operator sets. Precedence keeps the env
-    authoritative so rolling back stays a variable for anyone who can set one.
+    CTT_CATALOG is the documented switch, but a plugin only sees it when it inherits the
+    launcher's environment, and a `hermes -p <profile> chat` child does not. The marker file
+    gives the same switch a path a child process cannot lose. The env stays authoritative so
+    rolling back remains a variable for anyone who can set one.
+
+    The marker is read from the given root ONLY. An earlier version fell back to
+    $HERMES_HOME/plugin-data/ctt when the given root had no marker, which let one root's
+    configuration decide another's behaviour: a temporary test bundle loaded a catalogue from
+    the real install, and the failure surfaced as a missing *_md.py file inside an unrelated
+    test rather than as "this root has no catalogue chosen".
+
+    Returns 'json' or 'markdown', or None when this root states no preference - the caller
+    decides what its own default is, and None is distinguishable from a chosen value.
     """
     env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
     if env in ('json', 'markdown'):
         return env
-    roots = []
-    if data_root is not None:
-        roots.append(Path(data_root))
+    if data_root is None:
+        return None
     try:
-        roots.append(Path(os.environ.get('HERMES_HOME', Path.home() / '.hermes')) / 'plugin-data' / 'ctt')
-    except Exception:
-        pass
-    for base in roots:
-        try:
-            marker = Path(base) / 'catalog'
-            if marker.is_file():
-                value = marker.read_text(encoding='utf-8').strip().lower()
-                if value in ('json', 'markdown'):
-                    return value
-        except OSError:
-            continue
-    return 'json'
-
+        marker = Path(data_root) / 'catalog'
+        if marker.is_file():
+            value = marker.read_text(encoding='utf-8').strip().lower()
+            if value in ('json', 'markdown'):
+                return value
+    except OSError:
+        return None
+    return None
 
 
 def _now() -> str:
@@ -638,7 +638,7 @@ class Registry:
         # and the two menus then carried different revisions, so every selection was
         # refused as 'not bound to the current menu/revision'.
         bound = getattr(self, 'catalog_source_name', None)
-        if (bound or catalog_source(getattr(self, 'data_root', None))) == 'markdown':
+        if (bound or catalog_source(getattr(self, 'data_root', None)) or 'json') == 'markdown':
             path = self.bundle_root / 'ctt_workflows_md.py'
             root = self.bundle_root / 'md-catalog'
         else:

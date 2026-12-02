@@ -217,39 +217,36 @@ def neutral_artifact(text):
 
 
 def resolve_catalog(data_root=None):
-    """Which catalogue to read: the env switch, then a marker file, then the JSON default.
+    """Which catalogue to read for THIS root: env switch, then that root's marker, then JSON.
 
     CTT_CATALOG is the documented switch, but a plugin only sees it when it inherits the
-    launcher's environment, and a `hermes -p <profile> chat` child does not: every measured
-    round from 8 to 16 read the six-page JSON tree while the receipt claimed the thirteen-page
-    markdown one. The marker file gives the same switch a second, inheritable path. The env
-    stays authoritative so rolling back is still a variable for anyone who can set one.
+    launcher's environment, and a `hermes -p <profile> chat` child does not. The marker file
+    gives the same switch a path a child process cannot lose. The env stays authoritative so
+    rolling back remains a variable for anyone who can set one.
 
-    ctt_runtime.catalog_source keeps an identical copy. The two files are loaded independently,
-    sometimes by path with inventable module names, so neither may import the other.
+    The marker is read from the given root ONLY. An earlier version fell back to
+    $HERMES_HOME/plugin-data/ctt when the given root had no marker, which let one root's
+    configuration decide another's behaviour: a temporary test bundle loaded a catalogue from
+    the real install, and the failure surfaced as a missing *_md.py file inside an unrelated
+    test rather than as "this root has no catalogue chosen".
+
+    Returns 'json' or 'markdown', or None when this root states no preference - the caller
+    decides what its own default is, and None is distinguishable from a chosen value.
     """
     env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
     if env in ('json', 'markdown'):
         return env
-    roots = []
-    if data_root is not None:
-        roots.append(Path(data_root))
+    if data_root is None:
+        return None
     try:
-        roots.append(Path(os.environ.get('HERMES_HOME', Path.home() / '.hermes'))
-                     / 'plugin-data' / 'ctt')
-    except Exception:
-        pass
-    for base in roots:
-        try:
-            marker = Path(base) / 'catalog'
-            if marker.is_file():
-                value = marker.read_text(encoding='utf-8').strip().lower()
-                if value in ('json', 'markdown'):
-                    return value
-        except OSError:
-            continue
-    return 'json'
-
+        marker = Path(data_root) / 'catalog'
+        if marker.is_file():
+            value = marker.read_text(encoding='utf-8').strip().lower()
+            if value in ('json', 'markdown'):
+                return value
+    except OSError:
+        return None
+    return None
 
 
 class WorkflowService:
@@ -270,7 +267,8 @@ class WorkflowService:
         # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
         # env switch exists so a benchmark arm can be run on either without editing code,
         # and so rolling back is a variable rather than a revert.
-        source = resolve_catalog(self.data_root)
+        # None means this root stated no preference; JSON is the documented default.
+        source = resolve_catalog(self.data_root) or 'json'
         if self.r is not None:
             # One decision, shared: the runtime builds its own menus from the same source.
             self.r.catalog_source_name = source
