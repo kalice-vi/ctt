@@ -1,0 +1,152 @@
+[
+ {
+  "seq": 6764,
+  "kind": "intake_features",
+  "features": {
+   "needs_research": false,
+   "high_risk": false,
+   "external_effect": false,
+   "multi_step": false,
+   "ambiguous": false,
+   "verification_failed": false,
+   "lite_candidate": false
+  },
+  "fingerprint": "22ba8db9395e08fdc65f00646c716b45b264f34f92306a9566a0ce5b8bd7c9d0"
+ },
+ {
+  "seq": 6765,
+  "kind": "pyramid_enable"
+ },
+ {
+  "seq": 6770,
+  "kind": "gate",
+  "request_id": "",
+  "choice_id": "app-development",
+  "gate_id": "root",
+  "tier": "standard",
+  "selection_source": "main"
+ },
+ {
+  "seq": 6771,
+  "kind": "workflow",
+  "request_id": "",
+  "choice_id": "build-app",
+  "gate_id": "app-development",
+  "tier": "standard",
+  "selection_source": "main"
+ },
+ {
+  "seq": 6772,
+  "kind": "workflow_page_read",
+  "page_id": "01-contract",
+  "node_id": "contract",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "contract"
+  ]
+ },
+ {
+  "seq": 6776,
+  "kind": "workflow_advance",
+  "page_id": "01-contract",
+  "node_id": "contract",
+  "next_page": "02-design",
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ },
+ {
+  "seq": 6777,
+  "kind": "workflow_page_read",
+  "page_id": "02-design",
+  "node_id": "design",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "design"
+  ]
+ },
+ {
+  "seq": 6785,
+  "kind": "workflow_advance",
+  "page_id": "02-design",
+  "node_id": "design",
+  "next_page": "03-build",
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ },
+ {
+  "seq": 6786,
+  "kind": "workflow_page_read",
+  "page_id": "03-build",
+  "node_id": "build",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "build"
+  ]
+ },
+ {
+  "seq": 6789,
+  "kind": "workflow_advance",
+  "page_id": "03-build",
+  "node_id": "build",
+  "next_page": "04-test",
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ },
+ {
+  "seq": 6790,
+  "kind": "workflow_page_read",
+  "page_id": "04-test",
+  "node_id": "test",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "test"
+  ]
+ },
+ {
+  "seq": 6804,
+  "kind": "workflow_advance",
+  "page_id": "04-test",
+  "node_id": "test",
+  "next_page": "04a-review",
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ },
+ {
+  "seq": 6805,
+  "kind": "workflow_page_read",
+  "page_id": "04a-review",
+  "node_id": "review",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "review"
+  ]
+ },
+ {
+  "seq": 6815,
+  "kind": "workflow_advance",
+  "page_id": "04a-review",
+  "node_id": "review",
+  "next_page": "05-delivery",
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ },
+ {
+  "seq": 6816,
+  "kind": "workflow_page_read",
+  "page_id": "05-delivery",
+  "node_id": "delivery",
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595",
+  "source_ids": [
+   "delivery"
+  ]
+ },
+ {
+  "seq": 6819,
+  "kind": "workflow_advance",
+  "page_id": "05-delivery",
+  "node_id": "delivery",
+  "next_page": null,
+  "source_tool_call_ids": [],
+  "content_hash": "c1efbf3c931d7e900286b382457ba7d47c204a505cdcbba237d816e97555a595"
+ }
+]

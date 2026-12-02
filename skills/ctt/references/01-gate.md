@@ -4,7 +4,9 @@ Prefer `ctt_task(action="decision", phase="gate")` when native tools are availab
 
 Before creating state/inference, ordinary conversation and self-contained questions with no research/live or local data/action bypass CTT. The local intake allow-list is conservative: unknown, mixed greeting+action, attachment, contextual request or risk stays admitted. Normal skill/tool/safety obligations remain.
 
-For admitted work, use the supplied runtime ID and state path (SQLite authoritative). Capture intent, criteria, scope and constraints; run the real Gate before routing.
+For admitted work, use the supplied runtime ID and state path (SQLite authoritative). Capture intent, criteria, scope and constraints; run the real Gate helper before routing:
+`python3 "<CTT_ROOT>/decisions/decision_call.py" --state "<runtime-state-path>" --phase gate`
+Read ok, decision, next_step, confidence, needs_review.
 
 **Use the tool, not a shell command.** `ctt_task(action="decision", phase="gate")` is the
 Gate; it uses the active host secret scope and returns the receipt directly. The bundled

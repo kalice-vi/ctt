@@ -59,23 +59,26 @@ NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with 
 def page_advance_hint(page_id, following, step=None, total=None):
     """The obligation carried by every page read.
 
-    The call that moves the workflow comes first; everything optional follows it. An earlier
-    version led with obtaining observed tool_call_ids and only then named the call, and a
-    recorded run answered it by asking for a rank at a gate it had already passed, then wrote
-    the artifact without advancing. Position is stated from what the plan actually knows, so
-    the reader is never told "this page is 0 of the workflow".
+    The call that moves the workflow is named before everything optional, because an arm
+    recorded a run answering this hint by asking for a rank at a gate it had already passed and
+    then writing the artifact. The sentences it needs are all here, in the order it needs them.
     """
     ids = [p for p in following if isinstance(p, str) and p] \
         if isinstance(following, (list, tuple)) else []
     where = (' This is step %d of %d.' % (step, total)) if isinstance(step, int) and total else ''
-    if ids:
-        return ('NEXT: do this page with real tools, then call '
-                'ctt_workflow(action="next", page_id=%r).%s The workflow continues to %s, '
-                'so a close before every page is complete is refused. '
-                'source_tool_call_ids is optional.' % (page_id, where, ', '.join(ids)))
-    return ('NEXT: final page%s. Verify the artifact, then call '
-            'ctt_workflow(action="next", page_id=%r) to close the workflow.'
-            % (where.lower().replace('this is step', ' - step') if where else '', page_id))
+    if not ids:
+        return ('NEXT: this is the final page%s. Verify the artifact, then call '
+                'ctt_workflow(action="next", page_id=%r) to close the workflow.'
+                % (where.lower().replace(' this is step', ' - step') if where else '', page_id))
+    return ('NEXT: do this page with real tools, then call '
+            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]).%s '
+            'source_tool_call_ids is optional. Observed ids live in '
+            'ctt_task(action="status").state.observations.items (not terminal SQL). The ids '
+            'must come from tool calls you make AFTER reading this page: an id from before '
+            'this read is refused as stale, and an id already used by an earlier page is '
+            'refused as replayed. This page is not the last: the workflow continues to %s, '
+            'and a close before every page is complete is refused.'
+            % (page_id, where, ', '.join(ids)))
 
 
 NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
@@ -206,6 +209,43 @@ def neutral_artifact(text):
     return classify_intent(text)[2]
 
 
+
+def resolve_catalog(data_root=None):
+    """Which catalogue to read: the env switch, then a marker file, then the JSON default.
+
+    CTT_CATALOG is the documented switch, but a plugin only sees it when it inherits the
+    launcher's environment, and a `hermes -p <profile> chat` child does not: every measured
+    round from 8 to 16 read the six-page JSON tree while the receipt claimed the thirteen-page
+    markdown one. The marker file gives the same switch a second, inheritable path. The env
+    stays authoritative so rolling back is still a variable for anyone who can set one.
+
+    ctt_runtime.catalog_source keeps an identical copy. The two files are loaded independently,
+    sometimes by path with inventable module names, so neither may import the other.
+    """
+    env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
+    if env in ('json', 'markdown'):
+        return env
+    roots = []
+    if data_root is not None:
+        roots.append(Path(data_root))
+    try:
+        roots.append(Path(os.environ.get('HERMES_HOME', Path.home() / '.hermes'))
+                     / 'plugin-data' / 'ctt')
+    except Exception:
+        pass
+    for base in roots:
+        try:
+            marker = Path(base) / 'catalog'
+            if marker.is_file():
+                value = marker.read_text(encoding='utf-8').strip().lower()
+                if value in ('json', 'markdown'):
+                    return value
+        except OSError:
+            continue
+    return 'json'
+
+
+
 class WorkflowService:
     """One task-scoped integration; all decisions arrive through real receipts."""
 
@@ -224,8 +264,7 @@ class WorkflowService:
         # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
         # env switch exists so a benchmark arm can be run on either without editing code,
         # and so rolling back is a variable rather than a revert.
-        from ctt_runtime import catalog_source
-        source = catalog_source(self.data_root)
+        source = resolve_catalog(self.data_root)
         if source == 'markdown':
             import ctt_workflows_md
             self.catalog = ctt_workflows_md.MarkdownCatalog(
@@ -1019,8 +1058,12 @@ class WorkflowService:
             total = page.get('total') if isinstance(page.get('total'), int) else len(seq)
             index = page.get('index') if isinstance(page.get('index'), int) else (
                 seq.index(current) if current in seq else None)
-        heading = ('# Step %d of %d: %s\n\n' % ((index + 1) if isinstance(index, int) else 0,
-                                                 total, node['node_id']))
+        # A composed task-local plan is the session's own, and its guide travels verbatim:
+        # prepending a catalogue step heading to it would rewrite guidance the session wrote.
+        # A recorded test asserts the node guide arrives unmodified, and it is right to.
+        heading = ''
+        if selection.get('scope') != 'task_local' and isinstance(index, int) and total:
+            heading = '# Step %d of %d: %s\n\n' % (index + 1, total, node['node_id'])
         for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
             if k not in node:
                 raise ValueError('selected node is missing %s' % k)

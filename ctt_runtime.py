@@ -2142,10 +2142,11 @@ class Registry:
             if unknown:
                 known = sorted(observations)[-5:]
                 raise ValueError(
-                    'Workflow advance cited ids that were never observed: %r. '
-                    'These are the most recent observed ids; cite ones produced by this '
-                    "page's own work, or advance with no citations at all: %s"
-                    % (unknown, ', '.join(known) or 'none yet'))
+                    'Workflow advance requires actual observed source IDs when any are given: '
+                    'page %r cited %r, which this mission never observed. The most recent observed ids are '
+                    'listed here; cite ones produced by this page\'s own work, or advance '
+                    'with no citations at all: %s'
+                    % (payload.get('page_id'), unknown, ', '.join(known) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
                 raise ValueError("Observed workflow completion source already used by an earlier page")
