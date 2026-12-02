@@ -1887,7 +1887,11 @@ class Registry:
                                  ('content_hash', 'content_hash'), ('revision', 'revision')))):
                 raise ValueError('Task-local selection must match its actual plan, never a Decision')
         if kind in ('workflow_ranking', 'workflow_inspection'):
-            menu = self._catalog().menu(flow.get('gate_id'), state['workflow']['tier'])
+            # An unrouted mission has no 'tier' key at all, and indexing it raised a bare
+            # KeyError('tier') out of a ranking call - an advice request failing with a crash
+            # rather than advice. Derive the tier the router would have produced.
+            _tier = state.get('workflow', {}).get('tier') or self._derived_tier(state)
+            menu = self._catalog().menu(flow.get('gate_id'), _tier)
             if (payload.get('gate_id') != flow.get('gate_id')
                     or payload.get('revision') != menu['revision']
                     or payload.get('intake_revision') != state['workflow'].get('intake_revision')):
@@ -1900,7 +1904,7 @@ class Registry:
             if kind == 'workflow_inspection':
                 if payload.get('choice_id') not in eligible:
                     raise ValueError('Inspected preview is not a currently eligible sibling')
-                preview = self._catalog().preview(flow.get('gate_id'), payload.get('choice_id'), state['workflow']['tier'])
+                preview = self._catalog().preview(flow.get('gate_id'), payload.get('choice_id'), _tier)
                 if payload.get('summary_hash') != preview['summary_hash']:
                     raise ValueError('Preview hash differs from actual summary')
             else:
@@ -2085,7 +2089,15 @@ class Registry:
                     self._validate_choice_menu(receipt, catalog.choice_options(menu))
                 if main_owned and (not re.fullmatch(r'[0-9a-f]{64}', str(payload.get('revision') or ''))
                                    or bound.get('menu_fingerprint', bound.get('catalog_menu_fingerprint')) not in self._menu_fingerprints(menu)):
-                    raise ValueError('Main workflow choice is not bound to the current menu/revision')
+                    raise ValueError(
+                        'Main workflow choice is not bound to the current menu/revision: '
+                        'revision=%r bound_fingerprint=%r current_fingerprints=%r '
+                        'gate=%r catalogue=%s. Read ctt_workflow(action="menu") again and '
+                        'select from that response without editing the fields.'
+                        % (payload.get('revision'),
+                           bound.get('menu_fingerprint', bound.get('catalog_menu_fingerprint')),
+                           sorted(self._menu_fingerprints(menu))[:3],
+                           flow.get('gate_id'), type(catalog).__name__))
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
                 selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), validate_tier)
