@@ -52,14 +52,15 @@ path — while you work, and name it in your progress line. Do not spawn one her
 one there is nothing to review yet, and a reviewer asked to grade an artifact that does not
 exist returns nothing usable.
 
-## This page opens the workflow; it is not the workflow
+## Where this page sits
 
-The plan you selected is a sequence of pages, and this is step one of it. Reading this page
-and then producing the artifact by hand is the failure this workflow exists to prevent.
+This is one page of a longer workflow. Its guidance is only the part that belongs to this
+step, and the work of this step is what the text above asks for — nothing more.
 
-The pages that follow hold what this text does not: the plan and its three tiers of
-criteria, the reuse check, the criteria review, the artifact review, and the delivery. None
-of it survives being remembered from here.
+When you have done that, advance:
 
-Your next action is `ctt_workflow(action="next", page_id=<the page you just read>)` and
-then the page it names. Do that now.
+`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+
+and read the page it names. Do not start the artifact from this page alone: the pages after
+it carry the plan, the three tiers of criteria and the two review loops, and stopping here
+leaves all of that unwritten.

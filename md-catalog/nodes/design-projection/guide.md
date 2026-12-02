@@ -53,3 +53,17 @@ rebuild the odd elements in the chosen projection rather than adding more detail
 
 By looking at the render: pick any two adjacent structures and ask which way each one faces.
 If the answer differs, the frame has a projection clash and the piece is not finished.
+
+
+## Where this page sits
+
+This is one page of a longer workflow. Its guidance is only the part that belongs to this
+step, and the work of this step is what the text above asks for — nothing more.
+
+When you have done that, advance:
+
+`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+
+and read the page it names. Do not start the artifact from this page alone: the pages after
+it carry the plan, the three tiers of criteria and the two review loops, and stopping here
+leaves all of that unwritten.

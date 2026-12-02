@@ -101,3 +101,17 @@ Rules that keep this honest rather than decorative:
 Apply the fixes, drop the redundant lines, add the missing ones. Then either run another fresh
 loop or stop, and record the reason. Tier 3 additions never enter here — they go to the user with
 their cost, and the task proceeds without them if approval does not arrive.
+
+
+## Where this page sits
+
+This is one page of a longer workflow. Its guidance is only the part that belongs to this
+step, and the work of this step is what the text above asks for — nothing more.
+
+When you have done that, advance:
+
+`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+
+and read the page it names. Do not start the artifact from this page alone: the pages after
+it carry the plan, the three tiers of criteria and the two review loops, and stopping here
+leaves all of that unwritten.

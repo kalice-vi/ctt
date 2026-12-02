@@ -42,3 +42,17 @@ does not require it, record that it lapsed, and finish the task.
 
 Three to seven lines. If the policy section is longer than the plan's own criteria, the rules are
 being restated instead of applied.
+
+
+## Where this page sits
+
+This is one page of a longer workflow. Its guidance is only the part that belongs to this
+step, and the work of this step is what the text above asks for — nothing more.
+
+When you have done that, advance:
+
+`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+
+and read the page it names. Do not start the artifact from this page alone: the pages after
+it carry the plan, the three tiers of criteria and the two review loops, and stopping here
+leaves all of that unwritten.

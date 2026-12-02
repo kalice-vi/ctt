@@ -65,6 +65,32 @@ class ContractParity(unittest.TestCase):
         self.assertEqual('authority', steps[0]['page_id'])
         self.assertGreaterEqual(len(steps), 15)
 
+    def test_every_guidance_page_hands_off_to_the_next_one(self):
+        """A page that does not say what comes after it is a place a run stops.
+
+        Measured, twice: with the hand-off only on the first page a run walked one page,
+        and adding it to that page moved the stop to the second. The rule is therefore per
+        page, not per workflow - and it is checked here so a new node cannot be added
+        without it. `build-write` writes and `delivery*` end the walk, so the block would
+        contradict them and they are exempt by name.
+        """
+        exempt = {'build-write', 'delivery', 'delivery-emit'}
+        nodes = BUNDLE / 'md-catalog' / 'nodes'
+        checked = 0
+        for guide in sorted(nodes.glob('*/guide.md')):
+            name = guide.parent.name
+            if name in exempt:
+                continue
+            text = guide.read_text(encoding='utf-8')
+            self.assertIn('## Where this page sits', text,
+                          'node %r does not hand off to the next page' % name)
+            self.assertIn('ctt_workflow(action="next"', text,
+                          'node %r names no advance call' % name)
+            tail = text.split('## Where this page sits')[-1].strip()
+            self.assertTrue(tail, 'node %r hand-off is empty' % name)
+            checked += 1
+        self.assertGreaterEqual(checked, 15, 'the sweep found too few guides to trust')
+
     def test_a_partial_backend_is_refused_with_the_missing_names(self):
         class Half:
             def menu(self): return {}

@@ -113,3 +113,17 @@ allowed; record the disagreement as a rebuttal in that finding's `note`.
 Answer every finding: repair it, or rebut it with evidence. Keep a revision only if the findings
 strictly decrease; otherwise restore the previous snapshot. Stop when Tier 1 is fully met and the
 Tier 2 score stops improving — not when the reviewer runs out of patience, and not before.
+
+
+## Where this page sits
+
+This is one page of a longer workflow. Its guidance is only the part that belongs to this
+step, and the work of this step is what the text above asks for — nothing more.
+
+When you have done that, advance:
+
+`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+
+and read the page it names. Do not start the artifact from this page alone: the pages after
+it carry the plan, the three tiers of criteria and the two review loops, and stopping here
+leaves all of that unwritten.

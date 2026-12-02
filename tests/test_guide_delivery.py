@@ -80,6 +80,5 @@ class GuideReachesTheModel(unittest.TestCase):
         node = self.cat.node('review')
         self.assertIn('Independence beats self-assessment', node['guide'])
 
-
 if __name__ == '__main__':
     unittest.main()
