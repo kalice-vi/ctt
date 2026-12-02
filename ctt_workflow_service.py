@@ -59,28 +59,21 @@ NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with 
 def page_advance_hint(page_id, following):
     """The obligation carried by every page read.
 
-    A session that reads one page and then declares the task done has to be told,
-    in the payload it just received, that the workflow continues and that a close
-    is refused until every page is complete. Stating it only in a reference file
-    is not enough: a recorded run built the whole artifact after page one, then
-    tried to close, and only then read the document that described advancing.
+    Three lines, in the order the reader must do them, with the call spelled out first.
+    The earlier version led with obtaining observed tool_call_ids and only then named the
+    call, and a recorded run answered it by asking for a `rank` at a gate it had already
+    passed, then wrote the artifact without advancing. Naming the one call that moves the
+    workflow, before anything optional, is the whole point of the line.
     """
     ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
-    ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
-    fresh = ('The ids must come from tool calls you make AFTER reading this page: an id from '
-             'before this read is refused as stale, and an id already used by an earlier page '
-             'is refused as replayed. Do the page work first, then advance.')
     if ids:
-        return ('NEXT: perform this page with real tools, obtain observed IDs via '
-                'ctt_task(action="status").state.observations.items (not terminal SQL), then call '
-                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]). '
-                '%s This page is not the last: the workflow continues to %s, and a close before '
-                'every page is complete is refused.' % (page_id, fresh, ', '.join(ids)))
-    # The terminal page must not read as "keep going": it carries the close step only,
-    # so the freshness rule stays on the pages that continue.
-    return ('NEXT: this is the final page. Once the artifact is verified, call '
-            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]) '
-            'to close the workflow.' % (page_id,))
+        return ('NEXT: do this page with real tools, then call '
+                'ctt_workflow(action="next", page_id=%r). Do not skip it: this page is %d of '
+                'the workflow and it continues to %s. A close before every page is complete '
+                'is refused. source_tool_call_ids is optional; supply observed ids if you '
+                'have them.' % (page_id, 0, ', '.join(ids)))
+    return ('NEXT: this is the final page. Verify the artifact, then call '
+            'ctt_workflow(action="next", page_id=%r) to close the workflow.' % (page_id,))
 
 
 NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
@@ -653,7 +646,10 @@ class WorkflowService:
         state = self.r.get(state['mission_id'])
         flow, tier = self._pyramid(state), self._tier(state)
         if flow.get('selection'):
-            raise ValueError('Workflow selected; read its current guidance instead')
+            raise ValueError(
+                "A workflow is already selected - do not rank or select again. "
+                'Call ctt_workflow(action="page") to read the current page, then '
+                'ctt_workflow(action="next", page_id=<that page>) to advance.')
         gate = flow.get('gate_id') or 'root'
         if args.get('gate_id') and args['gate_id'] != gate:
             raise ValueError('Ranking is limited to the current sibling group')
