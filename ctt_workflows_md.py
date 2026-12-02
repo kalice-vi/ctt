@@ -307,17 +307,24 @@ class MarkdownCatalog:
         return dict(FIT_DESCRIPTIONS)
 
     def preview(self, gate_id, choice_id, tier='standard'):
-        """What a choice would do, without committing to it."""
-        choice = next((c for c in self.menu(gate_id, tier)['choices']
-                       if c['id'] == choice_id), None)
+        """What a choice would do, without committing to it.
+
+        The shape here is the service's contract, not this backend's convenience:
+        `inspect()` reads `id`, `summary_hash`, `revision` and `menu_fingerprint`
+        straight off the preview, so a preview that omits them raised
+        KeyError('id') the first time a caller inspected a workflow.
+        """
+        menu = self.menu(gate_id, tier)
+        choice = next((c for c in menu['choices'] if c['id'] == choice_id), None)
         if choice is None:
             raise ValueError('unknown choice %r in gate %r (valid: %s)'
                              % (choice_id, gate_id,
-                                ', '.join(sorted(self.choice_options(
-                                    self.menu(gate_id, tier))))))
-        out = {'choice_id': choice_id, 'kind': choice['kind'],
+                                ', '.join(sorted(self.choice_options(menu)))))
+        out = {'id': choice_id, 'choice_id': choice_id, 'kind': choice['kind'],
                'title': choice['title'], 'summary': choice['summary'],
-               'gate_id': gate_id, 'tier': tier}
+               'summary_hash': choice['summary_hash'],
+               'gate_id': gate_id, 'tier': tier,
+               'revision': menu['revision'], 'menu_fingerprint': menu['fingerprint']}
         if choice['kind'] == 'workflow':
             wf = self._workflow(choice_id)
             out['steps'] = [s['page_id'] for s in wf['steps']]

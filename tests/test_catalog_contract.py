@@ -40,6 +40,31 @@ class ContractParity(unittest.TestCase):
         self.assertEqual(set(contract.METHODS), md_caps,
                          'markdown now provides more than the contract; record it in EXTRA')
 
+    def test_preview_carries_every_field_inspect_reads(self):
+        """`inspect` reads these four keys off the preview and does not re-derive them.
+
+        The contract above only counts method names, so a backend could satisfy it and
+        still hand the service a preview without `id` - which is exactly what happened:
+        selecting a workflow worked, and the first `inspect` died with KeyError('id').
+        """
+        md = md_backend.MarkdownCatalog(BUNDLE / 'md-catalog')
+        preview = md.preview('app-development', 'build-app')
+        for key in ('id', 'summary_hash', 'revision', 'menu_fingerprint'):
+            self.assertIn(key, preview, 'preview is missing %r, which inspect() reads' % key)
+        self.assertEqual('build-app', preview['id'])
+
+    def test_a_workflow_name_the_gate_offers_resolves_without_an_alias(self):
+        """A gate that offers a workflow id must have that workflow's own file.
+
+        `build-app` had only a `.steps.md` mirror, so the catalogue followed an alias to a
+        different workflow and quietly ran its 13 steps instead of the file that was edited.
+        """
+        md = md_backend.MarkdownCatalog(BUNDLE / 'md-catalog')
+        self.assertTrue((BUNDLE / 'md-catalog' / 'workflows' / 'build-app.md').is_file())
+        steps = md._workflow('build-app')['steps']
+        self.assertEqual('authority', steps[0]['page_id'])
+        self.assertGreaterEqual(len(steps), 15)
+
     def test_a_partial_backend_is_refused_with_the_missing_names(self):
         class Half:
             def menu(self): return {}
