@@ -32,22 +32,36 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
 3. For usable NEW/CONTINUE **or** a new pyramid task whose Decision needs review, load `references/09-router.md` and call `ctt_task(action="route")`. If custom tools are absent:
    `python3 "<CTT_ROOT>/scripts/task_cli.py" route --mission-id "<mission_id>"`
    Read `response.state.workflow.tier`. Do not assign your own tier or edit required phases. The router is code-owned; it does not add a pointless model call.
-4. Load only the selected branch before action. For substantial work, use the
-   adaptive top-down plan in `references/04-design.md` before creating the main
-   artifact: core outcome, whole-result frame, consequential typed relations,
-   then the nearest branch and a checked first usable slice. Checkpoint the
-   **frame with the core** and read it back; a core plus a step list without
-   the frame is not a completed substantial plan. Use full step paths such as
-   `references/04-design.md` with `ctt_task(action="step")`, never `"04"`.
+4. Load only the selected branch before action. For substantial work the
+   top-down plan is a requirement, and where it comes from depends on the task:
+   a pyramid task reads it from its workflow nodes (step 4a below); a task
+   without `pyramid.required` uses the adaptive plan in
+   `references/04-design.md` — core outcome, whole-result frame, consequential
+   typed relations, then the nearest branch and a checked first usable slice.
+   Either way, checkpoint the **frame with the core** and read it back; a core
+   plus a step list without the frame is not a completed substantial plan. Use
+   full step paths such as `references/04-design.md` with
+   `ctt_task(action="step")`, never `"04"`.
    Lite stays light.
    The runtime records plan revisions; it cannot judge whether the plan is wise.
-   For a new host task with
-   `pyramid.required`, load `references/workflow.md` and call
-   `ctt_workflow(action="rank")` for advisory sibling scores, `inspect` each
-   preview from highest score until one is sufficiently suitable, then
-   `select(choice_id, rationale)`. Do not trust the ranking; be meticulous and
-   critical. If none fits, `compose` a task-local procedure from the plan and
-   existing nodes (new guidance nodes allowed) and continue immediately.
+4a. **Pyramid tasks read the plan from nodes.** For a new host task with
+   `pyramid.required`, the plan comes from the
+   workflow catalogue, not from this skill: `ctt_workflow(action="menu")` opens
+   only the current gate, `rank` scores its siblings, `inspect` reads one short
+   preview, then `select(choice_id, rationale)` — repeat on the children a
+   selection exposes. Do not trust the ranking; be meticulous and critical.
+   If none fits, `compose(title, node_sequence, new_nodes, rationale)` records a
+   task-local procedure and continues immediately.
+   **Then read the nodes, in order.** `ctt_workflow(action="page",
+   page_id=<first page from select>)` returns the step's `node_id` and its
+   `guide`. Read that guide, do the step, and advance with
+   `ctt_workflow(action="next", page_id=..., evidence=...)`; each page carries an
+   `open when` condition telling you what has to be true before you read the next
+   one, so you never need to load the whole catalogue.
+   The guides are the working instructions — a page whose guide you skipped is a
+   step you did not actually follow, and `references/04-design.md` no longer
+   holds the planning guidance you need. `references/workflow.md` documents the
+   tool's arguments in full.
    **Lite:** criterion → Execute → actual checks → explicit Verify event → deterministic Close. **Standard:** Research → optional Strategy/Design → Execute → actual checks → real Verify → real Close. **Controlled:** Standard plus explicit authority/approval safeguards before external/high-stakes action. User/host approval is separate from a model verdict.
 5. If research, ambiguity, failure, dependencies or risk emerges, call `ctt_task(action="route", signals=["needs_research"])` before the expanded work. Allowed upward signals: needs_research, ambiguous, multi_step, verification_failed, external_effect, high_risk. CLI: `--signals '["needs_research"]'`. Routes only escalate; do not relabel work to finish cheaply.
 
@@ -61,7 +75,7 @@ For work whose quality has to be judged, prefer an independent reviewer over tru
 
 - Intake/tool hooks journal isolated tasks and observations. Semantic plan/constraints/progress are explicit checkpoint updates. Checkpoint a substantial plan before the main artifact and revise it when a cross-part contract or higher-layer assumption fails. Native `ctt_task(action="status").state.observations.items` supplies actual page-work/check IDs with freshness flags; use it instead of terminal SQL to discover handles.
 - A checkpoint is not rollback, external readback, process restart or proof. Inspect unconfirmed writes before retry.
-- Load `references/06-verify.md` before artifact checks; it includes supported browser helpers and observed source_tool_call_id → Verify event → selected Decision coverage → Close recipes.
+- Load `references/06-verify.md` before artifact checks for the Verify → Close recipe; the *content* checks for the artifact you are building come from the workflow nodes already read through `ctt_workflow(action="page")`, not from this skill.
 - `ctt_task(action="verify",payload={result:"pass",checks:[{id,verdict:"pass",source_tool_call_id}],gaps:[]})` must reference actual observations. Generic checkpoint cannot certify pass. Unknown handles, blocking gaps and stale edited files cannot be hidden.
 - Freeze the exact final artifact only after essential user-outcome criteria pass on its real consumption surface. A missing decisive check remains unverified (blocking when essential); first try a distinct permitted verifier, not a proxy. After any repair, rerun fresh checks before Verify/Close; optional polish has a bounded stop. See `references/06-verify.md`.
 - `ctt_task(action="close",status="done|partial|blocked")`: done requires current checks, resolved operations and selected decision coverage. Do not override a latest partial/blocked/uncertain model close verdict.
@@ -87,12 +101,12 @@ Default: gemini-decision-1, native POST /v1beta/decisions, typed closed options,
 | references/09-router.md | Post-Gate tiers/escalation |
 | references/02-research.md | Facts for Standard/Controlled |
 | references/03-strategy.md | Material tradeoffs |
-| references/04-design.md | Plan/safeguards |
+| references/04-design.md | Plan/safeguards — tasks without `pyramid.required` only |
 | references/05-execute.md | Execute/checkpoint |
-| references/06-verify.md | Final-artifact checks/evidence |
+| references/06-verify.md | Verify → Close recipe (artifact content checks come from workflow nodes) |
 | references/07-close.md | Selected-policy close/handoff |
 | references/08-context.md | Optional source-preserving context selection |
-| references/workflow.md | Progressive workflow tool, receipt binding, learning and CLI |
+| references/workflow.md | `ctt_workflow` arguments in full: menu/rank/inspect/select/compose/page/next |
 
 ## Invariants
 
