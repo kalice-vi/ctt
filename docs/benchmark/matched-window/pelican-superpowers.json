@@ -1,0 +1,33 @@
+{
+  "name": "pelican-superpowers",
+  "frames": 193,
+  "gif": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\matched-24s\\pelican-superpowers\\pelican-superpowers.gif",
+    "bytes": 3282801,
+    "size": [
+      720,
+      448
+    ]
+  },
+  "mp4": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\matched-24s\\pelican-superpowers\\pelican-superpowers.mp4",
+    "bytes": 1139975
+  },
+  "motion_energy_mean": 2.604,
+  "motion_energy_max": 2.759,
+  "static_frame_pairs": 0,
+  "static_fraction": 0.0,
+  "loop_seam": 2.835,
+  "seam_spike_ratio": 1.03,
+  "seam_spike_frame": 36,
+  "seam_jump_abs": 2.98,
+  "seam_jump_at": {
+    "col": 3,
+    "row": 2,
+    "frame": 26,
+    "tile_median": 11.15,
+    "tile_peak": 14.13
+  },
+  "motion_bbox_frac_max": 0.049,
+  "motion_bbox_frac_mean": 0.0471
+}
