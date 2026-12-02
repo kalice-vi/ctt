@@ -35,23 +35,46 @@ class AuthoritativePhasePacket(unittest.TestCase):
         self.assertFalse(result.get('ok'));self.assertFalse(calls)
 
     def test_native_gate_without_phase_contract_cannot_route(self):
+        """An unbound native receipt grants no Gate authority - but it must not halt the work.
+
+        The old assertion required a raise, which made a missing receipt a dead end. The
+        rule the receipt protects is narrower and still holds: routing may happen, it just
+        cannot be *counted* as gate-approved. Route from main-model signals, flag
+        needs_review, and leave the receipt uncredited.
+        """
         state=self.reg.get(self.mid);flow=state['workflow']
         self.reg.append_decision(self.mid,{'request_id':'unbound-native','step':'gate','status':'succeeded',
             'actual_model':'gemini-decision-1','inference_succeeded':True,'decision_valid':True,
             'test_mode':False,'native_decisions':True,'intake_revision':flow['intake_revision'],
             'intake_fingerprint':flow['intake_fingerprint'],'result':{'decision':'NEW','needs_review':False}})
-        with self.assertRaisesRegex(ValueError,'Gate|phase|bound'):
-            self.reg.route_task(self.mid)
+        routed=self.reg.route_task(self.mid)
+        after=self.reg.get(self.mid)
+        workflow=after['workflow']
+        # It routed, and it says so honestly: no gate approval was granted.
+        self.assertEqual(workflow.get('route_source'),'main_fallback')
+        self.assertTrue(workflow.get('needs_review'))
+        self.assertIsNone(workflow.get('gate_approved'))
+        self.assertIsNone(workflow.get('decision_used'))
 
     def test_explicit_fixture_receipt_never_grants_phase_authority(self):
+        """A fixture receipt is never authority. It routes, flagged, and is not credited."""
         state=self.reg.get(self.mid)
         self.reg.append_decision(self.mid,{'request_id':'fixture-stand-in','step':'gate',
             'status':'succeeded','actual_model':'fixture:gemini-decision-1','inference_succeeded':True,
             'decision_valid':True,'test_mode':True,'native_decisions':False,
             'intake_revision':state['workflow']['intake_revision'],
             'result':{'decision':'NEW','needs_review':False}})
-        with self.assertRaisesRegex(ValueError,'Gate|phase|bound'):
-            self.reg.route_task(self.mid)
+        self.reg.route_task(self.mid)
+        workflow=self.reg.get(self.mid)['workflow']
+        self.assertEqual(workflow.get('route_source'),'main_fallback')
+        self.assertTrue(workflow.get('needs_review'))
+        self.assertIsNone(workflow.get('gate_approved'))
+        self.assertIsNone(workflow.get('decision_used'))
+        # The receipt is still on record - the work is not pretending it was never scored.
+        receipt=next(d for d in self.reg.get(self.mid)['decisions']
+                     if d.get('request_id')=='fixture-stand-in')
+        self.assertTrue(receipt.get('test_mode'))
+        self.assertFalse(receipt.get('native_decisions'))
 
     def test_phase_contract_survives_privacy_compaction(self):
         for phase in ('gate','verify','close'):

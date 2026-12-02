@@ -233,6 +233,25 @@ class WorkflowService:
             if isinstance(supplied, dict):
                 self.enums.update(supplied)
 
+    def _gate_descent(self, gate_id, tier, chosen, engine):
+        """Advice for a gate choice: name the child options, never just "select again".
+
+        Three separate sites returned `NEXT_GATE` - a bare instruction to call `select`
+        again - after committing a gate. In each the caller had no way to learn that the
+        parent id stops being eligible inside the child gate, so a recorded arm re-sent
+        the parent id, took "not eligible", and abandoned the workflow. One helper keeps
+        the advice honest everywhere.
+        """
+        if engine['kind'] == 'workflow':
+            return NEXT_LEAF, None
+        try:
+            options = self.catalog.choice_options(self.catalog.menu(chosen, tier))
+        except Exception:
+            return NEXT_GATE % chosen, None
+        if not options:
+            return NEXT_GATE % chosen, None
+        return (NEXT_GATE_WITH_OPTIONS % (chosen, ', '.join(sorted(options)), chosen)), options
+
     # --------------------------------------------------------------- internals
     def _pyramid(self, state):
         flow = state.get('pyramid') or {}
@@ -797,7 +816,8 @@ class WorkflowService:
                     'first_page': engine.get('page_id', ''),
                     'content_hash': engine.get('content_hash', ''),
                     'deterministic': True, 'inference_counted': False,
-                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'next': self._gate_descent(gate_id, tier, choice, engine)[0],
+                    'options': self._gate_descent(gate_id, tier, choice, engine)[1],
                     'state': state}
         evidence = self._features(state, gate_id=gate_id, menu=menu)
         question_id = 'gate-' + re.sub(r'[^A-Za-z0-9_-]', '-', gate_id)[:24] + '-' + menu['fingerprint'][:12]
@@ -863,7 +883,7 @@ class WorkflowService:
             'workflow_id': engine.get('workflow_id', ''),
             'first_page': engine.get('page_id', ''),
             'content_hash': engine.get('content_hash', ''),
-            'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+            'next': self._gate_descent(gate_id, tier, choice, engine)[0],
             'state': state,
         }
 

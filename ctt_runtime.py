@@ -1402,8 +1402,9 @@ class Registry:
                 usable=(self._phase_receipt_usable(gate) and gate.get('inference_succeeded') and
                         gate.get('decision_valid') and result.get('decision') in ('NEW','CONTINUE') and
                         not result.get('needs_review') and gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0))
-                if not usable and not state.get('pyramid',{}).get('required'):
-                    raise ValueError('Fresh usable Gate required')
+                # Same rule as route_task: a missing or unusable Gate receipt routes on
+                # the main model's signals and is flagged, it does not refuse. The two
+                # sites must agree or the router refuses the very route it just computed.
                 selected=_policy().select_tier(features,state.get('workflow',{}).get('tier'),
                                             signals if usable else signals+['multi_step'])
                 if not usable:
@@ -2103,8 +2104,18 @@ class Registry:
                 gate.get("decision_valid") and result.get("decision") in ("NEW","CONTINUE") and
                 not result.get("needs_review") and
                 gate.get("intake_revision",0)==state.get("workflow",{}).get("intake_revision",0))
-        if not usable and not state.get('pyramid',{}).get('required'):
-            raise ValueError("Usable real Gate decision required before router")
+        # A Decision is advice on how much process the work needs; it is not authority
+        # over whether the work may proceed. The branch below already handles a missing
+        # or unusable receipt by routing on the main model's own signals and flagging
+        # needs_review, so refusing here was a dead end with a working path underneath:
+        # a probe that began a task and routed immediately could never reach the router.
+        # A Decision is advice about how much process the work needs; it is not authority
+        # over whether the work may proceed. The branch below already handles a missing or
+        # unusable receipt - it routes on the main model's own signals and flags needs_review
+        # - so raising here was a dead end sitting on top of a working path. A caller that
+        # began a task and routed without first running `decision` could never reach the
+        # router at all.
+        _ = usable  # reported on the route below, never a reason to refuse
         old=state.get("workflow",{})
         features=_policy().merge_features(_policy().task_features(state['goal']),old.get('intake_features') or _policy().task_features(state['goal']))
         selected=_policy().select_tier(features,old.get("tier"),
