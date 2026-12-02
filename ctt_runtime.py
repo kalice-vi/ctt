@@ -125,6 +125,29 @@ ADOPT_VERIFICATION_KEYS = ("checks", "gaps")
 
 MAX_STR = 1200
 MAX_LIST = 200
+
+def _live_origins(state):
+    """Call ids that the handle registry still says are running.
+
+    `background_operations` is the only authority on live work: a deferred call registers
+    its handle with the originating call id as the value. Everything else in
+    `unfinished_actions` is an intent whose observation was lost to a restart, a
+    compaction boundary or a stop, so the process that would resolve it is gone.
+    """
+    live = set()
+    for origins in (state.get("background_operations") or {}).values():
+        for origin in (origins if isinstance(origins, list) else [origins]):
+            live.add(str(origin))
+    return live
+
+
+def _unresolved_actions(state):
+    """Pending call ids that still have a live handle, in their recorded order."""
+    pending = state.get("unfinished_actions")
+    if not isinstance(pending, list) or not pending:
+        return []
+    live = _live_origins(state)
+    return [c for c in pending if str(c) in live]
 MAX_JOURNAL_PAYLOAD = 16000
 
 _SENSITIVE_KEY = re.compile(
@@ -1370,7 +1393,11 @@ class Registry:
             if status == "done" and result != "pass":
                 raise ValueError(
                     f"refusing done: verification.result is {result!r}, requires 'pass'")
-            if status == "done" and current.get("unfinished_actions"):
+            # Only ids with a live handle are actually still running. An intent whose
+            # observation was lost to a restart or a compaction has nothing left to
+            # resolve it, so it must not keep the mission open for good.
+            unresolved = _unresolved_actions(current)
+            if status == "done" and unresolved:
                 # Name the handles, not only opaque call ids: the release path is
                 # process_manage(action="poll", session_id=<handle>) and the call id
                 # alone gives the caller nothing to act on.
@@ -1382,7 +1409,7 @@ class Registry:
                 detail = "; ".join(hints) if hints else "no background handles recorded"
                 raise ValueError(
                     "refusing done: unfinished external actions remain: "
-                    + ", ".join(current["unfinished_actions"])
+                    + ", ".join(unresolved)
                     + " (release each with process_manage(action=\"poll\", session_id=<handle>): "
                     + detail + ")")
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD and kind in ('state_update','adopt_state') and ('plan' in payload or 'plan' in payload.get('merged',{})):

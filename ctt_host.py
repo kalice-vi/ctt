@@ -343,6 +343,12 @@ def register(ctx):
             # A machinery wake may follow social bypass. It does not own that
             # user's pending promotion, even when its text is absent or empty.
             suppressed.discard(str(session_id));bypassed_intake.pop(str(session_id), None)
+            # This return used to run before the release path below, so the one turn that
+            # actually knows a background process exited - the completion notice itself -
+            # never freed its handle. A deferred call is recorded as running and nothing
+            # else emits completed_handle for it, so release here before returning.
+            if origin == 'process_notification':
+                release_announced_handles(str(session_id), user_message)
             return None
         goal=goal_text(user_message)
         if not goal:
