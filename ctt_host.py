@@ -446,6 +446,7 @@ def register(ctx):
         return None
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
+        if tool_name in ('write_file','patch','terminal'):_trace('POST tool=%s session=%s'%(tool_name,session_id))
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
         # Semantic verification remains explicit; observer result alone cannot certify pass.
         if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
