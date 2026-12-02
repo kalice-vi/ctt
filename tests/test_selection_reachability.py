@@ -221,6 +221,18 @@ class VisualGuidesCarryTheCompositionRules(unittest.TestCase):
         guide = (HERE.parent / 'nodes' / 'review' / 'guide.md').read_text(encoding='utf-8')
         self.assertIn('every required label', guide)
 
+    def test_design_guide_defines_what_each_projection_may_draw(self):
+        """Naming the projection is not enough; the guide must say what a building is."""
+        guide = (HERE.parent / 'nodes' / 'design' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('footprint plus roof', guide)
+        self.assertIn('No front facade', guide)
+        self.assertIn('two giveaways', guide)
+
+    def test_review_guide_names_the_projection_tell(self):
+        guide = (HERE.parent / 'nodes' / 'review' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('The projection tell', guide)
+        self.assertIn('upright rectangle of windows', guide)
+
     def test_execute_reference_says_low_confidence_is_not_a_stop(self):
         ref = (HERE.parent / 'skills' / 'ctt' / 'references' / '05-execute.md').read_text(encoding='utf-8')
         self.assertIn('is not a stop', ref)
