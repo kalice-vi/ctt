@@ -992,16 +992,34 @@ class WorkflowService:
         # "# Step N of 13" and stopped after one runtime page that did not say so inline.
         # page dicts from _selected_page do not carry index/total; the plan does. Fall back
         # to the plan so a page never reports "Step 0 of 0", which reads as "no obligation".
-        if selection.get('scope') == 'task_local':
-            steps = (flow.get('task_plan') or {}).get('steps') or []
-        else:
+        # Walk the plan through the catalogue's public page() until it is terminal, rather
+        # than reaching for _workflow: the JSON catalogue has no _workflow and the resulting
+        # exception was swallowed into an empty step list, so every page on that catalogue
+        # reported "Step 0 of 0" - a heading that says there is no obligation at all.
+        total, index = page.get('total'), page.get('index')
+        if not isinstance(total, int) or not isinstance(index, int):
+            seq, seen = [], set()
             try:
-                steps = self.catalog._workflow(selection['workflow_id'])['steps']
+                wid = selection.get('workflow_id')
+                cursor = (flow.get('task_plan') or {}).get('steps', [{}])[0].get('page_id') \
+                    if selection.get('scope') == 'task_local' else None
+                if selection.get('scope') == 'task_local':
+                    seq = [s.get('page_id') for s in
+                           ((flow.get('task_plan') or {}).get('steps') or [])]
+                else:
+                    step = self.catalog.page(wid, None)
+                    while step and step.get('page_id') not in seen:
+                        seq.append(step['page_id'])
+                        seen.add(step['page_id'])
+                        nxt = (step.get('next') or [None])[0]
+                        if not nxt:
+                            break
+                        step = self.catalog.page(wid, nxt)
             except Exception:
-                steps = []
-        total = len(steps)
-        ids = [s.get('page_id') for s in steps]
-        index = ids.index(current) if current in ids else None
+                seq = []
+            total = page.get('total') if isinstance(page.get('total'), int) else len(seq)
+            index = page.get('index') if isinstance(page.get('index'), int) else (
+                seq.index(current) if current in seq else None)
         heading = ('# Step %d of %d: %s\n\n' % ((index + 1) if isinstance(index, int) else 0,
                                                  total, node['node_id']))
         for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
