@@ -1,0 +1,34 @@
+{
+  "arm": "village-ctt",
+  "topic": "village",
+  "round": 9,
+  "catalog": "markdown",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round9\\runs\\village-ctt",
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 457.38,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "plugin_version": "3.4.0",
+  "brief_sha256": "e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed",
+  "session_id": "local-34ab4dc9d98ae6b822d2ed0e451bdb8bd9bc8b010dd6c48bb235888845bac33c",
+  "artifact": {
+    "name": "village.svg",
+    "size": 7890,
+    "sha256": "e35ec1d97d4127ca85fde52dc0e3b4ddc6c9e12138546ecc5d60b3e4dd37019b"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 1358,
+      "sha256": "946ac460159890663f2c5f05c69f1844b123a13229d2d17b431edcff2809b450"
+    },
+    {
+      "name": "village.svg",
+      "size": 7890,
+      "sha256": "e35ec1d97d4127ca85fde52dc0e3b4ddc6c9e12138546ecc5d60b3e4dd37019b"
+    }
+  ]
+}

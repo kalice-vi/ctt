@@ -24,6 +24,52 @@ the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
 
+## What changed in 3.4.0
+
+The markdown catalog is wired in behind `CTT_CATALOG`. Setting it to `markdown` reads the plan
+from `md-catalog/workflows/*.md` and `md-catalog/nodes/*/guide.md`; anything else keeps the
+JSON tree. Rolling back is a variable, not a revert.
+
+Wiring it up found three real bugs, none of them in the markdown:
+
+1. The runtime loads its own catalog copy, separately from the service. Switching only the
+   service left the runtime fingerprinting menus with the JSON module, so a valid selection
+   was rejected as *not bound to the current menu*.
+2. `MarkdownCatalog._revision()` returned 16 hex characters; the runtime requires a full
+   64-character digest before it accepts a main-owned choice.
+3. `NEXT_GATE_WITH_OPTIONS` takes three arguments and the gate-descent branch passed two. The
+   `TypeError` was swallowed by a bare `except Exception`, which fell back to the bare
+   "call select again" hint — the exact advice the branch existed to replace. **This one was
+   not markdown-specific: it broke the JSON catalog identically, and it is why round 7 read
+   zero pages.**
+
+Both catalogs then walked the same three tiers identically:
+
+    [markdown] gate descent: kind=gate options=2 ['creative-asset','creative-generic']
+    [markdown]   leaf: kind=workflow page=authority   node=authority guide=2744ch
+    [json]     gate descent: kind=gate options=2 ['creative-asset','creative-generic']
+    [json]       leaf: kind=workflow page=01-contract node=contract  guide=2852ch
+
+Suite on these bytes: **5 failed, 813 passed, 2 skipped, 625 subtests** — the same five
+classified in `markdown-catalog/CODE-FROZEN.md`, unchanged.
+
+### Benchmark: round 9, and what it actually measured
+
+Three CTT arms ran on the markdown catalog. All three produced their artifact, none timed out.
+The artifacts did **not** beat the comparators, and the cause is worth more than the result:
+**the arms never read the catalog.** They called `ctt_workflow(action="select")` zero times;
+they loaded the plugin skill and followed `references/NN-*.md` instead. `SKILL.md` mentions
+`references/` nineteen times and `workflows/`/`nodes/` zero times.
+
+So round 9 measured the old references tree, not the optimized nodes. Coverage judged by eye
+is fine — the village artifact draws all seven required elements, labelled differently from the
+checker's word list — but the projection clash the design and review nodes exist to prevent is
+still present in all three. Full evidence, receipts and reasoning in
+[`docs/benchmark/round9/RESULT.md`](docs/benchmark/round9/RESULT.md).
+
+Next: route `SKILL.md` through the workflow API so the model reads the nodes, then re-run
+round 9 unchanged.
+
 ## What changed in 3.3.6
 
 Workflow selection and page advance stop being dead ends. A recorded benchmark arm
