@@ -410,7 +410,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.6` |
+| Plugin version | `3.4.0` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

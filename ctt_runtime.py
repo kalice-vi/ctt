@@ -571,10 +571,20 @@ class Registry:
         as a mismatch. Keying the cache on the source signature makes an upgrade
         take effect without a restart.
         """
-        path = self.bundle_root / 'ctt_workflows.py'
+        # The catalog has two implementations behind one interface: the JSON one in
+        # ctt_workflows.py and the markdown one in ctt_workflows_md.py. The runtime loads
+        # its own copy (the service is not the only caller), so the choice has to be made
+        # here too or the two would disagree on menu fingerprints - which is exactly how a
+        # valid selection gets rejected as "not bound to the current menu".
+        if (os.environ.get('CTT_CATALOG') or 'json').strip().lower() == 'markdown':
+            path = self.bundle_root / 'ctt_workflows_md.py'
+            root = self.bundle_root / 'md-catalog'
+        else:
+            path = self.bundle_root / 'ctt_workflows.py'
+            root = self.bundle_root
         try:
             stat = path.stat()
-            signature = (stat.st_mtime_ns, stat.st_size)
+            signature = (str(path), stat.st_mtime_ns, stat.st_size)
         except OSError:
             signature = None
         if self._workflow_catalog is None or getattr(self, '_workflow_signature', None) != signature:
@@ -583,7 +593,10 @@ class Registry:
             spec.loader.exec_module(module)
             self._workflow_module = module
             self._workflow_signature = signature
-            self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
+            if root == self.bundle_root:
+                self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
+            else:
+                self._workflow_catalog = module.MarkdownCatalog(root)
         return self._workflow_catalog
 
     @staticmethod

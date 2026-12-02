@@ -183,6 +183,15 @@ def convert(root: pathlib.Path, out: pathlib.Path) -> None:
         text += FOOT
         (wf_dir / f"{meta['workflow_id']}.md").write_text(text, encoding='utf-8')
 
+        # the flat form the plugin tree needs: front matter + the same step table, nothing else
+        flat_front = ('---\nid: %s\ntitle: %s\ntiers: [%s]\nrisk: %s\nsummary: %s\n---\n\n'
+                      % (meta['workflow_id'], meta['title'], tiers,
+                         meta.get('risk', 'local'), meta.get('summary') or ''))
+        flat = (flat_front + "| step | node | open when |\n|---|---|---|\n")
+        for i, (node, cond) in enumerate(rows, 1):
+            flat += '| %s | `%s` | %s |\n' % (node, node, cond)
+        (wf_dir / f"{meta['workflow_id']}.steps.md").write_text(flat, encoding='utf-8')
+
         produced[meta['workflow_id']] = (meta, tuple(rows), text)
 
     _collapse(wf_dir, gate_dir, produced)

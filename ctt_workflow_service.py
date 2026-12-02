@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import sys
 import threading
@@ -224,9 +225,23 @@ class WorkflowService:
             self.r.bind_catalog_root(self.bundle_root)
         self.helper = helper
         self.secret_scope = secret_scope
-        module = _load_catalog(self.bundle_root)
-        self.catalog = module.Catalog(self.bundle_root, lock_dir=self.data_root / "workflow-locks")
-        self.digest = module.digest
+        # Two catalogs, one interface. CTT_CATALOG=markdown reads the plan from
+        # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
+        # env switch exists so a benchmark arm can be run on either without editing code,
+        # and so rolling back is a variable rather than a revert.
+        source = (os.environ.get('CTT_CATALOG') or 'json').strip().lower()
+        if source == 'markdown':
+            import ctt_workflows_md
+            self.catalog = ctt_workflows_md.MarkdownCatalog(
+                self.bundle_root / 'md-catalog')
+            self.digest = ctt_workflows_md.digest
+            self.catalog_source = 'markdown'
+        else:
+            module = _load_catalog(self.bundle_root)
+            self.catalog = module.Catalog(self.bundle_root,
+                                          lock_dir=self.data_root / "workflow-locks")
+            self.digest = module.digest
+            self.catalog_source = 'json'
         self.enums = dict(LOCAL_ENUMS)
         if helper is not None:
             supplied = getattr(helper, 'FEATURE_ENUMS', None)
@@ -767,13 +782,23 @@ class WorkflowService:
             # the artifact built - so name the options the new gate actually offers.
             descent = {}
             if engine['kind'] != 'workflow':
+                # NEXT_GATE_WITH_OPTIONS takes three arguments: the gate, its options, and
+                # the gate again for the example call. Passing two raised a TypeError that
+                # the except below swallowed, so the hint silently fell back to the bare
+                # "call select again" - the exact advice this branch exists to replace.
                 try:
                     sub = self.catalog.menu(choice, tier)
+                    opts = sorted(self.catalog.choice_options(sub))
                     descent = {'options': self.catalog.choice_options(sub),
                                'next': NEXT_GATE_WITH_OPTIONS % (
-                                   choice, ', '.join(sorted(self.catalog.choice_options(sub))))}
-                except Exception:
-                    descent = {}
+                                   choice, ', '.join(opts), choice)}
+                except ValueError:
+                    # a gate that has no readable menu is a real gap: say so rather than
+                    # pretending the choice was fine
+                    descent = {'options': {}, 'next': (
+                        'NEXT: gate %s is now the current gate but its menu could not be '
+                        'read; report that gap instead of repeating the parent choice.'
+                        % choice)}
             return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
                     'selection_source': 'main', 'inference_counted': False,
                     'revision': engine['revision'], 'content_hash': engine.get('content_hash', ''),
