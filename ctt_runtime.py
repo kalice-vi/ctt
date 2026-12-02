@@ -1421,7 +1421,26 @@ class Registry:
                 flow = state.get("pyramid", {})
                 if flow.get("required"):
                     if not flow.get("selection") or flow.get("current_page") is not None:
-                        raise ValueError("Selected workflow pages are not complete")
+                        # A bare refusal leaves the caller with a built artifact and no
+                        # route: name the page that still owes work and the call that
+                        # continues it, so the workflow is finishable rather than a trap.
+                        pending = flow.get("current_page")
+                        done = [p.get('page_id') for p in flow.get('completed_pages') or []]
+                        if not flow.get("selection"):
+                            raise ValueError(
+                                'Cannot close as done: a workflow is required but none is '
+                                'selected. Call ctt_workflow(action="rank"), then '
+                                'action="select" with a real choice and rationale.')
+                        raise ValueError(
+                            'Cannot close as done: workflow %r still has page %r to '
+                            'complete (finished: %s). Read it with '
+                            'ctt_workflow(action="page"), do its work, advance with '
+                            'ctt_workflow(action="next", page_id=%r, '
+                            'source_tool_call_ids=[observed ids]), and repeat until no '
+                            'page remains. If the remaining pages cannot be done, close '
+                            'with status="partial" and say what was skipped.'
+                            % (flow.get('selection', {}).get('workflow_id'), pending,
+                               ', '.join(done) or 'none', pending))
                     if not flow.get("reflection", {}).get("current"):
                         raise ValueError("Current end-task workflow fit assessment required")
                     fit_action = flow.get("reflection", {}).get("action")
