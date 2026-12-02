@@ -448,7 +448,7 @@ def register(ctx):
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
         # Semantic verification remains explicit; observer result alone cannot certify pass.
         if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
-    def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
+    def _transform_base(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
         if str(session_id) in suppressed:return None
         state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
         if not state:return None
@@ -464,6 +464,29 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
+    # Tools whose result is a confirmation the model reads before it continues. Only these
+    # carry the note: they are the calls that produce or change the artifact, and a page
+    # left open at one of them is the failure this hook exists to prevent. Appending to a
+    # diff or a parseable payload instead would corrupt it.
+    ARTIFACT_TOOLS=('write_file','patch','write_range','terminal','execute_code')
+    def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
+        """Pass the result through, and while a page is open say so on artifact writes.
+
+        `pre_llm_call` fires once per user turn, and a whole run is one turn, so a notice
+        placed there is decided before any workflow exists. This hook fires on every tool
+        call, which is the moment the choice to write instead of advancing is actually made.
+        """
+        out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
+        if out is not None:result=out
+        if str(session_id) in suppressed or tool_name not in ARTIFACT_TOOLS:return out
+        try:
+            state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+        except Exception:
+            return out
+        note=_open_page(state).strip() if state else ''
+        if not note:return out
+        if 'is open at page' in (result if isinstance(result,str) else dump(result)):return out
+        return 'CTT: '+note if isinstance(result,str) else {'ctt_note':'CTT: '+note,'result':result}
     def task(args,session_id=None,task_id=None,**kw):
         try:
             r=registry();action=args.get('action','status');state=r.resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))

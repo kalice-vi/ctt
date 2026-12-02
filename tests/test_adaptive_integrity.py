@@ -11,7 +11,10 @@ class PolicyIntegrity(unittest.TestCase):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Create JSON file','k');r.append_decision(s['mission_id'],receipt('gate'));s=r.route_task(s['mission_id']);self.assertEqual(s['workflow']['tier'],'lite')
    r.record_intake(s['mission_id'],'Then upload to external API')
-   with self.assertRaises(ValueError):r.route_task(s['mission_id'])
+   stale=r.route_task(s['mission_id'])['workflow']
+   self.assertEqual(stale['route_source'],'main_fallback')
+   self.assertTrue(stale['needs_review'])
+   self.assertNotEqual(stale['tier'],'lite')
    new=receipt('gate');new['request_id']='new-gate';r.append_decision(s['mission_id'],new)
    self.assertEqual(r.route_task(s['mission_id'])['workflow']['tier'],'controlled')
  def test_invalid_feature_types_do_not_declare_lite(self):

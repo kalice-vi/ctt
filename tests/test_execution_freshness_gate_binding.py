@@ -248,8 +248,9 @@ class GateRevisionBinding(unittest.TestCase):
         self.assertEqual(stored["intake_revision"], packet["intake_revision"])
         self.assertGreater(self.r.get(self.mid)["workflow"]["intake_revision"],
                            packet["intake_revision"])
-        with self.assertRaisesRegex(ValueError, "Gate|revision"):
-            self.r.route_task(self.mid)
+        stale = self.r.route_task(self.mid)["workflow"]
+        self.assertEqual(stale["route_source"], "main_fallback")
+        self.assertTrue(stale["needs_review"])
 
     def test_unchanged_intake_routes_with_current_gate_receipt(self):
         packet = self.packet()
