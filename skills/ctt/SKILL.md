@@ -46,7 +46,12 @@ The runtime supplies either `CTT bypass` or an isolated task handle. Respect byp
    The runtime records plan revisions; it cannot judge whether the plan is wise.
 4a. **Pyramid tasks read the plan from nodes.** For a new host task with
    `pyramid.required`, the plan comes from the
-   workflow catalogue, not from this skill: `ctt_workflow(action="menu")` opens
+   workflow catalogue, not from this skill.
+   A shell command that gets refused — inline script execution blocked, `not a git
+   repository`, a missing interpreter — is not evidence that CTT is unavailable. Every CTT
+   step below has a tool form (`ctt_task`, `ctt_workflow`); if a shell route fails, use the
+   tool and keep going. Never abandon the workflow and write the artifact by hand because a
+   shell call failed. The plan comes from: `ctt_workflow(action="menu")` opens
    only the current gate, `rank` scores its siblings, `inspect` reads one short
    preview, then `select(choice_id, rationale)` — repeat on the children a
    selection exposes. Do not trust the ranking; be meticulous and critical.

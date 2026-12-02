@@ -1,0 +1,42 @@
+{
+  "arm": "pelican-superpowers",
+  "profile": "bmspowersol",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 119.55,
+  "max_turns": 120,
+  "run_budget": 900,
+  "session_id": "local-1b1f79507e2fd218390ea9615927fbf72ecc2ac8a01893089e72129abebbcd6f",
+  "plugin": {
+    "name": "superpowers",
+    "loaded_from": "C:\\Users\\Admin\\AppData\\Local\\hermes\\profiles\\bmspowersol\\plugins\\superpowers",
+    "loaded_version": "7.0.1",
+    "loaded_tree_sha256": "331faef15e3677bd6bb5a400ec36d50c11105e2d5d7b558244d418411c7b8a62",
+    "loaded_files": 261,
+    "shipped_version": "7.0.1",
+    "shipped_tree_sha256": "331faef15e3677bd6bb5a400ec36d50c11105e2d5d7b558244d418411c7b8a62",
+    "shipped_files": 261,
+    "matches_release": true
+  },
+  "files": [
+    {
+      "name": "check_artifact.py",
+      "size": 640,
+      "sha256": "8d107b9f27d80892fa57d75b0aa6ae93f3d2a72ee4748f1c5deea20faf291713"
+    },
+    {
+      "name": "index.html",
+      "size": 6179,
+      "sha256": "29c14e34ff4b83b116b2f2d0489f15a9f1e5e171b3b691eb4dff1df17affc70f"
+    },
+    {
+      "name": "NOTES.md",
+      "size": 1015,
+      "sha256": "47bb59d6783f1e7844e977ad93ab9a35abdfe0992815e95c4b0c691ad5b27658"
+    }
+  ],
+  "stdout_tail": "1mcache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\runs\\pelican-superpowers\\NOTES.md\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;139;134;130m@@ -0,0 +1,19 @@\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+# Notes\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+## Intent\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+A single sunny coastal-path scene with a white-and-slate pelican, a conspicuous orange throat pouch and long bill, riding a teal-framed bicycle. The drawing uses only inline SVG shapes and CSS; it has no network dependencies.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+## Motion\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+Both wheel-and-spoke groups rotate continuously in place. The rider gently bobs, the leg cycles around the crank, the pelican nods, and ground marks drift to suggest forward travel. All animations loop indefinitely.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+## Checks performed\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+- Parsed the HTML with Python's standard-library HTML parser.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+- Checked the source for external resource references and confirmed it contains no scripts, external images, stylesheets, or web-font imports.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+- Confirmed CSS animation keyframes and inline SVG are present.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+## Not verified\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+I did not open the file in a graphical browser here, so I have not visually verified its rendering, frame-by-frame animation, or behavior in a specific browser. The checks above are source-level checks, not a browser playback test.\u001b[0m\n\u001b[2m│\u001b[0m \u001b[1mcache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\runs\\pelican-superpowers\\check_artifact.py\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;139;134;130m@@ -0,0 +1,18 @@\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+from html.parser import HTMLParser\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+from pathlib import Path\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+import re\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+source = Path(\"index.html\").read_text(encoding=\"utf-8\")\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+parser = HTMLParser()\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+parser.feed(source)\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+parser.close()\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+checks = {\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"html_parser\": True,\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"inline_svg\": \"<svg \" in source and \"</svg>\" in source,\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"css_keyframes\": bool(re.search(r\"@keyframes\\s+roll\", source)),\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"no_script\": \"<script\" not in source.lower(),\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"no_external_assets\": not re.search(r\"(?:src|href)=[\\\"'](?:https?:|//|data:)\", source, re.I) and \"@import\" not in source,\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+    \"two_independent_wheel_groups\": source.count('class=\"wheel\"') == 2,\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+}\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+print(checks)\u001b[0m\n\u001b[2m│\u001b[0m \u001b[38;2;255;255;255;48;2;19;87;20m+assert all(checks.values())\u001b[0m\nCreated `index.html` and `NOTES.md` in the current directory. The HTML parser and source checks passed for inline SVG, animation keyframes, no external assets, and two independently animated wheels. I did not verify rendering or playback in a graphical browser.\n",
+  "stderr_tail": "\nsession_id: local-1b1f79507e2fd218390ea9615927fbf72ecc2ac8a01893089e72129abebbcd6f\n"
+}
