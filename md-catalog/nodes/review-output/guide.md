@@ -83,6 +83,31 @@ Give the inputs above, then this text, unchanged:
     - Không có `where` thì không phải một finding; bỏ dòng đó thay vì đoán.
     - Tầng 3 không dùng để đánh trượt. Nó chỉ được ghi nhận.
 
+## Record each loop in the plan
+
+The findings do not live in the reviewer's reply, and they do not live in your summary of it. They
+live in the plan, because the plan is what the next loop reads.
+
+Two writes per loop:
+
+1. **Per criterion** — update `status` and append to `findings`:
+   `{ loop, reviewer, verdict, where, note }`. Append only; an earlier loop's finding is never
+   edited, only answered.
+2. **Per loop** — `review_loops.output`:
+
+       { planned: 3, ran: 2,
+         why_stopped: "one line — tier 1 met and the score stopped moving",
+         loops: [ { n: 1, reviewer: "<distinct sub-agent>",
+                    verdict: "FAIL", tier1_open: [ids],
+                    added: [ { id, tier, label: "apply_now" | "next_run" } ] } ] }
+
+If the reviewer can write to the plan itself, let it append directly. If not, transcribe its output
+unchanged — same ids, same `where`, same verdicts. Dropping a finding because you disagree is not
+allowed; record the disagreement as a rebuttal in that finding's `note`.
+
+`planned` and `ran` are allowed to differ. What is not allowed is leaving the difference unexplained:
+`why_stopped` is what makes a short loop honest instead of suspicious.
+
 ## Close the loop honestly
 
 Answer every finding: repair it, or rebut it with evidence. Keep a revision only if the findings

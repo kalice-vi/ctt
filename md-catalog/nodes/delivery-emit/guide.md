@@ -19,4 +19,8 @@ plausible subset.
 
 Say whether the review was independent or self-assessed. Hand over any findings still open.
 
+Quote the loop record from the plan rather than describing it: how many criteria loops were planned
+and how many ran, how many artifact loops were planned and how many ran, and why each stopped. If a
+loop did not run, that is a line in the handover, not a silence.
+
 Close with the checks that passed, the source IDs, and the remaining limits.

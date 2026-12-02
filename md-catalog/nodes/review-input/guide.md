@@ -69,6 +69,33 @@ Give the inputs above, then this text, unchanged:
     - Không bắt buộc phải có danh sách nào; danh sách rỗng là câu trả lời hợp lệ, nhưng phải
       nói rõ đã đối chiếu những gì.
 
+## Record each loop in the plan
+
+A loop that is not written into the plan never happened. The session writes it, before leaving this
+page, as `review_loops.input`:
+
+    review_loops: {
+      input: {
+        planned: 2, ran: 2,
+        why_stopped: "one line — converged, out of budget, or user said stop",
+        loops: [
+          { n: 1, reviewer: "<distinct sub-agent>",
+            fix: [criterion ids], redundant: [ids], missing: [ids],
+            note: "what changed before the next loop" }
+        ]
+      }
+    }
+
+Rules that keep this honest rather than decorative:
+
+- `planned` is what you decided before starting; `ran` is what actually happened. If they differ,
+  `why_stopped` says why. Nobody needs `ran` to equal `planned`; they need the difference stated.
+- If the reviewer can write to the plan itself, let it append. Otherwise it returns the lists and
+  you write them down unchanged — never paraphrased, never tidied, and never with a finding dropped
+  because you disagree with it. Disagreement is recorded as a rebuttal next to the finding.
+- A list may be empty. Write the empty list; do not omit the key. An omitted loop looks like a
+  review that never ran, and that is exactly the failure this page exists to prevent.
+
 ## Close each loop
 
 Apply the fixes, drop the redundant lines, add the missing ones. Then either run another fresh

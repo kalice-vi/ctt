@@ -44,6 +44,19 @@ Name both endpoints in `frame`, and give the edge a check that fails visibly whe
 missing. A build can contain every required object and still be wrong, because the objects do not
 actually meet. Item counts do not catch that; edges do.
 
+## The plan is the checkpoint
+
+The plan is not a message you send once. It lives in the task's state, it survives compaction, and
+it is the thing every later page and every reviewer sub-agent actually reads. So the plan is where
+results go, and prose in the conversation is where they evaporate.
+
+- Write each page's outcome back into the plan instead of only saying it. A review that exists
+  only as a paragraph did not happen, as far as the next loop is concerned.
+- The runtime owns `revision` and `history` and maintains them itself; do not try to set them.
+  Everything else in the plan is yours: `criteria`, `relations`, `reviews`, `review_loops`.
+- Because the runtime keeps the revision trail, one plan update is a real checkpoint. That is the
+  cheapest durable state you have — use it instead of re-deriving what you already concluded.
+
 ## Plan top-down
 
 Plan one core outcome plus separate criteria and unknowns; then a whole-result frame covering
