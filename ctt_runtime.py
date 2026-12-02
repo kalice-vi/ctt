@@ -1996,12 +1996,17 @@ class Registry:
                 current_tier = state.get('workflow', {}).get('tier')
                 if current_tier and payload.get('tier') != current_tier:
                     raise ValueError('Workflow selection tier no longer matches current routed tier')
+                # A mission that has not been routed carries no tier, while the service
+                # derives one from the mission's own features. Validating against the derived
+                # tier keeps an unrouted mission workable; leaving it None made every main
+                # selection fail with 'unknown tier: None' before the choice was recorded.
+                validate_tier = current_tier or payload.get('tier') or 'standard'
                 current_intake = int(state.get('workflow', {}).get('intake_revision') or 0)
                 bound_intake = payload.get('intake_revision') if deterministic or main_owned else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
                 if bound_intake != current_intake:
                     raise ValueError('Workflow choice receipt intake revision no longer current')
                 catalog = self._catalog()
-                menu = catalog.menu(flow.get('gate_id'), current_tier)
+                menu = catalog.menu(flow.get('gate_id'), validate_tier)
                 bound = self._binding_view(payload)
                 if not deterministic and not main_owned:
                     contract = receipt.get('feature_contract') or {}
@@ -2015,7 +2020,7 @@ class Registry:
                     raise ValueError('Main workflow choice is not bound to the current menu/revision')
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
-                selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), current_tier)
+                selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), validate_tier)
                 if bound.get('catalog_menu_fingerprint') not in self._menu_fingerprints(menu) or bound.get('revision') != menu['revision']:
                     raise ValueError('Workflow catalogue menu/revision does not match checkpoint')
                 if payload.get('kind') != selected['kind']:

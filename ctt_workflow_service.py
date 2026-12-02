@@ -990,8 +990,18 @@ class WorkflowService:
         # total and that it is not finished; a driver that reads the whole thing loses
         # nothing. Measured: the same driver walked thirteen plain files headed
         # "# Step N of 13" and stopped after one runtime page that did not say so inline.
-        total = page.get('total') or 0
-        index = page.get('index')
+        # page dicts from _selected_page do not carry index/total; the plan does. Fall back
+        # to the plan so a page never reports "Step 0 of 0", which reads as "no obligation".
+        if selection.get('scope') == 'task_local':
+            steps = (flow.get('task_plan') or {}).get('steps') or []
+        else:
+            try:
+                steps = self.catalog._workflow(selection['workflow_id'])['steps']
+            except Exception:
+                steps = []
+        total = len(steps)
+        ids = [s.get('page_id') for s in steps]
+        index = ids.index(current) if current in ids else None
         heading = ('# Step %d of %d: %s\n\n' % ((index + 1) if isinstance(index, int) else 0,
                                                  total, node['node_id']))
         for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
