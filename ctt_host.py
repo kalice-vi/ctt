@@ -445,8 +445,9 @@ def register(ctx):
                 registry().checkpoint(state['mission_id'],'tool_intent',{'tool_call_id':tool_call_id,'tool_name':tool_name},'intent:'+str(tool_call_id))
         return None
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
+        if tool_name in ('write_file','patch','terminal'):
+            _trace('POST tool=%s session=%s suppressed=%s'%(tool_name,session_id,str(session_id) in suppressed))
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
-        if tool_name in ('write_file','patch','terminal'):_trace('POST tool=%s session=%s'%(tool_name,session_id))
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
         # Semantic verification remains explicit; observer result alone cannot certify pass.
         if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
@@ -467,20 +468,23 @@ def register(ctx):
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
     def _trace(line):
-        """One line per artifact call, always on, beside the mission data.
+        """One line per artifact call, in the plugin's own data root.
 
-        A hook that decides not to speak and a hook that never ran look identical from the
-        outside, and the difference decides whether the lever needs rewording or rewiring.
-        The first version wrote only when an env var reached the arm process, and the arm
-        does not inherit one - so the trace was empty for a reason that had nothing to do
-        with the hook. Every artifact call now leaves a line, note or no note.
+        Kept dependency-free on purpose: it is the instrument that decides whether the
+        artifact note is reaching the arm at all, so it must not be able to fail the same
+        way the thing it measures fails. A silent exception here is indistinguishable from
+        a hook that never ran.
         """
         try:
-            path=pathlib.Path(str(root()))/'hook-trace.log'
-            path.parent.mkdir(parents=True,exist_ok=True)
-            with open(path,'a',encoding='utf-8') as fh:fh.write(time.strftime('%H:%M:%S ')+line+'\n')
-        except Exception:
-            pass
+            with open(str(root())+'/hook-trace.log','a',encoding='utf-8') as fh:
+                fh.write(time.strftime('%H:%M:%S ')+line+chr(10))
+        except Exception as exc:
+            try:
+                with open(str(HERE)+'/hook-trace-error.log','a',encoding='utf-8') as fh:
+                    fh.write(repr(exc)+chr(10))
+            except Exception:
+                pass
+
     # Tools whose result is a confirmation the model reads before it continues. Only these
     # carry the note: they are the calls that produce or change the artifact, and a page
     # left open at one of them is the failure this hook exists to prevent. Appending to a
