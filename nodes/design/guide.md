@@ -35,3 +35,24 @@ spend the build budget against criteria you already know are weak.
 Tier 3 then goes to the user with its costs. Build Tier 1 and Tier 2 immediately
 and give the approval a deadline. If no decision arrives, proceed without Tier 3
 and record that it lapsed, so the task never stalls waiting on an answer.
+
+## One projection, and ground that answers to it
+
+For a scene, map or playfield, choose a single projection and hold it for every
+element — including props, labels and the paths between them. The recurring defect
+in generated map art is not missing detail but a clash inside one frame: streets and
+plazas drawn flat and top-down while buildings stand in side profile, so nothing
+agrees about where the ground plane is and the scene reads as stickers on a board
+rather than a place.
+
+State the projection in one sentence before building (top-down with roofs only,
+true side elevation, or a fixed oblique/isometric angle with one stated axis pair)
+and treat every element that violates it as a defect. Then make the ground answer:
+a path must end at a threshold a person could cross — a door, gate, step, quay or
+dock — never in open ground beside a building; and a structure must sit on
+something, with worn ground, apron or shadow where it meets the terrain, so it is
+not floating over the background.
+
+Self-check before delivery, by looking at the render: pick any two adjacent
+structures and ask which way each one faces. If the answer differs, the frame has
+a projection clash and the piece is not finished.

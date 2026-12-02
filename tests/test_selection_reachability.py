@@ -163,3 +163,65 @@ class MachineryText(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class BuildGuideCarriesTheAdvanceObligation(unittest.TestCase):
+    """The page that builds the artifact must not read as the last one.
+
+    A recorded arm built the artifact, read 03-build, then wrote its final message
+    without opening 04-review or 05-delivery. The artifact kept the mixed-projection
+    and floating-path defects those pages exist to catch, so the guidance was shipped
+    and never used.
+    """
+
+    def test_build_guide_states_that_the_page_is_not_the_end(self):
+        guide = (HERE.parent / 'nodes' / 'build' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('not finishing the task', guide)
+        self.assertIn('ctt_workflow(action="page")', guide)
+        self.assertIn('every page has been advanced', guide)
+
+    def test_build_guide_names_the_review_page_as_the_reason(self):
+        guide = (HERE.parent / 'nodes' / 'build' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('review page', guide)
+
+    def test_every_workflow_with_a_delivery_page_also_has_a_review_page(self):
+        """Guide text only helps if the catalog actually routes through review."""
+        root = HERE.parent / 'workflows'
+        checked = []
+        for wf in sorted(root.glob('*/workflow.json')):
+            pages = sorted(p.stem for p in wf.parent.glob('*.json') if p.stem != 'workflow')
+            if not any('delivery' in p for p in pages):
+                continue
+            checked.append(wf.parent.name)
+            self.assertTrue(any('review' in p for p in pages),
+                            f'{wf.parent.name} has a delivery page but no review page: {pages}')
+        self.assertGreater(len(checked), 15)
+
+class VisualGuidesCarryTheCompositionRules(unittest.TestCase):
+    """The defect classes that survived every round must be named in the guides.
+
+    Visions of three rounds of arms found the same two defects in every artifact -
+    a projection clash inside one frame, and paths that end in open ground beside a
+    structure - while the guides never mentioned either. Text a session never receives
+    cannot fix a defect; text it receives and ignores shows up in the review page.
+    """
+
+    def test_design_guide_requires_one_projection(self):
+        guide = (HERE.parent / 'nodes' / 'design' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('One projection', guide)
+        self.assertIn('projection clash', guide)
+        self.assertIn('threshold a person could cross', guide)
+
+    def test_review_guide_checks_projection_grounding_and_legibility(self):
+        guide = (HERE.parent / 'nodes' / 'review' / 'guide.md').read_text(encoding='utf-8')
+        for phrase in ('Projection.', 'Grounding.', 'Legibility.', 'One light story.'):
+            self.assertIn(phrase, guide)
+        self.assertIn('agree on where the ground plane is', guide)
+
+    def test_review_guide_tells_the_session_not_to_trade_composition_for_count(self):
+        guide = (HERE.parent / 'nodes' / 'review' / 'guide.md').read_text(encoding='utf-8')
+        self.assertIn('every required label', guide)
+
+    def test_execute_reference_says_low_confidence_is_not_a_stop(self):
+        ref = (HERE.parent / 'skills' / 'ctt' / 'references' / '05-execute.md').read_text(encoding='utf-8')
+        self.assertIn('is not a stop', ref)
+        self.assertIn('needs_review', ref)
