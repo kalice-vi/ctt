@@ -464,6 +464,22 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
+    _TRACE_PATH=None
+    def _trace(line):
+        """One line per artifact call, only when CTT_HOOK_TRACE is set.
+
+        A hook that silently decides not to speak is indistinguishable from a hook that never
+        ran, and the difference decides whether a lever needs rewording or rewiring. Written to
+        CTT_HOOK_TRACE's value, which is a file path.
+        """
+        global _TRACE_PATH
+        try:
+            _TRACE_PATH=_TRACE_PATH or os.environ.get('CTT_HOOK_TRACE')
+            if not _TRACE_PATH:return
+            with open(_TRACE_PATH,'a',encoding='utf-8') as fh:fh.write(line+'\n')
+        except Exception:
+            pass
+
     # Tools whose result is a confirmation the model reads before it continues. Only these
     # carry the note: they are the calls that produce or change the artifact, and a page
     # left open at one of them is the failure this hook exists to prevent. Appending to a
@@ -478,15 +494,20 @@ def register(ctx):
         """
         out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
         if out is not None:result=out
-        if str(session_id) in suppressed or tool_name not in ARTIFACT_TOOLS:return out
+        note=''
         try:
-            state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
-        except Exception:
-            return out
-        note=_open_page(state).strip() if state else ''
+            if tool_name in ARTIFACT_TOOLS and str(session_id) not in suppressed:
+                state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+                note=_open_page(state).strip() if state else ''
+        except Exception as exc:
+            note=''
+            if os.environ.get('CTT_HOOK_TRACE'):_trace('error %s: %r'%(tool_name,exc))
+        if os.environ.get('CTT_HOOK_TRACE'):
+            _trace('call tool=%s session=%r task=%r suppressed=%s note=%d'%(tool_name,session_id,task_id,str(session_id) in suppressed,len(note)))
         if not note:return out
-        if 'is open at page' in (result if isinstance(result,str) else dump(result)):return out
-        return 'CTT: '+note if isinstance(result,str) else {'ctt_note':'CTT: '+note,'result':result}
+        if isinstance(result,str):
+            return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result else out
+        return None
     def task(args,session_id=None,task_id=None,**kw):
         try:
             r=registry();action=args.get('action','status');state=r.resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))
