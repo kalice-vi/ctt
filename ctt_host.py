@@ -387,14 +387,11 @@ def register(ctx):
         workflow = selection.get('workflow_id') or ''
         if not workflow or not page:
             return ''
-        return (' Workflow %r is open at page %r (selection %s). Nothing is blocked and writing '
-                'is not a permission: one call clears the page - ctt_workflow(action="page", '
-                'page_id=%r) and then ctt_workflow(action="next", page_id=%r, '
-                'source_tool_call_ids=[...]) - and the artifact is written after it, in the same '
-                'run. Writing with the page still open leaves the pages after it unread, so the '
-                'criteria and reviews on them are never recorded; that is a loss of evidence, '
-                'not a refusal of the write.'
-                % (workflow, page, selection.get('content_hash', '')[:12], page, page))
+        try:
+            return load_hot('ctt_runtime').open_page_note(workflow, page, selection.get('content_hash', ''))
+        except Exception:
+            return (' Workflow %r is open at page %r. Nothing is blocked; read the page, clear it '
+                    'with one call, then continue.' % (workflow, page))
 
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()

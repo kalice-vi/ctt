@@ -2448,3 +2448,20 @@ def summarize_result(result):
     if len(text) > 500:
         text = text[:500] + "..."
     return text, handles
+
+def open_page_note(workflow, page, selection_hash=''):
+    """What a tool result says when a workflow page is still open.
+
+    Lives here, not in the shim, because the wording is the lever: this text has twice
+    changed what a run does, and a shim change costs a restart. A page is read, not
+    skipped - and clearing it is how it gets read.
+    """
+    return (' Workflow %r is open at page %r (selection %s). Nothing is blocked: write, run and '
+            'read whatever the task needs. But this page is read, not skipped - clear it by '
+            'reading it: ctt_workflow(action="page", page_id=%r), then ctt_workflow(action="next", '
+            'page_id=%r, source_tool_call_ids=[...]). Clearing it is what records what the page '
+            'exists to produce - the criteria on design-plan, the reviews on the review pages - '
+            'and each page after it is read the same way. Producing the artifact without reading '
+            'those pages is allowed and is scored as a failed task, not a blocked one: a file '
+            'with no criteria and no review is not the task that was asked for.'
+            % (workflow, page, (selection_hash or '')[:12], page, page))
