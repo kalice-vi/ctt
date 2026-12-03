@@ -6,21 +6,6 @@ risk: local
 summary: Reusable app development fallback workflow.
 ---
 
-| step | node | open when |
-|---|---|---|
-| authority | `authority` | always — first, once per task: who decides and what a gate may do |
-| contract | `contract` | always — first |
-| design-plan | `design-plan` | always — you are planning before building |
-| design-visual | `design-visual` | the deliverable is meant to be looked at (illustration, map, poster, scene, UI) |
-| design-projection | `design-projection` | the deliverable is spatial: a scene, map or playfield with a ground plane |
-| build-write | `build-write` | always — you are about to write the artifact |
-| build-verify | `build-verify` | always before claiming the artifact works |
-| test | `test` | the artifact has behaviour that can be exercised |
-| test-unverified | `test-unverified` | a decisive check is unavailable on every permitted route |
-| review-process | `review-process` | always when an artifact now exists |
-| review-visual | `review-visual` | the deliverable is meant to be seen — review it at real display size |
-| delivery | `delivery` | always — last |
-| delivery-emit | `delivery-emit` | always — when you present the result to the user |
 
 ## Non-negotiable, checked before delivery
 
@@ -50,3 +35,20 @@ A review you ran but did not write here is scored as a review that never ran.
 
 If a tool refuses or errors on any of these, find the cause and report it. Do not skip the step,
 and do not deliver silently as if it had passed.
+| authority | `authority` | always — first, once per task: who decides and what a gate may do |
+| contract | `contract` | always — first |
+| policy | `policy` | always — the rules this task runs under |
+| research | `research` | before the task: what already exists and can be reused |
+| design-plan | `design-plan` | always — you are planning before building |
+| design-visual | `design-visual` | the deliverable is meant to be looked at (illustration, map, poster, scene, UI) |
+| design-projection | `design-projection` | the deliverable is spatial: a scene, map or playfield with a ground plane |
+| review-input | `review-input` | always — a sub-agent reviews the plan's criteria before you build |
+| build-write | `build-write` | always — you are about to write the artifact |
+| build-verify | `build-verify` | always before claiming the artifact works |
+| test | `test` | the artifact has behaviour that can be exercised |
+| test-unverified | `test-unverified` | a decisive check is unavailable on every permitted route |
+| review-output | `review-output` | always — a sub-agent reviews the artifact against the criteria |
+| review-process | `review-process` | always when an artifact now exists |
+| review-visual | `review-visual` | the deliverable is meant to be seen — review it at real display size |
+| delivery | `delivery` | always — last |
+| delivery-emit | `delivery-emit` | always — when you present the result to the user |
