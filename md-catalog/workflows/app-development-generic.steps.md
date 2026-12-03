@@ -34,5 +34,19 @@ Three things are required, and skipping any of them fails this task however good
    criteria name (feet on pedals, hand on handle, plug in socket), record the loop, and fix what
    the review finds before delivering.
 
+Recording is the step that keeps being forgotten: three delegate calls ran in one round and
+`plan.review_loops` still came back empty, so the reviews could not be counted. After each review,
+write it with the same call that writes the plan:
+
+    ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
+              payload={"plan": {"review_loops": {
+                  "input":  {"planned": 1, "ran": 1,
+                             "loops": [{"n": 1, "reviewer": "<the sub-agent>", "verdict": "PASS"}]},
+                  "output": {"planned": 1, "ran": 1,
+                             "loops": [{"n": 1, "reviewer": "<the sub-agent>", "verdict": "PASS",
+                                        "findings": [...], "repaired": [...]}]}}}})
+
+A review you ran but did not write here is scored as a review that never ran.
+
 If a tool refuses or errors on any of these, find the cause and report it. Do not skip the step,
 and do not deliver silently as if it had passed.

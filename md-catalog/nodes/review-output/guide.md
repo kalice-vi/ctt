@@ -10,6 +10,11 @@
   recorded check must show what that criterion says in its `observe`.
 - If a check refuses or errors, **find the cause and report it**; do not drop the review and do not
   deliver as if it passed.
+- **Write the loop into the plan** — a review that is not in `plan.review_loops.output` did not
+  happen: `ctt_task(action="checkpoint", payload={"plan": {"review_loops": {"output": {"planned":
+  1, "ran": 1, "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
+  "findings": [...], "repaired": [...]}]}}}})`. If the verdict is FAIL, fix and run another pass
+  before delivering.
 - A criterion that says one thing acts on another (rides, holds, carries, plugs into, feeds, sits
   on) is met by the **relationship**, not by both objects existing. Check the contact: feet on the
   pedals and body on the saddle, hand on the handle, plug in the socket. Two objects side by side
