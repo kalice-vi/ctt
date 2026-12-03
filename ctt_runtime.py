@@ -127,6 +127,24 @@ PLAN_SHAPED_FIELDS = ("criteria", "reviews", "review_loops", "tier3", "unknowns"
 PLAN_SHAPED_VALIDATED = ("frame", "core", "relations")
 
 
+def _beacon(message):
+    """Env-gated runtime beacon: proves which module a live process actually imported.
+
+    The walk report read criteria 0 for a run whose journal held them, while the same payload
+    replayed through the module on disk merged them. Nothing on disk could say which copy the
+    running process imported, so the module now says so itself when CTT_BEACON names a file.
+    """
+    path = os.environ.get("CTT_BEACON")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write("%s %s %s\n" % (_now(), os.path.abspath(__file__), message))
+    except OSError:
+        pass
+
+
+
 def _fold_plan_shaped(payload):
     """Move top-level plan-shaped keys under `plan`, leaving explicit nesting alone."""
     if not isinstance(payload, dict):
@@ -166,6 +184,10 @@ def _fold_plan_shaped(payload):
         plan.setdefault("ignored_top_level", ignored)
     folded["plan"] = plan
     return folded
+
+
+_beacon("import fold=%s validated=%s" % ("_fold_plan_shaped" in globals(),
+                                        _fold_plan_shaped({"criteria": []})["plan"]["criteria"] == []))
 
 # Fields adopt_state may import from a legacy/exported JSON blob. Deliberately
 # narrower: no status, no verification result, no tracking counts.
@@ -1014,6 +1036,10 @@ class Registry:
 
         if kind == "state_update":
             payload = _fold_plan_shaped(payload)
+            if "plan" in payload:
+                _beacon("state_update plan criteria=%s ignored=%s" % (
+                    len((payload["plan"].get("criteria") or [])),
+                    sorted((payload["plan"].get("ignored_top_level") or {}))))
             for field in STATE_UPDATE_FIELDS:
                 if field not in payload:
                     continue
