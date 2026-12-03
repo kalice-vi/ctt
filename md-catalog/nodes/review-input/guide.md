@@ -140,3 +140,11 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+## The next page is named, and it is not the end
+
+After this page the order is fixed: **`build-write` → `build-verify` → `review-output`**.
+
+Delivering the artifact from here skips the build checks and the artifact review, and that is
+scored as a failed task — not as a blocked one, and not as a smaller task that still counts.
+Advance with the call above, read `build-write`, and keep going to the last page.

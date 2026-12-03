@@ -26,6 +26,18 @@ These are requirements, not advice:
   not stop early, do not skip the step, and do not leave the plan empty — a silent skip is a failed
   task, never a shortcut.
 
+### Record it with this call, before you advance
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="plan-criteria",
+             payload={"plan": {"criteria": [
+                 {"id": "offline", "tier": 1, "statement": "the page opens with no network",
+                  "observe": "load the file with the network disabled", "threshold": "renders fully"},
+                 {"id": "notes-accuracy", "tier": 2, "statement": "the notes describe what was built",
+                  "observe": "compare each note line with the artifact", "threshold": "no claim is false"}]}})
+
+Then read the answer. If it does not report at least one Tier 1 and one Tier 2 criterion, fix the
+payload and write it again — do not advance on an empty plan.
+
 ## Write the criteria so they can fail
 
 The plan is not done until every criterion can be shown false by an observation. Three tiers, and
