@@ -127,14 +127,27 @@ PLAN_SHAPED_FIELDS = ("criteria", "reviews", "review_loops", "tier3", "unknowns"
 PLAN_SHAPED_VALIDATED = ("frame", "core", "relations")
 
 
-def _beacon(message):
+def _beacon(message, root=None):
     """Env-gated runtime beacon: proves which module a live process actually imported.
 
     The walk report read criteria 0 for a run whose journal held them, while the same payload
-    replayed through the module on disk merged them. Nothing on disk could say which copy the
-    running process imported, so the module now says so itself when CTT_BEACON names a file.
+    replayed through the module on disk merged them. Nothing on disk could say which process
+    handled the call or which copy of this module it imported, so the module says so itself.
+
+    The environment is not a channel this can rely on: a plugin loaded by `hermes -p <profile>
+    chat` does not inherit the launcher's environment, which is why the catalogue had to move to
+    a marker file too. So the path is read from CTT_BEACON when the environment does reach us,
+    and otherwise from `beacon` beside the journal - root here is the plugin data root that also
+    holds the sqlite journal, a file the launcher can write and a child cannot lose. Unset and
+    absent, this costs one stat per state_update and writes nothing.
     """
     path = os.environ.get("CTT_BEACON")
+    if not path and root is not None:
+        marker = Path(root) / "beacon"
+        try:
+            path = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        except OSError:
+            path = ""
     if not path:
         return
     try:
@@ -1042,7 +1055,8 @@ class Registry:
             if "plan" in payload:
                 _beacon("state_update plan criteria=%s ignored=%s" % (
                     len((payload["plan"].get("criteria") or [])),
-                    sorted((payload["plan"].get("ignored_top_level") or {}))))
+                    sorted((payload["plan"].get("ignored_top_level") or {}))),
+                    root=getattr(self, "root", None))
             for field in STATE_UPDATE_FIELDS:
                 if field not in payload:
                     continue
