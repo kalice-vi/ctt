@@ -3,6 +3,17 @@
 Read this after the plan exists and before the first artifact is written. This reviews the
 **criteria**, not the work — no artifact exists yet, so there is nothing else to review.
 
+## First check: is there anything to review at all
+
+Before you look at the criteria, look at whether they exist. If the plan has no Tier 1 criteria,
+if a tier the brief clearly needs is missing, or if the criteria use field names other than
+`id · tier · statement · observable · relation_and_falsifier · evidence`, then this review has
+failed on its first line. Record `verdict: FAIL` with a `missing-plan` finding, return to
+`design-plan`, and do not record the loop as a pass.
+
+A pass recorded over an empty criteria list is worse than no review: it makes the artifact look
+graded while there was nothing to grade it against.
+
 ## What goes in, and what must not
 
 Give the reviewer only: the user's request verbatim, the plan as written (`core`, `frame`,
@@ -23,7 +34,9 @@ intend to say. A reviewer that reads your justification grades your justificatio
   loop as `{"n": 1, "reviewer": "self", "independent": false, "why": "<what failed>"}`, say plainly
   in the loop that it was self-assessed, and keep working. Self-assessment withholds the *approval*
   a reviewed plan earns - it never withholds permission to continue.
-- Record the loop in `plan.review_loops.input` with at least `{n, reviewer, verdict}` per pass. An
+- Record the loop in `plan.review_loops.input` with the same entry shape every other review uses:
+  `{n, reviewer, verdict, artifact, findings}`. For a criteria review `artifact` is the plan you
+  reviewed, named as the checkpoint it came from - not a file, and not left out. An
   input review with no recorded loop means the review never happened, and the task fails this step
   even if the artifact is finished.
 - If the reviewer's verdict is FAIL, fix what it named and run another pass; ending with a known
@@ -152,7 +165,9 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+and the two review loops. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this
+sentence exists: a file produced before the plan is worthless to the grade, and the time spent
+on it is lost work, not progress. A file
 produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
 read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
 page first.
@@ -193,7 +208,7 @@ works, good* is not observable - it fails, automatically, without further argume
 
     ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
              payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": <n>,
-                        "loops": [{"n": 1, "reviewer": "<sub-agent | self, if no sub-agent was possible>",
+                        "loops": [{"n": 1, "reviewer": "<the sub-agent that read it>", "independent": true,
                                    "verdict": "PASS|FAIL", "findings": [...], "dispositions": [...]}]}}}})
 
 **Zero findings is a claim, not a default.** It means you applied the falsifier test to every Tier 1
@@ -261,3 +276,9 @@ If a reviewer begins its own mission (the transcript shows `ctt_task(action="beg
 its findings are still usable as advice - but the loop must be recorded on your mission, and the review
 does **not** count as done until it is. Two missions with one goal and no loop between them is the
 failure mode that reads as success.
+
+## Where this page ends
+
+The page after this one is **`build-write`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

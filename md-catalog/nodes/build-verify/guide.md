@@ -114,3 +114,9 @@ unverified, and the output reviewer will say so.
 Then advance to `review-output`, the page this workflow puts next - writing the artifact was never
 the end of the task. (Where a workflow lists `review-process` before it, that page comes first; the
 table in the workflow you are walking is the order, and no workflow ends without `review-output`.)
+
+## Where this page ends
+
+The page after this one is **`review-output`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

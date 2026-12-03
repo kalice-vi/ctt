@@ -63,13 +63,15 @@ class ContractParity(unittest.TestCase):
         self.assertTrue((BUNDLE / 'md-catalog' / 'workflows' / 'build-app.md').is_file())
         steps = md._workflow('build-app')['steps']
         self.assertEqual('authority', steps[0]['page_id'])
-        # Seven mandated steps plus the authority page. The plan carried seventeen rows until
-        # the `contract` row was measured as the place four runs stopped: it reads as "I now
-        # understand the ask". Fewer rows here is the point, so this is an equality, not a floor.
-        self.assertEqual(7, len(steps))
+        # The plan carried seventeen rows until the `contract` row was measured as the place
+        # four runs stopped: it reads as "I now understand the ask". Fewer rows here is the
+        # point, so these are equalities, not floors. The handover rows are not optional: the
+        # workflow's own description promises delivery, and a table that stops at review-output
+        # leaves the artifact reviewed but never presented.
         self.assertEqual(['authority', 'policy', 'research', 'design-plan', 'review-input',
-                                  'build', 'review-output'],
-                                 [s['page_id'] for s in steps])
+                          'build', 'review-output', 'delivery', 'delivery-emit'],
+                         [s['page_id'] for s in steps])
+        self.assertEqual(9, len(steps))
 
     def test_every_guidance_page_hands_off_to_the_next_one(self):
         """A page that does not say what comes after it is a place a run stops.
@@ -122,3 +124,77 @@ class ContractParity(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EveryWorkflowObeysTheSameContract(unittest.TestCase):
+    """The build-app contract was the only one pinned, so 16 workflows could drift silently.
+
+    A duplicated row, a row pointing at a missing guide, or a phase put out of order would
+    pass every existing test while making the workflow unfollowable.
+    """
+
+    REQUIRED = ['design-plan', 'review-input', 'build-verify', 'review-output']
+
+    def setUp(self):
+        self.md = md_backend.MarkdownCatalog(BUNDLE / 'md-catalog')
+        self.workflows = sorted(p.stem for p in (BUNDLE / 'md-catalog' / 'workflows').glob('*.md'))
+
+    def test_no_workflow_is_empty(self):
+        self.assertGreater(len(self.workflows), 10)
+
+    def test_every_workflow_has_unique_pages(self):
+        for wid in self.workflows:
+            ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
+            self.assertEqual(len(ids), len(set(ids)),
+                             '%s repeats a page id: %s' % (wid, ids))
+
+    def test_every_row_resolves_to_a_real_guide(self):
+        for wid in self.workflows:
+            for step in self.md._workflow(wid)['steps']:
+                node = step['node_id']
+                guide = BUNDLE / 'md-catalog' / 'nodes' / node / 'guide.md'
+                self.assertTrue(guide.is_file(),
+                                '%s row %r points at nodes/%s which has no guide'
+                                % (wid, step['page_id'], node))
+
+    def test_every_workflow_reviews_before_it_builds_and_after(self):
+        for wid in self.workflows:
+            ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
+            # build-app names its write step 'build'; everything else uses build-write.
+            write = 'build' if 'build' in ids else 'build-write'
+            for required in ('design-plan', 'review-input', 'review-output'):
+                self.assertIn(required, ids, '%s is missing %r' % (wid, required))
+            self.assertLess(ids.index('design-plan'), ids.index('review-input'),
+                            '%s plans after it reviews' % wid)
+            self.assertLess(ids.index('review-input'), ids.index(write),
+                            '%s builds before its criteria were reviewed' % wid)
+            self.assertLess(ids.index(write), ids.index('review-output'),
+                            '%s reviews before it writes' % wid)
+            self.assertLess(ids.index('review-output'), ids.index('delivery'),
+                            '%s delivers before it reviews' % wid)
+
+    def test_a_visual_review_precedes_the_process_review(self):
+        # review-process says to load the visual guidance first for a visible deliverable.
+        for wid in self.workflows:
+            ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
+            if 'review-visual' in ids and 'review-process' in ids:
+                self.assertLess(ids.index('review-visual'), ids.index('review-process'),
+                                '%s puts the process review before the visual one' % wid)
+
+    def test_data_work_never_precedes_the_plan(self):
+        # data-work covers transforming and writing data: build-like work, so it comes after
+        # the criteria are agreed or it is building before planning.
+        for wid in self.workflows:
+            ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
+            if 'data-work' in ids:
+                self.assertGreater(ids.index('data-work'), ids.index('review-input'),
+                                   '%s transforms data before the criteria were reviewed' % wid)
+
+    def test_no_row_claims_to_be_last_and_then_is_not(self):
+        for wid in self.workflows:
+            steps = self.md._workflow(wid)['steps']
+            for i, step in enumerate(steps[:-1]):
+                cond = (step.get('condition') or '').lower()
+                self.assertNotIn('always — last', cond,
+                                 '%s row %r says "last" but %r follows it'
+                                 % (wid, step['page_id'], steps[i + 1]['page_id']))

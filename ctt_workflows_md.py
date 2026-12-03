@@ -332,12 +332,23 @@ class MarkdownCatalog:
             out['conditions'] = [(s['node_id'], s['condition']) for s in wf['steps']]
         return out
 
+    def _node_ids(self):
+        return {p.parent.name for p in (self.root / 'nodes').glob('*/guide.md')}
+
     def task_plan(self, title, sequence, new_nodes=()):
         """A plan composed on the spot, bounded the same way the JSON catalog bounds it."""
         if not isinstance(title, str) or not title.strip() or len(title) > 120:
             raise ValueError('Task workflow needs a short title')
         if not isinstance(sequence, list) or not sequence or len(sequence) > 8:
             raise ValueError('Task workflow needs a bounded sequence of at most 8 nodes')
+        # A composed plan may not opt out of the review it would otherwise be graded on.
+        # Only enforce when the sequence names catalog nodes we actually have.
+        known = set(sequence) - {s.get('node_id') for s in (new_nodes or ()) if isinstance(s, dict)}
+        if known:
+            for required in ('design-plan', 'review-input', 'review-output'):
+                if required in self._node_ids() and required not in sequence:
+                    raise ValueError('Task workflow must include %r: a composed plan that drops '
+                                     'input or output review has nothing grading it' % required)
         local = {}
         for spec in new_nodes or ():
             if (not isinstance(spec, dict) or set(spec) - {'node_id', 'title', 'guide'}

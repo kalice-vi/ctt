@@ -21,21 +21,21 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-|1| authority |`nodes/authority`| always — first, once per task: who decides and what a gate may do |
-|2| contract |`nodes/contract`| always — first |
-|3| policy |`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
-|4| research-unavailable |`nodes/research-unavailable`| a source you need is blocked or missing |
-|5| research |`nodes/research`| you need external sources or facts you cannot verify locally |
-|6| marketing |`nodes/marketing`| the deliverable is audience-facing copy rather than an artifact |
-|7| design-plan |`nodes/design-plan`| always — you are planning before building|
-|8| review-input |`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-|9| build-write |`nodes/build-write`| always — you are about to write the artifact|
-|10| build-verify |`nodes/build-verify`| always before claiming the artifact works|
-|11| review-output |`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against all three tiers|
-|12| review-visual |`nodes/review-visual`| the deliverable is meant to be seen — review it at real display size |
-|13| review-process |`nodes/review-process`| always when an artifact now exists |
-|14| delivery |`nodes/delivery`| always — last |
-|15| delivery-emit |`nodes/delivery-emit`| always — when you present the result to the user |
+|1|authority|`nodes/authority`| always — first, once per task: who decides and what a gate may do |
+|2|contract|`nodes/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+|3|policy|`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
+|4|research|`nodes/research`| you need external sources or facts you cannot verify locally |
+|5|research-unavailable|`nodes/research-unavailable`| a source you need is blocked or missing — record the blocker and continue on what you have |
+|6|design-plan|`nodes/design-plan`| always — you are planning before building|
+|7|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+|8|marketing|`nodes/marketing`| the deliverable includes audience-facing copy — name the audience, channel and one call to action |
+|9|build-write|`nodes/build-write`| always — you are about to write the artifact|
+|10|build-verify|`nodes/build-verify`| always before claiming the artifact works|
+|11|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
+|12|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|13|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
+|14|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
+|15|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |
 
 ## Also covers
 

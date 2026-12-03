@@ -54,3 +54,9 @@ catch here. If something is missing, either produce it now or say `partial` and 
 The next page is **`delivery-emit`** - what you checked here is what you are about to say:
 
     ctt_workflow(action="next", page_id="delivery", source_tool_call_ids=["<the checkpoint call id>"])
+
+## Where this page ends
+
+The page after this one is **`delivery-emit`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

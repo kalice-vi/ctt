@@ -98,3 +98,9 @@ necessary and it is not the work.
 
 - A verdict of FAIL means fix what it named and run another pass. Ending with an unaddressed FAIL,
   or with no recorded loop, is scored as a failed task — not as a blocked one.
+
+## Where this page ends
+
+The page after this one is **`delivery`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

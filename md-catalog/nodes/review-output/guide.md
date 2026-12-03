@@ -8,6 +8,11 @@ bicycle had **no chain at all**, because a chain missing is invisible in code an
 render. Capture the artifact with the browser tool, look at the image, and only then say whether
 the criterion holds. A verdict reached without looking is `UNVERIFIED`, not `PASS`.
 
+`artifact` is the exact path or handle you opened, **together with the tool call that opened it**.
+A path with no observed inspection call behind it is `UNVERIFIED` and cannot pass this page: writing
+a filename is not evidence that anything was seen. For a visual artifact the observation must be a
+captured render, not a read of the source.
+
 - The output review **must** look at the produced artifact — open it, capture it, read it back.
   A loop recorded with only `{n, reviewer, verdict}` is a claim, not a review. Record
   `{n, reviewer, verdict, artifact, findings}`: `artifact` is the exact path or handle you opened,
@@ -21,7 +26,8 @@ the criterion holds. A verdict reached without looking is `UNVERIFIED`, not `PAS
   deliver as if it passed.
 - **Write the loop into the plan** — a review that is not in `plan.review_loops.output` did not
   happen: `ctt_task(action="checkpoint", payload={"plan": {"review_loops": {"output": {"planned":
-  1, "ran": 1, "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
+  1, "ran": 1, "loops": [{"n": 1, "reviewer": "<sub-agent>", "independent": true,
+  "verdict": "PASS|FAIL|UNVERIFIED", "artifact": "<path opened, plus the tool call that opened it>",
   "findings": [...], "repaired": [...]}]}}}})`. If the verdict is FAIL, fix and run another pass
   before delivering.
 - A criterion that says one thing acts on another (rides, holds, carries, plugs into, feeds, sits
@@ -210,3 +216,9 @@ whose criteria came from a different mission than the artifact is not a review.
 - its `plan.criteria` is non-empty, with evidence fields;
 - its `review_loops` contains at least one input loop and one output loop;
 - the artifact path is inside that mission's work.
+
+## Where this page ends
+
+The page after this one is **`review-visual`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

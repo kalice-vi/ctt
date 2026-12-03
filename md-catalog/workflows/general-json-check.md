@@ -21,20 +21,20 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-|1| authority |`nodes/authority`| always — first, once per task: who decides and what a gate may do |
-|2| contract |`nodes/contract`| always — first |
-|3| policy |`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
-|4| research |`nodes/research`| always — what already exists that serves this task, and what would make it wrong; look before you build|
-|5| json-contract |`nodes/json-contract`| you are at this step and it applies |
-|6| design-plan |`nodes/design-plan`| always — you are planning before building|
-|7| review-input |`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-|8| build-write |`nodes/build-write`| always — you are about to write the artifact|
-|9| build-verify |`nodes/build-verify`| always before claiming the artifact works|
-|10| review-output |`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against all three tiers|
-|11| review-visual |`nodes/review-visual`| the deliverable is meant to be seen — review it at real display size |
-|12| review-process |`nodes/review-process`| always when an artifact now exists |
-|13| delivery |`nodes/delivery`| always — last |
-|14| delivery-emit |`nodes/delivery-emit`| always — when you present the result to the user |
+|1|authority|`nodes/authority`| always — first, once per task: who decides and what a gate may do |
+|2|contract|`nodes/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+|3|policy|`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
+|4|research|`nodes/research`| always — what already exists that serves this task, and what would make it wrong; look before you build|
+|5|design-plan|`nodes/design-plan`| always — you are planning before building|
+|6|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+|7|json-contract|`nodes/json-contract`| the task validates or checks a local JSON file — run the validator against it |
+|8|build-write|`nodes/build-write`| always — you are about to write the artifact|
+|9|build-verify|`nodes/build-verify`| always before claiming the artifact works|
+|10|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
+|11|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|12|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
+|13|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
+|14|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |
 
 ## Stop conditions
 

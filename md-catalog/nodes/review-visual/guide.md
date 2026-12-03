@@ -56,7 +56,7 @@ Report it as: which two elements disagree, and what the chosen projection actual
 A visual claim made without looking at the rendering is a guess. Record what you actually saw:
 
     ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-visual",
-             payload={"plan": {"review_loops": {"visual": {"ran": 1, "size": "<w>x<h>",
+             payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1, "size": "<w>x<h>",
                  "verdict": "PASS|FAIL",
                  "findings": [{"id": "<criterion id>", "saw": "<what is in the rendering>",
                                "expected": "<what the criterion asks>"}]}}}})
@@ -94,6 +94,13 @@ necessary and it is not the work.
       ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
                 payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1,
                            "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
+                                      "artifact": "<path opened> via <tool call id>",
                                       "findings": [...], "repaired": [...]}]}}}})
 
 - Fix what the review finds before you deliver; an unaddressed finding is scored as a failed task.
+
+## Where this page ends
+
+The page after this one is **`review-process`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

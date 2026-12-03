@@ -77,3 +77,9 @@ Step eight of the walk. The next page is **`build-verify`** - the artifact you j
 proven before anything else happens to it:
 
     ctt_workflow(action="next", page_id="build-write", source_tool_call_ids=["<the checkpoint call id>"])
+
+## Where this page ends
+
+The page after this one is **`build-verify`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

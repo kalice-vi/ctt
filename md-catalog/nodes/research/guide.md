@@ -72,7 +72,15 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+and the two review loops. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this
+sentence exists: a file produced before the plan is worthless to the grade, and the time spent
+on it is lost work, not progress. A file
 produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
 read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
 page first.
+
+## Where this page ends
+
+The page after this one is **`design-plan`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

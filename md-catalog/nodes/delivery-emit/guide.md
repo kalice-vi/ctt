@@ -45,3 +45,9 @@ This is the last page of the walk. There is nothing after it, so there is no adv
 present the result the user asked for, and let the `emitted` block above be the record of what you
 sent. If the `delivery` verdict was `partial`, say so in the same breath as the result rather than
 after it.
+
+## Where this page ends
+
+This is the last page. There is no page after it: when the handover is written, the walk is over.
+If a requested output is still missing, say `partial` and name it — do not call this page complete
+on the strength of the pages you did finish.

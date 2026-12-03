@@ -70,6 +70,11 @@ Three kinds of demand, and none may be left unmapped:
 - a **relation** ("the rider sits on it", "the total ties to the invoice") -> a Tier 1 criterion
   whose `relation_and_falsifier` names the contact and what breaks it.
 
+One criterion discharges one requirement. Two independent demands are two criterion ids, even when
+they feel like the same sentence: "a pelican on a bicycle" is one output and two relations
+(body-to-saddle, feet-to-pedals), and a single "looks right" criterion covers neither. If you
+find yourself reusing an id to cover a second demand, split it first.
+
 A requirement with no criterion is the most expensive defect in a plan: the artifact is then graded
 against the criteria you happened to choose, not against what was asked, and an artifact that
 satisfies the weak set passes. The output reviewer grades your criteria — it cannot notice a demand
@@ -173,7 +178,15 @@ Do both, in this order: record the plan, then advance.
     ctt_workflow(action="next", page_id="design-plan", source_tool_call_ids=["<checkpoint call id>"])
 
 Then read `review-input` and run the criteria review it asks for. The remaining pages carry the
-criteria review, the build with its checks, and the artifact review. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+criteria review, the build with its checks, and the artifact review. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this
+sentence exists: a file produced before the plan is worthless to the grade, and the time spent
+on it is lost work, not progress. A file
 produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
 read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
 page first.
+
+## Where this page ends
+
+The page after this one is **`review-input`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.

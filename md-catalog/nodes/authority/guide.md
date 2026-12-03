@@ -85,9 +85,10 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. You may write the artifact at any moment - the runtime will not stop you - but a file produced
-before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to read, so
-it counts for nothing however good it looks. Keep going, in this order.
+and the two review loops. Do not write the artifact before the plan exists. The runtime will not stop you, which is why this
+is stated as a rule and not a warning: a file produced before the criteria exist is graded against
+nothing, by a reviewer with nothing to read, so it counts for zero however good it looks. Keep going,
+in this order.
 
 ## One goal is one mission, and delegation inherits it
 
@@ -130,3 +131,9 @@ before you research and before you write the plan. Open it now:
 
 A run that reads this page and then goes straight to the artifact has authority it never used. The
 plan, the criteria and the two reviews are the reason the artifact is worth anything.
+
+## Where this page ends
+
+The page after this one is **`contract or policy — wherever your workflow's table puts the next always-row`**. Advance only when what this page asked for is recorded, and
+name that page in the `next` call — do not guess it from the table, and do not stop here on the
+grounds that the artifact already exists. A page that was read but not acted on is not progress.
