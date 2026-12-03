@@ -198,3 +198,43 @@ threshold. The plan, not the review, was the defect: nothing in the criteria cou
 artifact. They must be able to say, from your words alone, **what they will look at and what they
 will see if it is wrong**. If they cannot fail it by looking, rewrite it - and if the subject has
 contacts, the contacts are the threshold.
+
+### Relations, not only parts
+
+A plan that lists the parts it expects has not yet described the artifact. Parts can all be present
+and the artifact still be wrong, because what makes parts into an artifact is **how they relate**.
+A missing part is usually obvious; a broken relation is not. So every relation the task depends on is
+its own Tier 1 criterion, and it is the one that catches the failure.
+
+Write a relation as **two things plus the relation**, then the place at which it is visible:
+
+| relation kind | what the threshold names | what its absence looks like |
+|---|---|---|
+| contact / attachment | A touches or is fixed to B, at a named place | a gap where the two should meet |
+| containment / inclusion | A lies inside, on or under B, overlap visible | A beside B, or B empty |
+| sequence / order | A completes before B begins, in one run | B finished before A started |
+| continuity / loop | the cycle returns to the state it began in | drift that grows each cycle |
+| alignment / coincidence | A's axis, edge or level matches B's | visible offset or tilt |
+| conservation | what enters equals what leaves (count, sum, mass, bytes) | an unexplained difference |
+
+For **each** relation, also write its **falsifier**: what is visible when the relation is broken.
+A threshold that cannot describe the broken version cannot fail, and a criterion that cannot fail
+is not a criterion.
+
+Measured example, kept because it is compact: a plan wrote *"the rider is on or over the vehicle"*.
+"Or over" admits no contact at all, and the artifact delivered a rider floating above the seat with
+no feet on the pedals and no drive connecting the crank to the wheel - a correct pass for that
+threshold. Written as relations it could not have passed: *body in contact with the seat, feet with
+the pedals, hands with the bars; crank connected to the rear hub by a visible drive*. Nothing in that
+sentence is specific to the example; any task with parts that must meet has the same shape.
+
+### Three rehearsals before you record the plan
+
+1. **Coverage.** List every requirement the brief makes mandatory. Each one maps to at least one
+   criterion id. A requirement with no criterion is an unplanned gap - write the criterion or say
+   plainly in the plan that it is out of scope and why.
+2. **Wrong artifacts.** Describe three plausible wrong artifacts that a careless run would produce.
+   For each, name the criterion that rejects it. If any of the three passes, the plan is not ready.
+3. **Relations.** For each pair of parts that must meet, be inside one another, follow one another,
+   loop, align or balance, confirm a criterion names **both** parts **and** the relation - not just
+   both parts.

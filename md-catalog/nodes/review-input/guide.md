@@ -148,3 +148,40 @@ After this page the order is fixed: **`build-write` → `build-verify` → `revi
 Delivering the artifact from here skips the build checks and the artifact review, and that is
 scored as a failed task — not as a blocked one, and not as a smaller task that still counts.
 Advance with the call above, read `build-write`, and keep going to the last page.
+
+### Review the plan as an adversary, with a table, or the review did not happen
+
+The input review exists to find the criterion that cannot fail - before the build spends a run
+producing an artifact that passes it. Work this checklist against the plan you were given, and answer
+in the table below. Do not summarise; a summary hides the criterion you skipped.
+
+**1. Coverage.** List every requirement the brief marks mandatory. Map each to a criterion id. Any
+requirement with no criterion is a finding.
+
+**2. Falsifier test, per Tier 1 and Tier 2 criterion.** Construct a *plausible wrong artifact* that
+would still satisfy this threshold as written. If you can construct one, the criterion **fails** and
+you must state the rewrite that would reject it.
+
+**3. Relations.** For every pair of parts that must touch, contain, precede, loop, align or balance,
+check that a criterion names **both parts and the relation**, and that it names where the relation is
+visible. "Both parts present" is not a relation.
+
+**4. Adjective test.** A threshold containing *identifiable, recognisable, looks, clean, modern,
+works, good* is not observable - it fails, automatically, without further argument.
+
+**5. Verdict table.** One row per criterion, and one row per brief requirement that has no criterion:
+
+    | criterion id | verdict | why (the wrong artifact that passes, or the requirement unmapped) | required rewrite |
+
+**6. Record it.** The review is not the table in your reply; it is the table on the plan:
+
+    ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
+             payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": <n>,
+                        "loops": [{"n": 1, "reviewer": "<sub-agent or self>",
+                                   "verdict": "PASS|FAIL", "findings": [...], "dispositions": [...]}]}}}})
+
+**Zero findings is a claim, not a default.** It means you applied the falsifier test to every Tier 1
+and Tier 2 criterion and could not construct a wrong artifact that passes. If you did not build one
+per criterion, you did not review the plan - and a plan approved without that test hands the build a
+target it cannot miss and a standard it cannot fail, which is exactly how a run delivers a broken
+artifact with a clean review record.
