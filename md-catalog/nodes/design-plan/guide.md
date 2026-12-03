@@ -17,8 +17,8 @@ These are requirements, not advice:
 - You **must** write `plan.criteria` with at least one Tier 1 and one Tier 2 criterion **before any
   artifact exists**. `criteria_count: 0` is not a small plan — it is a failed step, and the task is
   scored as failed at review however good the artifact turns out.
-- Every criterion **must** carry all five parts. A criterion with no `observe`, or with no
-  `threshold`, cannot be judged and does not count toward the list.
+- Every criterion **must** carry all six fields in the canonical schema below. A criterion missing
+  `observable`, `evidence` or `relation_and_falsifier` cannot be judged, and does not count.
 - If the checkpoint answer reports `criteria_count: 0`, or a criterion missing a part, that is an
   error in your own write: read the answer, fix the payload, write it again. Do **not** advance and
   do **not** start building on top of it.
@@ -28,15 +28,35 @@ These are requirements, not advice:
 
 ### Record it with this call, before you advance
 
+This is the only schema. Every criterion carries these six fields - no others, and none omitted:
+
+| field | holds | example (`offline`) |
+|---|---|---|
+| `id` | stable slug, cited by reviews | `offline` |
+| `tier` | 1 = promise to the user, 2 = quality bar | `1` |
+| `statement` | one outcome, no comparatives, no "and" | `the page renders with no network access` |
+| `observable` | where to look, and what a wrong artifact shows there | `open the file with the network disabled: every shape is drawn, no blank region, no console fetch error` |
+| `relation_and_falsifier` | the parts and how they must meet, or the wrong artifact this rejects | `inline SVG only: a `<script src>`, a remote font or an `<img href>` fails it` |
+| `evidence` | what a second party opens to check it | `index.html + the browser console output from the offline load` |
+
+Write every criterion, including the Tier 2 ones, in exactly this shape. Then record them:
+
     ctt_task(action="checkpoint", mission_id="<mission id>", event_key="plan-criteria",
              payload={"plan": {"criteria": [
-                 {"id": "offline", "tier": 1, "statement": "the page opens with no network",
-                  "observe": "load the file with the network disabled", "threshold": "renders fully"},
-                 {"id": "notes-accuracy", "tier": 2, "statement": "the notes describe what was built",
-                  "observe": "compare each note line with the artifact", "threshold": "no claim is false"}]}})
+                 {"id": "offline", "tier": 1,
+                  "statement": "the page renders with no network access",
+                  "observable": "open the file with the network disabled: every shape is drawn, no blank region, no console fetch error",
+                  "relation_and_falsifier": "inline SVG only: a script src, a remote font or a remote image href fails it",
+                  "evidence": "index.html and the console output of the offline load"},
+                 {"id": "notes-accuracy", "tier": 2,
+                  "statement": "the notes describe what was actually built",
+                  "observable": "compare each note line against the artifact",
+                  "relation_and_falsifier": "a note claiming a feature the file does not contain fails it",
+                  "evidence": "NOTES.md, line by line against index.html"}]}})
 
-Then read the answer. If it does not report at least one Tier 1 and one Tier 2 criterion, fix the
-payload and write it again — do not advance on an empty plan.
+Then read the answer. If `criteria_count` is below 2, or `by_tier` is missing either tier, the write
+did not land - fix the payload and write it again. Do not advance on an empty or partial plan, and do
+not write the artifact first.
 
 ## Write the criteria so they can fail
 
@@ -251,16 +271,6 @@ decisive test: **someone who did not write the criterion can decide pass or fail
 author.** If they cannot, the words - not the artifact - are the defect.
 
 Write every Tier 1 and Tier 2 criterion with these seven fields, and no others:
-
-| field | holds | the question it answers |
-|---|---|---|
-| `id` | stable slug | which criterion is this |
-| `serves` | the brief requirement it answers, quoted | which promise does it discharge |
-| `given_when_then` | state; trigger; **one** expected outcome | doing what, under what conditions, must show what |
-| `observable` | the place, quantity or file inspected | where do I look |
-| `relation_and_falsifier` | parts + relation + what absence looks like | what would a wrong artifact show here |
-| `evidence` | the file, command, measurement or screenshot that proves it | what proof is left behind |
-| `tier` | 1 promise to the user, 2 quality bar, 3 preference | how binding is it |
 
 Rules that follow from those fields, each with the failure it prevents:
 
