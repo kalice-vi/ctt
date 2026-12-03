@@ -37,9 +37,9 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="<this page>",
-             payload={"plan": {"<key>": ...}})
-    ctt_workflow(action="next", page_id="<this page>", source_tool_call_ids=["<the checkpoint call id>"])
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="reflection",
+             payload={"plan": {"reflection": ...}})
+    ctt_workflow(action="next", page_id="reflection", source_tool_call_ids=["<the checkpoint call id>"])
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.

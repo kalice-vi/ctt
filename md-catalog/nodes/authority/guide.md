@@ -82,7 +82,7 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done that, advance:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+`ctt_workflow(action="next", page_id=authority, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
 and the two review loops. Do not write the artifact before the plan exists. The runtime will not stop you, which is why this
@@ -134,6 +134,6 @@ plan, the criteria and the two reviews are the reason the artifact is worth anyt
 
 ## Where this page ends
 
-The page after this one is **`contract or policy — wherever your workflow's table puts the next always-row`**. Advance only when what this page asked for is recorded, and
+The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and
 name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.

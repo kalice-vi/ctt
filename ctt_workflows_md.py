@@ -54,6 +54,10 @@ _FRONT = re.compile(r'\A---\s*\n(.*?)\n---\s*\n', re.S)
 _ROW = re.compile(r'^\|\s*(.+?)\s*\|\s*$', re.M)
 
 
+# Nodes whose work produces or rewrites the artifact, and so create something for
+# review-output to open. A plan that contains none of them has no artifact to review.
+PRODUCES_ARTIFACT = frozenset({'build-write', 'build', 'data-work'})
+
 def digest(payload):
     """Stable hash of a JSON-able structure, matching the JSON catalog's convention."""
     import json
@@ -333,7 +337,17 @@ class MarkdownCatalog:
         return out
 
     def _node_ids(self):
-        return {p.parent.name for p in (self.root / 'nodes').glob('*/guide.md')}
+        """Every catalog node id, read from disk once per instance.
+
+        task_plan() is called on every compose, and the guard below may ask about three
+        requirements. Globbing nodes/*/guide.md each time was three filesystem walks per
+        compose over an immutable tree, so it is cached.
+        """
+        cached = getattr(self, '_node_id_cache', None)
+        if cached is None:
+            cached = frozenset(p.parent.name for p in (self.root / 'nodes').glob('*/guide.md'))
+            self._node_id_cache = cached
+        return cached
 
     def task_plan(self, title, sequence, new_nodes=()):
         """A plan composed on the spot, bounded the same way the JSON catalog bounds it."""
@@ -342,13 +356,32 @@ class MarkdownCatalog:
         if not isinstance(sequence, list) or not sequence or len(sequence) > 8:
             raise ValueError('Task workflow needs a bounded sequence of at most 8 nodes')
         # A composed plan may not opt out of the review it would otherwise be graded on.
-        # Only enforce when the sequence names catalog nodes we actually have.
-        known = set(sequence) - {s.get('node_id') for s in (new_nodes or ()) if isinstance(s, dict)}
-        if known:
-            for required in ('design-plan', 'review-input', 'review-output'):
-                if required in self._node_ids() and required not in sequence:
-                    raise ValueError('Task workflow must include %r: a composed plan that drops '
-                                     'input or output review has nothing grading it' % required)
+        #
+        # Two things this guard got wrong, both found by probing it:
+        #
+        # 1. It subtracted every task-local node id from the sequence before deciding whether
+        #    to check at all, so a plan whose entire sequence was a local node called
+        #    `review-input` left nothing to check and was accepted - a local guide wearing the
+        #    name of the review it was dodging.
+        # 2. It demanded `review-output` from every plan, including a research-only plan that
+        #    produces no artifact to open. Reviewing a nonexistent artifact is not a step, so
+        #    that rejected legitimate compositions.
+        #
+        # So: a local node may not claim a catalog node's name, and the output review is
+        # required only when the plan actually produces something to review.
+        node_ids = self._node_ids()
+        for spec in (new_nodes or ()):
+            if isinstance(spec, dict) and spec.get('node_id') in node_ids:
+                raise ValueError('Task-local node %r reuses a catalog node id; a local guide may '
+                                 'not stand in for a catalog page' % spec['node_id'])
+        produces_artifact = any(step in PRODUCES_ARTIFACT for step in sequence)
+        required = ['design-plan', 'review-input']
+        if produces_artifact:
+            required.append('review-output')
+        for name in required:
+            if name in node_ids and name not in sequence:
+                raise ValueError('Task workflow must include %r: a composed plan that drops '
+                                 'input or output review has nothing grading it' % name)
         local = {}
         for spec in new_nodes or ():
             if (not isinstance(spec, dict) or set(spec) - {'node_id', 'title', 'guide'}

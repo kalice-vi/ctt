@@ -1136,12 +1136,17 @@ class WorkflowService:
         else:
             raise ValueError('Branching page requires an allowed next_page choice')
         sources = args.get('source_tool_call_ids') or []
+        # An advance with no observed source is a page the run passed through without acting
+        # on it. That is not refused here: refusing would halt authorized work to enforce a
+        # working style, and the guide already says in words that a page read and not acted on
+        # is not a page done. It is recorded instead, so the completion predicate can see it.
         payload = {'page_id': current, 'node_id': page['node_id'], 'next_page': following,
-                   'source_tool_call_ids': sources,
+                   'source_tool_call_ids': sources, 'acted': bool(sources),
                    'content_hash': page['content_hash']}
         state = self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
         return {'page_id': current, 'current_page': following,
                 'allowed_next': allowed, 'source_tool_call_ids': sources,
+                'acted': bool(sources),
                 'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
 
     # What each page's work looks like from the outside. A page is not cleared by a

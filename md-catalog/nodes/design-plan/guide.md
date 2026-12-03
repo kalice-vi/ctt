@@ -187,6 +187,6 @@ page first.
 
 ## Where this page ends
 
-The page after this one is **`review-input`**. Advance only when what this page asked for is recorded, and
+The page after this one is **`design-visual` or `design-projection` when that row's condition holds, then `review-input`**. Advance only when what this page asked for is recorded, and
 name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.

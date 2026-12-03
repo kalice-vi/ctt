@@ -27,9 +27,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 4 | design-plan | `nodes/design-plan` | always — you are planning before building|
 | 5 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
 | 6 | build | `nodes/build-write` | always — you are about to write the artifact|
-| 7 | review-output | `nodes/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2|
-| 8 | delivery | `nodes/delivery` | always — after reviews, immediately before presenting the result |
-| 9 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 7 | build-verify | `nodes/build-verify` | always — run the decisive checks against the actual built app and record the observed results before review or delivery |
+| 8 | review-output | `nodes/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2|
+| 9 | delivery | `nodes/delivery` | always — after reviews, immediately before presenting the result |
+| 10 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
 
 ## Why this plan is nine rows and not seventeen
 

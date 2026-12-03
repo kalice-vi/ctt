@@ -65,7 +65,7 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done that, advance:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+`ctt_workflow(action="next", page_id=policy, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
 and the two review loops. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this

@@ -1257,7 +1257,25 @@ class Registry:
             return state
 
         if kind == "workflow_page_read":
-            state["pyramid"]["read_page"] = payload["page_id"]
+            flow = state["pyramid"]
+            page_id = payload.get("page_id")
+            # `page` used to stamp whatever string it was handed, so a skill reference such as
+            # `references/01-gate.md` was accepted as a walk page and recorded as read. That
+            # put a page in the record that no workflow row ever contained, and a walk that
+            # reports reading it cannot be trusted to have covered its own pages.
+            #
+            # The walk's own page ids are the only ones that are read pages. This does not
+            # refuse the call - authority belongs to the main model, and a refusal here would
+            # halt authorized work - it declines to stamp the cursor.
+            known = set()
+            plan = flow.get("task_plan") or {}
+            if isinstance(plan, dict):
+                for step in (plan.get("steps") or ()):
+                    if isinstance(step, dict) and step.get("page_id"):
+                        known.add(step["page_id"])
+            if known and page_id not in known:
+                return state
+            flow["read_page"] = page_id
             return state
 
         if kind == "workflow_advance":

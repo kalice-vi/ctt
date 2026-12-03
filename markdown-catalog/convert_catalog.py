@@ -1,17 +1,20 @@
-"""Convert the JSON workflow catalog into plain markdown, preserving every page edge.
+"""One-off importer behind the frozen JSON catalog. NOT the source of md-catalog.
 
-Why: 144 page JSON files encoding ~3 keys each, plus 5,794 lines of loader/validator
-code, produced the same class of failure six times - a gate that refuses with a sentence
-that does not say what to do next. Markdown has no schema to violate and no loader to
-disagree with; the plan is the file a model reads.
+Running this today writes zero workflow files: it keys on `workflows/*/workflow.json`, whose
+pages name nodes (`design`, `review`, `test`) that md-catalog does not have, so every workflow
+is skipped at the `if not steps: continue` guard. It last produced output before the markdown
+catalog was hand-edited into its current 17-workflow / 22-node shape, and md-catalog is now
+maintained by hand.
 
-Each workflow becomes `workflows/<id>.md` with a step table: step, node, condition. The
-condition is derived from the node id, since it is what decides whether opening that node
-is worth its tokens.
+That matters because `build-app` has been missing its `build-verify` row twice, and the
+temptation is to fix the generator. Do not: this file does not generate md-catalog, so a
+patch here changes nothing about what the model reads. Fix `md-catalog/workflows/*.md`
+directly, and let `tests/test_catalog_contract.py` hold it.
 
-The converter is deliberately dumb and one-way. It reads the existing catalog and writes
-markdown; it never writes back to JSON.
+Kept, not deleted, because markdown-catalog/CODE-FROZEN.md preserves this tree as a rollback
+and comparison point. See that file.
 """
+
 import json
 import os
 import pathlib

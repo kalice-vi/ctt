@@ -32,8 +32,8 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 |9|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
 |10|build-write|`nodes/build-write`| always — you are about to write the artifact |
 |11|build-verify|`nodes/build-verify`| always before claiming the artifact works |
-|12|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
-|13|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|12|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|13|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
 |14|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
 |15|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
 |16|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |

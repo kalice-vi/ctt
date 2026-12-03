@@ -88,7 +88,9 @@ def observe(service, page_id, tool, completed=None):
     ("design-plan", "write_file", "design-visual"),
     ("review-input", "delegate_task", "build-write"),
     ("build-write", "write_file", "build-verify"),
-    ("review-visual", "terminal", "review-process"),
+    # review-visual sits immediately before review-output: its capture is the first input to
+    # the artifact review, so it must not run after it.
+    ("review-visual", "terminal", "review-output"),
     ("delivery", "ctt_task", "delivery-emit"),
 ])
 def test_work_observed_moves_the_cursor(service, page, tool, expected_next):

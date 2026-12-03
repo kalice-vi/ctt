@@ -14,7 +14,8 @@
     "nodes": 22,
     "workflow_files": 17,
     "nodes_without_checkpoint": 0,
-    "nodes_without_next": 0
+    "nodes_without_next": 0,
+    "workflows": 17
   },
   "nodes": [
     {
@@ -53,6 +54,7 @@
         "account-reconcile",
         "accounting-generic",
         "app-development-generic",
+        "build-app",
         "creative-asset",
         "data-transform",
         "design-2d-game",
@@ -78,7 +80,6 @@
         "account-reconcile",
         "accounting-generic",
         "app-development-generic",
-        "build-app",
         "creative-asset",
         "data-transform",
         "design-2d-game",
@@ -151,6 +152,7 @@
         "account-reconcile",
         "accounting-generic",
         "app-development-generic",
+        "build-app",
         "creative-asset",
         "data-transform",
         "design-2d-game",
@@ -176,6 +178,7 @@
         "account-reconcile",
         "accounting-generic",
         "app-development-generic",
+        "build-app",
         "creative-asset",
         "data-transform",
         "design-2d-game",

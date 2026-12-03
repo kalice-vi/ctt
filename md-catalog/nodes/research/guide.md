@@ -69,7 +69,7 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done that, advance:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+`ctt_workflow(action="next", page_id=research, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
 and the two review loops. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this
@@ -81,6 +81,6 @@ page first.
 
 ## Where this page ends
 
-The page after this one is **`design-plan`**. Advance only when what this page asked for is recorded, and
+The page after this one is **`research-unavailable` or `source-work` when that row's condition holds, then `design-plan`**. Advance only when what this page asked for is recorded, and
 name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.

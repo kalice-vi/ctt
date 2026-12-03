@@ -69,9 +69,9 @@ class ContractParity(unittest.TestCase):
         # workflow's own description promises delivery, and a table that stops at review-output
         # leaves the artifact reviewed but never presented.
         self.assertEqual(['authority', 'policy', 'research', 'design-plan', 'review-input',
-                          'build', 'review-output', 'delivery', 'delivery-emit'],
+                          'build', 'build-verify', 'review-output', 'delivery', 'delivery-emit'],
                          [s['page_id'] for s in steps])
-        self.assertEqual(9, len(steps))
+        self.assertEqual(10, len(steps))
 
     def test_every_guidance_page_hands_off_to_the_next_one(self):
         """A page that does not say what comes after it is a place a run stops.
@@ -135,12 +135,28 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
 
     REQUIRED = ['design-plan', 'review-input', 'build-verify', 'review-output']
 
+    # A workflow whose whole deliverable is a visual artifact cannot skip the render. These
+    # two produce an image or a rendered game and nothing else, so a missing review-visual row
+    # means the model can deliver without ever looking at what it made - which is what r74 did
+    # with its SVG: no render, no capture, and a verdict on something nobody saw. Workflows with
+    # an optional visual surface (website-api, general) are not listed: there is no artifact to
+    # capture unless that row's condition holds.
+    VISUAL_ALWAYS = ['creative-asset', 'design-2d-game']
+
     def setUp(self):
         self.md = md_backend.MarkdownCatalog(BUNDLE / 'md-catalog')
         self.workflows = sorted(p.stem for p in (BUNDLE / 'md-catalog' / 'workflows').glob('*.md'))
 
     def test_no_workflow_is_empty(self):
+        """Every workflow has rows. Counting files does not check this.
+
+        The previous version asserted `len(self.workflows) > 10`, which is true of a
+        catalogue where every file is empty; an in-memory workflow with steps=[] passed it.
+        """
         self.assertGreater(len(self.workflows), 10)
+        for wid in self.workflows:
+            steps = self.md._workflow(wid)['steps']
+            self.assertTrue(steps, '%s has no steps' % wid)
 
     def test_every_workflow_has_unique_pages(self):
         for wid in self.workflows:
@@ -162,22 +178,37 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
             ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
             # build-app names its write step 'build'; everything else uses build-write.
             write = 'build' if 'build' in ids else 'build-write'
-            for required in ('design-plan', 'review-input', 'review-output'):
+            build_verify = 'build-verify'
+            # REQUIRED was declared at class level and never read, which is how build-app
+            # lost build-verify: it was named here in spirit and asserted nowhere.
+            for required in self.REQUIRED:
                 self.assertIn(required, ids, '%s is missing %r' % (wid, required))
             self.assertLess(ids.index('design-plan'), ids.index('review-input'),
                             '%s plans after it reviews' % wid)
             self.assertLess(ids.index('review-input'), ids.index(write),
                             '%s builds before its criteria were reviewed' % wid)
-            self.assertLess(ids.index(write), ids.index('review-output'),
-                            '%s reviews before it writes' % wid)
+            self.assertLess(ids.index(build_verify), ids.index('review-output'),
+                            '%s reviews the artifact before verifying it' % wid)
             self.assertLess(ids.index('review-output'), ids.index('delivery'),
                             '%s delivers before it reviews' % wid)
 
     def test_a_visual_review_precedes_the_process_review(self):
         # review-process says to load the visual guidance first for a visible deliverable.
+        # Not every workflow has a visual surface - build-app builds a CLI, so it has no
+        # review-visual row and that is correct. What must not happen is a workflow that
+        # carries a visual row putting it after the artifact review it feeds, and the earlier
+        # `if both in ids` guard made deleting either row a silent pass.
         for wid in self.workflows:
             ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
-            if 'review-visual' in ids and 'review-process' in ids:
+            if wid in self.VISUAL_ALWAYS:
+                self.assertIn('review-visual', ids,
+                              '%s delivers a visual artifact but never renders it' % wid)
+            if 'review-visual' in ids:
+                self.assertIn('review-output', ids,
+                              '%s captures a render with nothing to review it' % wid)
+                self.assertLess(ids.index('review-visual'), ids.index('review-output'),
+                                '%s reviews the artifact before capturing it' % wid)
+            if 'review-process' in ids and 'review-visual' in ids:
                 self.assertLess(ids.index('review-visual'), ids.index('review-process'),
                                 '%s puts the process review before the visual one' % wid)
 
