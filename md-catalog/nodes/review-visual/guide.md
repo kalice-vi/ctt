@@ -63,3 +63,22 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+## Mandatory: look at the artifact, then record the loop
+
+- Review the **artifact you produced**, as a **separate sub-agent** (`delegate_task`), and give it
+  the render: capture the picture with the browser tool. Reading the source is not looking at it —
+  the best review recorded so far found a leg-phase bug in the animation and missed that the
+  bicycle had **no chain at all**, because a missing chain is invisible in code and obvious in the
+  image.
+- Check the **contact** a criterion names, not the presence of two objects: feet on the pedals,
+  body on the saddle, hand on the handle, plug in the socket. Two objects side by side is the
+  failure this rule exists to catch.
+- A verdict reached without looking is `UNVERIFIED`, not `PASS`. Then **write the loop**:
+
+      ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
+                payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1,
+                           "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
+                                      "findings": [...], "repaired": [...]}]}}}})
+
+- Fix what the review finds before you deliver; an unaddressed finding is scored as a failed task.

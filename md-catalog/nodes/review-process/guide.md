@@ -70,3 +70,17 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+## Mandatory: this review runs as a separate sub-agent, and it is recorded
+
+- The review **must** run as a **separate sub-agent** (spawn it with `delegate_task`; it has not
+  seen your reasoning). "No independent reviewer was available" is not an outcome: if `delegate_task`
+  errors, find the cause, fix it, and report what happened.
+- Then **write the loop** — a review that is not in the plan did not happen:
+
+      ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
+                payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": 1,
+                           "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS"}]}}}})
+
+- A verdict of FAIL means fix what it named and run another pass. Ending with an unaddressed FAIL,
+  or with no recorded loop, is scored as a failed task — not as a blocked one.
