@@ -116,6 +116,31 @@ ACTIVE_STATUSES = ("active", "verifying")
 # session_id), status, route and tracking are never writable this way.
 STATE_UPDATE_FIELDS = ("plan", "verification", "constraints", "boundaries",
                        "assumptions", "next_action", "evidence", "progress")
+# Plan-shaped keys a caller may send at the top level of a state_update. A plan is naturally
+# written that way - criteria, relations, frame and the review record describe the plan - and
+# before this a payload shaped like that was journalled and then silently dropped: one arm's
+# mission carried five criteria and a full reviewer loop in its journal while its plan projected
+# empty, so the walk report read `criteria: 0` for every round. A field that arrives where the
+# caller meant it belongs is worth more than a schema in the caller's head.
+PLAN_SHAPED_FIELDS = ("criteria", "relations", "frame", "core", "reviews")
+
+
+def _fold_plan_shaped(payload):
+    """Move top-level plan-shaped keys under `plan`, leaving explicit nesting alone."""
+    if not isinstance(payload, dict):
+        return payload
+    moved = {k: payload[k] for k in PLAN_SHAPED_FIELDS if k in payload}
+    if not moved:
+        return payload
+    folded = dict(payload)
+    plan = folded.get("plan")
+    plan = dict(plan) if isinstance(plan, dict) else {}
+    for key, value in moved.items():
+        plan.setdefault(key, value)
+        folded.pop(key, None)
+    folded["plan"] = plan
+    return folded
+
 # Fields adopt_state may import from a legacy/exported JSON blob. Deliberately
 # narrower: no status, no verification result, no tracking counts.
 ADOPT_FIELDS = ("evidence", "progress", "plan", "next_action", "constraints",
@@ -962,6 +987,7 @@ class Registry:
                     reflection['current'] = False
 
         if kind == "state_update":
+            payload = _fold_plan_shaped(payload)
             for field in STATE_UPDATE_FIELDS:
                 if field not in payload:
                     continue
