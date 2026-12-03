@@ -138,8 +138,11 @@ def _beacon(message):
     if not path:
         return
     try:
+        # not _now(): that helper is defined later in the module, and a beacon that crashes the
+        # import it is meant to observe reports nothing at all
+        stamp = dt.datetime.now().isoformat(timespec="seconds")
         with open(path, "a", encoding="utf-8") as handle:
-            handle.write("%s %s %s\n" % (_now(), os.path.abspath(__file__), message))
+            handle.write("%s %s %s\n" % (stamp, os.path.abspath(__file__), message))
     except OSError:
         pass
 
