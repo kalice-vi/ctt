@@ -11,6 +11,19 @@ Give the reviewer only: the user's request verbatim, the plan as written (`core`
 Never give it your reasoning, your confidence, your earlier drafts, or a summary of what you
 intend to say. A reviewer that reads your justification grades your justification.
 
+## Mandatory: the reviewer is a sub-agent, and skipping it fails the task
+
+- The input review **must** run as a **separate sub-agent** (spawn it with the `delegate_task` tool;
+  it has not seen your reasoning). One pass minimum, before you build.
+- "No independent sub-agent reviewer was available" is **not** an acceptable outcome and does not
+  close this step. `delegate_task` is available in this session; if it errors, **find the cause,
+  fix it, and report what happened** — do not record the loop as skipped and move on.
+- Record the loop in `plan.review_loops.input` with at least `{n, reviewer, verdict}` per pass. An
+  input review with no recorded loop means the review never happened, and the task fails this step
+  even if the artifact is finished.
+- If the reviewer's verdict is FAIL, fix what it named and run another pass; ending with a known
+  FAIL is a failed task.
+
 ## One fresh reviewer per loop
 
 Each loop is a **separate sub-agent that has not seen the previous loop**. Reusing one

@@ -1,5 +1,16 @@
 # Output review: grade the artifact against the criteria, loop until it holds
 
+## Mandatory: review the artifact itself, then record the loop
+
+- The output review **must** look at the produced artifact — open it, capture it, read it back —
+  and record the loop in `plan.review_loops.output` with at least `{n, reviewer, verdict}`.
+- A verdict that was never recorded did not happen: reading this page and writing nothing to the
+  plan fails this step.
+- Checks that answer none of the plan's criteria are not evidence. For each Tier 1 criterion, the
+  recorded check must show what that criterion says in its `observe`.
+- If a check refuses or errors, **find the cause and report it**; do not drop the review and do not
+  deliver as if it passed.
+
 Read this after the artifact exists and after the test page. This reviews the **artifact**, not
 the plan and not the process.
 

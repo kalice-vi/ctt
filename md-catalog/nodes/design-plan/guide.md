@@ -10,6 +10,22 @@ Writing the artifact before reading the guidance wastes the guidance. A run that
 file at tool call 3 and loaded the node guide at call 4 could not have been helped by
 anything in that guide.
 
+## Mandatory: an empty criteria list fails this task
+
+These are requirements, not advice:
+
+- You **must** write `plan.criteria` with at least one Tier 1 and one Tier 2 criterion **before any
+  artifact exists**. `criteria_count: 0` is not a small plan — it is a failed step, and the task is
+  scored as failed at review however good the artifact turns out.
+- Every criterion **must** carry all five parts. A criterion with no `observe`, or with no
+  `threshold`, cannot be judged and does not count toward the list.
+- If the checkpoint answer reports `criteria_count: 0`, or a criterion missing a part, that is an
+  error in your own write: read the answer, fix the payload, write it again. Do **not** advance and
+  do **not** start building on top of it.
+- If a tool refuses or errors while you are writing the plan, **find the cause and report it**. Do
+  not stop early, do not skip the step, and do not leave the plan empty — a silent skip is a failed
+  task, never a shortcut.
+
 ## Write the criteria so they can fail
 
 The plan is not done until every criterion can be shown false by an observation. Three tiers, and
