@@ -168,3 +168,24 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+### A verdict must name each contact point, or it is not a verdict
+
+"Recognisable", "looks good" and "the pelican is there" are not verdicts. Hand the reviewer the
+**rendered image** and the criteria, and require, per Tier 1 criterion, one line in this shape:
+
+    <criterion id>: PASS|FAIL — what is visible where the criterion says to look: <the contact>
+
+A review that does not name the contact it checked did not check it. Measured case: a delegated
+reviewer given a browser returned *"found the pelican, bicycle, and motion recognisable"* while the
+bicycle had **no pedals, no saddle and no chain**, and the run delivered it. The contacts were the
+criteria — feet on pedals, body on saddle, wing on handlebars — and none was named.
+
+So: if the answer does not name each contact, send the reviewer the image path again and ask for the
+table. If a contact is missing, the verdict is FAIL, you fix it, and the loop runs again with `n`
+incremented. Then write the loop, with the verdict:
+
+    ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
+             payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": <n>,
+                        "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL",
+                                   "findings": [...], "repaired": [...]}]}}}})
