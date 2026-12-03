@@ -73,17 +73,18 @@ here are invisible to it there, and a loop recorded on another mission is not a 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this
 step, and the work of this step is what the text above asks for — nothing more.
 
-When you have done that, advance:
+When you have done what this page asks, advance - and record it in the same mission:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="<this page>",
+             payload={"plan": {"<key>": ...}})
+    ctt_workflow(action="next", page_id="<this page>", source_tool_call_ids=["<the checkpoint call id>"])
 
-and read the page it names. Do not start the artifact from this page alone: the pages after
-it carry the plan, the three tiers of criteria and the two review loops, and stopping here
-leaves all of that unwritten.
+An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
+necessary and it is not the work.
 
-## Mandatory: this review runs as a separate sub-agent, and it is recorded
+## Mandatory: this review runs as a independent sub-agent on this mission, and it is recorded
 
-- The review **must** run as a **separate sub-agent** (spawn it with `delegate_task`; it has not
+- The review **must** run as an independent sub-agent **on this mission** (spawn it with `delegate_task`; it has not
   seen your reasoning). "No independent reviewer was available" is not an outcome: if `delegate_task`
   errors, find the cause, fix it, and report what happened.
 - Then **write the loop** — a review that is not in the plan did not happen:

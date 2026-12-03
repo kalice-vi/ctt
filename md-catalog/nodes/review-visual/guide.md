@@ -51,22 +51,37 @@ Report it as: which two elements disagree, and what the chosen projection actual
 "Mixed perspective" alone tells the builder nothing to rebuild.
 
 
+## Look at it the way the user will
+
+A visual claim made without looking at the rendering is a guess. Record what you actually saw:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-visual",
+             payload={"plan": {"review_loops": {"visual": {"ran": 1, "size": "<w>x<h>",
+                 "verdict": "PASS|FAIL",
+                 "findings": [{"criterion": "<id>", "saw": "<what is in the rendering>",
+                               "expected": "<what the criterion asks>"}]}}}})
+
+Open the artifact at the size the user will see it, not at the size that makes it look right. Copy the
+findings in as `saw` and `expected` side by side: a finding with no `saw` is an opinion about a file you
+did not open.
+
 ## Where this page sits
 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this
 step, and the work of this step is what the text above asks for — nothing more.
 
-When you have done that, advance:
+When you have done what this page asks, advance - and record it in the same mission:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="<this page>",
+             payload={"plan": {"<key>": ...}})
+    ctt_workflow(action="next", page_id="<this page>", source_tool_call_ids=["<the checkpoint call id>"])
 
-and read the page it names. Do not start the artifact from this page alone: the pages after
-it carry the plan, the three tiers of criteria and the two review loops, and stopping here
-leaves all of that unwritten.
+An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
+necessary and it is not the work.
 
 ## Mandatory: look at the artifact, then record the loop
 
-- Review the **artifact you produced**, as a **separate sub-agent** (`delegate_task`), and give it
+- Review the **artifact you produced**, as an independent sub-agent **on this mission** (`delegate_task`), and give it
   the render: capture the picture with the browser tool. Reading the source is not looking at it —
   the best review recorded so far found a leg-phase bug in the animation and missed that the
   bicycle had **no chain at all**, because a missing chain is invisible in code and obvious in the

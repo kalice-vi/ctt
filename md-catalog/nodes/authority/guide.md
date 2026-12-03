@@ -25,8 +25,8 @@ exist **in the plan** when you finish, and each has exactly one call:
 | what | call |
 |---|---|
 | `plan.criteria` — at least one Tier 1 and one Tier 2, written before any artifact exists | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
-| `review_loops.input` — reviewed by a **separate sub-agent** (`delegate_task`) | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
-| `review_loops.output` — reviewed by a separate sub-agent that **looked at the artifact** | same call, key `"review_loops": {"output": {...}}` |
+| `review_loops.input` — reviewed by an independent sub-agent **on this mission** (`delegate_task`) | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
+| `review_loops.output` — reviewed by a independent sub-agent on this mission that **looked at the artifact** | same call, key `"review_loops": {"output": {...}}` |
 
 Two consequences, and they are the whole point of this page:
 

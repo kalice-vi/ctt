@@ -13,6 +13,7 @@ The converter is deliberately dumb and one-way. It reads the existing catalog an
 markdown; it never writes back to JSON.
 """
 import json
+import os
 import pathlib
 import shutil
 import sys
@@ -190,6 +191,11 @@ def convert(root: pathlib.Path, out: pathlib.Path) -> None:
         flat = (flat_front + "| step | node | open when |\n|---|---|---|\n")
         for i, (node, cond) in enumerate(rows, 1):
             flat += '| %s | `%s` | %s |\n' % (node, node, cond)
+        # The .steps.md mirror is not read by any loader (ctt_workflows_md keys on '<id>.md'), so
+    # writing it produced 25 files that looked authoritative and drifted from the real plan - one
+    # claimed 17 steps for a workflow that loads seven. Off by default; set CTT_EMIT_STEPS=1 only
+    # when you actually want a flattened copy for reading.  See docs/catalog-map.json.
+    if os.environ.get("CTT_EMIT_STEPS") == "1":
         (wf_dir / f"{meta['workflow_id']}.steps.md").write_text(flat, encoding='utf-8')
 
         produced[meta['workflow_id']] = (meta, tuple(rows), text)

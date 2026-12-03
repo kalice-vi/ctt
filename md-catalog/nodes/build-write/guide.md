@@ -54,3 +54,26 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored
    as a review that never ran;
 3. fix what the review finds, then deliver.
+
+## Write the artifact, then say what you wrote
+
+The file existing is not a fact anyone can check until you name it. Record the write itself:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="build-write",
+             payload={"plan": {"artifacts": [
+                 {"path": "<absolute path>", "bytes": <size>, "serves": ["<criterion id>", ...],
+                  "what_it_is": "<one line: what a reader opens this file for>"}]}})
+
+Every requested output gets an entry - if the brief asked for two files and you wrote one, the list has
+one entry and that gap is visible from here. `serves` is what stops an artifact from being graded
+against nothing.
+
+Then advance to `build-verify` and prove it works. Writing it was step eight of the job, not the end of
+it.
+
+## Where this page sits
+
+Step eight of the walk. The next page is **`build-verify`** - the artifact you just recorded has to be
+proven before anything else happens to it:
+
+    ctt_workflow(action="next", page_id="build-write", source_tool_call_ids=["<the checkpoint call id>"])

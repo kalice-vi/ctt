@@ -24,3 +24,24 @@ and how many ran, how many artifact loops were planned and how many ran, and why
 loop did not run, that is a line in the handover, not a silence.
 
 Close with the checks that passed, the source IDs, and the remaining limits.
+
+## Emit exactly what you claimed
+
+What you hand the user has to match the `delivery` block you just wrote. Record the emission so the two
+can be compared:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="delivery-emit",
+             payload={"plan": {"emitted": {
+                 "paths": ["<what you attached or pointed at>"],
+                 "claims": ["<each sentence you are telling the user, one per line>"],
+                 "unverified": ["<criterion id left unverified, with the reason>"]}}})
+
+`claims` must be traceable to something in `checks` or `artifacts`. A claim that is not in either is the
+one to delete before sending - an unverified criterion is reported as unverified here, never as passed.
+
+## Where this page sits
+
+This is the last page of the walk. There is nothing after it, so there is no advance call to make -
+present the result the user asked for, and let the `emitted` block above be the record of what you
+sent. If the `delivery` verdict was `partial`, say so in the same breath as the result rather than
+after it.

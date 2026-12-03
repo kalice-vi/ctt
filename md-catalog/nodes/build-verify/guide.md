@@ -41,13 +41,14 @@ what the user will actually judge.
 This is one page of a longer workflow. Its guidance is only the part that belongs to this
 step, and the work of this step is what the text above asks for — nothing more.
 
-When you have done that, advance:
+When you have done what this page asks, advance - and record it in the same mission:
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="<this page>",
+             payload={"plan": {"<key>": ...}})
+    ctt_workflow(action="next", page_id="<this page>", source_tool_call_ids=["<the checkpoint call id>"])
 
-and read the page it names. Do not start the artifact from this page alone: the pages after
-it carry the plan, the three tiers of criteria and the two review loops, and stopping here
-leaves all of that unwritten.
+An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
+necessary and it is not the work.
 
 ## This is not the end of the task
 
@@ -55,12 +56,37 @@ The page after this one is `review-output`: review what you just produced before
 Ending the run here — artifact written, no output review — fails this task, and in a measured
 round it was the difference between a 6.5 and a 3 out of 10. After the artifact exists:
 
-1. read `review-output` and do what it says, as a **separate sub-agent** (`delegate_task`),
+1. read `review-output` and do what it says, as an independent sub-agent **on this mission** (`delegate_task`),
    and give it the render: capture the artifact with the browser tool and look at the image, because
    a chain that is missing is invisible in source and obvious in the picture;
 2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored
    as a review that never ran;
 3. fix what the review finds, then deliver.
+
+## Check the real thing, not a proxy
+
+Run the decisive command against the **actual** artifact and the criterion the user stated - not just
+its parseability. Syntax and structure do not establish taste, usability or correctness for a person.
+
+- **Cover the whole request.** Map every requested outcome, including independent ones, to observed
+  evidence. A single routing label cannot certify that a whole goal is complete. For a long list, batch
+  the checks and reconcile the count and the identities before reporting completion.
+- **Try to break your own pass.** Challenge it with a counterexample or an independent review when an
+  important failure could hide behind a proxy. For a consequential side effect, confirm the target
+  independently of any score.
+- **Technical validity, workflow completion and perceived quality are three different claims.** Say
+  which one your evidence supports.
+
+## When a decisive check is unavailable
+
+This is the honest exit, not a failure, and it is never a pass.
+
+1. Try **one distinct permitted route** first. Repeating the same unavailable check is not a second
+   attempt.
+2. If it still cannot be run, mark that criterion **unverified** - blocking when the criterion is
+   essential, non-blocking when it is polish.
+3. Say which check was missing and what would unblock it. An unverified criterion is never reported as
+   passed.
 
 ## Checkpoint the checks, then leave
 
@@ -69,11 +95,14 @@ in this mission, before advancing:
 
     ctt_task(action="checkpoint", mission_id="<mission id>", event_key="build-verify",
              payload={"plan": {"checks": [
-                 {"id": "<what it proves>", "command": "<the exact command or action>",
-                  "observed": "<the real output, quoted>", "pass": true}]}})
+                 {"id": "<the criterion id it serves>", "command": "<the exact command or action>",
+                  "observed": "<the real output, quoted>", "pass": true},
+                 {"id": "visual-contact", "command": "open at default size, compare to the criterion",
+                  "observed": "<what you saw, or why you could not look>", "pass": false,
+                  "unverified": "<the route you tried, and what would unblock it>"}]}})
 
-Rules for the list: one entry per decisive check; `observed` quotes the output, not your conclusion;
-a check you could not run is `"pass": false` with the reason, never omitted. A criterion whose check is
-not in this list is unverified, and the output reviewer will say so.
+One entry per decisive check; `observed` quotes the output, not your conclusion; a check you could not
+run is `"pass": false` with `unverified` filled in, never omitted. A criterion with no entry here is
+unverified, and the output reviewer will say so.
 
-Then advance to the next page and keep going - writing the artifact was never the end of the task.
+Then advance to `review-process` - writing the artifact was never the end of the task.

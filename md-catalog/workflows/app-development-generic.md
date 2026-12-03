@@ -28,12 +28,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 5 | design-projection | `nodes/design-projection` | the deliverable is spatial: a scene, map or playfield with a ground plane |
 | 6 | build-write | `nodes/build-write` | always — you are about to write the artifact |
 | 7 | build-verify | `nodes/build-verify` | always before claiming the artifact works |
-| 8 | test | `nodes/test` | the artifact has behaviour that can be exercised |
-| 9 | test-unverified | `nodes/test-unverified` | a decisive check is unavailable on every permitted route |
-| 10 | review-process | `nodes/review-process` | always when an artifact now exists |
-| 11 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
-| 12 | delivery | `nodes/delivery` | always — last |
-| 13 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 8 | review-process | `nodes/review-process` | always when an artifact now exists |
+| 9 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
+| 10 | delivery | `nodes/delivery` | always — last |
+| 11 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
 
 ## Also covers
 

@@ -24,12 +24,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 1 | authority | `nodes/authority` | always — first, once per task: who decides and what a gate may do |
 | 2 | contract | `nodes/contract` | always — first |
 | 3 | data-work | `nodes/data-work` | data must be transformed, reconciled, or written out as JSON |
-| 4 | test | `nodes/test` | the artifact has behaviour that can be exercised |
-| 5 | test-unverified | `nodes/test-unverified` | a decisive check is unavailable on every permitted route |
-| 6 | review-process | `nodes/review-process` | always when an artifact now exists |
-| 7 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
-| 8 | delivery | `nodes/delivery` | always — last |
-| 9 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 4 | review-process | `nodes/review-process` | always when an artifact now exists |
+| 5 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
+| 6 | delivery | `nodes/delivery` | always — last |
+| 7 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
 
 ## Also covers
 

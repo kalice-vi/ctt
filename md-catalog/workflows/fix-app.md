@@ -27,12 +27,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 4 | source-work | `nodes/source-work` | the inputs are existing files or an external interface you must read first |
 | 5 | build-write | `nodes/build-write` | always — you are about to write the artifact |
 | 6 | build-verify | `nodes/build-verify` | always before claiming the artifact works |
-| 7 | test | `nodes/test` | the artifact has behaviour that can be exercised |
-| 8 | test-unverified | `nodes/test-unverified` | a decisive check is unavailable on every permitted route |
-| 9 | review-process | `nodes/review-process` | always when an artifact now exists |
-| 10 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
-| 11 | delivery | `nodes/delivery` | always — last |
-| 12 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 7 | review-process | `nodes/review-process` | always when an artifact now exists |
+| 8 | review-visual | `nodes/review-visual` | the deliverable is meant to be seen — review it at real display size |
+| 9 | delivery | `nodes/delivery` | always — last |
+| 10 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
 
 ## Stop conditions
 

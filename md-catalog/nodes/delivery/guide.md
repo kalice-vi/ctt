@@ -33,3 +33,24 @@ criterion `open` or `unverified` is an unfinished task, and it is delivered as u
 
 The presentation itself — what to list, in what order, with which handles — is in
 `delivery-emit`.
+
+## Check the whole request, not the artifact in front of you
+
+Delivery is where a partial result gets called complete. Before you present anything:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="delivery",
+             payload={"plan": {"delivery": {
+                 "asked": ["<each outcome the user asked for, in their words>"],
+                 "present": ["<the file or fact that answers each one>"],
+                 "missing": ["<what has no answer yet, and why>"],
+                 "verdict": "complete|partial"}}})
+
+`asked` and `present` are two lists on purpose - walk them against each other. A `missing` entry left in
+a delivery declared `complete` is the one thing the output reviewer will catch, and it is cheaper to
+catch here. If something is missing, either produce it now or say `partial` and name it.
+
+## Where this page sits
+
+The next page is **`delivery-emit`** - what you checked here is what you are about to say:
+
+    ctt_workflow(action="next", page_id="delivery", source_tool_call_ids=["<the checkpoint call id>"])

@@ -56,7 +56,7 @@ class ContractParity(unittest.TestCase):
     def test_a_workflow_name_the_gate_offers_resolves_without_an_alias(self):
         """A gate that offers a workflow id must have that workflow's own file.
 
-        `build-app` had only a `.steps.md` mirror, so the catalogue followed an alias to a
+        `build-app` once had only a `.steps.md` mirror (since deleted - no loader reads it), so the catalogue followed an alias to a
         different workflow and quietly ran its 13 steps instead of the file that was edited.
         """
         md = md_backend.MarkdownCatalog(BUNDLE / 'md-catalog')
