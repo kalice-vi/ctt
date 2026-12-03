@@ -86,6 +86,18 @@ page, as `review_loops.input`:
       }
     }
 
+Write the record with the call, the same way the plan is written:
+
+    ctt_task(action="checkpoint", payload={"review_loops": {"input": {
+      "planned": 2, "ran": 1,
+      "why_stopped": "one line - converged, out of budget, or the user said stop",
+      "loops": [{"n": 1, "reviewer": "the distinct sub-agent that read it",
+                 "fix": ["c3"], "redundant": [], "missing": ["c7"],
+                 "note": "what changed before the next loop"}]}}})
+
+The answer's `plan.review_loops` names the loops now on record. Write an empty list as an empty
+list; an omitted key reads as a review that never ran, which is the failure this page exists for.
+
 Rules that keep this honest rather than decorative:
 
 - `planned` is what you decided before starting; `ran` is what actually happened. If they differ,

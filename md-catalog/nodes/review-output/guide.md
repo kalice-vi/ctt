@@ -108,6 +108,21 @@ allowed; record the disagreement as a rebuttal in that finding's `note`.
 `planned` and `ran` are allowed to differ. What is not allowed is leaving the difference unexplained:
 `why_stopped` is what makes a short loop honest instead of suspicious.
 
+## Write each output loop back the same way
+
+    ctt_task(action="checkpoint", payload={"review_loops": {"output": {
+      "planned": 1, "ran": 1,
+      "why_stopped": "one line - Tier 1 met and the Tier 2 score stopped improving",
+      "loops": [{"n": 1, "reviewer": "the distinct sub-agent that read it",
+                 "verdict": "FAIL", "findings": ["what it named, unchanged"],
+                 "repaired": ["what you changed"], "rebutted": ["what you answered, with the evidence"],
+                 "tier1": "met", "tier2": "score and what it cost",
+                 "note": "what changed before the next loop"}]}}})
+
+Tier 3 findings never enter this loop: they go to the user with their cost, and the task carries
+on without them if approval does not arrive. The answer's `plan.review_loops` names the loops on
+record - if `output` is missing there, no output review is on record.
+
 ## Close the loop honestly
 
 Answer every finding: repair it, or rebut it with evidence. Keep a revision only if the findings

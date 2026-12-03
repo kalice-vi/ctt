@@ -154,7 +154,38 @@ def task_view(state):
     if flow:
         view['pyramid'] = {key: flow.get(key) for key in
             ('required', 'gate_id', 'current_page', 'read_page', 'selection', 'reflection', 'candidate')}
+    view['plan'] = plan_view(state.get('plan'))
     return view
+
+def plan_view(plan):
+    """What the plan actually holds, in the answer the caller already gets.
+
+    The plan is the artifact reviewers read, and it lives in the state - but the state view did
+    not carry it, so a caller could write a plan, read the answer back, see nothing about it and
+    conclude the write failed. A delegated child reported an empty plan for exactly that reason
+    while its mission on disk held three criteria; the count has to come back with the write.
+    This is a projection of stored state, never a gate: it reports, it does not refuse.
+    """
+    if not isinstance(plan, dict):
+        return {'criteria_count': 0}
+    criteria = plan.get('criteria') or []
+    by_tier = {}
+    for item in criteria:
+        if isinstance(item, dict):
+            tier = str(item.get('tier'))
+            by_tier[tier] = by_tier.get(tier, 0) + 1
+    loops = plan.get('review_loops')
+    return {
+        'criteria_ids': [str(c.get('id')) for c in criteria if isinstance(c, dict)][:24],
+        'criteria_count': len(criteria),
+        'by_tier': by_tier,
+        'relations': len(plan.get('relations') or []),
+        'steps': len(plan.get('steps') or []),
+        'reviews': sorted(plan.get('reviews')) if isinstance(plan.get('reviews'), dict) else [],
+        'review_loops': sorted(loops) if isinstance(loops, dict) else [],
+        'revision': plan.get('revision'),
+        'ignored_top_level': sorted(plan.get('ignored_top_level')) if isinstance(plan.get('ignored_top_level'), dict) else [],
+    }
 
 def observation_view(state, runtime, limit=12):
     """Bounded handle/freshness metadata from the authoritative mission journal.

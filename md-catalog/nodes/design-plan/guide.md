@@ -57,6 +57,26 @@ results go, and prose in the conversation is where they evaporate.
 - Because the runtime keeps the revision trail, one plan update is a real checkpoint. That is the
   cheapest durable state you have — use it instead of re-deriving what you already concluded.
 
+## Write it with the call, not with a description of the call
+
+    ctt_task(action="checkpoint", payload={
+      "core": "the core outcome in one line, and who it is for",
+      "frame": ["every requested deliverable, one list entry each - a bare string is not a frame"],
+      "criteria": [
+        {"id": "c1", "tier": 1, "statement": "the pelican is recognizable as a pelican",
+         "observe": "file://index.html rendered; the inline svg contains the pelican group",
+         "threshold": "visible at the default size, without zooming", "status": "open"}
+      ],
+      "relations": [{"from": "bicycle", "to": "pelican", "kind": "dependency",
+                     "contract": "the pelican sits on the bicycle",
+                     "check": "the point of contact is visible in a still"}],
+      "next_action": "input review over these criteria"
+    })
+
+The answer carries a `plan` summary - `criteria_count`, `criteria_ids`, `by_tier`, `relations`,
+`review_loops`. If `criteria_count` is 0 the plan did not land; write it again before advancing.
+A page's outcome that exists only in your reply did not happen: the reviewers read the plan.
+
 ## Plan top-down
 
 Plan one core outcome plus separate criteria and unknowns; then a whole-result frame covering
