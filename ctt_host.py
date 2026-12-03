@@ -401,6 +401,15 @@ def register(ctx):
                 'tier2': sum(1 for c in criteria if str(c.get('tier')) == '2'),
                 'reviews_ran': ran, 'reviews_keys': sorted(done.keys())}
 
+    def _advance_on_evidence(state,tool_name,tool_call_id=None):
+        """Record a page as reached when its evidence was just observed. Never raises."""
+        if not state:return state
+        flow=(state.get('pyramid') or {})
+        if not flow.get('current_page') or not flow.get('selection'):return state
+        try:
+            return service().observe_evidence(state,tool_name,tool_call_id) or state
+        except Exception:
+            return state
     def _open_page(state):
         """The page a workflow is stopped on, phrased as the call that clears it.
 
@@ -546,8 +555,14 @@ def register(ctx):
         if out is not None:result=out
         note=''
         try:
-            if tool_name in ARTIFACT_TOOLS and str(session_id) not in suppressed:
+            if str(session_id) not in suppressed:
                 state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+                # Move the cursor when the work this page asked for just happened. Without
+                # this the page stays open after its own evidence exists, the run keeps
+                # working, and the walk ends wherever the tool loop stopped rather than at
+                # the end of the guidance. Read-then-write runs stopped at page two for
+                # exactly this reason: the page was satisfied but nothing said so.
+                state=_advance_on_evidence(state,tool_name,(kw or {}).get('tool_call_id'))
                 note=_open_page(state).strip() if state else ''
         except Exception:
             note=''

@@ -1144,6 +1144,93 @@ class WorkflowService:
                 'allowed_next': allowed, 'source_tool_call_ids': sources,
                 'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
 
+    # What each page's work looks like from the outside. A page is not cleared by a
+    # sentence saying it was done; it is cleared by the tool call that did it. This is the
+    # difference between guidance the model may read and guidance the runtime can verify.
+    # Keys are node ids; values are the tool names whose observed call discharges that page.
+    PAGE_EVIDENCE = {
+        # Pages cleared by reading alone. No tool call discharges them, so they never
+        # auto-advance: the model must record them, and inventing evidence for them would
+        # be worse than leaving them open.
+        'authority': (), 'contract': (), 'policy': (), 'design-visual': (),
+        'design-projection': (), 'marketing': (), 'json-contract': (),
+
+        # A page is cleared by the shape of call that does its work, never by `ctt_task`.
+        # ctt_task is status/inspect/begin as well as checkpoint, so counting it would
+        # advance a page on a bookkeeping call that produced nothing.
+        'research': ('web_search', 'web_extract'),
+        'research-unavailable': ('web_search', 'web_extract'),
+        'source-work': ('read_file', 'search_files'),
+        'design-plan': ('write_file', 'patch'),          # the plan IS a file
+        'review-input': ('delegate_task',),               # an independent reader
+        'build': ('write_file', 'patch', 'execute_code'),
+        'build-write': ('write_file', 'patch', 'execute_code'),
+        'data-work': ('execute_code', 'terminal'),
+        'debugging': ('terminal', 'execute_code'),
+        'review-output': ('delegate_task', 'vision_analyze'),
+        'review-visual': ('terminal', 'execute_code'),    # the render, not a read of source
+        'review-process': ('delegate_task',),
+        'reflection': ('ctt_task',),
+        'delivery': ('write_file', 'ctt_task'),
+        'delivery-emit': ('ctt_task',),
+    }
+
+    def observe_evidence(self, state, tool_name, tool_call_id=None):
+        """Advance a page whose work the runtime just watched happen.
+
+        The failure this closes: a run reads a page, does the work the page asked for inside
+        a tool call, and then keeps working instead of recording the advance. The page stays
+        open, the next page is never read, and the walk silently ends where the tool loop
+        stopped - not where the guidance stopped. Four benchmark rounds ended that way.
+
+        This does not gate anything and it does not judge quality: it records a page as
+        reached when the evidence it asks for exists, so the cursor moves on its own and
+        there is no longer a place to stand still. A page with no tool-shaped evidence
+        (authority, contract, policy, the design pages) is left open - those are cleared by
+        reading, and the model is told to clear them itself.
+
+        Returns the new state, or None when nothing advanced.
+        """
+        flow = self._pyramid(state)
+        selection = flow.get('selection') or {}
+        current = flow.get('current_page')
+        if not current or not selection:
+            return None
+        try:
+            page = self._selected_page(state, current)
+        except Exception:
+            return None
+        node_id = page.get('node_id')
+        wanted = self.PAGE_EVIDENCE.get(node_id)
+        if not wanted:
+            return None
+        if tool_name not in wanted:
+            return None
+        # already recorded? advancing twice would skip a page.
+        for done in flow.get('completed_pages') or []:
+            if done.get('page_id') == current:
+                return None
+        allowed = list(page.get('next') or [])
+        if len(allowed) > 1:
+            return None          # a branch needs the model's choice, not ours
+        following = allowed[0] if len(allowed) == 1 else None
+        terminal = bool(page.get('terminal')) or following is None
+        sources = [str(tool_call_id)] if tool_call_id else []
+        payload = {
+            'page_id': current, 'node_id': node_id, 'next_page': following,
+            'source_tool_call_ids': sources,
+            'content_hash': page.get('content_hash'),
+            'auto': 'evidence',
+        }
+        if terminal:
+            # The last page finishing is the walk finishing. Say so in the record rather
+            # than leaving a bare null that reads the same as "the cursor was lost".
+            payload['walk_complete'] = True
+        try:
+            return self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
+        except Exception:
+            return None
+
     def review(self, state, args=None):
         """Main-owned bounded review: no model vote, no fit receipt, no fake pass."""
         args = args or {}
