@@ -130,6 +130,15 @@ loop or stop, and record the reason. Tier 3 additions never enter here — they 
 their cost, and the task proceeds without them if approval does not arrive.
 
 
+### A loop names the fields it checked, and rejects synonyms
+
+Findings are keyed by criterion id **and** by the field that failed: `observable` missing, `evidence`
+missing, `statement` joining two outcomes, `relation_and_falsifier` naming no wrong artifact. A
+criterion written with any other field name (`criterion`, `pass_condition`, `observe`, `threshold`)
+gets one finding and one finding only: *"not the canonical schema - rewrite as id/tier/statement/
+observable/relation_and_falsifier/evidence"*. Do not accept a plan that stores five criteria with no
+`observable`; that is not a review with reservations, it is a failed input review.
+
 ## Where this page sits
 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this

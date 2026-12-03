@@ -12,21 +12,17 @@ anything in that guide.
 
 ## Mandatory: an empty criteria list fails this task
 
-These are requirements, not advice:
+Write `plan.criteria` with at least one Tier 1 and one Tier 2 criterion **before any artifact exists**.
+`criteria_count: 0` is not a small plan - it is a failed step.
 
-- You **must** write `plan.criteria` with at least one Tier 1 and one Tier 2 criterion **before any
-  artifact exists**. `criteria_count: 0` is not a small plan - it is a failed step, and the task is
-  scored as failed at review however good the artifact turns out.
-- Every criterion **must** carry all six fields of the canonical schema below. A criterion missing
-  `observable`, `evidence` or `relation_and_falsifier` cannot be judged and does not count.
-- If the answer to the write reports `criteria_count` below 2, or `by_tier` missing a tier, that is an
-  error in your own payload: fix it and write again. Do **not** advance, and do **not** start building.
-- If a tool refuses or errors while you write the plan, **find the cause and report it**. Do not stop
-  early, do not skip the step, and do not leave the plan empty - a silent skip is a failed task.
+**The field names are part of the contract.** Six fields, exactly these names, nothing else:
 
-### Record it with this call, before you advance
+`id` · `tier` · `statement` · `observable` · `relation_and_falsifier` · `evidence`
 
-**The only schema.** Six fields, none omitted, no synonyms:
+Not `criterion`, not `pass_condition`, not `observe`, not `threshold`, not `check`, not `test`. The
+runtime does not police those names, so a plan written with them looks accepted and stores nothing a
+reviewer can grade - which is exactly how a run reaches delivery with five criteria that say nothing.
+If the fields you wrote are not the six above, rewrite the payload; do not add a mapping.
 
 | field | holds | example (`offline`) |
 |---|---|---|
@@ -44,25 +40,24 @@ These are requirements, not advice:
       "criteria": [
         {"id": "offline", "tier": 1,
          "statement": "the page renders with no network access",
-         "observable": "open it with the network disabled: every shape is drawn, no blank region, no console fetch error",
-         "relation_and_falsifier": "inline SVG only - a script src, a remote font or a remote image href fails it",
+         "observable": "open it with the network disabled: every shape is drawn, no blank region",
+         "relation_and_falsifier": "inline SVG only - a script src or a remote font fails it",
          "evidence": "index.html and the console output of the offline load"},
         {"id": "recognizable", "tier": 1,
-         "statement": "the subject and what it rides are both identifiable, and the rider touches it",
-         "observable": "look at the rendered page: the subject's bill, body and legs are distinct; the vehicle has two wheels, a frame and handlebars; body on saddle, feet on pedals, wing on handlebars",
-         "relation_and_falsifier": "the contacts must exist - a rider floating above the saddle, or a drivetrain with no chain from crank to rear hub, fails this",
+         "statement": "the subject and what it rides are identifiable, and the rider touches it",
+         "observable": "the subject's bill, body and legs are distinct; the vehicle has two wheels, a frame and handlebars; body on saddle, feet on pedals",
+         "relation_and_falsifier": "the contacts must exist - a rider floating above the saddle fails this",
          "evidence": "the rendered page at default size"},
         {"id": "notes-accuracy", "tier": 2,
          "statement": "the notes describe what was actually built",
          "observable": "compare each note line against the artifact",
          "relation_and_falsifier": "a claim the file does not support fails this",
-         "evidence": "NOTES.md, line by line against index.html"}],
-      "relations": [{"from": "the page", "to": "the notes", "type": "handoff",
-                     "check": "every behaviour the notes describe exists in the page"}]
-    }})
+         "evidence": "NOTES.md, line by line against index.html"}]}})
 
-Then read the answer: `criteria_count` must be at least 2 and `by_tier` must show both tiers. If not,
-the write did not land - fix the payload, write again, and only then advance.
+Read the answer before advancing. `criteria_count` must be at least 2, and each criterion must show
+`observable` and `evidence` when you read the plan back with `ctt_task(action="status")`. If it does
+not, the write did not land: fix the payload, write again. Do not advance on an empty plan, and do not
+write the artifact first.
 
 ## Write the criteria so they can fail
 
