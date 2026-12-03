@@ -521,6 +521,14 @@ def register(ctx):
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
+        # The cursor moves here, not in the result transformer. This is the hook that has
+        # both the observed tool_call_id and the state, so the advance can cite the call
+        # that earned it; the transformer only rewrites text and runs later. Moving it here
+        # also means it happens for every tool, not just the five whose results are read.
+        try:
+            if state:_advance_on_evidence(state,tool_name,tool_call_id)
+        except Exception:
+            pass
         # Semantic verification remains explicit; observer result alone cannot certify pass.
         if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
     def _transform_base(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
@@ -556,13 +564,9 @@ def register(ctx):
         note=''
         try:
             if str(session_id) not in suppressed:
+                # post_tool_call already moved the cursor on evidence; this hook only
+                # reads the resulting state, so the note names the page the run is on now.
                 state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
-                # Move the cursor when the work this page asked for just happened. Without
-                # this the page stays open after its own evidence exists, the run keeps
-                # working, and the walk ends wherever the tool loop stopped rather than at
-                # the end of the guidance. Read-then-write runs stopped at page two for
-                # exactly this reason: the page was satisfied but nothing said so.
-                state=_advance_on_evidence(state,tool_name,(kw or {}).get('tool_call_id'))
                 note=_open_page(state).strip() if state else ''
         except Exception:
             note=''
