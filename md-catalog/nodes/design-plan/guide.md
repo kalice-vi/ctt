@@ -238,3 +238,35 @@ sentence is specific to the example; any task with parts that must meet has the 
 3. **Relations.** For each pair of parts that must meet, be inside one another, follow one another,
    loop, align or balance, confirm a criterion names **both** parts **and** the relation - not just
    both parts.
+
+### The anatomy of a criterion, borrowed from requirements practice
+
+Standards for individual requirements exist because prose hides unfalsifiable promises. The useful
+part of ISO/IEC/IEEE 29148 for a plan is its checklist for one requirement: it must be **necessary**
+(would something real break without it), **unambiguous** (one reading), **complete** (no open terms),
+**singular** (one outcome, not two joined by "and"), **feasible** (checkable with what the run has),
+**verifiable** (a check exists that can fail), **correct** (it describes the artifact, not the
+process) and **conforming** (it uses the brief's vocabulary). Acceptance-criteria practice adds the
+decisive test: **someone who did not write the criterion can decide pass or fail without asking its
+author.** If they cannot, the words - not the artifact - are the defect.
+
+Write every Tier 1 and Tier 2 criterion with these seven fields, and no others:
+
+| field | holds | the question it answers |
+|---|---|---|
+| `id` | stable slug | which criterion is this |
+| `serves` | the brief requirement it answers, quoted | which promise does it discharge |
+| `given_when_then` | state; trigger; **one** expected outcome | doing what, under what conditions, must show what |
+| `observable` | the place, quantity or file inspected | where do I look |
+| `relation_and_falsifier` | parts + relation + what absence looks like | what would a wrong artifact show here |
+| `evidence` | the file, command, measurement or screenshot that proves it | what proof is left behind |
+| `tier` | 1 promise to the user, 2 quality bar, 3 preference | how binding is it |
+
+Rules that follow from those fields, each with the failure it prevents:
+
+- **One outcome per criterion.** "and" joins two criteria; write two. *Prevents a pass on the easy half.*
+- **No implementation.** The criterion says what is observable, never how to build it. *Prevents a plan that grades its own technique.*
+- **Concrete values, not comparatives.** "loops cleanly in under 2 s at 60 fps" beats "smooth". *Prevents a threshold nobody can measure.*
+- **`given_when_then` for anything that happens over time**, in the EARS shape: *When <trigger>, <subject> shall <response>*. *Prevents motion, order and looping from being asserted instead of observed.*
+- **Every criterion carries evidence** - the artifact of proof a second party could open. A criterion with no evidence field is a wish, and a review of it is an opinion.
+- **Each criterion must be killable**: name the wrong artifact it rejects. If you cannot name one, delete the criterion or rewrite it until you can.

@@ -185,3 +185,47 @@ and Tier 2 criterion and could not construct a wrong artifact that passes. If yo
 per criterion, you did not review the plan - and a plan approved without that test hands the build a
 target it cannot miss and a standard it cannot fail, which is exactly how a run delivers a broken
 artifact with a clean review record.
+
+### Trace it, then use it - a checklist alone is not a review
+
+Two findings from review research, and what each means here.
+
+**Checklists under-find what matters.** Controlled comparisons of reading techniques found that
+reviewers working through a **usage-based** walkthrough (following what a user does, in order) were
+more effective at finding the most critical defects than reviewers ticking a checklist
+(Thelin, Runeson & Wohlin, IEEE TSE 2003; cf. "Testing the Value of Checklists in Code Inspections",
+IEEE Software 2008). A checklist catches classes of defect the author already thought of; walking the
+artifact as its user catches the ones they did not. So do **both**, in this order:
+
+    (a) walk the plan as the user would: the first thing they do, what they must see, the next thing -
+        and note every step where the plan does not say what should be visible;
+    (b) then the checklist below, row by row.
+
+**Traceability is the cheapest way to find a gap.** Build this table before writing any verdict, one
+row per requirement the brief marks mandatory:
+
+    | brief requirement (quoted) | criterion id that discharges it | evidence field that proves it | verdict |
+
+A requirement with no criterion, or a criterion with no evidence field, is a finding regardless of
+how good it reads. An artifact can satisfy every criterion and still miss the brief; traceability is
+what catches that, and it cannot be done from the criteria alone - you must read the brief again.
+
+### Then the checklist, applied to each criterion
+
+| check | fails when | what to demand |
+|---|---|---|
+| necessary | nothing breaks without it | delete it, or say what breaks |
+| unambiguous | one reading is not possible | rewrite the open term |
+| singular | two outcomes joined by "and" | split into two criteria |
+| verifiable | no check can fail it | name the observable and the evidence |
+| correct | it describes the process, not the artifact | restate as an observable outcome |
+| conforming | it invents vocabulary the brief does not use | use the brief's words |
+| falsifier present | no wrong artifact is named | construct the wrong artifact that passes |
+| relation complete | parts listed, relation missing | name both parts and the relation |
+| evidence present | nothing a second party could open | add the file, command or measure |
+| independent | you cannot decide pass/fail without asking the author | tighten until you can |
+
+Every failing row becomes a row in your verdict table with the rewrite you require. Then record the
+loop on the plan - `review-loops.input` with `ran`, `findings` (each naming its criterion id),
+`dispositions` and `n` - because a review that is only in your reply is not on the record, and the
+output reviewer cannot see it.
