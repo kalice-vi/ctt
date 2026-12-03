@@ -58,6 +58,16 @@ The builder must answer every finding — repair, or rebut with evidence — and
 revision only if the findings strictly decrease; otherwise restore the previous snapshot.
 
 
+## Both keys, one record
+
+`review_loops` has two keys, `input` and `output`, and each carries the same shape: `planned`, `ran`,
+and a `loops` list whose entries name the reviewer, the verdict, the findings keyed by criterion id, and
+what was done about each. An empty `review_loops` at delivery means neither review happened, whatever
+the transcript shows.
+
+The reviewer is a sub-agent **on this mission** - it does not begin its own, because criteria written
+here are invisible to it there, and a loop recorded on another mission is not a loop on this one.
+
 ## Where this page sits
 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this
@@ -80,7 +90,10 @@ leaves all of that unwritten.
 
       ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
                 payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": 1,
-                           "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS"}]}}}})
+                           "loops": [{"n": 1, "reviewer": "<sub-agent on this mission>",
+                                      "verdict": "PASS|FAIL",
+                                      "findings": ["<criterion id>: <what it found>"],
+                                      "disposition": "<what you changed, or why you rebutted it>"}]}}}})
 
 - A verdict of FAIL means fix what it named and run another pass. Ending with an unaddressed FAIL,
   or with no recorded loop, is scored as a failed task — not as a blocked one.

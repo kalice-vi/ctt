@@ -61,3 +61,19 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored
    as a review that never ran;
 3. fix what the review finds, then deliver.
+
+## Checkpoint the checks, then leave
+
+A check you ran and did not record is a check nobody can weigh. Write what you observed into the plan,
+in this mission, before advancing:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="build-verify",
+             payload={"plan": {"checks": [
+                 {"id": "<what it proves>", "command": "<the exact command or action>",
+                  "observed": "<the real output, quoted>", "pass": true}]}})
+
+Rules for the list: one entry per decisive check; `observed` quotes the output, not your conclusion;
+a check you could not run is `"pass": false` with the reason, never omitted. A criterion whose check is
+not in this list is unverified, and the output reviewer will say so.
+
+Then advance to the next page and keep going - writing the artifact was never the end of the task.

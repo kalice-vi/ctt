@@ -1,0 +1,441 @@
+{
+ "generated_from": "md-catalog (nodes + the 17 workflow files the loader reads)",
+ "loaded_workflow_file": "<id>.md; loader ct t_workflows_md.MarkdownCatalog._workflow_path ignores *.steps.md",
+ "nodes": [
+  {
+   "node": "authority",
+   "lines": 122,
+   "must": 3,
+   "calls": 4,
+   "payloads": 2,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "build-app",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 17
+  },
+  {
+   "node": "build-verify",
+   "lines": 79,
+   "must": 0,
+   "calls": 1,
+   "payloads": 1,
+   "used_by": [
+    "app-development-generic",
+    "creative-asset",
+    "design-2d-game",
+    "fix-app",
+    "general",
+    "website-api"
+   ],
+   "used_by_count": 6
+  },
+  {
+   "node": "build-write",
+   "lines": 56,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "app-development-generic",
+    "build-app",
+    "creative-asset",
+    "design-2d-game",
+    "fix-app",
+    "general",
+    "website-api"
+   ],
+   "used_by_count": 7
+  },
+  {
+   "node": "contract",
+   "lines": 43,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 16
+  },
+  {
+   "node": "data-work",
+   "lines": 35,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "data-transform"
+   ],
+   "used_by_count": 3
+  },
+  {
+   "node": "debugging",
+   "lines": 15,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "fix-app"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "delivery",
+   "lines": 35,
+   "must": 1,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 16
+  },
+  {
+   "node": "delivery-emit",
+   "lines": 26,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 16
+  },
+  {
+   "node": "design-plan",
+   "lines": 156,
+   "must": 9,
+   "calls": 2,
+   "payloads": 2,
+   "used_by": [
+    "app-development-generic",
+    "build-app",
+    "creative-asset",
+    "design-2d-game",
+    "document-draft",
+    "general",
+    "operations-generic"
+   ],
+   "used_by_count": 7
+  },
+  {
+   "node": "design-projection",
+   "lines": 69,
+   "must": 2,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "app-development-generic",
+    "creative-asset",
+    "design-2d-game",
+    "document-draft",
+    "general",
+    "operations-generic"
+   ],
+   "used_by_count": 6
+  },
+  {
+   "node": "design-visual",
+   "lines": 38,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "app-development-generic",
+    "creative-asset",
+    "design-2d-game",
+    "document-draft",
+    "general",
+    "operations-generic"
+   ],
+   "used_by_count": 6
+  },
+  {
+   "node": "json-contract",
+   "lines": 15,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "general-json-check"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "marketing",
+   "lines": 15,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "marketing-generic"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "policy",
+   "lines": 73,
+   "must": 4,
+   "calls": 1,
+   "payloads": 1,
+   "used_by": [
+    "build-app"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "reflection",
+   "lines": 44,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "general"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "research",
+   "lines": 77,
+   "must": 0,
+   "calls": 1,
+   "payloads": 1,
+   "used_by": [
+    "build-app",
+    "design-2d-game",
+    "document-draft",
+    "general",
+    "marketing-generic",
+    "research-generic",
+    "research-report"
+   ],
+   "used_by_count": 7
+  },
+  {
+   "node": "research-unavailable",
+   "lines": 26,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "design-2d-game",
+    "document-draft",
+    "general",
+    "marketing-generic",
+    "research-generic",
+    "research-report"
+   ],
+   "used_by_count": 6
+  },
+  {
+   "node": "review-input",
+   "lines": 250,
+   "must": 9,
+   "calls": 4,
+   "payloads": 1,
+   "used_by": [
+    "build-app"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "review-output",
+   "lines": 208,
+   "must": 5,
+   "calls": 3,
+   "payloads": 1,
+   "used_by": [
+    "build-app"
+   ],
+   "used_by_count": 1
+  },
+  {
+   "node": "review-process",
+   "lines": 99,
+   "must": 2,
+   "calls": 1,
+   "payloads": 1,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 16
+  },
+  {
+   "node": "review-visual",
+   "lines": 84,
+   "must": 1,
+   "calls": 1,
+   "payloads": 1,
+   "used_by": [
+    "account-reconcile",
+    "accounting-generic",
+    "app-development-generic",
+    "creative-asset",
+    "data-transform",
+    "design-2d-game",
+    "document-draft",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "marketing-generic",
+    "operations-generic",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 16
+  },
+  {
+   "node": "source-work",
+   "lines": 31,
+   "must": 1,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "account-reconcile",
+    "fix-app",
+    "process-audit",
+    "research-generic",
+    "research-report",
+    "website-api"
+   ],
+   "used_by_count": 6
+  },
+  {
+   "node": "test",
+   "lines": 45,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "app-development-generic",
+    "data-transform",
+    "design-2d-game",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "website-api"
+   ],
+   "used_by_count": 7
+  },
+  {
+   "node": "test-unverified",
+   "lines": 30,
+   "must": 0,
+   "calls": 0,
+   "payloads": 0,
+   "used_by": [
+    "app-development-generic",
+    "data-transform",
+    "design-2d-game",
+    "fix-app",
+    "general",
+    "general-json-check",
+    "website-api"
+   ],
+   "used_by_count": 7
+  }
+ ],
+ "summary": {
+  "nodes": 24,
+  "nodes_with_no_checkpoint_call": [
+   "build-write",
+   "contract",
+   "data-work",
+   "debugging",
+   "delivery",
+   "delivery-emit",
+   "design-projection",
+   "design-visual",
+   "json-contract",
+   "marketing",
+   "reflection",
+   "research-unavailable",
+   "source-work",
+   "test",
+   "test-unverified"
+  ],
+  "duplicate_or_dead_files": [
+   "md-catalog/workflows/*.steps.md (25 files, loaded by nothing)"
+  ]
+ }
+}
