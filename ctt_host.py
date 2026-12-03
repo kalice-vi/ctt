@@ -372,6 +372,28 @@ def register(ctx):
                     continue
             released.append(handle)
         return released
+    def _page_progress(flow, page, state):
+        """How far along the walk is, and what the plan is still missing.
+
+        The stopping point moved from page seven to page three once the open-page note stopped
+        reading as a block, so the note has to say where the run is and what is still unrecorded.
+        A count restated on every tool call is the closest thing this harness has to a goal loop:
+        one turn, no judge, and the model decides what to do with the number.
+        """
+        steps = [s.get('page_id') for s in ((flow.get('selection') or {}).get('steps') or [])]
+        plan = (state or {}).get('plan') or {}
+        criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
+        loops = plan.get('review_loops') or {}
+        ran = sum(1 for v in loops.values() if isinstance(v, dict) and v.get('ran'))
+        done = plan.get('review_loops') or {}
+        return {'index': (steps.index(page) + 1) if page in steps else None,
+                'total': len(steps) or None,
+                'remaining': steps[steps.index(page) + 1:] if page in steps else [],
+                'criteria': len(criteria),
+                'tier1': sum(1 for c in criteria if str(c.get('tier')) == '1'),
+                'tier2': sum(1 for c in criteria if str(c.get('tier')) == '2'),
+                'reviews_ran': ran, 'reviews_keys': sorted(done.keys())}
+
     def _open_page(state):
         """The page a workflow is stopped on, phrased as the call that clears it.
 
@@ -388,7 +410,9 @@ def register(ctx):
         if not workflow or not page:
             return ''
         try:
-            return load_hot('ctt_runtime').open_page_note(workflow, page, selection.get('content_hash', ''))
+            runtime = load_hot('ctt_runtime')
+            return runtime.open_page_note(workflow, page, selection.get('content_hash', ''),
+                                         _page_progress(flow, page, state))
         except Exception:
             return (' Workflow %r is open at page %r. Nothing is blocked; read the page, clear it '
                     'with one call, then continue.' % (workflow, page))

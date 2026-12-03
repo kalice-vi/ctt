@@ -2449,19 +2449,38 @@ def summarize_result(result):
         text = text[:500] + "..."
     return text, handles
 
-def open_page_note(workflow, page, selection_hash=''):
+def open_page_note(workflow, page, selection_hash='', progress=None):
     """What a tool result says when a workflow page is still open.
 
     Lives here, not in the shim, because the wording is the lever: this text has twice
     changed what a run does, and a shim change costs a restart. A page is read, not
     skipped - and clearing it is how it gets read.
+
+    ``progress`` carries where the walk is and what the plan has not recorded yet. Runs
+    stopped earlier the moment the note stopped reading as a block, so the note now counts:
+    page four of seven, criteria nought, reviews nought of two. It states the position and
+    leaves the decision alone.
     """
-    return (' Workflow %r is open at page %r (selection %s). Nothing is blocked: write, run and '
-            'read whatever the task needs. But this page is read, not skipped - clear it by '
-            'reading it: ctt_workflow(action="page", page_id=%r), then ctt_workflow(action="next", '
-            'page_id=%r, source_tool_call_ids=[...]). Clearing it is what records what the page '
-            'exists to produce - the criteria on design-plan, the reviews on the review pages - '
-            'and each page after it is read the same way. Producing the artifact without reading '
-            'those pages is allowed and is scored as a failed task, not a blocked one: a file '
-            'with no criteria and no review is not the task that was asked for.'
-            % (workflow, page, (selection_hash or '')[:12], page, page))
+    where = ''
+    if isinstance(progress, dict) and progress:
+        index, total = progress.get('index'), progress.get('total')
+        bits = []
+        if index and total:
+            bits.append('page %d of %d' % (index, total))
+        remaining = progress.get('remaining') or []
+        if remaining:
+            bits.append('still to read: ' + ' -> '.join(remaining))
+        bits.append('criteria recorded %d (tier 1: %d, tier 2: %d)'
+                    % (progress.get('criteria', 0), progress.get('tier1', 0), progress.get('tier2', 0)))
+        bits.append('reviews recorded %d of 2' % progress.get('reviews_ran', 0))
+        where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
+    return (' Workflow %r is open at page %r (selection %s).%s Nothing is blocked: write, run and '
+            'read whatever the task needs, and no step is a permission. But this page is read, not '
+            'skipped - clear it by reading it: ctt_workflow(action="page", page_id=%r), then '
+            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[...]). Clearing it is '
+            'what records what the page exists to produce - the criteria on design-plan, the reviews '
+            'on the review pages - and each page after it is read the same way. Producing the '
+            'artifact without reading those pages is allowed and is scored as a failed task, not as '
+            'a blocked one: a file with no criteria and no review is not the task that was asked '
+            'for.'
+            % (workflow, page, (selection_hash or '')[:12], where, page, page))
