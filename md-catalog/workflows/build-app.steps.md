@@ -6,6 +6,13 @@ risk: local
 summary: Reusable build app workflow.
 ---
 
+**This file is not the plan.** The workflow the runtime loads is `build-app.md`, and it is seven pages.
+The rows below are the wider node set the catalog offers for other workflows and for composed plans -
+they are kept for reference, and they are *not* the walk you are held to.
+
+The seven: `authority` -> `policy` -> `research` -> `design-plan` -> `review-input` -> `build` ->
+`review-output`.
+
 | authority | `authority` | always — first, once per task: who decides and what a gate may do |
 | contract | `contract` | always — first: what was actually asked, in the user's words |
 | policy | `policy` | always — before research: the rules this run is held to, and the reuse posture |

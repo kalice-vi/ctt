@@ -84,9 +84,10 @@ When you have done that, advance:
 
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
-and read the page it names. Do not start the artifact from this page alone: the pages after
-it carry the plan, the three tiers of criteria and the two review loops, and stopping here
-leaves all of that unwritten.
+and read the page it names. The pages after this one carry the plan, the three tiers of criteria
+and the two review loops. Writing the artifact before reaching them is allowed - it is scored as an
+incomplete task, not as a blocked one, because a file with no criteria and no review is not the task
+that was asked for.
 
 ## One goal is one mission, and delegation inherits it
 

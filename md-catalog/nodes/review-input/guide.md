@@ -13,9 +13,11 @@ intend to say. A reviewer that reads your justification grades your justificatio
 
 ## Mandatory: the reviewer is a sub-agent, and skipping it fails the task
 
-- The input review **must** run as a **separate sub-agent** (spawn it with the `delegate_task` tool;
-  it has not seen your reasoning). One pass minimum, before you build.
-- "No independent sub-agent reviewer was available" is **not** an acceptable outcome and does not
+- The input review **must** run as an independent sub-agent (spawn it with `delegate_task`; it has
+  not seen your reasoning) **on this mission**: give it this mission's id, and have it return findings
+  keyed by criterion id. It never calls `ctt_task(action="begin", force_new=true)` - a reviewer that
+  starts its own mission cannot see these criteria, and its review does not count.
+"No independent sub-agent reviewer was available" is **not** an acceptable outcome and does not
   close this step. `delegate_task` is available in this session; if it errors, **find the cause,
   fix it, and report what happened** — do not record the loop as skipped and move on.
 - Record the loop in `plan.review_loops.input` with at least `{n, reviewer, verdict}` per pass. An
@@ -26,7 +28,7 @@ intend to say. A reviewer that reads your justification grades your justificatio
 
 ## One fresh reviewer per loop
 
-Each loop is a **separate sub-agent that has not seen the previous loop**. Reusing one
+Each loop is a **fresh sub-agent that has not seen the previous loop** - fresh reading, same mission; pass it the criteria ids, not the previous verdict. Reusing one
 conversation makes the second pass agree with the first; the point of a second loop is an
 independent reading.
 
@@ -137,9 +139,10 @@ When you have done that, advance:
 
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
-and read the page it names. Do not start the artifact from this page alone: the pages after
-it carry the plan, the three tiers of criteria and the two review loops, and stopping here
-leaves all of that unwritten.
+and read the page it names. The pages after this one carry the plan, the three tiers of criteria
+and the two review loops. Writing the artifact before reaching them is allowed - it is scored as an
+incomplete task, not as a blocked one, because a file with no criteria and no review is not the task
+that was asked for.
 
 ## The next page is named, and it is not the end
 
