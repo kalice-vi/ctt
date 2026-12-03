@@ -1686,7 +1686,15 @@ class Registry:
                     if source and source[1].get('observed_failed'):
                         raise ValueError('Passing verification cannot use an actual failed tool check')
                     if source and source[0] < last_edit:
-                        raise ValueError('Passing verification cannot use stale checks before the latest edit')
+                        # A refusal that does not say which check went stale and when the artifact
+                        # changed leaves the caller with one option: give up on verifying. Three
+                        # consecutive refusals of this exact shape ended a run's review chain, so
+                        # the output loop was never written even though the checks had been run.
+                        raise ValueError(
+                            'Passing verification cannot use stale checks before the latest edit: '
+                            'check %r was observed at event %d, but the artifact changed at event '
+                            '%d. Re-run that same check now and verify with its new tool_call_id.'
+                            % (str(check.get('source_tool_call_id'))[:40], source[0], last_edit))
                     if source and not source[1].get('observed_check'):
                         raise ValueError('Passing verification requires an actual tool-produced check outcome')
                 if not checks or any(not isinstance(c,dict) or c.get('verdict')!='pass' or c.get('source_tool_call_id') not in observations for c in checks):
@@ -1696,8 +1704,19 @@ class Registry:
                         'that actually ran a check after the latest edit. Checks received: %r. '
                         'Ids seen this mission: %s'
                         % (checks, ', '.join(sorted(observations)[-5:]) or 'none yet'))
-                if any(not isinstance(g,dict) or g.get('blocking',True) for g in resulting_verification.get('gaps',[])):
-                    raise ValueError('Blocking or unclassified verification gaps remain')
+                gaps = resulting_verification.get('gaps',[])
+                open_gaps = [g for g in gaps if not isinstance(g, dict) or g.get('blocking', True)]
+                if open_gaps:
+                    named = []
+                    for gap in open_gaps[:6]:
+                        named.append(str(gap.get('text') or gap.get('gap') or gap.get('note')
+                                         or 'unnamed gap')[:90] if isinstance(gap, dict) else str(gap)[:90])
+                    # The old message said only that something remained, so the caller had nothing
+                    # to answer. A gap is cleared by an observation or by classifying it; the
+                    # refusal now names each one and says which of the two clears it.
+                    raise ValueError(
+                        'Blocking verification gaps remain: %s. Clear each with an observed check, '
+                        'or record it as non-blocking with the reason.' % ' | '.join(named))
             self._append_event(con, mission_id, kind, payload, key)
             state = self._apply_event(kind, payload, state)
             state["checkpoint_version"] = int(state.get("checkpoint_version", 1)) + 1
