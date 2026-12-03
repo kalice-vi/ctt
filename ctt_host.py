@@ -373,13 +373,20 @@ def register(ctx):
             released.append(handle)
         return released
     def _page_progress(flow, page, state):
-        """How far along the walk is, and what the plan is still missing.
+        """How far along the walk is, and what the plan is still missing - BENCH ONLY.
+
+        Off by default, and on only when CTT_BENCH_PROGRESS is set. The real mechanism for
+        continuing a stopped run is the host's own goal loop: Hermes keeps a goal across turns,
+        an auxiliary judge decides after each turn whether it is satisfied, and the continuation
+        arrives as an ordinary user message. That needs more than one turn, so it cannot be
+        measured through ``hermes chat --oneshot``; counting pages inside the open-page note is a
+        stand-in for this benchmark only, and no shipped run should depend on it.
 
         The stopping point moved from page seven to page three once the open-page note stopped
-        reading as a block, so the note has to say where the run is and what is still unrecorded.
-        A count restated on every tool call is the closest thing this harness has to a goal loop:
-        one turn, no judge, and the model decides what to do with the number.
+        reading as a block, which is what this count exists to observe.
         """
+        if not os.environ.get('CTT_BENCH_PROGRESS'):
+            return None
         steps = [s.get('page_id') for s in ((flow.get('selection') or {}).get('steps') or [])]
         plan = (state or {}).get('plan') or {}
         criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
