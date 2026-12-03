@@ -146,6 +146,7 @@ Do both, in this order: record the plan, then advance.
     ctt_workflow(action="next", page_id="design-plan", source_tool_call_ids=["<checkpoint call id>"])
 
 Then read `review-input` and run the criteria review it asks for. The remaining pages carry the
-criteria review, the build with its checks, and the artifact review. Writing the artifact before
-reaching them is allowed and is scored as an incomplete task, not as a blocked one — a file with no
-criteria, no input review and no output review is not the task that was asked for.
+criteria review, the build with its checks, and the artifact review. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
+read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
+page first.

@@ -85,9 +85,10 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Writing the artifact before reaching them is allowed - it is scored as an
-incomplete task, not as a blocked one, because a file with no criteria and no review is not the task
-that was asked for.
+and the two review loops. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
+read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
+page first.
 
 ## One goal is one mission, and delegation inherits it
 
@@ -120,3 +121,13 @@ the evidence you already produced will not transfer.
 A sub-agent that calls `ctt_task(action="begin", force_new=true, ...)` has forked the evidence. That is
 permitted, and it is recorded as a separate mission - but it is never a step of this goal, and it never
 counts as the review of this artifact.
+
+## Your move: open the next page
+
+You have authority. The work still has to be walked, and the next page is **`policy`** — read it
+before you research and before you write the plan. Open it now:
+
+    ctt_workflow(action="next", page_id="authority", source_tool_call_ids=["<the call id of the tool call you just made>"])
+
+A run that reads this page and then goes straight to the artifact has authority it never used. The
+plan, the criteria and the two reviews are the reason the artifact is worth anything.

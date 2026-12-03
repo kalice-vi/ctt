@@ -149,9 +149,10 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Writing the artifact before reaching them is allowed - it is scored as an
-incomplete task, not as a blocked one, because a file with no criteria and no review is not the task
-that was asked for.
+and the two review loops. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
+produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
+read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
+page first.
 
 ## The next page is named, and it is not the end
 
