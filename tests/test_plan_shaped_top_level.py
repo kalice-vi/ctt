@@ -12,6 +12,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
+import ctt_host as host
 import ctt_runtime as rt
 
 
@@ -78,6 +79,51 @@ class PlanShapedTopLevel(unittest.TestCase):
         # the empty list is the plan's own default, not the caller's relation
         self.assertEqual([], plan['relations'])
         self.assertEqual({'plan': 'pending input review'}, plan['reviews'])
+
+    def test_one_malformed_edge_does_not_cost_the_plan_around_it(self):
+        """The live refusal that lost four criteria.
+
+        An arm wrote a frame, four criteria and a relation whose `type` it spelled `kind`. The
+        relation was refused - correctly - but the refusal discarded the whole payload, so the
+        plan stayed empty and the run reported criteria 0 while the beacon showed them arriving.
+        A bad edge is dropped and named; the criteria beside it land.
+        """
+        state = self.registry.checkpoint(self.mid, 'state_update', {
+            'frame': ['the page', 'the notes'],
+            'criteria': [{'id': 'c%d' % n, 'tier': 1, 'statement': 'criterion %d' % n}
+                         for n in range(4)],
+            'relations': [{'from': 'the page', 'to': 'the notes', 'kind': 'handoff',
+                           'contract': 'the notes describe this page', 'check': 'it names the file'}],
+        })
+        plan = state['plan']
+        self.assertEqual(4, len(plan['criteria']))
+        self.assertEqual([], plan['relations'])
+        self.assertIn('relations', plan['ignored_top_level'])
+        self.assertIn('dropped 1 edge', plan['ignored_top_level']['relations'])
+
+    def test_a_good_edge_still_lands_beside_a_bad_one(self):
+        state = self.registry.checkpoint(self.mid, 'state_update', {
+            'frame': ['the page', 'the notes'],
+            'relations': [
+                {'from': 'the page', 'to': 'the notes', 'type': 'handoff',
+                 'contract': 'the notes describe this page', 'check': 'it names the file'},
+                {'from': 'the page', 'to': 'somewhere else', 'type': 'handoff',
+                 'contract': 'not a frame part', 'check': 'missing'},
+            ],
+        })
+        plan = state['plan']
+        self.assertEqual(1, len(plan['relations']))
+        self.assertEqual('the notes', plan['relations'][0]['to'])
+        self.assertIn('dropped 1 edge', plan['ignored_top_level']['relations'])
+
+    def test_the_answer_says_what_the_plan_holds(self):
+        """A caller that cannot see its own plan concluded the write had failed."""
+        criteria = [{'id': 'c%d' % n, 'tier': 1, 'statement': 'criterion %d' % n} for n in range(3)]
+        state = self.registry.checkpoint(self.mid, 'state_update', {'criteria': criteria})
+        view = host.plan_view(state['plan'])
+        self.assertEqual(3, view['criteria_count'])
+        self.assertEqual(['c0', 'c1', 'c2'], view['criteria_ids'])
+        self.assertEqual({'1': 3}, view['by_tier'])
 
 
 if __name__ == '__main__':

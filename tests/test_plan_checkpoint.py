@@ -69,13 +69,31 @@ class PlanCheckpoint(unittest.TestCase):
         self.assertEqual(other['plan']['revision'], 1)
         self.assertEqual(other['plan']['history'], [])
 
-    def test_new_plan_rejects_malformed_relation_without_losing_prior_state(self):
+    def test_malformed_relation_is_dropped_and_named_not_charged_to_the_plan(self):
+        """The contract changed here on purpose, and the reason is a measured loss.
+
+        One edge with `type` spelled `kind` used to refuse the whole payload: four criteria and a
+        finished reviewer loop were journalled and never projected, and that run reported
+        `criteria: 0`. Structural mistakes - `relations` that is not a list, a frame that cannot
+        name its parts - still refuse, because those mean the caller sent the wrong shape
+        entirely. A single edge that does not name two frame parts is dropped and named under
+        `ignored_top_level.relations`, where the caller and the reviewer can both see it, and
+        nothing malformed is ever recorded as accepted.
+        """
         self.registry.checkpoint(self.mid, 'state_update', {'plan': self.plan()})
         invalid = self.plan()
         invalid['relations'][0]['to'] = 'missing-component'
-        with self.assertRaisesRegex(ValueError, 'relation|frame'):
-            self.registry.checkpoint(self.mid, 'state_update', {'plan': invalid})
-        self.assertEqual(self.registry.get(self.mid)['plan']['revision'], 1)
+        state = self.registry.checkpoint(self.mid, 'state_update', {'plan': invalid})
+        plan = state['plan']
+        self.assertEqual([], plan['relations'])
+        self.assertIn('dropped 1 edge', plan['ignored_top_level']['relations'])
+        self.assertEqual(2, plan['revision'])
+        self.assertEqual(self.plan()['frame'], plan['frame'])
+
+    def test_structural_plan_shapes_still_refuse(self):
+        with self.assertRaisesRegex(ValueError, 'plan relations must be a list'):
+            self.registry.checkpoint(self.mid, 'state_update',
+                                     {'plan': {'relations': {'from': 'source'}}})
 
     def test_partial_plan_update_keeps_frame_core_and_steps(self):
         self.registry.checkpoint(self.mid, 'state_update', {'plan': self.plan()})

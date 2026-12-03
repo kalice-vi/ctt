@@ -945,12 +945,27 @@ class Registry:
             frame = clean.get('frame', [])
             if not isinstance(frame, list):
                 raise ValueError('plan frame must be a list')
+            kept, dropped = [], []
             for edge in clean['relations']:
                 if (not isinstance(edge, dict) or
                     any(not isinstance(edge.get(k), str) or not edge[k].strip()
                         for k in ('from', 'to', 'type', 'contract', 'check')) or
                     edge['from'] not in frame or edge['to'] not in frame):
-                    raise ValueError('plan relation needs named frame endpoints, type, contract and check')
+                    dropped.append(edge)
+                    continue
+                kept.append(edge)
+            clean['relations'] = kept
+            if dropped:
+                # An edge that does not name two frame parts is not a relation, so it is not
+                # applied - but one bad edge is not a reason to lose the plan around it. Raising
+                # here refused the whole payload, so four criteria and a finished reviewer loop
+                # were journalled and never projected while the run reported `criteria: 0`.
+                # The edges that do not fit are named where a caller can see them.
+                ignored = dict(clean.get('ignored_top_level') or {})
+                ignored['relations'] = (
+                    'dropped %d edge(s) needing named frame endpoints, type, contract and check'
+                    % len(dropped))
+                clean['ignored_top_level'] = ignored
         if not old.get('revision') and not clean:
             return dict(old)
         if clean == {**prior, 'relations': prior.get('relations', [])}:

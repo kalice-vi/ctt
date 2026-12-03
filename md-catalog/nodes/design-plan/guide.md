@@ -60,22 +60,27 @@ results go, and prose in the conversation is where they evaporate.
 ## Write it with the call, not with a description of the call
 
     ctt_task(action="checkpoint", payload={
-      "core": "the core outcome in one line, and who it is for",
-      "frame": ["every requested deliverable, one list entry each - a bare string is not a frame"],
+      "frame": ["the page", "the notes"],
+      "core": "one offline page that shows the thing moving, and notes that say how",
       "criteria": [
-        {"id": "c1", "tier": 1, "statement": "the pelican is recognizable as a pelican",
-         "observe": "file://index.html rendered; the inline svg contains the pelican group",
-         "threshold": "visible at the default size, without zooming", "status": "open"}
+        {"id": "c1", "tier": 1, "statement": "the page shows the thing moving",
+         "observe": "file://index.html rendered; the element is present over time",
+         "threshold": "the motion is visible at the default size", "status": "open"},
+        {"id": "c2", "tier": 2, "statement": "the notes match what the page does",
+         "observe": "each claim in the notes checked against the page",
+         "threshold": "no claim in the notes is unsupported", "status": "open"}
       ],
-      "relations": [{"from": "bicycle", "to": "pelican", "kind": "dependency",
-                     "contract": "the pelican sits on the bicycle",
-                     "check": "the point of contact is visible in a still"}],
+      "relations": [{"from": "the page", "to": "the notes", "type": "handoff",
+                     "contract": "the notes describe this page and no other",
+                     "check": "the notes name the file and its parts"}],
       "next_action": "input review over these criteria"
     })
 
-The answer carries a `plan` summary - `criteria_count`, `criteria_ids`, `by_tier`, `relations`,
-`review_loops`. If `criteria_count` is 0 the plan did not land; write it again before advancing.
-A page's outcome that exists only in your reply did not happen: the reviewers read the plan.
+`from` and `to` must be entries of `frame`; an edge that is not gets dropped and named under
+`ignored_top_level.relations` - the criteria beside it still land. The answer carries a `plan`
+summary - `criteria_count`, `criteria_ids`, `by_tier`, `relations`, `review_loops`. If
+`criteria_count` is 0 the plan did not land; write it again before advancing. A page's outcome
+that exists only in your reply did not happen: the reviewers read the plan.
 
 ## Plan top-down
 
