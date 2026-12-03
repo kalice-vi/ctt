@@ -87,3 +87,35 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+## One goal is one mission, and delegation inherits it
+
+The plan, the criteria and the review loops belong to the **mission that owns the goal**. A mission is
+the unit the runtime can hold evidence for: `ctt_task(action="status")` on it shows the criteria, the
+loops and the verification checks, and the output review grades that artifact against them.
+
+So when a goal needs a second pair of eyes - and the review pages require one - the reviewer **joins
+the mission that owns the goal**. It reads the pages it needs on that mission and records its loop on
+that mission's plan. A second mission with the same goal is not a second opinion; it is a fork.
+
+What a fork costs, concretely:
+
+- the criteria recorded in the first mission are invisible to the reviewer in the second, so the review
+  has nothing to grade and the artifact is certified against a list nobody wrote;
+- `review_loops` stays empty on **both** missions, so the loop count the plan depends on is never
+  recorded;
+- the walk splits: one mission reads `authority, policy, research, design-plan` and the next reads
+  `authority` and stops, and the pages that hold the review are never read in either.
+
+This is why a run can look busy and score zero. Three missions, each briefly on a page, is worse
+evidence than one mission walked to the end.
+
+**The test before you delegate:** the sub-task you are about to hand off must be answerable from the
+mission you are already in. If the honest answer is "the reviewer needs the goal and the criteria",
+then pass *this mission's* id, page and criteria to the reviewer and have it record its loop back onto
+this mission. If you cannot do that, you are not delegating a task - you are starting a second one, and
+the evidence you already produced will not transfer.
+
+A sub-agent that calls `ctt_task(action="begin", force_new=true, ...)` has forked the evidence. That is
+permitted, and it is recorded as a separate mission - but it is never a step of this goal, and it never
+counts as the review of this artifact.

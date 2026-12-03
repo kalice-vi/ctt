@@ -229,3 +229,19 @@ Every failing row becomes a row in your verdict table with the rewrite you requi
 loop on the plan - `review-loops.input` with `ran`, `findings` (each naming its criterion id),
 `dispositions` and `n` - because a review that is only in your reply is not on the record, and the
 output reviewer cannot see it.
+
+## The reviewer joins this mission - it does not begin one
+
+Hand the reviewer this mission's `mission_id`, the workflow id, the criteria list and the artifact path.
+Ask for its loop back in the shape recorded above. Then record it yourself on **this** mission's plan,
+with `ctt_plan_criteria` / the plan update call - the loop belongs to the mission that wrote the
+criteria, because that is the only mission whose `review_loops` the output review can read.
+
+Before you accept a reviewer's answer, check it can answer three things: which mission the criteria live
+on, which criterion id each finding refers to, and what evidence field proves it. A reviewer that
+cannot name the mission it reviewed has forked it.
+
+If a reviewer begins its own mission (the transcript shows `ctt_task(action="begin", force_new=true)`),
+its findings are still usable as advice - but the loop must be recorded on your mission, and the review
+does **not** count as done until it is. Two missions with one goal and no loop between them is the
+failure mode that reads as success.

@@ -189,3 +189,20 @@ incremented. Then write the loop, with the verdict:
              payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": <n>,
                         "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL",
                                    "findings": [...], "repaired": [...]}]}}}})
+
+## Grade the mission's own criteria, and prove they are that mission's
+
+Before the first verdict, print the mission id and the criteria ids you are grading. If the list is
+empty, you are not reviewing this goal - you are reviewing a fork of it, and the only correct finding
+is that the criteria are missing from this mission.
+
+Then grade the artifact against those ids, one line per id, plus the trace against the brief. A review
+whose criteria came from a different mission than the artifact is not a review.
+
+## What "done" requires, spelled out
+
+- one mission holds the goal;
+- that mission read every page of its workflow, or named the pages it did not read and why;
+- its `plan.criteria` is non-empty, with evidence fields;
+- its `review_loops` contains at least one input loop and one output loop;
+- the artifact path is inside that mission's work.

@@ -270,3 +270,13 @@ Rules that follow from those fields, each with the failure it prevents:
 - **`given_when_then` for anything that happens over time**, in the EARS shape: *When <trigger>, <subject> shall <response>*. *Prevents motion, order and looping from being asserted instead of observed.*
 - **Every criterion carries evidence** - the artifact of proof a second party could open. A criterion with no evidence field is a wish, and a review of it is an opinion.
 - **Each criterion must be killable**: name the wrong artifact it rejects. If you cannot name one, delete the criterion or rewrite it until you can.
+
+## Phases are pages, not missions
+
+A goal with several phases - research, then a plan, then a build, then a review, then a delivery - is
+still **one mission**. The phases are pages of one workflow, walked in order, on one mission, so the
+criteria written on `design-plan` are the criteria the review on `review-output` grades.
+
+Do not split a phase into a new mission to keep a page short or to get a fresh context. A fresh context
+is what `delegate_task` is for, and a delegated reviewer still records back onto this mission. Splitting
+the goal splits the evidence; that is the failure this rule exists to prevent.
