@@ -2,6 +2,12 @@
 
 ## Mandatory: review the artifact itself, then record the loop
 
+**Look at the picture, not at the source.** A source read sees structure and misses contact: the
+best review recorded so far found a leg-phase bug in the animation and did not notice that the
+bicycle had **no chain at all**, because a chain missing is invisible in code and obvious in the
+render. Capture the artifact with the browser tool, look at the image, and only then say whether
+the criterion holds. A verdict reached without looking is `UNVERIFIED`, not `PASS`.
+
 - The output review **must** look at the produced artifact — open it, capture it, read it back —
   and record the loop in `plan.review_loops.output` with at least `{n, reviewer, verdict}`.
 - A verdict that was never recorded did not happen: reading this page and writing nothing to the
