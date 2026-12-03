@@ -436,15 +436,21 @@ def register(ctx):
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
-        # Free handles a completion notice names, before any branch can return. This has to
-        # sit above every early return rather than inside one of them: the notice arrives
-        # either as a process_notification origin, or with no origin at all (this host
-        # reports turn_origin unavailable), and an early return in either shape silently
-        # skips it. Nothing in Hermes emits a completion event for a background process -
-        # its exit is only ever textual - so a skipped release binds the handle for the
-        # life of the mission. The call is a no-op unless the text names a live handle.
+        # Free handles a completion notice names. This must happen before any branch can
+        # return: the notice arrives either as a process_notification origin, or with no
+        # origin at all (this host reports turn_origin unavailable), and an early return in
+        # either shape would skip it. Nothing in Hermes emits a completion event for a
+        # background process - its exit is only ever textual - so a skipped release binds the
+        # handle for the life of the mission.
+        #
+        # Released exactly once, and the result is kept. Calling it again further down was a
+        # no-op that lied: the first call had already consumed the `tool_rollback` checkpoint
+        # for each handle, so the second returned [] and the notice that was supposed to say
+        # "Released finished background handles: proc_x" never said it, while the bottom
+        # branch still reported the turn handled.
+        released = []
         if load_hot('ctt_policy').machinery_text(user_message):
-            release_announced_handles(str(session_id), user_message)
+            released = release_announced_handles(str(session_id), user_message)
         if origin in ('process_notification', 'delegation_result'):
             # A machinery wake may follow social bypass. It does not own that
             # user's pending promotion, even when its text is absent or empty.
@@ -471,8 +477,8 @@ def register(ctx):
             # Machinery prose is a log line, not a request: create nothing from it.
             # A completion notice is also the only signal that a background handle
             # finished, so release the handles it names - nothing else emits
-            # completed_handle for them.
-            released = release_announced_handles(str(session_id), user_message)
+            # completed_handle for them. Already released above; use that result rather
+            # than calling again, which would return [] and silently drop the report.
             note = ' Do not create a task for it; act only on the user\'s actual request if one is present.'
             if released:
                 note += ' Released finished background handles: ' + ', '.join(released) + '.'

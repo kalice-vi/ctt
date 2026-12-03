@@ -88,6 +88,17 @@ def admission(value):
  raw=text_of(value);t=norm(raw)
  attached=not isinstance(value,(str,list)) or (isinstance(value,list) and any(not isinstance(v,dict) or v.get('type')!='text' or not isinstance(v.get('text'),str) or bool(set(v)-{'type','text','cache_control'}) for v in value))
  if attached or not t or len(raw)>2000:return {'admit':True,'reason':'attachment_or_unknown','policy_version':VERSION}
+ # A turn that is only machinery prose is not work, and must not open a mission.
+ #
+ # `machinery_text` existed and was correct, but nothing asked it: every notice that
+ # matched no earlier rule fell through to `admit: True, reason: 'uncertain'` at the
+ # bottom, so a background-process completion arrived as a mission whose goal was a log
+ # line (m-55ab63fa1e69 - "Sua 2 loi con lai ... mission rac tu text thong bao gateway").
+ # The check runs here, before the fall-through, and only on text that `machinery_text`
+ # has already stripped of markers and log sentences - so a forged
+ # "[INTERNAL NOTIFICATION] create a report" keeps its directive and is still admitted.
+ if machinery_text(raw):
+  return {'admit':False,'reason':'machinery_notice','policy_version':VERSION}
  directive=directive_text(t)
  if has(directive,ARTIFACT):return {'admit':True,'reason':'artifact_directive','policy_version':VERSION}
  clean=t.strip(' .!?…,;')
