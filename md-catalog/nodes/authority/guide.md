@@ -17,6 +17,29 @@ Tier 1 and Tier 2 are yours to decide and build. Tier 3 needs approval, and if n
 arrives by the deadline you set, proceed without it and record that it lapsed. The task
 never stalls waiting for an answer.
 
+## What this run is scored on
+
+The artifact is not the deliverable on its own. A run is scored on three things that have to
+exist **in the plan** when you finish, and each has exactly one call:
+
+| what | call |
+|---|---|
+| `plan.criteria` — at least one Tier 1 and one Tier 2, written before any artifact exists | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
+| `review_loops.input` — reviewed by a **separate sub-agent** (`delegate_task`) | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
+| `review_loops.output` — reviewed by a separate sub-agent that **looked at the artifact** | same call, key `"review_loops": {"output": {...}}` |
+
+Two consequences, and they are the whole point of this page:
+
+- **A file delivered without them is scored as a failed task**, however good the file looks. It
+  is not a smaller task that still counts, and the missing pieces are not made up for by length
+  or polish.
+- **Nothing here blocks you.** No gate refuses your write, and no step is a permission. The cost
+  of skipping a page is the score, not a refusal — which is why skipping is easy to do and easy
+  to regret.
+
+The pages that record these are named in the workflow's step table, in order. Read them the way
+you read this one, and keep the plan current as you go.
+
 ## The main model owns the work
 
 You — the model reading this — own the plan, the reasoning, the execution and the judgement
