@@ -169,3 +169,32 @@ When you have done that, advance:
 and read the page it names. Do not start the artifact from this page alone: the pages after
 it carry the plan, the three tiers of criteria and the two review loops, and stopping here
 leaves all of that unwritten.
+
+### A Tier 1 threshold must be falsifiable by looking, and must name the contacts
+
+A threshold no wrong artifact can fail is not a threshold. Two measured rules:
+
+**1. No adjectives as thresholds.** "Identifiable", "recognisable", "looks good", "works well" cannot be
+observed, so they cannot fail. State the observable instead: what must be present, and what its
+absence proves.
+
+**2. Where parts must touch, name the contacts.** A subject that sits, stands, holds or rides has
+contacts, and each one is a separate threshold because each can be missing on its own:
+
+    feet -> pedals          body -> saddle          wing/hand -> handlebars
+    crankset -> chain -> rear hub                   wheels -> axles
+
+**The measured failure.** A run wrote, as its Tier 1 threshold for recognition:
+
+> Pelican shows bill, body, legs; bicycle has two wheels, frame, handlebars; rider is visibly
+> **on/over** the bicycle.
+
+"That rider is on **or over** the bicycle" admits a pelican floating a hand's width above the saddle,
+which is what was delivered: no pedals, no saddle, no chain, no contact anywhere. Its reviewer looked
+at the render and answered that the subjects were *recognisable* - a correct answer to that
+threshold. The plan, not the review, was the defect: nothing in the criteria could be false.
+
+**The test to apply before you write the plan:** hand the threshold to someone who cannot see the
+artifact. They must be able to say, from your words alone, **what they will look at and what they
+will see if it is wrong**. If they cannot fail it by looking, rewrite it - and if the subject has
+contacts, the contacts are the threshold.
