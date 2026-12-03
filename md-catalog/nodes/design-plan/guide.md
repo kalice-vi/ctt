@@ -141,14 +141,16 @@ against criteria you already know are weak.
 
 ## Where this page sits
 
-This is one page of a longer workflow. Its guidance is only the part that belongs to this
-step, and the work of this step is what the text above asks for — nothing more.
+This page is step four of seven. The next page is **`review-input`** — not the build, and not the
+artifact.
 
-When you have done that, advance:
+Do both, in this order: record the plan, then advance.
 
-`ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="plan-frame",
+             payload={"plan": {"criteria": [...], "relations": [...]}})
+    ctt_workflow(action="next", page_id="design-plan", source_tool_call_ids=["<checkpoint call id>"])
 
-and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Writing the artifact before reaching them is allowed - it is scored as an
-incomplete task, not as a blocked one, because a file with no criteria and no review is not the task
-that was asked for.
+Then read `review-input` and run the criteria review it asks for. The remaining pages carry the
+criteria review, the build with its checks, and the artifact review. Writing the artifact before
+reaching them is allowed and is scored as an incomplete task, not as a blocked one — a file with no
+criteria, no input review and no output review is not the task that was asked for.

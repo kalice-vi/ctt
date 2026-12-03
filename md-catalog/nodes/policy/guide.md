@@ -44,6 +44,20 @@ Three to seven lines. If the policy section is longer than the plan's own criter
 being restated instead of applied.
 
 
+## Record the rules before you advance
+
+This page has no size of its own in the plan unless you write it. Add the policy block to the plan
+now, in the same mission, then advance:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="policy",
+             payload={"plan": {"policy": {"authority": "<what the user asked and this host permits>",
+                                          "privacy": "<what may leave this machine>",
+                                          "reversible": "<which actions are, and which are not>",
+                                          "reuse": "<what may be reused, and under which licence>"}}})
+
+Three to seven lines, no restatement of this page. The input reviewer reads this block, so an empty
+one is a review of nothing.
+
 ## Where this page sits
 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this

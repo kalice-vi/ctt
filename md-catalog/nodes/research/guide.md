@@ -50,6 +50,18 @@ methods. If you disagree, record the reason and continue with a bounded authoris
 check, preserving user/host authority and privacy boundaries.
 
 
+## Record what you found before you advance
+
+A research page with no recorded finding is a page you read and forgot. Write the finding into the
+plan, in this mission, then advance:
+
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="research-findings",
+             payload={"plan": {"research": {"reused": [{"source": "<id or path>", "why": "<what it serves>"}],
+                                            "rejected": [{"source": "<id>", "why": "<licence, fit or blast radius>"}],
+                                            "open": ["<unknown that affects the plan>"]}}})
+
+If you reused nothing, record `"reused": []` and the reason — that is a finding too.
+
 ## Where this page sits
 
 This is one page of a longer workflow. Its guidance is only the part that belongs to this
