@@ -52,6 +52,33 @@ class PlanShapedTopLevel(unittest.TestCase):
         })
         self.assertEqual([{'id': 'nested'}], state['plan']['criteria'])
 
+    def test_a_frame_the_plan_cannot_use_does_not_take_the_criteria_with_it(self):
+        """The shape a caller sends must not decide whether its evidence is recorded.
+
+        A real arm sent `frame` as an object - deliverables, constraints - where the plan wants
+        the names of the outcome's parts. That one mismatch rejected the whole payload, so five
+        criteria and a reviewer loop were journalled and never projected, and the walk report for
+        a fully reviewed run read `criteria: 0`. The criteria now land, and the field that could
+        not be merged is named in the plan instead of vanishing.
+        """
+        criteria = [{'id': 'c0', 'tier': 1, 'statement': 'both files exist', 'status': 'planned'},
+                    {'id': 'c1', 'tier': 2, 'statement': 'the loop closes', 'status': 'planned'}]
+        state = self.registry.checkpoint(self.mid, 'state_update', {
+            'core': 'an offline animated scene',
+            'frame': {'deliverables': ['index.html'], 'constraints': ['no network']},
+            'relations': [{'from': 'scene', 'to': 'loop', 'type': 'contains'}],
+            'criteria': criteria,
+            'reviews': {'plan': 'pending input review'},
+        })
+        plan = state['plan']
+        self.assertEqual(criteria, plan['criteria'])
+        # frame, core and relations all arrive unusable and are all named, while the criteria
+        # and the review record - the evidence the run is judged on - are still recorded
+        self.assertEqual({'frame', 'core', 'relations'}, set(plan['ignored_top_level']))
+        # the empty list is the plan's own default, not the caller's relation
+        self.assertEqual([], plan['relations'])
+        self.assertEqual({'plan': 'pending input review'}, plan['reviews'])
+
 
 if __name__ == '__main__':
     unittest.main()

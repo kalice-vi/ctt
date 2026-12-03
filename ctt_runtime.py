@@ -116,13 +116,15 @@ ACTIVE_STATUSES = ("active", "verifying")
 # session_id), status, route and tracking are never writable this way.
 STATE_UPDATE_FIELDS = ("plan", "verification", "constraints", "boundaries",
                        "assumptions", "next_action", "evidence", "progress")
-# Plan-shaped keys a caller may send at the top level of a state_update. A plan is naturally
-# written that way - criteria, relations, frame and the review record describe the plan - and
-# before this a payload shaped like that was journalled and then silently dropped: one arm's
-# mission carried five criteria and a full reviewer loop in its journal while its plan projected
-# empty, so the walk report read `criteria: 0` for every round. A field that arrives where the
-# caller meant it belongs is worth more than a schema in the caller's head.
-PLAN_SHAPED_FIELDS = ("criteria", "relations", "frame", "core", "reviews")
+# Plan-shaped record keys a caller may send at the top level of a state_update: these are
+# records the plan stores as they are, so folding them cannot change what the plan means.
+PLAN_SHAPED_FIELDS = ("criteria", "reviews", "review_loops", "tier3", "unknowns")
+# Plan-shaped keys the plan validates the shape of. A caller that sends `frame` as the object it
+# thinks in - deliverables, constraints - is not merged and not silently dropped either: the plan
+# names it under ignored_top_level. Before this, that one mismatch rejected the whole payload, so
+# five criteria and a finished reviewer loop were journalled and never projected, and a fully
+# reviewed run reported `criteria: 0`.
+PLAN_SHAPED_VALIDATED = ("frame", "core", "relations")
 
 
 def _fold_plan_shaped(payload):
@@ -130,6 +132,27 @@ def _fold_plan_shaped(payload):
     if not isinstance(payload, dict):
         return payload
     moved = {k: payload[k] for k in PLAN_SHAPED_FIELDS if k in payload}
+    ignored = {}
+    frame = payload.get("frame")
+    frame_usable = (isinstance(frame, list) and bool(frame) and
+                    all(isinstance(v, str) and v.strip() for v in frame))
+    for key in PLAN_SHAPED_VALIDATED:
+        if key not in payload:
+            continue
+        value = payload[key]
+        if key == "frame":
+            usable = frame_usable
+        elif key == "core":
+            # a semantic core is only meaningful beside the frame it names the whole of
+            usable = (isinstance(value, str) and bool(value.strip()) and frame_usable)
+        else:
+            # a relation names two frame endpoints, so without a usable frame there is
+            # nothing for it to relate and the plan would refuse it on arrival
+            usable = isinstance(value, list) and frame_usable
+        if usable:
+            moved[key] = value
+        else:
+            ignored[key] = "not in the shape the plan accepts"
     if not moved:
         return payload
     folded = dict(payload)
@@ -137,7 +160,10 @@ def _fold_plan_shaped(payload):
     plan = dict(plan) if isinstance(plan, dict) else {}
     for key, value in moved.items():
         plan.setdefault(key, value)
+    for key in list(moved) + list(ignored):
         folded.pop(key, None)
+    if ignored:
+        plan.setdefault("ignored_top_level", ignored)
     folded["plan"] = plan
     return folded
 
