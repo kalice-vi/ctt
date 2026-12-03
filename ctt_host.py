@@ -82,7 +82,11 @@ def load_hot(name,path=None):
             HOT.pop(next(iter(HOT)))
         return obj
 
-HOT_MODULES=('ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
+# ctt_runtime belongs here: it holds the state projection every other module reports through, and
+# while it was loaded once and cached for the process's life a long-lived service answered a whole
+# round with the code it imported hours earlier - the run's journal held seven criteria and a
+# finished reviewer loop, the plan it projected was empty, and the file on disk was already right.
+HOT_MODULES=('ctt_runtime','ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
 
 def disk_stamp():
     """Identity of the bytes currently on disk, loaded or not.
@@ -124,7 +128,7 @@ def root():
         from hermes_constants import get_hermes_home
         return get_hermes_home()/'plugin-data/ctt'
     except ImportError:return Path(os.environ.get('HERMES_HOME',Path.home()/'.hermes'))/'plugin-data/ctt'
-def registry():return load('ctt_runtime').Registry(root())
+def registry():return load_hot('ctt_runtime').Registry(root())
 def helper():return load('decision_call',HERE/'skills/ctt/decisions/decision_call.py')
 def service(secret_scope=None):
     """Task-scoped workflow integration; behaviour modules are re-linked on change."""
@@ -160,7 +164,7 @@ def observation_view(state, runtime, limit=12):
     """
     observed = {}
     last_edit = 0
-    module = load('ctt_runtime')
+    module = load_hot('ctt_runtime')
     for row in runtime.journal(state['mission_id']):
         if row.get('kind') != 'tool_observed':continue
         payload = json.loads(row['payload_json'])
@@ -427,7 +431,7 @@ def register(ctx):
         # Write-ahead observation for explicitly state-changing tools. Never replay blindly.
         if str(session_id) in suppressed:
             policy=load_hot('ctt_policy')
-            execution_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+            execution_mutation=load_hot('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
             promotable=tool_name in ('web_search','web_extract','write_file','patch','browser_exec','tool_call') or (tool_name=='terminal' and policy.terminal_promotes(args)) or execution_mutation
             if not promotable:return None
             goal,key=bypassed_intake.pop(str(session_id),('Expanded work','promoted:'+str(tool_call_id)))
@@ -438,7 +442,7 @@ def register(ctx):
                 registry().enable_pyramid(state['mission_id'])
                 registry().checkpoint(state['mission_id'],'intake_features',{'features':{'needs_research':tool_name in ('web_search','web_extract'),'multi_step':True,'lite_candidate':False}})
             suppressed.discard(str(session_id))
-        possible_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+        possible_mutation=load_hot('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
         if tool_call_id and (tool_name in ('write_file','patch','terminal','browser_exec','tool_call') or possible_mutation):
             state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
             if state and not (tool_name=='terminal' and (decision_bookkeeping(args, state) or task_close_bookkeeping(args,state))):
