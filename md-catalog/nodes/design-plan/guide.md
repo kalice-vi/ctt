@@ -59,6 +59,33 @@ Read the answer before advancing. `criteria_count` must be at least 2, and each 
 not, the write did not land: fix the payload, write again. Do not advance on an empty plan, and do not
 write the artifact first.
 
+## Every requirement in the brief gets a criterion, or the plan is short
+
+Before you advance, take the user's request line by line and point each demand at a criterion id.
+Three kinds of demand, and none may be left unmapped:
+
+- an **output** ("a page, and notes") -> a Tier 1 criterion that opens that output;
+- a **mandatory detail** ("animated", "offline", "in Vietnamese") -> a Tier 1 criterion whose
+  `observable` would show its absence;
+- a **relation** ("the rider sits on it", "the total ties to the invoice") -> a Tier 1 criterion
+  whose `relation_and_falsifier` names the contact and what breaks it.
+
+A requirement with no criterion is the most expensive defect in a plan: the artifact is then graded
+against the criteria you happened to choose, not against what was asked, and an artifact that
+satisfies the weak set passes. The output reviewer grades your criteria — it cannot notice a demand
+you never wrote down.
+
+## Tier 3: what you propose, not what you promise
+
+Tier 1 is the promise and Tier 2 is the quality bar; both are graded, and both go to the input
+review. **Tier 3 is a proposal** - the polish you would do with more time, each with its cost - and it
+is the one tier the user decides on. Record it, offer it in one line at delivery, and carry on
+whether or not approval arrives: an unanswered Tier 3 never blocks the work and never fails the
+task.
+
+    {"id": "...", "tier": 3, "statement": "...", "observable": "...",
+     "relation_and_falsifier": "...", "evidence": "...", "cost": "one line"}
+
 ## Write the criteria so they can fail
 
 A criterion no wrong artifact can violate is not a criterion. Write each one so that a person who

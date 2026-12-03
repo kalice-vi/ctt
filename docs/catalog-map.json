@@ -1,377 +1,465 @@
 {
- "generated_from": "md-catalog after the 2026-12-03 cleanup",
- "loader": "ctt_workflows_md.MarkdownCatalog._workflow_path -> '<id>.md' only",
- "deleted": {
-  "steps_md_files": 100,
-  "note": "25 per tree x 4 trees; regenerate only with CTT_EMIT_STEPS=1",
-  "absorbed_nodes": [
-   "test",
-   "test-unverified"
-  ],
-  "absorbed_into": "build-verify"
- },
- "counts": {
-  "nodes": 22,
-  "workflow_files": 17,
-  "nodes_without_checkpoint": 0,
-  "nodes_without_next": 0
- },
- "nodes": [
-  {
-   "node": "authority",
-   "lines": 133,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "build-app",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
+  "generated_from": "md-catalog after the 2026-12-03 cleanup",
+  "loader": "ctt_workflows_md.MarkdownCatalog._workflow_path -> '<id>.md' only",
+  "deleted": {
+    "steps_md_files": 100,
+    "note": "25 per tree x 4 trees; regenerate only with CTT_EMIT_STEPS=1",
+    "absorbed_nodes": [
+      "test",
+      "test-unverified"
+    ],
+    "absorbed_into": "build-verify"
   },
-  {
-   "node": "build-verify",
-   "lines": 108,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "app-development-generic",
-    "creative-asset",
-    "design-2d-game",
-    "fix-app",
-    "general",
-    "website-api"
-   ]
+  "counts": {
+    "nodes": 22,
+    "workflow_files": 17,
+    "nodes_without_checkpoint": 0,
+    "nodes_without_next": 0
   },
-  {
-   "node": "build-write",
-   "lines": 79,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "app-development-generic",
-    "build-app",
-    "creative-asset",
-    "design-2d-game",
-    "fix-app",
-    "general",
-    "website-api"
-   ]
-  },
-  {
-   "node": "contract",
-   "lines": 44,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  },
-  {
-   "node": "data-work",
-   "lines": 36,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "data-transform"
-   ]
-  },
-  {
-   "node": "debugging",
-   "lines": 16,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "fix-app"
-   ]
-  },
-  {
-   "node": "delivery",
-   "lines": 56,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  },
-  {
-   "node": "delivery-emit",
-   "lines": 47,
-   "checkpoint_calls": 1,
-   "advance_call": false,
-   "terminal_page": true,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  },
-  {
-   "node": "design-plan",
-   "lines": 152,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "app-development-generic",
-    "build-app",
-    "creative-asset",
-    "design-2d-game",
-    "document-draft",
-    "general",
-    "operations-generic"
-   ]
-  },
-  {
-   "node": "design-projection",
-   "lines": 70,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "app-development-generic",
-    "creative-asset",
-    "design-2d-game",
-    "document-draft",
-    "general",
-    "operations-generic"
-   ]
-  },
-  {
-   "node": "design-visual",
-   "lines": 55,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "app-development-generic",
-    "creative-asset",
-    "design-2d-game",
-    "document-draft",
-    "general",
-    "operations-generic"
-   ]
-  },
-  {
-   "node": "json-contract",
-   "lines": 16,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "general-json-check"
-   ]
-  },
-  {
-   "node": "marketing",
-   "lines": 16,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "marketing-generic"
-   ]
-  },
-  {
-   "node": "policy",
-   "lines": 74,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "build-app"
-   ]
-  },
-  {
-   "node": "reflection",
-   "lines": 45,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "general"
-   ]
-  },
-  {
-   "node": "research",
-   "lines": 78,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "build-app",
-    "design-2d-game",
-    "document-draft",
-    "general",
-    "marketing-generic",
-    "research-generic",
-    "research-report"
-   ]
-  },
-  {
-   "node": "research-unavailable",
-   "lines": 27,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "design-2d-game",
-    "document-draft",
-    "general",
-    "marketing-generic",
-    "research-generic",
-    "research-report"
-   ]
-  },
-  {
-   "node": "review-input",
-   "lines": 260,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": true,
-   "used_by": [
-    "build-app"
-   ]
-  },
-  {
-   "node": "review-output",
-   "lines": 209,
-   "checkpoint_calls": 4,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "build-app"
-   ]
-  },
-  {
-   "node": "review-process",
-   "lines": 100,
-   "checkpoint_calls": 2,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  },
-  {
-   "node": "review-visual",
-   "lines": 99,
-   "checkpoint_calls": 3,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "accounting-generic",
-    "app-development-generic",
-    "creative-asset",
-    "data-transform",
-    "design-2d-game",
-    "document-draft",
-    "fix-app",
-    "general",
-    "general-json-check",
-    "marketing-generic",
-    "operations-generic",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  },
-  {
-   "node": "source-work",
-   "lines": 32,
-   "checkpoint_calls": 1,
-   "advance_call": true,
-   "terminal_page": false,
-   "used_by": [
-    "account-reconcile",
-    "fix-app",
-    "process-audit",
-    "research-generic",
-    "research-report",
-    "website-api"
-   ]
-  }
- ]
+  "nodes": [
+    {
+      "node": "authority",
+      "lines": 132,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "build-verify",
+      "lines": 116,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "build-write",
+      "lines": 79,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "contract",
+      "lines": 44,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "data-work",
+      "lines": 36,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "data-transform"
+      ]
+    },
+    {
+      "node": "debugging",
+      "lines": 16,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "fix-app"
+      ]
+    },
+    {
+      "node": "delivery",
+      "lines": 56,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "delivery-emit",
+      "lines": 47,
+      "checkpoint_calls": 1,
+      "advance_call": false,
+      "terminal_page": true,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "design-plan",
+      "lines": 179,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "design-projection",
+      "lines": 70,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "app-development-generic",
+        "creative-asset",
+        "design-2d-game",
+        "document-draft",
+        "general",
+        "operations-generic"
+      ]
+    },
+    {
+      "node": "design-visual",
+      "lines": 55,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "app-development-generic",
+        "creative-asset",
+        "design-2d-game",
+        "document-draft",
+        "general",
+        "operations-generic"
+      ]
+    },
+    {
+      "node": "json-contract",
+      "lines": 16,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "general-json-check"
+      ]
+    },
+    {
+      "node": "marketing",
+      "lines": 16,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "marketing-generic"
+      ]
+    },
+    {
+      "node": "policy",
+      "lines": 74,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "reflection",
+      "lines": 45,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "general"
+      ]
+    },
+    {
+      "node": "research",
+      "lines": 78,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "research-unavailable",
+      "lines": 27,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "design-2d-game",
+        "document-draft",
+        "general",
+        "marketing-generic",
+        "research-generic",
+        "research-report"
+      ]
+    },
+    {
+      "node": "review-input",
+      "lines": 263,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": true,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "review-output",
+      "lines": 212,
+      "checkpoint_calls": 4,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "build-app",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "review-process",
+      "lines": 100,
+      "checkpoint_calls": 2,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "review-visual",
+      "lines": 99,
+      "checkpoint_calls": 3,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "accounting-generic",
+        "app-development-generic",
+        "creative-asset",
+        "data-transform",
+        "design-2d-game",
+        "document-draft",
+        "fix-app",
+        "general",
+        "general-json-check",
+        "marketing-generic",
+        "operations-generic",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    },
+    {
+      "node": "source-work",
+      "lines": 32,
+      "checkpoint_calls": 1,
+      "advance_call": true,
+      "terminal_page": false,
+      "used_by": [
+        "account-reconcile",
+        "fix-app",
+        "process-audit",
+        "research-generic",
+        "research-report",
+        "website-api"
+      ]
+    }
+  ]
 }

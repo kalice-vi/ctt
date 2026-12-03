@@ -33,9 +33,9 @@ Two consequences, and they are the whole point of this page:
 - **A file delivered without them is scored as a failed task**, however good the file looks. It
   is not a smaller task that still counts, and the missing pieces are not made up for by length
   or polish.
-- **Nothing here blocks you.** No gate refuses your write, and no step is a permission. The cost
-  of skipping a page is the score, not a refusal — which is why skipping is easy to do and easy
-  to regret.
+- **No gate refuses your write, and no step is a permission** — but "the gate will not stop me"
+  is not a reason to skip. The order is what makes the artifact gradeable: what is not written
+  down cannot be reviewed, and what is not reviewed does not count.
 
 The pages that record these are named in the workflow's step table, in order. Read them the way
 you read this one, and keep the plan current as you go.
@@ -85,10 +85,9 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=<this page>, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Nothing blocks you from writing the artifact now - and writing it now is the mistake. A file
-produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
-read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
-page first.
+and the two review loops. You may write the artifact at any moment - the runtime will not stop you - but a file produced
+before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to read, so
+it counts for nothing however good it looks. Keep going, in this order.
 
 ## One goal is one mission, and delegation inherits it
 

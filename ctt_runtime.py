@@ -2474,13 +2474,29 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
                     % (progress.get('criteria', 0), progress.get('tier1', 0), progress.get('tier2', 0)))
         bits.append('reviews recorded %d of 2' % progress.get('reviews_ran', 0))
         where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
-    return (' Workflow %r is open at page %r (selection %s).%s Nothing is blocked: write, run and '
-            'read whatever the task needs, and no step is a permission. But this page is read, not '
-            'skipped - clear it by reading it: ctt_workflow(action="page", page_id=%r), then '
-            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[...]). Clearing it is '
-            'what records what the page exists to produce - the criteria on design-plan, the reviews '
-            'on the review pages - and each page after it is read the same way. Producing the '
-            'artifact without reading those pages is allowed and is scored as a failed task, not as '
-            'a blocked one: a file with no criteria and no review is not the task that was asked '
-            'for.'
-            % (workflow, page, (selection_hash or '')[:12], where, page, page))
+    # The shim supplies 'remaining', not 'next', and returns no progress at all unless the
+    # bench flag is on - so derive the next page from either, and never claim to be the last
+    # page on a guess.
+    nxt = None
+    if isinstance(progress, dict) and progress:
+        nxt = progress.get('next') or (progress.get('remaining') or [None])[0]
+    if nxt:
+        move = (" Next page: %r. Clear this one first: ctt_workflow(action=\"page\", page_id=%r), "
+                "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...]) - the "
+                "next page is what follows, so an advance names where you are, not where you are "
+                "going." % (nxt, page, page))
+    elif isinstance(progress, dict) and progress:
+        move = (" This is the last page. Nothing follows it: ctt_workflow(action=\"page\", "
+                "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, "
+                "source_tool_call_ids=[...]) closes the walk." % (page, page))
+    else:
+        move = (" Clear it, then advance: ctt_workflow(action=\"page\", page_id=%r), then "
+                "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...])."
+                % (page, page))
+    return (' Workflow %r is open at page %r (selection %s).%s No step is a permission and this page '
+            'is read, not skipped.%s Clearing the page is what records what it exists to produce - '
+            'the criteria on design-plan, both reviews on the review pages. Writing the artifact '
+            'before those pages are read is the expensive mistake: it gets graded against criteria '
+            'nobody wrote, by a reviewer with nothing to read, so it scores nothing however good it '
+            'looks. There is no gate here - there is a cost, and it is paid at review.'
+            % (workflow, page, (selection_hash or '')[:12], where, move))

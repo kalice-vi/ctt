@@ -24,10 +24,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 1 | authority | `nodes/authority` | always — first, once per task: who decides and what a gate may do |
 | 2 | policy | `nodes/policy` | always — before research: the rules this run is held to, and the reuse posture |
 | 3 | research | `nodes/research` | always — what already exists that serves this task, and what must be vetted before use |
-| 4 | design-plan | `nodes/design-plan` | always — the plan, with Tier 1 / Tier 2 criteria and typed relations |
-| 5 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user here |
-| 6 | build | `nodes/build-write` | always — you are about to write the artifact; build, test and fix until it does what the plan says |
-| 7 | review-output | `nodes/review-output` | always — the artifact review loop, graded against all three tiers |
+| 4 | design-plan | `nodes/design-plan` | always — you are planning before building|
+| 5 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+| 6 | build | `nodes/build-write` | always — you are about to write the artifact|
+| 7 | review-output | `nodes/review-output` | always — the artifact review loop; open the artifact itself and grade it against all three tiers|
 
 ## Why this plan is seven rows and not seventeen
 

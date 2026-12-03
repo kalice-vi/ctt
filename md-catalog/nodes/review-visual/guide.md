@@ -58,7 +58,7 @@ A visual claim made without looking at the rendering is a guess. Record what you
     ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-visual",
              payload={"plan": {"review_loops": {"visual": {"ran": 1, "size": "<w>x<h>",
                  "verdict": "PASS|FAIL",
-                 "findings": [{"criterion": "<id>", "saw": "<what is in the rendering>",
+                 "findings": [{"id": "<criterion id>", "saw": "<what is in the rendering>",
                                "expected": "<what the criterion asks>"}]}}}})
 
 Open the artifact at the size the user will see it, not at the size that makes it look right. Copy the

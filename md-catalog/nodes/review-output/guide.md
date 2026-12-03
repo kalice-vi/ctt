@@ -8,12 +8,15 @@ bicycle had **no chain at all**, because a chain missing is invisible in code an
 render. Capture the artifact with the browser tool, look at the image, and only then say whether
 the criterion holds. A verdict reached without looking is `UNVERIFIED`, not `PASS`.
 
-- The output review **must** look at the produced artifact — open it, capture it, read it back —
-  and record the loop in `plan.review_loops.output` with at least `{n, reviewer, verdict}`.
+- The output review **must** look at the produced artifact — open it, capture it, read it back.
+  A loop recorded with only `{n, reviewer, verdict}` is a claim, not a review. Record
+  `{n, reviewer, verdict, artifact, findings}`: `artifact` is the exact path or handle you opened,
+  and `findings` names each Tier 1 criterion with the contact or measurement you saw. A loop whose
+  `findings` is empty while Tier 1 has criteria is not a review and does not close this page.
 - A verdict that was never recorded did not happen: reading this page and writing nothing to the
   plan fails this step.
 - Checks that answer none of the plan's criteria are not evidence. For each Tier 1 criterion, the
-  recorded check must show what that criterion says in its `observe`.
+  recorded check must show what that criterion says in its `observable`.
 - If a check refuses or errors, **find the cause and report it**; do not drop the review and do not
   deliver as if it passed.
 - **Write the loop into the plan** — a review that is not in `plan.review_loops.output` did not
@@ -43,7 +46,7 @@ Never the build log, your intentions, your own confidence, or a previous review'
 
 Every criterion in the plan carries its own state, and the review updates that state in place:
 
-    { id, tier, statement, observe, threshold,
+    { id, tier, statement, observable, relation_and_falsifier, evidence,
       status: open | met | failed | unverified,
       findings: [ { loop, reviewer, verdict, where, note } ] }
 

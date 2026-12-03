@@ -30,10 +30,16 @@ generated markup is usually enough — and assert each label sits fully inside t
 a margin, and shares no area with another label or with the art it names. Keep the checker
 output with the deliverable notes.
 
-## Do not impose this on a simple task
+## Do not impose this on a simple task - but never lower the bar to pass
 
 A straightforward objective task does not need the rendered-art loop. Match the rigour to
 what the user will actually judge.
+
+What this permission does **not** cover: re-scoping a Tier 1 criterion, softening a threshold, or
+dropping a check because it is inconvenient or because the artifact already failed it. That is moving
+the goalposts, and it is worse than an honest unverified - the reviewer will re-grade the original
+criterion and the mismatch is a failed task. When a check fails, either fix the artifact or record
+the criterion `unverified` with the reason and what would unblock it.
 
 
 ## Where this page sits
@@ -105,4 +111,6 @@ One entry per decisive check; `observed` quotes the output, not your conclusion;
 run is `"pass": false` with `unverified` filled in, never omitted. A criterion with no entry here is
 unverified, and the output reviewer will say so.
 
-Then advance to `review-process` - writing the artifact was never the end of the task.
+Then advance to `review-output`, the page this workflow puts next - writing the artifact was never
+the end of the task. (Where a workflow lists `review-process` before it, that page comes first; the
+table in the workflow you are walking is the order, and no workflow ends without `review-output`.)

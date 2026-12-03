@@ -734,7 +734,14 @@ class WorkflowService:
         if not valid:
             ranking = [{'id': c['id'], 'score': None, 'confidence': None} for c in eligible]
             result = {}
-        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence')} for x in ranking]
+        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence'),
+                    # The summary travels with the rank. A rank that returns only a hash left the
+                    # main model nothing to read: rounds 66-73 ranked, found no preview text, and
+                    # went straight to writing the artifact without ever opening a page.
+                    'summary': options.get(x['id'], ''),
+                    'pages': (self.catalog.preview(gate, x['id'], tier).get('steps')
+                              if x['id'] in options else None)}
+                   for x in ranking]
         receipt = result.get('receipt') or {}
         if receipt.get('request_id'):
             state = self._ensure_receipt(state, receipt)
@@ -752,7 +759,10 @@ class WorkflowService:
                 'needs_review': bool(result.get('needs_review', True)),
                 'missing_previews': missing, 'revision': menu['revision'],
                 'menu_fingerprint': menu['fingerprint'], 'selection_guidance': self.SELECTION_GUIDANCE,
-                'next': 'NEXT: inspect the highest-ranked summary; choose only if sufficiently suitable, otherwise inspect the next or compose.',
+                'next': 'NEXT: read the summary on the first ranking entry. If it fits the whole goal, '
+                        'select it by id with a one-line rationale; if it does not, read the next '
+                        'summary, or compose. Do not write the artifact before a workflow is selected - '
+                        'an unselected run has no plan and no reviews.',
                 'state': state}
 
     def inspect(self, state, args=None):

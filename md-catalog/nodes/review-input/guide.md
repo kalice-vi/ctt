@@ -17,9 +17,12 @@ intend to say. A reviewer that reads your justification grades your justificatio
   not seen your reasoning) **on this mission**: give it this mission's id, and have it return findings
   keyed by criterion id. It never calls `ctt_task(action="begin", force_new=true)` - a reviewer that
   starts its own mission cannot see these criteria, and its review does not count.
-"No independent sub-agent reviewer was available" is **not** an acceptable outcome and does not
-  close this step. `delegate_task` is available in this session; if it errors, **find the cause,
-  fix it, and report what happened** — do not record the loop as skipped and move on.
+`delegate_task` is available in this session. If it errors, **find the cause, fix it, and report
+  what happened** - a delegation failure is a problem to solve, not a note to write down.
+  If independent review is genuinely impossible after that attempt, you do **not** stop: record the
+  loop as `{"n": 1, "reviewer": "self", "independent": false, "why": "<what failed>"}`, say plainly
+  in the loop that it was self-assessed, and keep working. Self-assessment withholds the *approval*
+  a reviewed plan earns - it never withholds permission to continue.
 - Record the loop in `plan.review_loops.input` with at least `{n, reviewer, verdict}` per pass. An
   input review with no recorded loop means the review never happened, and the task fails this step
   even if the artifact is finished.
@@ -190,7 +193,7 @@ works, good* is not observable - it fails, automatically, without further argume
 
     ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
              payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": <n>,
-                        "loops": [{"n": 1, "reviewer": "<sub-agent or self>",
+                        "loops": [{"n": 1, "reviewer": "<sub-agent | self, if no sub-agent was possible>",
                                    "verdict": "PASS|FAIL", "findings": [...], "dispositions": [...]}]}}}})
 
 **Zero findings is a claim, not a default.** It means you applied the falsifier test to every Tier 1
