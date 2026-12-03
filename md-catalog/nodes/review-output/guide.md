@@ -10,6 +10,10 @@
   recorded check must show what that criterion says in its `observe`.
 - If a check refuses or errors, **find the cause and report it**; do not drop the review and do not
   deliver as if it passed.
+- A criterion that says one thing acts on another (rides, holds, carries, plugs into, feeds, sits
+  on) is met by the **relationship**, not by both objects existing. Check the contact: feet on the
+  pedals and body on the saddle, hand on the handle, plug in the socket. Two objects side by side
+  is the failure this rule exists to catch, and it is the most common one.
 
 Read this after the artifact exists and after the test page. This reviews the **artifact**, not
 the plan and not the process.
