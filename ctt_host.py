@@ -449,10 +449,6 @@ def register(ctx):
                 registry().checkpoint(state['mission_id'],'tool_intent',{'tool_call_id':tool_call_id,'tool_name':tool_name},'intent:'+str(tool_call_id))
         return None
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
-        if tool_name in ('write_file','patch','terminal'):
-            try:_trace('POST tool=%s suppressed=%s'%(tool_name,str(session_id) in suppressed),
-                       registry().resolve(session_id=session_id or '',host_task_id=task_id or ''))
-            except Exception:_trace('POST tool=%s'%tool_name)
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
         # Semantic verification remains explicit; observer result alone cannot certify pass.
@@ -473,28 +469,6 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
-    def _trace(line,state=None):
-        """Record one artifact call as an event, and as a file, and never raise.
-
-        The file was the first instrument and it never appeared, even though the same
-        post_tool_call that calls this provably runs (its tool_observed events are in the
-        database). Rather than keep guessing which directory the arm's process resolves, the
-        line goes into the event stream the plugin already writes, which is observable with a
-        query and cannot be lost to a path. The file is kept because it costs nothing.
-        """
-        try:
-            if state:
-                registry().checkpoint(state['mission_id'],'note',{'hook_trace':line},
-                                      'hook_trace:%s:%d'%(line.split(' ')[0],time.time_ns()))
-        except Exception:
-            pass
-        for base in (str(root()),str(Path.cwd())):
-            try:
-                with open(base+'/hook-trace.log','a',encoding='utf-8') as fh:
-                    fh.write(time.strftime('%H:%M:%S ')+line+chr(10))
-            except Exception:
-                pass
-
     # Tools whose result is a confirmation the model reads before it continues. Only these
     # carry the note: they are the calls that produce or change the artifact, and a page
     # left open at one of them is the failure this hook exists to prevent. Appending to a
@@ -509,17 +483,13 @@ def register(ctx):
         """
         out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
         if out is not None:result=out
-        note='';_probe_state=[None]
+        note=''
         try:
             if tool_name in ARTIFACT_TOOLS and str(session_id) not in suppressed:
                 state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
-                _probe_state[0]=state
                 note=_open_page(state).strip() if state else ''
-        except Exception as exc:
+        except Exception:
             note=''
-            _trace('error tool=%s %r'%(tool_name,exc))
-        if tool_name in ARTIFACT_TOOLS:
-            _trace('TRANSFORM tool=%s suppressed=%s note=%d'%(tool_name,str(session_id) in suppressed,len(note)),_probe_state[0])
         if not note:return out
         if isinstance(result,str):
             return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result else out
