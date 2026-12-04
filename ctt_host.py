@@ -501,7 +501,14 @@ def register(ctx):
         admission=load_hot('ctt_policy').admission(user_message)
         if not admission['admit']:
             suppressed.add(str(session_id));bypassed_intake[str(session_id)]=(goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()))
-            return {'context':'CTT bypass: '+admission['reason']+'. Answer directly; do not create CTT state or call its Decision helper. Normal tool/skill/safety requirements still apply.'}
+            bypass = 'CTT bypass: '+admission['reason']+'. Answer directly; do not create CTT state or call its Decision helper. Normal tool/skill/safety requirements still apply.'
+            # Third early return, same lost report: handles are freed above, and a bypass turn is
+            # exactly what a completion notice on a finished background job produces. Without
+            # this the model is told to "answer directly" while the thing it was waiting on has
+            # silently finished.
+            if released:
+                bypass += ' Released finished background handles: ' + ', '.join(released) + '.'
+            return {'context':bypass}
         suppressed.discard(str(session_id))
         current=registry().resolve(session_id=str(session_id),host_task_id=task_id or '')
         if current and not available:
@@ -509,6 +516,11 @@ def register(ctx):
             # Keep exact ownership; explicit begin is the new-task boundary.
             info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."+_open_page(current)
             fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
+            # This branch returns before the machinery notice below, so a handle released above
+            # would free silently: the report is the only evidence the model gets that the
+            # background operation it is waiting on is gone. Carry it here too.
+            if released:
+                fallback += ' Released finished background handles: ' + ', '.join(released) + '.'
             return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
         if load_hot('ctt_policy').machinery_text(user_message):
             # Machinery prose is a log line, not a request: create nothing from it.
