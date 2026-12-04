@@ -4,11 +4,11 @@ Same brief for all three arms (`sha256 e686891e…bf53ed`, byte-identical), same
 `gpt-6-luna-silicloud` on `vilao`, 1200 s budget, 100 turns. The only difference is the profile,
 which is what carries the plugin and the skills:
 
-| profile | treatment | plugin loaded |
-|---|---|---|
-| `bmnonesol` | none | — |
-| `bmspowersol` | superpowers | superpowers 7.0.1 |
-| `bmcttsol` | ctt | ctt 3.4.7 |
+| profile | treatment | plugin loaded | catalog |
+|---|---|---|---|
+| `bmnonesol` | none | — | n/a |
+| `bmspowersol` | superpowers | superpowers 7.0.1 | n/a |
+| `bmcttsol` | ctt | ctt 3.4.7 | markdown (profile marker) |
 
 Two of the three produced a village map. The third produced nothing, twice, and both times
 blamed the harness.
@@ -84,6 +84,11 @@ shared install. It was doing the latter, so receipts named 3.4.7 for runs that l
 `docs/benchmark/round10/RESULT.md` carries the same defect, saying 3.4.0 while `launch.json` beside
 it recorded 3.3.5. The profiles are now synced to the release before the arms run, and a dry run
 prints the version that will actually load.
+
+It now also records the catalog and where that value came from. Round 23 ran `markdown`, resolved
+from a `catalog` marker file under `bmcttsol/plugin-data/ctt/` — the same catalog round 10 pinned
+with an explicit `CTT_CATALOG=markdown`, which its receipts never recorded. A run whose catalog is
+inferred is not reproducible from its own JSON.
 
 The arm also runs the plugin copy inside `bmcttsol`, which is why the sync matters: a receipt that
 names code the arm never executed makes an unreproducible comparison look documented.

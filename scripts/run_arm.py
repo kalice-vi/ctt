@@ -54,6 +54,27 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def catalog_mode(profile_dir):
+    """The catalog the run will read, resolved the way the plugin resolves it.
+
+    CTT_CATALOG wins, then a `catalog` marker file under the profile's plugin-data, then the
+    plugin's own default. Round 10 pinned CTT_CATALOG=markdown in its launcher and never recorded
+    it in the receipts, so its numbers cannot be reproduced from the JSON alone.
+    """
+    env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
+    if env in ('json', 'markdown'):
+        return env, 'env'
+    marker = profile_dir / 'plugin-data/ctt/catalog'
+    try:
+        if marker.is_file():
+            value = marker.read_text(encoding='utf-8').strip().lower()
+            if value in ('json', 'markdown'):
+                return value, 'marker'
+    except OSError:
+        pass
+    return 'json', 'default'
+
+
 def plugin_version(profile_dir):
     """The version of the plugin that arm will actually load.
 
@@ -120,9 +141,11 @@ def main():
     shutil.copy2(brief, work / 'BRIEF.md')
 
     version = plugin_version(profile_dir)
+    catalog, catalog_source = catalog_mode(profile_dir)
     plan = {
         'arm': args.arm, 'topic': topic, 'treatment': treatment, 'round': args.round,
         'profile': profile, 'plugin_version': version,
+        'catalog': catalog, 'catalog_source': catalog_source,
         'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),

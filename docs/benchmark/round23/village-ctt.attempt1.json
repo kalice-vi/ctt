@@ -5,6 +5,8 @@
   "round": 23,
   "profile": "bmcttsol",
   "plugin_version": "3.4.7",
+  "catalog": "markdown",
+  "catalog_source": "marker",
   "model": "gpt-6-luna-silicloud",
   "provider": "vilao",
   "max_turns": 100,
@@ -17,5 +19,6 @@
   "timeout": false,
   "elapsed_seconds": 123.07,
   "artifact": null,
-  "files": []
+  "files": [],
+  "catalog_note": "Resolved from the profile marker after the run; the launcher did not record it at the time. Same catalog round10 pinned via CTT_CATALOG."
 }

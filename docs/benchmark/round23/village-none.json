@@ -5,6 +5,8 @@
   "round": 23,
   "profile": "bmnonesol",
   "plugin_version": "3.4.7",
+  "catalog": null,
+  "catalog_source": "not-applicable",
   "model": "gpt-6-luna-silicloud",
   "provider": "vilao",
   "max_turns": 100,
