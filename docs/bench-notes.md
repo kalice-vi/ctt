@@ -46,3 +46,23 @@ unproven ones explicitly and says to send `criterion_id`.
 The note states what remains and stops naming further calls once the goal is met. It never blocks a
 turn and never asks for permission - Hermes' own goal loop remains the mechanism that keeps a run
 alive across turns.
+
+## An arm's plugin version is the one in its profile, not the shared install
+
+`round10/RESULT.md` says the arms ran plugin 3.4.0. They did not: `launch.json` beside it recorded
+3.3.5 for the same cohort, and the profiles still hold their own frozen copies (city 3.4.0, village
+3.4.5 as of round 23). An arm runs with `HERMES_HOME` set to its profile, so the plugin it loads is
+`<profile>/plugins/ctt/.hermes-plugin` - not the shared `plugins/` tree the launcher was reading.
+Both numbers were "true" about a different directory, and neither was true about the run.
+
+The consequence is not cosmetic. Round 23's first `village-ctt` attempt produced no artifact: its
+transcript shows the model's own heredoc failing (`unexpected EOF while looking for matching '`),
+then giving up and reporting that "the CTT workflow gate then prevented further terminal
+commands". The gate had not blocked anything - `pwd` in the same run returned exit 0 with the right
+directory, and the only thing CTT added to any terminal result was a page note prefixed to the
+output. It was an arm reporting a harness fault for its own quoting bug, and the receipt could not
+have caught it because it recorded the version of code that never ran.
+
+`scripts/run_arm.py` now resolves the version from the profile the arm will load, and the profiles
+are synced to the release before the arms run. A receipt that names the wrong version is worse than
+no receipt: it makes an unreproducible comparison look documented.

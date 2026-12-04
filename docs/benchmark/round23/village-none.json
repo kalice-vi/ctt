@@ -1,0 +1,36 @@
+{
+  "arm": "village-none",
+  "topic": "village",
+  "treatment": "none",
+  "round": 23,
+  "profile": "bmnonesol",
+  "plugin_version": "3.4.7",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "brief": "round10/runs/village-ctt/BRIEF.md",
+  "brief_sha256": "e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed",
+  "work": "round23/runs/village-none",
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 113.31,
+  "artifact": {
+    "name": "village.svg",
+    "size": 11393,
+    "sha256": "e5e6312230f46f6ebff244349cc026c8a61632eb0c3597ea24356758f8f87c09"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 1248,
+      "sha256": "60be19d4056caa3ab41189d4aed15c675f21820eabb607b318b05743fedc079f"
+    },
+    {
+      "name": "village.svg",
+      "size": 11393,
+      "sha256": "e5e6312230f46f6ebff244349cc026c8a61632eb0c3597ea24356758f8f87c09"
+    }
+  ]
+}

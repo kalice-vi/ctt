@@ -1,0 +1,200 @@
+"""Run one benchmark arm and write a receipt.
+
+Reconstruction of the round-10 launcher, which lived only in a scratch directory. Every field
+here is read from something that still exists - the profile config, the brief on disk, the
+plugin's own plugin.yaml - so a receipt cannot claim a configuration nobody can check. It
+refuses to run if a brief's hash does not match the cohort's, because an arm run against a
+different brief is not an arm.
+
+Usage:
+    python run_arm.py village-ctt --round 23 [--dry-run]
+
+Arm naming: <topic>-<treatment>, treatment in {none, superpowers, ctt}.
+Treatment selects the Hermes profile; the profile is what carries the plugin and the skills.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+COHORT = Path(os.environ.get(
+    'CTT_BENCH_COHORT',
+    str(Path.home() / 'AppData/Local/hermes/cache/scratch/'
+        'ctt-svg-village-20261128/animated-svg')))
+HERMES_HOME_DIR = Path(os.environ.get(
+    'HERMES_HOME', str(Path.home() / 'AppData/Local/hermes')))
+PROFILES = {
+    'none': 'bmnonesol',
+    'superpowers': 'bmspowersol',
+    'ctt': 'bmcttsol',
+}
+PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
+HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
+
+MAX_TURNS = 100
+RUN_BUDGET = 1200
+
+# The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
+# the comparison would silently stop being matched.
+BRIEF_SHA = {
+    'village': 'e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed',
+    'city': '9c054701605d44de34420eb6fd84df940c87a441d60076a473404e6a3ef3a409',
+    'harbour': '78b6df746f967f5e3b563623cf299900ad3fbc3e48744f1588a7c8aaa5b1869',
+}
+
+ARTIFACT_HINT = {'village': 'village.svg', 'city': 'district.svg', 'harbour': 'harbour.svg'}
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def plugin_version(profile_dir):
+    """The version of the plugin that arm will actually load.
+
+    An arm runs with HERMES_HOME pointed at its own profile, so the plugin it loads is
+    <profile>/plugins/<name>, not the shared install. Reading the shared one reported 3.4.7 for a
+    run that loaded 3.4.5 - a receipt naming code the arm never ran. Round 10 has the same
+    defect: its JSON says 3.4.0 while launch.json recorded 3.3.5 for the same runs.
+    """
+    for candidate in sorted((profile_dir / 'plugins').glob('ctt/.hermes-plugin/plugin.yaml')) \
+            if (profile_dir / 'plugins').exists() else []:
+        text = candidate.read_text(encoding='utf-8')
+        for line in text.splitlines():
+            if line.startswith('version:'):
+                return line.split(':', 1)[1].strip().strip('"\'')
+    # No profile copy means the shared install is what resolves.
+    shared = PLUGIN / 'plugin.yaml'
+    if shared.exists():
+        for line in shared.read_text(encoding='utf-8').splitlines():
+            if line.startswith('version:'):
+                return line.split(':', 1)[1].strip().strip('"\'')
+    return None
+
+
+def find_brief(topic, round_no):
+    """The brief is the file whose hash matches, wherever it ended up in the cohort tree."""
+    exact = COHORT / 'briefs' / topic / 'BRIEF.md'
+    if exact.exists() and sha256(exact) == BRIEF_SHA[topic]:
+        return exact
+    for path in sorted(COHORT.rglob('BRIEF.md')):
+        if sha256(path) == BRIEF_SHA[topic]:
+            return path
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('arm')
+    ap.add_argument('--round', type=int, required=True)
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--max-turns', type=int, default=MAX_TURNS)
+    ap.add_argument('--budget', type=int, default=RUN_BUDGET)
+    args = ap.parse_args()
+
+    topic, _, treatment = args.arm.partition('-')
+    if treatment not in PROFILES:
+        sys.exit('unknown treatment %r in arm %r' % (treatment, args.arm))
+    if topic not in BRIEF_SHA:
+        sys.exit('unknown topic %r' % topic)
+
+    profile = PROFILES[treatment]
+    profile_dir = Path(os.environ.get(
+        'CTT_BENCH_PROFILES',
+        str(Path.home() / 'AppData/Local/hermes/profiles'))) / profile
+    if not profile_dir.exists():
+        sys.exit('profile missing: %s' % profile_dir)
+
+    brief = find_brief(topic, args.round)
+    if brief is None:
+        sys.exit('no BRIEF.md in the cohort matches %s against sha %s'
+                 % (topic, BRIEF_SHA[topic]))
+
+    work = COHORT / ('round%d' % args.round) / 'runs' / args.arm
+    work.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(brief, work / 'BRIEF.md')
+
+    version = plugin_version(profile_dir)
+    plan = {
+        'arm': args.arm, 'topic': topic, 'treatment': treatment, 'round': args.round,
+        'profile': profile, 'plugin_version': version,
+        'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
+        'max_turns': args.max_turns, 'run_budget': args.budget,
+        'brief': str(brief), 'brief_sha256': sha256(brief),
+        'work': str(work),
+    }
+
+    if args.dry_run:
+        print(json.dumps(plan, indent=1))
+        return
+
+    env = dict(os.environ)
+    # The profile directory IS the home: that is what selects its config, its plugins and its
+    # .env. HERMES_PROFILE alone leaves HERMES_HOME pointing at the shared tree.
+    env['HERMES_HOME'] = str(profile_dir)
+    env['HERMES_PROFILE'] = profile
+    env['CTT_BENCH_PROFILE'] = profile
+    # A bench arm must not inherit an interactive approval expectation.
+    env.pop('HERMES_YOLO_MODE', None)
+
+    prompt = (work / 'BRIEF.md').read_text(encoding='utf-8')
+    cmd = [str(HERMES), '-z', prompt, '--yolo', '--in', str(work),
+           '-m', 'gpt-6-luna-silicloud', '--provider', 'vilao']
+
+    started = time.time()
+    timed_out = False
+    try:
+        proc = subprocess.run(cmd, cwd=str(work), env=env, timeout=args.budget,
+                              capture_output=True, text=True, encoding='utf-8',
+                              errors='replace')
+        rc, out, err = proc.returncode, proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        rc = None
+        out = (exc.stdout or '') if isinstance(exc.stdout, str) else ''
+        err = (exc.stderr or '') if isinstance(exc.stderr, str) else ''
+    elapsed = time.time() - started
+
+    (work / 'stdout.log').write_text(out or '', encoding='utf-8', errors='replace')
+    (work / 'stderr.log').write_text(err or '', encoding='utf-8', errors='replace')
+
+    artifacts = []
+    for path in sorted(work.iterdir()):
+        if path.is_file() and path.suffix.lower() in ('.svg', '.md', '.html', '.py', '.json') \
+                and path.name != 'BRIEF.md':
+            artifacts.append({'name': path.name, 'size': path.stat().st_size,
+                              'sha256': sha256(path)})
+
+    hint = ARTIFACT_HINT[topic]
+    artifact = next((a for a in artifacts if a['name'] == hint), None)
+
+    receipt = dict(plan)
+    receipt.update({
+        'session_id': _session_id(out),
+        'returncode': rc, 'timeout': timed_out,
+        'elapsed_seconds': round(elapsed, 2),
+        'artifact': artifact,
+        'files': artifacts,
+    })
+    out_path = COHORT / ('round%d' % args.round) / ('%s.json' % args.arm)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+    print(json.dumps(receipt, indent=2))
+
+
+def _session_id(text):
+    for line in (text or '').splitlines():
+        if 'session' in line.lower() and ':' in line:
+            tail = line.rsplit(':', 1)[-1].strip()
+            if len(tail) > 20:
+                return tail
+    return None
+
+
+if __name__ == '__main__':
+    main()

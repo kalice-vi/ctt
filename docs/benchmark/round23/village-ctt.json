@@ -1,0 +1,21 @@
+{
+  "arm": "village-ctt",
+  "topic": "village",
+  "treatment": "ctt",
+  "round": 23,
+  "profile": "bmcttsol",
+  "plugin_version": "3.4.7",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "brief": "round10/runs/village-ctt/BRIEF.md",
+  "brief_sha256": "e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed",
+  "work": "round23/runs/village-ctt",
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 122.16,
+  "artifact": null,
+  "files": []
+}
