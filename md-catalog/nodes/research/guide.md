@@ -72,12 +72,10 @@ When you have done that, advance:
 `ctt_workflow(action="next", page_id=research, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Do not write the artifact yet. The runtime will not stop you, and that is exactly why this
-sentence exists: a file produced before the plan is worthless to the grade, and the time spent
-on it is lost work, not progress. A file
-produced before the plan exists is graded against criteria nobody wrote, by a reviewer with nothing to
-read, so it scores zero however good it looks. There is no gate here; there is a cost. Read the next
-page first.
+and the two review loops. You may write the artifact at any point; nothing stops you and nothing is
+withheld for finishing early. What the plan pages buy is a better artifact — the criteria they record
+are the ones review grades against, and work done before the plan exists tends to get graded against
+criteria nobody wrote. Reading the next page first is the cheaper order, not an obligation.
 
 ## Where this page ends
 

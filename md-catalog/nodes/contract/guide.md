@@ -1,4 +1,12 @@
+# Contract: what the task actually asks for
+
+Read this once, before planning. The contract is the floor everything else is graded against.
+
+## State the outcomes
+
 State all requested outcomes, their intended formats, acceptance checks and explicit constraints. Treat a document followed by a code edit, or a report and a data export, as additive work unless the user actually offered alternatives. A one routing label describes where to begin; it is not the whole task. The main model interprets the user's own language and keeps independent outcomes in the contract, even if their number exceeds a menu or parser limit. For a long list, keep a compact durable inventory and work in batches without silently dropping items. Record the evidence each outcome needs and mark any unavailable essential check unverified. Keep the contract neutral and short; do not invent domain authority or side-effect approval.
+
+## The mandatory floor
 
 List the criteria the user's own words make mandatory and mark them required: they are the floor, and you may not drop, relax or silently reinterpret one. The rest of the quality bar is allowed to grow as you learn: add a criterion only with its reason (an ambiguity resolved, research, a user clarification), write it before the next attempt, and never add one that merely describes what you have already produced. A comparative or experiential goal ("better than what exists", "feels premium", "holds a viewer") needs a measurable proxy and the observation that would falsify it. Criteria can be added, never quietly removed; relaxing a required criterion is the user's decision, not yours.
 

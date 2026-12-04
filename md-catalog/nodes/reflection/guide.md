@@ -1,3 +1,9 @@
+# Reflection: name the weakness and the change
+
+Read this after Verify, when the point is to improve the next pass rather than re-describe this one.
+
+## What a retro has to contain
+
 The main model reviews the actual instructions and work after artifact Verify: name each weakness and a concrete change, use only observed checks, rework and measured instruction or step counts, and do targeted research (license, version, dependency compatibility, actual tests) before proposing. Keep or reuse existing material; a child candidate needs two observed checks and one independent candidate test with actual coverage_before/coverage_after/regression_count integers. Instructions come before phases; completion metrics are not measured savings. Route core changes as a proposal only. Prefer keeping or reusing existing material. Propose a child candidate only with observed, hash-bound validation and no regression; route core changes as a proposal.
 
 

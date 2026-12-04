@@ -1,3 +1,7 @@
+# Debugging: find the cause before the fix
+
+Read this when a check fails and the cause is not already obvious.
+
 Reproduce the failure, read the real error output, form one hypothesis, then make the smallest fix. Re-run the same check and report the observed result.
 
 
