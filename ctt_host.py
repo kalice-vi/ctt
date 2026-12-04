@@ -415,6 +415,24 @@ def register(ctx):
             return service().observe_evidence(state,tool_name,tool_call_id) or state
         except Exception:
             return state
+    def _trace(state, msg):
+        """One line per decision on the open-the-gate path, appended where the plugin can read it.
+
+        Not a gate and not user-visible: without it a run in which the gate never opened is
+        indistinguishable from a run in which there was nothing to open, which is how three rounds
+        were spent on the wrong hypothesis.
+        """
+        try:
+            import datetime
+            log = root()/'self_start.log'
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open('a', encoding='utf-8') as fh:
+                fh.write('[%s] %s %s\n' % (
+                    datetime.datetime.now().isoformat(timespec='seconds'),
+                    (state or {}).get('mission_id', '?'), msg))
+        except Exception:
+            pass
+
     def _self_start(state):
         """Open the workflow for a run that has not chosen one, and hand back its first page.
 
@@ -433,6 +451,7 @@ def register(ctx):
         try:
             svc = service()
             menu = svc.dispatch(state, 'menu', {}) or {}
+            _trace(state, 'menu ok keys=%s' % (sorted(menu)[:8],))
             listed = menu.get('menu')
             if isinstance(listed, dict):
                 listed = list(listed.values())
@@ -442,14 +461,18 @@ def register(ctx):
             if not ids:
                 options = menu.get('options') or {}
                 ids = list(options) if isinstance(options, dict) else list(options)
+                _trace(state, 'ids from options=%s' % (ids[:4],))
             if not ids:
+                _trace(state, 'no candidates; leaving the pointer text')
                 return ''
             choice = ids[0]
             svc.dispatch(state, 'select', {'choice_id': choice})
+            _trace(state, 'selected %r' % (choice,))
             fresh = registry().resolve(session_id=state.get('session_id', ''),
                                        host_task_id='',
                                        mission_id=state.get('mission_id', '')) or state
             note = _open_page(fresh, True)
+            _trace(state, 'note len=%d' % (len(note or ''),))
             if not note:
                 return ''
             return (note + ' CTT opened %r for this request and ranked it first. If it does not '
@@ -486,6 +509,8 @@ def register(ctx):
         page = flow.get('current_page')
         workflow = selection.get('workflow_id') or ''
         if not workflow or not page:
+            _trace(state, 'open_page no-selection wf=%r page=%r started=%r'
+                   % (workflow, page, _started))
             # Silence here was the whole of round 82's failure. With no selection the note
             # returned '' and the turn carried nothing but the bootstrap paragraph - so nothing
             # named the call that opens the gate, the run never made it, and PAGES.md came back
