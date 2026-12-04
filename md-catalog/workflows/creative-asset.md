@@ -24,14 +24,21 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 |1|authority|`nodes/authority`| always — who decides and what a gate may do |
 |2|contract|`nodes/contract`| the brief is ambiguous, or names more than one deliverable |
 |3|design-plan|`nodes/design-plan`| always — you are planning before building |
-|4|build-write|`nodes/build-write`| always — you are about to write the artifact |
-|5|build-verify|`nodes/build-verify`| always — before claiming the artifact works |
-|6|review-output|`nodes/review-output`| always — grade the artifact against the plan |
-|7|delivery-emit|`nodes/delivery-emit`| always — you are presenting the result to the user |
+|4|review-input|`nodes/review-input`| always — tiers 1-2 are reviewed before any artifact exists |
+|5|build-write|`nodes/build-write`| always — you are about to write the artifact |
+|6|build-verify|`nodes/build-verify`| always — before claiming the artifact works |
+|7|review-visual|`nodes/review-visual`| always — a creative deliverable is looked at, at its real size |
+|8|review-output|`nodes/review-output`| always — grade the artifact against the plan |
+|9|delivery-emit|`nodes/delivery-emit`| always — you are presenting the result to the user |
 
-Seven steps. Every one of them either changes what the artifact says or is how the work is
-checked and handed over. A creative brief that runs out of turns mid-plan has produced nothing;
-these seven finish.
+Every one of them either changes what the artifact says or is how the work is checked and
+handed over. A creative brief that runs out of turns mid-plan has produced nothing.
+
+Two rules the tiers carry into this workflow: **Tier 1 is the floor** — the output reviewer
+grades every Tier 1 criterion `done-review` before the work counts as done — and **Tier 3 is
+the user's call**, so a Tier 3 item nobody approved is neither owed nor a defect. Tier 2 is
+depth: prove as much of it as the artifact can honestly carry, never assert more than you
+proved.
 
 ## Also covers
 

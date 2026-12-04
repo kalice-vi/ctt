@@ -47,6 +47,34 @@ Never drop a finding; repair it or record an evidence-based rebuttal. A recorded
 
 If any Tier 1 criterion fails or is unverified, the review verdict is not `PASS`: repair what can be repaired and run another review loop, or report the unresolved limitation honestly. Do not deliver a failed artifact as passed. Keep a revision only when findings strictly decrease; otherwise restore the previous snapshot. Stop iterating when all Tier 1 criteria are met and the Tier 2 score no longer improves; explain the stop reason. Do not continue indefinitely for new `next_run` criteria.
 
+## Stamp the grade — this is what closes the goal
+
+`done-review` is the checkpoint the task goal reads, and **this page's reviewer is the only one that may write it**. Record the loop above, then stamp it with one call:
+
+```
+ctt_workflow(action="grade", reviewer="<which model or agent reviewed>",
+             criteria=[{"criterion_id": "c1", "verdict": "done-review",
+                        "source_tool_call_id": "<observation id the verdict rests on>",
+                        "evidence": "<what it saw, and where>"},
+                       {"criterion_id": "c2", "verdict": "unverified",
+                        "evidence": "<why it could not be shown>"}])
+```
+
+Four rules the call enforces, and the reason each one exists:
+
+- **A named reviewer.** An unattributed grade is refused. Your own build checks are not a grade — they record what you ran, not what an independent reader concluded. A run certifying its own artifact is the failure this split exists to remove.
+- **Only agreed criteria.** A grade against an id the plan does not hold is refused. A criterion is added *before* the artifact exists; one invented while looking at it is `next_run`, and grading it towards this run would count progress that did not happen.
+- **`done-review`, `failed`, or `unverified` only.** Nothing else is a state. `failed` and `unverified` are real, they stay visible in the goal, and neither can be written down as met.
+- **Newest grade wins outright.** A later review replaces the earlier one rather than merging, so a criterion graded `failed` cannot stay counted after it is graded again.
+
+Then read the goal back — `ctt_workflow(action="page")` returns it:
+
+- `goal.tier1_met / goal.tier1` and `goal.tier1_open` — what still stands between you and a met goal.
+- `goal.goal_met` — every page opened **and** every Tier 1 criterion `done-review`.
+- `goal.trigger` — whether you may stop. On a met goal it says tier 1 is complete and invites tiers 2 and 3; on an unmet one it sends you back through the unread pages.
+
+Tier 2 never blocks the goal, and Tier 3 never does either: an unapproved Tier 3 item is not owed, and a Tier 2 criterion the artifact cannot honestly carry is graded `unverified` rather than deleted or claimed.
+
 ## Where this page sits
 
 The artifact has been checked against all three tiers by someone who did not build it. Any

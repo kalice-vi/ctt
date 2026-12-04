@@ -385,80 +385,26 @@ def register(ctx):
             released.append(handle)
         return released
     def _page_progress(flow, page, state):
-        """The internal goal: keep walking until the page budget is met, tier-1 is clear, and as
-        many tier-2 criteria as the artifact can honestly carry are met.
+        """The internal goal, computed in the hot module so wording costs no restart.
 
-        This replaces a page COUNT that only ran under CTT_BENCH_PROGRESS and only said
-        "3 of 10". A count is not a goal: it told the model where it was and never what was
-        still owed, so a run that read one page and wrote the artifact looked finished from
-        inside. The goal answers three questions every turn, in the order that matters:
+        This closure used to carry the whole rule, which meant the goal lived in the shim and
+        every change to how it is stated cost a gateway restart. The rule has since had to
+        change more than once, so it now sits in `ctt_runtime.goal_progress` and this is only
+        the hand-off: the shim still owns the call, the module owns the meaning.
 
-          1. pages  - how many pages of this workflow the run has actually opened, against how
-                      many the plan declares. Distinct pages, not reads: re-reading the same
-                      page is not progress.
-          2. tier1  - criteria at tier 1 are the ones that make the artifact count at all. The
-                      goal is met only when every tier-1 criterion has a recorded verdict.
-                      Unmet tier-1 is the strongest signal to continue.
-          3. tier2  - the remaining quality criteria. More met is better, none of them may be
-                      claimed without evidence, and the goal is never blocked on reaching all
-                      of them - that would trade an honest artifact for a filled checklist.
-
-        Verdicts are read from state['verification']['checks'], the one place a verdict is
-        recorded, so there is no second bookkeeping store to drift. Nothing here refuses work;
-        it states what remains and stops naming calls once the goal is met.
+        One thing it does own: the grade. Tier 1 is met when the output reviewer has graded
+        every tier-1 criterion `done-review` - not when main recorded a passing check about its
+        own artifact. A run that certifies itself is the exact failure this split removes.
         """
-        steps = [s.get('page_id') for s in ((flow.get('selection') or {}).get('steps') or [])]
-        plan = (state or {}).get('plan') or {}
-        criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
-        seen = []
-        for done in (flow.get('completed_pages') or []):
-            pid = done.get('page_id') if isinstance(done, dict) else done
-            if isinstance(pid, str) and pid:
-                seen.append(pid)
-        for pid in (flow.get('current_page'), page, flow.get('read_page')):
-            if isinstance(pid, str) and pid:
-                seen.append(pid)
-        opened = [p for p in dict.fromkeys(seen) if p in steps] if steps else list(dict.fromkeys(seen))
-        verdicts = {}
-        for check in ((state or {}).get('verification') or {}).get('checks') or []:
-            if not isinstance(check, dict):
-                continue
-            # A check names the criterion it answers under any of these keys. checks[] was
-            # introduced for artifact checks and had no link to plan.criteria at all, which made
-            # a per-criterion goal impossible to satisfy: the verdict was recorded and nothing
-            # could tell which criterion it settled. Accept the names an honest caller reaches
-            # for, so the link does not depend on one spelling.
-            for key in ('criterion_id', 'criterion', 'criteria_id', 'id'):
-                val = check.get(key)
-                if isinstance(val, str) and val:
-                    verdicts.setdefault(val, str(check.get('verdict') or '').lower())
-        def met(item):
-            return verdicts.get(str(item.get('id'))) == 'pass'
-        t1 = [c for c in criteria if str(c.get('tier')) == '1']
-        t2 = [c for c in criteria if str(c.get('tier')) == '2']
-        t1_met = [c for c in t1 if met(c)]
-        t2_met = [c for c in t2 if met(c)]
-        total_pages = len(steps) or None
-        # The goal is met when the walk has no page left AND tier-1 is clear. Tier-2 is
-        # deliberately excluded: a goal that demands every optional criterion tempts a run to
-        # assert what it did not verify.
-        pages_done = bool(total_pages) and len(opened) >= total_pages
-        goal_met = pages_done and (not t1 or len(t1_met) == len(t1))
-        return {'index': (steps.index(page) + 1) if page in steps else None,
-                'total': total_pages,
-                'remaining': steps[steps.index(page) + 1:] if page in steps else [],
-                'pages_read': len(opened), 'pages_total': total_pages, 'pages_done': pages_done,
-                'open_now': page,
-                'tier1': len(t1), 'tier1_met': len(t1_met),
-                'tier1_open': [str(c.get('id')) for c in t1 if not met(c)][:6],
-                'tier2': len(t2), 'tier2_met': len(t2_met),
-                'tier2_open': [str(c.get('id')) for c in t2 if not met(c)][:6],
-                'criteria': len(criteria),
-                'goal_met': goal_met,
-                'goal': ('met' if goal_met else
-                         'pages %d/%s, tier-1 %d/%d, tier-2 %d/%d'
-                         % (len(opened), total_pages or '?', len(t1_met), len(t1),
-                            len(t2_met), len(t2)))}
+        try:
+            return load_hot('ctt_runtime').goal_progress(state, page)
+        except Exception as exc:
+            # Never let a broken goal line look like a correct terse one.
+            _trace(state, 'goal_progress failed: %r' % (exc,))
+            return {'goal_met': False, 'goal': 'unavailable',
+                    'trigger': ('The goal could not be computed (%s). Read the workflow pages '
+                                'and have the output reviewer grade every tier-1 criterion '
+                                'before you stop.' % (exc,))}
 
     def _advance_on_evidence(state,tool_name,tool_call_id=None):
         """Record a page as reached when its evidence was just observed. Never raises."""
@@ -516,7 +462,11 @@ def register(ctx):
             runtime = load_hot('ctt_runtime')
             return runtime.open_page_note(workflow, page, selection.get('content_hash', ''),
                                          _page_progress(flow, page, state))
-        except Exception:
+        except Exception as exc:
+            # A swallowed exception here reads as a correct-but-terse note, so a broken goal
+            # line is indistinguishable from one that was never wired. Three rounds went to
+            # guessing which. Name the failure where the plugin can read it.
+            _trace(state, 'open_page note failed: %r' % (exc,))
             return (' Workflow %r is open at page %r. Nothing is blocked; read the page, clear it '
                     'with one call, then continue.' % (workflow, page))
 
@@ -748,7 +698,7 @@ def register(ctx):
         except Exception as e:
             return dump({'ok': False, 'error': str(e)[:500]})
 
-    workflowprops = {'action': {'type': 'string', 'default': 'menu', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'reflect', 'propose', 'activate'], 'description': 'Omit to open the current page. Start with no arguments; the response says what to call next.'}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
+    workflowprops = {'action': {'type': 'string', 'default': 'menu', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'grade', 'reflect', 'propose', 'activate'], 'description': 'Omit to open the current page. Start with no arguments; the response says what to call next.'}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
     ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Call with no arguments first: opens the current page and returns its full text plus what to call next. Pass action only for the named follow-up the previous response asked for. Todo steps: no args to open the page, act, then action="next" with source_tool_call_ids of the calls that did the work.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': [], 'additionalProperties': False}}, workflow, description='Progressive main-owned workflow choice; the no-argument call is the entry point and delivers the current page body.')
     taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
     contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}

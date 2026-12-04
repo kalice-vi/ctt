@@ -616,6 +616,21 @@ class WorkflowService:
             if contract.get('revision') != selection.get('revision') or contract.get('workflow_id') != selection.get('workflow_id'):
                 raise ValueError('Receipt is bound to a stale workflow selection')
 
+    def _selection_steps(self, engine):
+        """The page ids the goal counts, straight from the choice that was made.
+
+        The goal in the shim counts opened pages against
+        `selection['steps']`; without it `total_pages` stays None and "enough
+        pages" can never be met. `choose()` already hands back the page list
+        for a workflow, so only a catalogue that stays silent pays for a walk.
+        """
+        steps = engine.get('steps')
+        if isinstance(steps, list) and steps:
+            return [s.get('page_id') if isinstance(s, dict) else s for s in steps]
+        if engine.get('kind') != 'workflow' or not engine.get('workflow_id'):
+            return []
+        return [p.get('page_id') for p in self._workflow_pages(engine['workflow_id'])]
+
     def _workflow_pages(self, workflow_id, start=None):
         pages, page_id = [], start
         while True:
@@ -858,6 +873,7 @@ class WorkflowService:
                 'content_hash': engine.get('content_hash', ''),
                 'workflow_id': engine.get('workflow_id', ''),
                 'first_page': engine.get('page_id', ''),
+                'steps': self._selection_steps(engine),
             }
             state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
             # Descending into a gate replaces the question: the old choice_id is no
@@ -916,6 +932,7 @@ class WorkflowService:
                 'content_hash': engine.get('content_hash', ''),
                 'workflow_id': engine.get('workflow_id', ''),
                 'first_page': engine.get('page_id', ''),
+                'steps': self._selection_steps(engine),
             })
             return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
                     'menu_fingerprint': fingerprint,
@@ -982,6 +999,7 @@ class WorkflowService:
             'content_hash': engine.get('content_hash', ''),
             'workflow_id': engine.get('workflow_id', ''),
             'first_page': engine.get('page_id', ''),
+            'steps': self._selection_steps(engine),
         }
         state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
         return {
@@ -1028,7 +1046,8 @@ class WorkflowService:
         selected = {'workflow_id': first['workflow_id'], 'first_page': first['page_id'],
                     'content_hash': first['content_hash'], 'revision': first['revision'],
                     'scope': 'task_local', 'selection_source': 'main', 'request_id': '',
-                    'tier': tier, 'intake_revision': state['workflow'].get('intake_revision', 0)}
+                    'tier': tier, 'intake_revision': state['workflow'].get('intake_revision', 0),
+                    'steps': list(plan.get('sequence') or [])}
         state = self.r.checkpoint(state['mission_id'], 'workflow_composition', {
             'gate_id': state['pyramid']['gate_id'], 'tier': tier,
             'intake_revision': state['workflow'].get('intake_revision', 0),
@@ -1176,11 +1195,28 @@ class WorkflowService:
             'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
                         for s in node['sources']],
         }
+        # The goal travels with the page body, not only in the once-per-turn note. A run
+        # calls page() every time it reads a requirement, and the requirement it most needs
+        # to see is what is still owed: pages, then tier 1, then depth. Reported by the module
+        # that computes it so the grade reading has one implementation, not two.
+        try:
+            goal = self.r.goal_progress(state, current)
+        except Exception as exc:  # never let a broken goal read as a correct terse one
+            goal = {'goal_met': False, 'goal': 'unavailable',
+                    'trigger': 'The goal could not be computed (%r); finish the pages and the '
+                               'tier-1 grading before you stop.' % (exc,)}
         out = {'page': safe_page, 'node': safe_node,
                'progress': {'step': (index + 1) if isinstance(index, int) else None,
                             'total': total,
                             'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
-                            'done': bool(page.get('terminal'))},
+                            'done': bool(page.get('terminal')),
+                            'pages_done': goal.get('pages_done'),
+                            'tier1': goal.get('tier1'), 'tier1_met': goal.get('tier1_met'),
+                            'tier1_open': goal.get('tier1_open'),
+                            'tier2': goal.get('tier2'), 'tier2_met': goal.get('tier2_met'),
+                            'tier3': goal.get('tier3'), 'tier3_met': goal.get('tier3_met'),
+                            'goal_met': goal.get('goal_met'), 'goal': goal.get('goal')},
+               'goal': goal,
                'next': page_advance_hint(current, page.get('next'),
                                         (index + 1) if isinstance(index, int) else None,
                                         total), 'state': state}
@@ -1823,6 +1859,80 @@ class WorkflowService:
         result['state'] = state
         return result
 
+    def grade(self, state, args=None):
+        """Record the output reviewer's grade of each criterion. The only writer of done-review.
+
+        Separate from `review` in the same way the two roles are separate: `review` is main's
+        own bounded review of its plan, and this is an independent reviewer's grade of the
+        finished artifact against the criteria that were agreed before it was built. Folding
+        them together would let one authority answer both questions, and the goal reads this
+        one - so a run that graded itself would be a run that certified its own work.
+
+        The reviewer names itself. An unattributed grade is refused, because that is exactly
+        what a self-assessment looks like once it is written down.
+        """
+        args = args or {}
+        payload = args.get('payload') if isinstance(args.get('payload'), dict) else args
+        flow = self._pyramid(state)
+        selection = flow.get('selection') or {}
+        if not selection:
+            raise ValueError(
+                'No workflow is selected, so there are no criteria to grade. Select one with '
+                'ctt_workflow(action="menu") and plan its criteria first: a grade means "this '
+                'criterion was met by this artifact", and without agreed criteria there is '
+                'nothing for it to mean.')
+        review = {
+            'reviewer': payload.get('reviewer'),
+            'summary': payload.get('summary'),
+            'criteria': payload.get('criteria') or payload.get('grades') or [],
+            'workflow_id': selection.get('workflow_id', ''),
+            'revision': selection.get('revision', ''),
+            'intake_revision': int((state.get('workflow') or {}).get('intake_revision') or 0),
+        }
+        # Refuse to grade a criterion the plan does not contain: a grade against an invented id
+        # would count towards nothing and read as progress.
+        planned = {str(c.get('id')) for c in ((state.get('plan') or {}).get('criteria') or [])
+                   if isinstance(c, dict) and c.get('id') is not None}
+        if planned:
+            unknown = []
+            for row in review['criteria']:
+                if not isinstance(row, dict):
+                    continue
+                cid = ''
+                for key in ('criterion_id', 'criterion', 'criteria_id', 'id'):
+                    val = row.get(key)
+                    if isinstance(val, str) and val.strip():
+                        cid = val.strip()
+                        break
+                if cid not in planned:
+                    unknown.append(cid or '<unnamed>')
+            if unknown:
+                raise ValueError(
+                    'These criteria are not in the plan and cannot be graded: %s. The plan holds '
+                    '%s. Grade an agreed criterion, or add the criterion to the plan first - a '
+                    'grade against an id nothing else knows counts as progress that did not '
+                    'happen.' % (', '.join(unknown[:6]), ', '.join(sorted(planned)[:10])))
+        state = self.r.stamp_output_review(state['mission_id'], review)
+        goal = self.r.goal_progress(state, flow.get('current_page'))
+        return {'authority': 'output_review', 'reviewer': review['reviewer'],
+                'graded': len([r for r in review['criteria']
+                               if isinstance(r, dict) and str(r.get('verdict') or '').lower()
+                               .replace('_', '-') in ('done-review', 'pass', 'met', 'done')]),
+                'goal': goal, 'progress': {
+                    'tier1': goal.get('tier1'), 'tier1_met': goal.get('tier1_met'),
+                    'tier1_open': goal.get('tier1_open'),
+                    'tier2': goal.get('tier2'), 'tier2_met': goal.get('tier2_met'),
+                    'tier3': goal.get('tier3'), 'tier3_met': goal.get('tier3_met'),
+                    'pages_done': goal.get('pages_done'), 'goal_met': goal.get('goal_met'),
+                    'goal': goal.get('goal')},
+                'trigger': goal.get('trigger'),
+                'next': ('NEXT: tier 1 is graded and complete. You may stop, and you are '
+                         'encouraged to keep going through tiers 2 and 3 as far as the artifact '
+                         'honestly carries them.' if goal.get('goal_met') else
+                         'NEXT: read the pages still open and have the output reviewer grade '
+                         'every tier-1 criterion done-review; tier 1 is the floor.'),
+                'state': state}
+
     def dispatch(self, state, action, args=None):
         if action == 'rank':
             return self.rank(state, args)
@@ -1838,6 +1948,8 @@ class WorkflowService:
             return self.page(state, args)
         if action == 'next':
             return self.next(state, args)
+        if action == 'grade':
+            return self.grade(state, args)
         if action == 'review':
             return self.review(state, args)
         if action == 'reflect':

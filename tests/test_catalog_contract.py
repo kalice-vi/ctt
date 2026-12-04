@@ -179,6 +179,11 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
             # build-app names its write step 'build'; everything else uses build-write.
             write = 'build' if 'build' in ids else 'build-write'
             build_verify = 'build-verify'
+            # Two spellings for the hand-over step exist in the catalogue: the generic
+            # workflows name it `delivery`, the rest `delivery-emit`. Hard-coding one spelling
+            # made this assertion raise ValueError on every `delivery-emit` workflow instead of
+            # testing the ordering it was written for.
+            deliver = 'delivery' if 'delivery' in ids else 'delivery-emit'
             # REQUIRED was declared at class level and never read, which is how build-app
             # lost build-verify: it was named here in spirit and asserted nowhere.
             for required in self.REQUIRED:
@@ -189,7 +194,7 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
                             '%s builds before its criteria were reviewed' % wid)
             self.assertLess(ids.index(build_verify), ids.index('review-output'),
                             '%s reviews the artifact before verifying it' % wid)
-            self.assertLess(ids.index('review-output'), ids.index('delivery'),
+            self.assertLess(ids.index('review-output'), ids.index(deliver),
                             '%s delivers before it reviews' % wid)
 
     def test_a_visual_review_precedes_the_process_review(self):

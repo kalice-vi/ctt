@@ -86,7 +86,7 @@ EVENT_KINDS = frozenset([
     "ensure", "state_update", "tool_intent", "tool_observed", "tool_rollback",
     "decision", "verification", "step", "close", "adopt_state", "note", "context_selection", "intake_features", "workflow_route", "pyramid_enable", "workflow_choice", "workflow_page_read",
     "workflow_advance", "workflow_reflection", "workflow_candidate", "workflow_review",
-    "workflow_progress_review",
+    "workflow_progress_review", "workflow_output_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
@@ -1311,6 +1311,17 @@ class Registry:
             del trail[:-10]
             return state
 
+        if kind == "workflow_output_review":
+            # The output reviewer's grade, and the only place the tier goal reads from.
+            # It is a separate slot from flow['review'] on purpose: `review` is main's own
+            # bounded review and is what close and fit read, so folding a reviewer's grade
+            # into it would let two different authorities answer the same question. Newest
+            # wins outright - a later review supersedes an earlier one rather than merging,
+            # because merging grades is how a criterion that was graded fail stays counted.
+            flow = state["pyramid"]
+            flow["output_review"] = dict(payload, current=True)
+            return state
+
         if kind == "workflow_candidate":
             state["pyramid"]["candidate"] = dict(payload)
             return state
@@ -2459,6 +2470,55 @@ class Registry:
             con.close()
         return [dict(r) for r in rows]
 
+    # The goal is module-level so it can be changed without a restart; the registry exposes it
+    # because every caller already holds a registry and nothing else would find it.
+    goal_progress = staticmethod(lambda state, page=None: goal_progress(state, page))
+
+    def stamp_output_review(self, mission_id, payload):
+        """The only writer of the output reviewer's grade.
+
+        Deliberately not reachable from a generic checkpoint: the goal reads this record, so
+        letting any caller write it would put the grade back in the hands of the run being
+        graded. It answers with the state after the stamp so a caller sees the goal it moved.
+        """
+        if not isinstance(payload, dict):
+            raise ValueError('output review payload must be an object')
+        rows = []
+        for row in payload.get('criteria') or []:
+            if not isinstance(row, dict):
+                raise ValueError('each graded criterion must be an object')
+            cid = ''
+            for key in ('criterion_id', 'criterion', 'criteria_id', 'id'):
+                val = row.get(key)
+                if isinstance(val, str) and val.strip():
+                    cid = val.strip()
+                    break
+            if not cid:
+                raise ValueError('a graded criterion must name the criterion it grades')
+            verdict = str(row.get('verdict') or '').strip().lower().replace('_', '-')
+            # Two spellings for the same three states. The checkpoint is `done-review`, and the
+            # live guides say `met` / `failed` / `unverified`; both mean the same thing, and a
+            # grade must not be refused over which page taught it the word.
+            verdict = {'met': DONE_REVIEW, 'done': DONE_REVIEW, 'pass': DONE_REVIEW,
+                       'failed': 'fail', 'unproven': 'unproven',
+                       'unverified': 'unproven'}.get(verdict, verdict)
+            if verdict not in (DONE_REVIEW, 'fail', 'unproven'):
+                raise ValueError(
+                    'an output review grades %r as %s, failed or unverified; got %r'
+                    % (cid, DONE_REVIEW, row.get('verdict')))
+            rows.append({'criterion_id': cid, 'verdict': verdict,
+                         'source_tool_call_id': str(row.get('source_tool_call_id') or ''),
+                         'evidence': str(row.get('evidence') or '')[:600]})
+        reviewer = str(payload.get('reviewer') or '').strip()
+        if not reviewer:
+            raise ValueError(
+                'an output review needs the reviewer identity, so the grade is attributable '
+                'to a reviewer rather than to the run that produced the artifact')
+        record = {'reviewer': reviewer, 'criteria': rows,
+                  'summary': str(payload.get('summary') or '')[:2000],
+                  'reviewed_at': _now()}
+        return self.checkpoint(mission_id, 'workflow_output_review', record)
+
 
 def summarize_result(result):
     """Compact observed result into (summary text, source handles). No verdict."""
@@ -2478,6 +2538,160 @@ def summarize_result(result):
     if len(text) > 500:
         text = text[:500] + "..."
     return text, handles
+
+DONE_REVIEW = 'done-review'
+
+
+def output_review(state):
+    """The output reviewer's grade of every criterion, or {} when it has not run.
+
+    One writer, one place. Tier membership and the pass condition live in the plan the main
+    model and the input reviewer built; this reader only takes the grade the output reviewer
+    wrote against them. Main's own `verification.checks` deliberately does not appear here: a
+    run that grades its own artifact records a verdict and calls it done, and that is the one
+    failure this split exists to make impossible.
+    """
+    flow = (state or {}).get('pyramid') or {}
+    review = flow.get('output_review') or {}
+    return review if isinstance(review, dict) else {}
+
+
+def _grade_index(review):
+    """criterion id -> normalised verdict, from the output reviewer's record.
+
+    Keys are tolerated the way the rest of the state tolerates them: a reviewer that writes
+    `criterion` or `id` instead of `criterion_id` still graded a criterion, and dropping it
+    over a field name would report an ungraded tier on a graded artifact.
+    """
+    index = {}
+    for row in (review or {}).get('criteria') or []:
+        if not isinstance(row, dict):
+            continue
+        cid = ''
+        for key in ('criterion_id', 'criterion', 'criteria_id', 'id'):
+            val = row.get(key)
+            if isinstance(val, str) and val:
+                cid = val
+                break
+        if not cid:
+            continue
+        verdict = str(row.get('verdict') or '').strip().lower().replace('_', '-')
+        graded = verdict in (DONE_REVIEW, 'pass', 'met', 'done')
+        index.setdefault(cid, DONE_REVIEW if graded else (verdict or 'ungraded'))
+    return index
+
+
+def goal_progress(state, page=None):
+    """The internal goal, stated every turn: pages, then tier 1, then as much depth as holds.
+
+    Three parts, in the order that decides what to do next:
+
+      1. pages - how many of the workflow's pages the run has opened. Distinct pages, so
+         re-reading one is not progress. Not a count for its own sake: the guidance on a page
+         is the requirement, and a run that skips pages guesses it instead.
+      2. tier 1 - every criterion the user's own words made mandatory. The goal is met only
+         when the output reviewer has graded every one of them `done-review`.
+      3. tiers 2 and 3 - depth. Tier 2 is what the artifact can honestly carry; tier 3 is an
+         extension the user has to approve first, so an unapproved tier-3 item is never owed.
+
+    The grade is the reviewer's, never main's self-report. A run whose tier-1 items are
+    ungraded has not finished, however finished the artifact looks from inside - and a run
+    whose tier 1 is graded may stop, with tiers 2 and 3 named as the reason to keep going
+    rather than as a condition it failed.
+    """
+    flow = (state or {}).get('pyramid') or {}
+    selection = flow.get('selection') or {}
+    plan = (state or {}).get('plan') or {}
+    criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
+
+    # Pages: the ids the selection declared. A catalogue that stamps dicts and one that stamps
+    # plain strings both arrive here, and reading only one shape silently dropped this leg.
+    steps = []
+    for step in (selection.get('steps') or []):
+        pid = step.get('page_id') if isinstance(step, dict) else step
+        if isinstance(pid, str) and pid:
+            steps.append(pid)
+    seen = []
+    for done in (flow.get('completed_pages') or []):
+        pid = done.get('page_id') if isinstance(done, dict) else done
+        if isinstance(pid, str) and pid:
+            seen.append(pid)
+    for pid in (flow.get('current_page'), page, flow.get('read_page')):
+        if isinstance(pid, str) and pid:
+            seen.append(pid)
+    opened = [p for p in dict.fromkeys(seen) if p in steps] if steps else list(dict.fromkeys(seen))
+    total_pages = len(steps) or None
+    pages_done = bool(total_pages) and len(opened) >= total_pages
+
+    review = output_review(state)
+    graded = _grade_index(review)
+
+    def is_done(item):
+        return graded.get(str(item.get('id'))) == DONE_REVIEW
+
+    def tier_of(item):
+        return str(item.get('tier') or '').strip()
+
+    t1 = [c for c in criteria if tier_of(c) == '1']
+    t2 = [c for c in criteria if tier_of(c) == '2']
+    t3 = [c for c in criteria if tier_of(c) == '3']
+    t1_done = [c for c in t1 if is_done(c)]
+    t2_done = [c for c in t2 if is_done(c)]
+    t3_done = [c for c in t3 if is_done(c)]
+
+    # Tier 1 is the goal. Tier 2 never blocks it: a criterion the artifact cannot honestly
+    # carry is still on the list, and a goal that demanded it would trade an honest artifact
+    # for a filled checklist. Tier 3 is the user's call, so it is never owed.
+    tier1_complete = bool(t1) and len(t1_done) == len(t1)
+    goal_met = pages_done and tier1_complete
+    out = {
+        'index': (steps.index(page) + 1) if page in steps else None,
+        'total': total_pages,
+        'remaining': steps[steps.index(page) + 1:] if page in steps else [],
+        'pages_read': len(opened), 'pages_total': total_pages, 'pages_done': pages_done,
+        'open_now': page or (flow.get('current_page') or ''),
+        'tier1': len(t1), 'tier1_met': len(t1_done),
+        'tier1_open': [str(c.get('id')) for c in t1 if not is_done(c)][:8],
+        'tier1_complete': tier1_complete,
+        'tier2': len(t2), 'tier2_met': len(t2_done),
+        'tier2_open': [str(c.get('id')) for c in t2 if not is_done(c)][:8],
+        'tier3': len(t3), 'tier3_met': len(t3_done),
+        'criteria': len(criteria),
+        'reviewer': str(review.get('reviewer') or ''),
+        'reviewed_at': str(review.get('reviewed_at') or ''),
+        'goal_met': goal_met,
+        'goal': ('met' if goal_met else
+                 'pages %d/%s, tier-1 %d/%d graded done-review, tier-2 %d/%d'
+                 % (len(opened), total_pages or '?', len(t1_done), len(t1),
+                    len(t2_done), len(t2))),
+    }
+    if goal_met:
+        out['trigger'] = (
+            'Tier 1 is complete, so you are allowed to stop the task here. Stopping is '
+            'permitted, not preferred: tier 2 is what lifts this from adequate to good, and '
+            'tier 3 is available if the user approved it. Do as much of tier 2 and 3 as the '
+            'artifact can honestly carry - a criterion you cannot prove stays unproven rather '
+            'than claimed, because maximising them means proving more, never asserting more.')
+    else:
+        missing_pages = max(0, (total_pages or 0) - len(opened))
+        # Say only what is actually outstanding. Telling a run to go read pages it has already
+        # read is the same defect as a page count that never says what is owed: the instruction
+        # stops matching the state, so the run stops trusting it.
+        if missing_pages:
+            owed = ('%d of %d pages unread - read them before anything else, because a skipped '
+                    'page means guessing the requirement it states'
+                    % (missing_pages, total_pages))
+        elif out['tier1_open']:
+            owed = ('every page is read, so what remains is the grading: tier-1 still ungraded: '
+                    + ', '.join(out['tier1_open']))
+        else:
+            owed = 'no tier-1 criterion has been graded yet'
+        out['trigger'] = (
+            'You have not completed this task: %s. Get every tier-1 criterion graded %s by the '
+            'output reviewer - Tier 1 is the floor, and nothing else counts as done until it is '
+            'met.' % (owed, DONE_REVIEW))
+    return out
+
 
 def open_page_note(workflow, page, selection_hash='', progress=None):
     """What a tool result says when a workflow page is still open.
@@ -2503,30 +2717,36 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
         remaining = progress.get('remaining') or []
         if remaining:
             bits.append('still to read: ' + ' -> '.join(remaining))
+        pages_total = progress.get('pages_total')
+        if pages_total:
+            unread = max(0, int(pages_total) - int(progress.get('pages_read') or 0))
+            if unread:
+                bits.append('%d of %d pages not opened yet' % (unread, int(pages_total)))
         t1, t1m = progress.get('tier1', 0), progress.get('tier1_met', 0)
         t2, t2m = progress.get('tier2', 0), progress.get('tier2_met', 0)
+        t3, t3m = progress.get('tier3', 0), progress.get('tier3_met', 0)
         if t1:
-            bits.append('tier-1 criteria %d of %d met' % (t1m, t1))
+            bits.append('tier-1 criteria %d of %d graded %s' % (t1m, t1, DONE_REVIEW))
             open1 = progress.get('tier1_open') or []
             if open1:
-                bits.append('tier-1 still unproven: ' + ', '.join(open1))
+                bits.append('tier-1 still ungraded: ' + ', '.join(open1))
         if t2:
-            bits.append('tier-2 criteria %d of %d met' % (t2m, t2))
+            bits.append('tier-2 criteria %d of %d graded' % (t2m, t2))
             open2 = progress.get('tier2_open') or []
             if open2:
                 bits.append('tier-2 still open: ' + ', '.join(open2))
+        if t3:
+            bits.append('tier-3 criteria %d of %d graded' % (t3m, t3))
         where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
-        if goal_met:
-            where += (' The goal for this workflow is met: every page is behind you and no tier-1 '
-                      'criterion is unproven. Anything left at tier 2 is optional depth - add it '
-                      'only if the artifact honestly carries it.')
-        elif t1 and t1m < t1:
-            where += (' Unproven tier-1 criteria are what keeps this goal open: record a verdict '
-                      'for each one, or the artifact does not count as done however finished it '
-                      'looks. A verdict only settles a criterion when the check names it - send '
-                      'criterion_id with the criterion id, verdict "pass", and a '
-                      'source_tool_call_id from a check that actually ran after the last edit.')
-    # The shim supplies 'remaining', not 'next', and derives the next page from either - never
+        trigger = progress.get('trigger')
+        if trigger:
+            where += ' ' + trigger
+        elif not goal_met:
+            where += (' You have not completed this task yet: read the pages this workflow '
+                      'still owes you and have the output reviewer grade every tier-1 '
+                      'criterion %s. Nothing counts as done while a tier-1 criterion is '
+                      'ungraded, however finished the artifact looks.' % DONE_REVIEW)
+# The shim supplies 'remaining', not 'next', and derives the next page from either - never
     # claim to be the last page on a guess.
     nxt = None
     if isinstance(progress, dict) and progress:
