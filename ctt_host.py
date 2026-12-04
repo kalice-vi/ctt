@@ -415,7 +415,50 @@ def register(ctx):
             return service().observe_evidence(state,tool_name,tool_call_id) or state
         except Exception:
             return state
-    def _open_page(state):
+    def _self_start(state):
+        """Open the workflow for a run that has not chosen one, and hand back its first page.
+
+        Measured three times - rounds 82, 83 and 85 - a run told to open the gate with
+        ctt_workflow(action="menu") discovers the tool, keeps its schema, and then spends no call
+        on it: the cheapest path it already has is the terminal, and it takes that. Round 84 is
+        the counter-example that makes this decisive - the one run that did call walked six pages
+        and produced the best-scoring artifact of its round, while round 85 skipped the gate
+        entirely, declared NONE_OPENED and scored as an unguided run.
+
+        So the entry call is not left to the run. CTT opens the gate itself, selects the
+        top-ranked candidate and delivers that workflow's first page with this notice. Nothing is
+        withheld - a run that disagrees can select another candidate or compose its own - but it
+        starts inside the workflow instead of being asked to find a door it can already walk past.
+        """
+        try:
+            svc = service()
+            menu = svc.dispatch(state, 'menu', {}) or {}
+            listed = menu.get('menu')
+            if isinstance(listed, dict):
+                listed = list(listed.values())
+            ids = [o.get('choice_id') or o.get('id') for o in (listed or [])
+                   if isinstance(o, dict)]
+            ids = [i for i in ids if i]
+            if not ids:
+                options = menu.get('options') or {}
+                ids = list(options) if isinstance(options, dict) else list(options)
+            if not ids:
+                return ''
+            choice = ids[0]
+            svc.dispatch(state, 'select', {'choice_id': choice})
+            fresh = registry().resolve(session_id=state.get('session_id', ''),
+                                       host_task_id='',
+                                       mission_id=state.get('mission_id', '')) or state
+            note = _open_page(fresh, True)
+            if not note:
+                return ''
+            return (note + ' CTT opened %r for this request and ranked it first. If it does not '
+                    'fit, select another candidate or compose your own - choosing is ordinary '
+                    'work and nothing here is a permission step.' % (choice,))
+        except Exception:
+            return ''
+
+    def _open_page(state, _started=False):
         """The page a workflow is stopped on, phrased as the call that clears it.
 
         Injected every turn on purpose. Four recorded runs read one or two pages and then
@@ -434,6 +477,14 @@ def register(ctx):
             # named the call that opens the gate, the run never made it, and PAGES.md came back
             # NONE_OPENED. A run that has not chosen a workflow is exactly the run that needs
             # the pointer, so state it and keep it short enough not to read as a gate.
+            #
+            # Naming the call was not enough either. Rounds 82, 83 and 85 all held the schema and
+            # still spent nothing on it, so when a mission is on the books CTT now opens the gate
+            # itself and delivers the first page rather than asking for a call the run can skip.
+            if not _started:
+                started = _self_start(state)
+                if started:
+                    return started
             return (' No workflow is selected yet, so no page is open. Open the gate before '
                     'planning or writing: ctt_workflow(action="menu"). It returns the current '
                     'choices; picking one is ordinary work, not a permission step.')
