@@ -2529,4 +2529,9 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
             'before those pages are read is the expensive mistake: it gets graded against criteria '
             'nobody wrote, by a reviewer with nothing to read, so it scores nothing however good it '
             'looks. There is no gate here - there is a cost, and it is paid at review.'
+            ' One thing about the evidence log: when you write this page up in PAGES.md, the QUOTE '
+            'has to be a sentence from inside a section body, after a heading. The few-line summary '
+            'at the top of a page is the same text you saw in the notice, so quoting it shows the '
+            'page was opened and not that it was read - and a report whose quotes all come from '
+            'those summaries fails validation.'
             % (workflow, page, (selection_hash or '')[:12], where, move))
