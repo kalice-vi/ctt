@@ -1466,9 +1466,12 @@ class WorkflowService:
             raise ValueError(
                 'All %d pages are complete, but there is no passing verification on record, so '
                 'a review now would be an unverified claim. Record one first: '
-                'ctt_task(action="verify", payload={"result": "pass", "checks": [{"verdict": '
-                '"pass", "source_tool_call_id": <id of a tool call that ran a check>}]}), then '
-                'call ctt_workflow(action="review").'
+                'ctt_task(action="verify", payload={"result": "pass", "checks": [{"criterion_id": '
+                '<the criterion this check settles>, "verdict": "pass", "source_tool_call_id": '
+                '<id of a tool call that ran a check>}]}), then call '
+                'ctt_workflow(action="review"). A check that names no criterion is a verdict '
+                'nothing can trace: the tier-1 goal reads criterion_id, so send it or that '
+                'criterion stays unproven.'
                 % len(flow.get('completed_pages') or []))
         if self._selected_page(state, selection['first_page'])['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed before main review')
@@ -1542,6 +1545,7 @@ class WorkflowService:
             'invariants_ok': selection.get('content_hash') == selected_page['content_hash'],
             'validation_source': 'parent-integration-observed',
             'checks': [{'id': str(c.get('id', '')), 'verdict': c.get('verdict'),
+                        'criterion_id': str(c.get('criterion_id') or c.get('criterion') or ''),
                         'source_tool_call_id': c.get('source_tool_call_id')}
                        for c in verification.get('checks') or [] if isinstance(c, dict)],
             'metrics': metrics,
