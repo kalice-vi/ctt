@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedal Pelican</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #173e50; }
+  main { width: min(100vw, 960px); }
+  svg { display: block; width: 100%; height: auto; }
+  .ride { animation: ride 5s ease-in-out infinite; transform-box: view-box; }
+  .wheel { transform-box: fill-box; transform-origin: center; animation: spin 2s linear infinite; }
+  .rider { transform-box: fill-box; transform-origin: center; animation: bob .5s ease-in-out infinite alternate; }
+  .leg { transform-box: view-box; transform-origin: 480px 325px; animation: pedal .5s ease-in-out infinite alternate; }
+  @keyframes ride { 0%,100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bob { to { transform: translateY(-4px) rotate(-1deg); } }
+  @keyframes pedal { to { transform: rotate(18deg); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<main>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+<title id="title">Pedal Pelican</title><desc id="desc">A cheerful pelican rides a red bicycle along a seaside path at sunset.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f6b77c"/><stop offset="1" stop-color="#f9dfad"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#72b9b4"/><stop offset="1" stop-color="#397f89"/></linearGradient>
+ <linearGradient id="feather" x2="0" y2="1"><stop stop-color="#fff5dc"/><stop offset="1" stop-color="#e9d9b8"/></linearGradient>
+</defs>
+<rect width="960" height="540" fill="url(#sky)"/>
+<circle cx="760" cy="130" r="54" fill="#ffe7a3" opacity=".9"/>
+<path d="M0 250 Q120 220 245 252T490 246T740 250T960 240V390H0Z" fill="url(#sea)"/>
+<path d="M0 292 Q150 280 310 296T650 290T960 300" fill="none" stroke="#d8efcf" stroke-width="4" opacity=".65"/>
+<path d="M0 330 Q140 317 290 332T590 326T960 337" fill="none" stroke="#d8efcf" stroke-width="3" opacity=".45"/>
+<path d="M0 390 Q180 373 350 391T700 385T960 394V540H0Z" fill="#d8b779"/>
+<path d="M0 431 Q200 416 390 432T760 428T960 433" fill="none" stroke="#b48a58" stroke-width="3" opacity=".5"/>
+<g fill="#356e65"><path d="M85 385q-8-38 0-77 22 31 11 74"/><path d="M114 384q9-34 30-55-1 36-24 59"/><path d="M830 387q-8-38 0-77 22 31 11 74"/><path d="M858 385q9-34 30-55-1 36-24 59"/></g>
+<g class="ride">
+ <!-- bicycle wheels and spokes -->
+ <g class="wheel" fill="none" stroke="#263d45" stroke-width="5"><circle cx="340" cy="365" r="72"/><circle cx="610" cy="365" r="72"/><g stroke="#71858a" stroke-width="2"><path d="M340 293v144M268 365h144M289 314l102 102M391 314 289 416M610 293v144M538 365h144M559 314l102 102M661 314 559 416"/></g></g>
+ <g fill="none" stroke="#b84337" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M340 365 430 365 390 293 340 365M430 365l72-72M390 293h72l-32 72M390 293l-28-10"/><path d="M470 280h36M502 293l24-32"/></g>
+ <path d="M379 278h31" stroke="#443f3a" stroke-width="9" stroke-linecap="round"/><path d="M493 260h21" stroke="#443f3a" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="430" cy="365" r="10" fill="#e4a93b"/><path d="M430 365l24 23m-24-23-22-22" stroke="#263d45" stroke-width="6" stroke-linecap="round"/><path d="M448 388h20M398 340h20" stroke="#263d45" stroke-width="5" stroke-linecap="round"/>
+ <!-- rider -->
+ <g class="rider">
+  <path d="M429 278q-8-48 17-67 28-18 55 8l-6 50-37 27z" fill="url(#feather)" stroke="#9f9278" stroke-width="3"/>
+  <path d="M439 239q-23 18-14 47l30-11 25-27q-22-22-41-9" fill="#d1b879" stroke="#9f9278" stroke-width="3"/>
+  <path d="M438 287l-9 55 31 22M476 283l18 28-23 48" fill="none" stroke="#e9d9b8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="leg" d="M460 364l-23 22" fill="none" stroke="#d18a42" stroke-width="8" stroke-linecap="round"/>
+  <path d="M430 208q-10-20 3-37 15-18 37-9 20 8 21 29 1 19-17 29-20 10-36-2z" fill="url(#feather)" stroke="#9f9278" stroke-width="3"/>
+  <path d="M480 195q25-13 49-5 8 3 2 10-20 17-48 9z" fill="#e3a33c" stroke="#9c642b" stroke-width="3"/>
+  <path d="M480 199q26-3 47 1-17 18-40 13z" fill="#de825d"/>
+  <circle cx="469" cy="184" r="4.5" fill="#253b40"/><circle cx="470" cy="183" r="1.3" fill="white"/>
+  <path d="M452 177q18-18 35-4" fill="none" stroke="#fff" stroke-width="3" opacity=".65"/>
+ </g>
+</g>
+<text x="38" y="55" fill="#31575a" font-family="Georgia,serif" font-size="25" font-style="italic">A breezy ride by the bay</text>
+</svg>
+</main>
+</body>
+</html>

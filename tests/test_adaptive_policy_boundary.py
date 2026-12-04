@@ -17,7 +17,9 @@ class PolicyBoundary(unittest.TestCase):
  def test_router_requires_latest_usable_gate_not_old_success(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Create JSON data file','a');r.append_decision(s['mission_id'],receipt('gate'));fail=receipt('gate');fail.update(request_id='second',status='failed',inference_succeeded=False,decision_valid=False);r.append_decision(s['mission_id'],fail)
-   with self.assertRaises(ValueError):r.route_task(s['mission_id'])
+   stale=r.route_task(s['mission_id'])['workflow']
+   self.assertEqual(stale['route_source'],'main_fallback')
+   self.assertTrue(stale['needs_review'])
  def test_lite_audit_needs_gate_only_but_still_reports_called_optional_phases(self):
   spec=__import__('importlib.util',fromlist=['']).spec_from_file_location('phase_adaptive',B/'skills/ctt/decisions/decision_call.py');h=__import__('importlib.util',fromlist=['']).module_from_spec(spec);spec.loader.exec_module(h)
   s={'workflow':{'decision_policy':'adaptive','tier':'lite'},'decisions':[receipt('gate')]};self.assertTrue(h.audit_state(s)['workflow_decisions_complete']);s['workflow']['tier']='standard';self.assertEqual(h.audit_state(s)['missing_required_decision_phases'],['verify','close'])

@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import sys
 import threading
@@ -51,29 +52,36 @@ LOCAL_ENUMS = {
         'spreadsheet', 'document', 'report', 'app', 'api', 'none', 'other'}),
 }
 NEXT_GATE = 'NEXT: call ctt_workflow(action="select", gate_id="%s") with a real typed choice receipt.'
+NEXT_GATE_WITH_OPTIONS = ('NEXT: gate %s is now the current gate and its options are: %s. '
+                          'Call ctt_workflow(action="select", gate_id="%s", choice_id=<one of those>, '
+                          'rationale=<why it fits the goal>). The parent id is no longer eligible here.')
 NEXT_LEAF = 'NEXT: call ctt_workflow(action="page"), perform the page work with real tools, then advance with observed source_tool_call_ids.'
-def page_advance_hint(page_id, following):
+def page_advance_hint(page_id, following, step=None, total=None):
     """The obligation carried by every page read.
 
-    A session that reads one page and then declares the task done has to be told,
-    in the payload it just received, that the workflow continues and that a close
-    is refused until every page is complete. Stating it only in a reference file
-    is not enough: a recorded run built the whole artifact after page one, then
-    tried to close, and only then read the document that described advancing.
+    The call that moves the workflow is named before everything optional, because an arm
+    recorded a run answering this hint by asking for a rank at a gate it had already passed and
+    then writing the artifact. The sentences it needs are all here, in the order it needs them.
     """
-    ids = [p for p in following if isinstance(p, str) and p] if isinstance(following, (list, tuple)) else []
-    if ids:
-        return ('NEXT: perform this page with real tools, obtain observed IDs via '
-                'ctt_task(action="status").state.observations.items (not terminal SQL), then call '
-                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]). '
-                'This page is not the last: the workflow continues to %s, and a close before every '
-                'page is complete is refused.' % (page_id, ', '.join(ids)))
-    return ('NEXT: this is the final page. Once the artifact is verified, call '
-            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]) '
-            'to close the workflow.' % (page_id,))
+    ids = [p for p in following if isinstance(p, str) and p] \
+        if isinstance(following, (list, tuple)) else []
+    where = (' This is step %d of %d.' % (step, total)) if isinstance(step, int) and total else ''
+    if not ids:
+        return ('NEXT: this is the final page%s. Verify the artifact, then call '
+                'ctt_workflow(action="next", page_id=%r) to close the workflow.'
+                % (where.lower().replace(' this is step', ' - step') if where else '', page_id))
+    return ('NEXT: do this page with real tools, then call '
+            'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]).%s '
+            'source_tool_call_ids is optional. Observed ids live in '
+            'ctt_task(action="status").state.observations.items (not terminal SQL). The ids '
+            'must come from tool calls you make AFTER reading this page: an id from before '
+            'this read is refused as stale, and an id already used by an earlier page is '
+            'refused as replayed. This page is not the last: the workflow continues to %s, '
+            'and a close before every page is complete is refused.'
+            % (page_id, where, ', '.join(ids)))
 
 
-NEXT_PAGE = 'NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]).'
+NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
 NEXT_ADVANCE = 'NEXT: call ctt_workflow(action="page") to read the next page; no page skipping.'
 NEXT_DONE = 'NEXT: verify the artifact, then call ctt_workflow(action="review") with bounded current observations; explicit reflect stays optional native.'
 NEXT_FIT_KEEP = 'NEXT: complete verification and close with ctt_task(action="close", status="done").'
@@ -142,14 +150,28 @@ def _behaviour_module(name, path, module_name=None):
         return module
 
 
-def _load_catalog(bundle_root):
-    """The catalogue engine is behaviour code: re-linked when its bytes change."""
-    path = Path(bundle_root) / 'ctt_workflows.py'
+def _load_catalog(bundle_root, filename='ctt_workflows.py', attr='ctt_workflows'):
+    """The catalogue engine is behaviour code: re-linked when its bytes change.
+
+    Loaded from its path, never by a bare import. The module is not on sys.path in every
+    caller - a benchmark arm loading the plugin into a host that does not put the bundle on
+    sys.path raised "No module named 'ctt_workflows_md'" and the whole menu came back empty,
+    which reads exactly like a model that refused to choose a workflow.
+    """
+    path = Path(bundle_root) / filename
     key = str(path.resolve())
     module_name = 'workflow_service_catalog_' + hashlib.sha256(key.encode()).hexdigest()[:12]
-    module = _behaviour_module('ctt_workflows', path, module_name)
+    module = _behaviour_module(attr, path, module_name)
     _CATALOG_MODULES[key] = (getattr(module, '__source_digest__', ''), module)
     return module
+
+def _contract(bundle_root=None):
+    """The contract module, loaded by path like the backends themselves."""
+    path = Path(bundle_root or HERE) / 'catalog_contract.py'
+    if not path.is_file():
+        path = HERE / 'catalog_contract.py'
+    return _load_catalog(path.parent, 'catalog_contract.py', 'catalog_contract')
+
 
 def _load_local_policy(bundle_root):
     path = Path(bundle_root) / 'ctt_policy.py'
@@ -201,6 +223,40 @@ def neutral_artifact(text):
     return classify_intent(text)[2]
 
 
+
+def resolve_catalog(data_root=None):
+    """Which catalogue to read for THIS root: env switch, then that root's marker, then JSON.
+
+    CTT_CATALOG is the documented switch, but a plugin only sees it when it inherits the
+    launcher's environment, and a `hermes -p <profile> chat` child does not. The marker file
+    gives the same switch a path a child process cannot lose. The env stays authoritative so
+    rolling back remains a variable for anyone who can set one.
+
+    The marker is read from the given root ONLY. An earlier version fell back to
+    $HERMES_HOME/plugin-data/ctt when the given root had no marker, which let one root's
+    configuration decide another's behaviour: a temporary test bundle loaded a catalogue from
+    the real install, and the failure surfaced as a missing *_md.py file inside an unrelated
+    test rather than as "this root has no catalogue chosen".
+
+    Returns 'json' or 'markdown', or None when this root states no preference - the caller
+    decides what its own default is, and None is distinguishable from a chosen value.
+    """
+    env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
+    if env in ('json', 'markdown'):
+        return env
+    if data_root is None:
+        return None
+    try:
+        marker = Path(data_root) / 'catalog'
+        if marker.is_file():
+            value = marker.read_text(encoding='utf-8').strip().lower()
+            if value in ('json', 'markdown'):
+                return value
+    except OSError:
+        return None
+    return None
+
+
 class WorkflowService:
     """One task-scoped integration; all decisions arrive through real receipts."""
 
@@ -215,14 +271,54 @@ class WorkflowService:
             self.r.bind_catalog_root(self.bundle_root)
         self.helper = helper
         self.secret_scope = secret_scope
-        module = _load_catalog(self.bundle_root)
-        self.catalog = module.Catalog(self.bundle_root, lock_dir=self.data_root / "workflow-locks")
-        self.digest = module.digest
+        # Two catalogs, one interface. CTT_CATALOG=markdown reads the plan from
+        # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
+        # env switch exists so a benchmark arm can be run on either without editing code,
+        # and so rolling back is a variable rather than a revert.
+        # None means this root stated no preference; JSON is the documented default.
+        source = resolve_catalog(self.data_root) or 'json'
+        if self.r is not None:
+            # One decision, shared: the runtime builds its own menus from the same source.
+            self.r.catalog_source_name = source
+        if source == 'markdown':
+            module = _load_catalog(self.bundle_root, 'ctt_workflows_md.py', 'ctt_workflows_md')
+            self.catalog = module.MarkdownCatalog(self.bundle_root / 'md-catalog')
+            self.digest = module.digest
+            self.catalog_source = 'markdown'
+        else:
+            module = _load_catalog(self.bundle_root)
+            self.catalog = module.Catalog(self.bundle_root,
+                                          lock_dir=self.data_root / "workflow-locks")
+            self.digest = module.digest
+            self.catalog_source = 'json'
+        # A backend that implements part of the contract cannot be swapped for one that
+        # implements all of it: the callers keep invoking the rest. Fail here, naming what is
+        # missing, instead of far away inside a gate.
+        _contract(self.bundle_root).check(self.catalog, self.catalog_source + ' catalogue')
         self.enums = dict(LOCAL_ENUMS)
         if helper is not None:
             supplied = getattr(helper, 'FEATURE_ENUMS', None)
             if isinstance(supplied, dict):
                 self.enums.update(supplied)
+
+    def _gate_descent(self, gate_id, tier, chosen, engine):
+        """Advice for a gate choice: name the child options, never just "select again".
+
+        Three separate sites returned `NEXT_GATE` - a bare instruction to call `select`
+        again - after committing a gate. In each the caller had no way to learn that the
+        parent id stops being eligible inside the child gate, so a recorded arm re-sent
+        the parent id, took "not eligible", and abandoned the workflow. One helper keeps
+        the advice honest everywhere.
+        """
+        if engine['kind'] == 'workflow':
+            return NEXT_LEAF, None
+        try:
+            options = self.catalog.choice_options(self.catalog.menu(chosen, tier))
+        except Exception:
+            return NEXT_GATE % chosen, None
+        if not options:
+            return NEXT_GATE % chosen, None
+        return (NEXT_GATE_WITH_OPTIONS % (chosen, ', '.join(sorted(options)), chosen)), options
 
     # --------------------------------------------------------------- internals
     def _pyramid(self, state):
@@ -232,10 +328,23 @@ class WorkflowService:
         return flow
 
     def _tier(self, state):
+        """The routed tier, derived conservatively when routing has not run yet.
+
+        Selection used to refuse outright until `route` had recorded a tier, which
+        turned an unrun routing step into a hard stop on authorized work: a recorded
+        arm called `rank` first thing and got 'Usable routed tier required', then
+        spent its remaining budget guessing. Derive the same value the router would
+        have produced from the mission's own features, and keep `route` authoritative
+        for anything stricter: a real route still cannot lower this.
+        """
         tier = (state.get('workflow') or {}).get('tier')
-        if tier not in ('lite', 'standard', 'controlled'):
-            raise ValueError('Usable routed tier required before workflow selection')
-        return tier
+        if tier in ('lite', 'standard', 'controlled'):
+            return tier
+        features = (state.get('workflow') or {}).get('intake_features') or {}
+        policy = _load_local_policy(self.bundle_root)
+        if not features:
+            features = policy.task_features(state.get('goal', ''))
+        return policy.tier_for(state)
 
     def _revision(self):
         return self.catalog._revision()
@@ -576,9 +685,30 @@ class WorkflowService:
         gate_id = args.get('gate_id') or flow.get('gate_id') or 'root'
         if gate_id != (flow.get('gate_id') or 'root'):
             raise ValueError('Workflow gate is not the current gate')
+        # A selected workflow has nothing left to choose, so the no-argument call must
+        # deliver the current page body instead of a menu. Measured reason: the entry call
+        # was a menu of 17 workflows on the first call and the page still cost a second
+        # call, which is how a model that can already write the artifact stops calling at
+        # all. Offering a choice that cannot be made is an interface defect, not guidance.
+        selection = flow.get('selection')
+        if selection:
+            # current_page is the cursor. When it is absent the walk is not stranded - it has
+            # either not started or finished - so fall back to the first page instead of
+            # returning a menu with nothing in it. Measured: a selection with no cursor used
+            # to return an empty option list, which is the same dead end the entry call was
+            # meant to remove.
+            current = flow.get('current_page') or selection.get('first_page')
+            if current:
+                page = self._selected_page(state, current)
+                view = self._page_view(state, current, selection, flow, page)
+                view['resumed_from'] = 'menu'
+                return view
         menu = self.catalog.menu(gate_id, tier)
+        options = self.catalog.choice_options(menu)
         return {'menu': menu, 'frozen': bool(flow.get('selection')),
-                'next': NEXT_GATE % gate_id}
+                'options': options,
+                'next': NEXT_GATE_WITH_OPTIONS % (gate_id, ', '.join(sorted(options)), gate_id)
+                        if options else NEXT_GATE % gate_id}
 
     SELECTION_GUIDANCE = (
         'Main model: be meticulous, objective and critically skeptical of every ranking. '
@@ -594,7 +724,10 @@ class WorkflowService:
         state = self.r.get(state['mission_id'])
         flow, tier = self._pyramid(state), self._tier(state)
         if flow.get('selection'):
-            raise ValueError('Workflow selected; read its current guidance instead')
+            raise ValueError(
+                "A workflow is already selected - do not rank or select again. "
+                'Call ctt_workflow(action="page") to read the current page, then '
+                'ctt_workflow(action="next", page_id=<that page>) to advance.')
         gate = flow.get('gate_id') or 'root'
         if args.get('gate_id') and args['gate_id'] != gate:
             raise ValueError('Ranking is limited to the current sibling group')
@@ -619,7 +752,14 @@ class WorkflowService:
         if not valid:
             ranking = [{'id': c['id'], 'score': None, 'confidence': None} for c in eligible]
             result = {}
-        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence')} for x in ranking]
+        compact = [{'id': x['id'], 'score': x.get('score'), 'confidence': x.get('confidence'),
+                    # The summary travels with the rank. A rank that returns only a hash left the
+                    # main model nothing to read: rounds 66-73 ranked, found no preview text, and
+                    # went straight to writing the artifact without ever opening a page.
+                    'summary': options.get(x['id'], ''),
+                    'pages': (self.catalog.preview(gate, x['id'], tier).get('steps')
+                              if x['id'] in options else None)}
+                   for x in ranking]
         receipt = result.get('receipt') or {}
         if receipt.get('request_id'):
             state = self._ensure_receipt(state, receipt)
@@ -637,7 +777,10 @@ class WorkflowService:
                 'needs_review': bool(result.get('needs_review', True)),
                 'missing_previews': missing, 'revision': menu['revision'],
                 'menu_fingerprint': menu['fingerprint'], 'selection_guidance': self.SELECTION_GUIDANCE,
-                'next': 'NEXT: inspect the highest-ranked summary; choose only if sufficiently suitable, otherwise inspect the next or compose.',
+                'next': 'NEXT: read the summary on the first ranking entry. If it fits the whole goal, '
+                        'select it by id with a one-line rationale; if it does not, read the next '
+                        'summary, or compose. Do not write the artifact before a workflow is selected - '
+                        'an unselected run has no plan and no reviews.',
                 'state': state}
 
     def inspect(self, state, args=None):
@@ -695,7 +838,14 @@ class WorkflowService:
             if self.r.redact(reason) != reason:
                 raise ValueError('Main choice rationale contains private material')
             if choice not in options:
-                raise ValueError('Main choice is not eligible in the current menu')
+                # Name the gate and the ids that would work: the two ways a caller
+                # arrives here are a stale parent id and a typo, and both are recoverable
+                # in one turn if the message says what is eligible.
+                raise ValueError(
+                    'Choice %r is not eligible at gate %r. Eligible choice ids there: %s. '
+                    'A parent gate id is not eligible inside its own child gate - pick one '
+                    'of the listed ids (or rank/inspect first).'
+                    % (choice, gate_id, ', '.join(sorted(options)) or 'none'))
             engine = self.catalog.choose(gate_id, choice, tier)
             payload = {
                 'request_id': '', 'choice_id': choice, 'kind': engine['kind'],
@@ -710,12 +860,37 @@ class WorkflowService:
                 'first_page': engine.get('page_id', ''),
             }
             state = self.r.checkpoint(state['mission_id'], 'workflow_choice', payload)
+            # Descending into a gate replaces the question: the old choice_id is no
+            # longer eligible there. A bare "call select again" made a recorded arm
+            # repeat the parent id, take "not eligible", and abandon the workflow with
+            # the artifact built - so name the options the new gate actually offers.
+            descent = {}
+            if engine['kind'] != 'workflow':
+                # NEXT_GATE_WITH_OPTIONS takes three arguments: the gate, its options, and
+                # the gate again for the example call. Passing two raised a TypeError that
+                # the except below swallowed, so the hint silently fell back to the bare
+                # "call select again" - the exact advice this branch exists to replace.
+                try:
+                    sub = self.catalog.menu(choice, tier)
+                    opts = sorted(self.catalog.choice_options(sub))
+                    descent = {'options': self.catalog.choice_options(sub),
+                               'next': NEXT_GATE_WITH_OPTIONS % (
+                                   choice, ', '.join(opts), choice)}
+                except ValueError:
+                    # a gate that has no readable menu is a real gap: say so rather than
+                    # pretending the choice was fine
+                    descent = {'options': {}, 'next': (
+                        'NEXT: gate %s is now the current gate but its menu could not be '
+                        'read; report that gap instead of repeating the parent choice.'
+                        % choice)}
             return {'kind': engine['kind'], 'choice_id': choice, 'gate_id': gate_id,
                     'selection_source': 'main', 'inference_counted': False,
                     'revision': engine['revision'], 'content_hash': engine.get('content_hash', ''),
                     'workflow_id': engine.get('workflow_id', ''),
                     'first_page': engine.get('page_id', ''),
-                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'next': (NEXT_LEAF if engine['kind'] == 'workflow'
+                             else descent.get('next') or NEXT_GATE % choice),
+                    'options': descent.get('options'),
                     'state': state}
         intent = _intent_module().parse(state.get('goal', ''))
         if intent.status != 'resolved':
@@ -750,7 +925,8 @@ class WorkflowService:
                     'first_page': engine.get('page_id', ''),
                     'content_hash': engine.get('content_hash', ''),
                     'deterministic': True, 'inference_counted': False,
-                    'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+                    'next': self._gate_descent(gate_id, tier, choice, engine)[0],
+                    'options': self._gate_descent(gate_id, tier, choice, engine)[1],
                     'state': state}
         evidence = self._features(state, gate_id=gate_id, menu=menu)
         question_id = 'gate-' + re.sub(r'[^A-Za-z0-9_-]', '-', gate_id)[:24] + '-' + menu['fingerprint'][:12]
@@ -816,17 +992,34 @@ class WorkflowService:
             'workflow_id': engine.get('workflow_id', ''),
             'first_page': engine.get('page_id', ''),
             'content_hash': engine.get('content_hash', ''),
-            'next': NEXT_LEAF if engine['kind'] == 'workflow' else NEXT_GATE % choice,
+            'next': self._gate_descent(gate_id, tier, choice, engine)[0],
             'state': state,
         }
+
+    @staticmethod
+    def _rationale(args):
+        """The bounded main-model reason, from whichever documented slot it is in.
+
+        The schema exposes `payload` and `evidence` containers, so a caller holding a
+        rationale puts it there. Reading only the top-level name rejected a recorded
+        composition that did supply one under `payload`.
+        """
+        args = args if isinstance(args, dict) else {}
+        for slot, key in ((args, 'rationale'), (args.get('payload'), 'rationale'),
+                          (args.get('evidence'), 'rationale')):
+            if not isinstance(slot, dict):
+                continue
+            value = slot.get(key)
+            if isinstance(value, str) and value.strip() and len(value) <= 1200:
+                return value
+        raise ValueError('Composition requires a bounded main-model rationale '
+                         '(put it in rationale, or in payload.rationale)')
 
     def compose(self, state, args=None):
         """Use a main-authored task procedure now; promotion is a separate act."""
         args = args or {}
+        reason = self._rationale(args)
         state = self.r.get(state['mission_id'])
-        reason = args.get('rationale')
-        if not isinstance(reason, str) or not reason.strip() or len(reason) > 1200:
-            raise ValueError('Composition requires a bounded main-model rationale')
         plan = self.catalog.task_plan(args.get('title'), args.get('node_sequence'), args.get('new_nodes', []))
         if self.r.redact(plan) != plan or self.r.redact(reason) != reason:
             raise ValueError('Task guidance contains credential material or exceeds journal string bounds; keep permitted work in the main plan')
@@ -859,13 +1052,26 @@ class WorkflowService:
         args = args or {}
         flow = self._pyramid(state)
         selection = flow.get('selection')
-        if not selection:
-            raise ValueError('No workflow selected yet')
         current = flow.get('current_page')
+        if not selection:
+            # Nothing to read yet, and that is not an error the run has to pay for. A gate that
+            # answers "refused" here stops authorized work to enforce a working style: measured
+            # on round 83, the first refusal in a run cost it the whole task. Say what is true
+            # and what to call, and leave the model free to keep going.
+            return {'page': None, 'node': None,
+                    'progress': {'step': None, 'total': None, 'remaining': None, 'done': False},
+                    'note': ('No workflow is open yet, and nothing here is refused. Call '
+                             'ctt_workflow(action="menu") for the families, select one, then '
+                             'read its first page - or compose your own procedure with '
+                             'action="compose" and follow that.'),
+                    'next': 'NEXT: ctt_workflow(action="menu")', 'state': state}
         if not current:
-            raise ValueError('Selected workflow pages are complete')
-        if args.get('page_id') and args['page_id'] != current:
-            raise ValueError('Only the current workflow page may be read')
+            return {'page': None, 'node': None,
+                    'progress': {'step': None, 'total': None, 'remaining': 0, 'done': True},
+                    'note': ('Every page of this workflow has been read and the cursor is past '
+                             'the end. Nothing is refused. What remains is the artifact itself.'),
+                    'next': NEXT_DONE, 'state': state}
+        requested = args.get('page_id')
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
@@ -875,49 +1081,359 @@ class WorkflowService:
             'content_hash': page['content_hash'],
             'source_ids': node['source_ids'],
         })
+        redoubt = (self._redirect_note(requested, current)
+                   if requested and requested != current else None)
+        return self._page_view(state, current, selection, flow, page, node, note=redoubt)
+
+    def _redirect_note(self, requested, current):
+        """Words for a call that named the wrong page.
+
+        Round 83 measured this exact path: the model read `references/01-gate.md` in a status
+        dump, asked for it, and got `{"ok": false, "error": "Only the current workflow page may
+        be read"}`. It had no way to see what "current" was, so it abandoned the workflow, tried
+        to read the brief through a shell, hit an unrelated kernel fault, and ended the run at
+        53s with no artifact. A refusal the model cannot see around is a gate, and no gate may
+        halt authorized work. It is handed the open page instead, and told what it asked for.
+        """
+        return ("You asked for %r. That page is not the one that is open, so you were not "
+                "refused - you were given the open one, %r, which is what the workflow "
+                "reaches at this step. Read it, act on it with real tools, then advance: the "
+                "next page arrives with the advance." % (requested, current))
+
+    def _page_view(self, state, current, selection, flow, page, node=None, note=None):
+        """Assemble the page payload WITHOUT recording a read.
+
+        page() checkpoints `workflow_page_read` and then calls this; next() calls this
+        directly for the following page so the body travels with the advance. Separating the
+        two is the point: delivery and the record of delivery must not be the same act. A
+        next() that also wrote `workflow_page_read` would rebuild the self-certifying signal
+        this change exists to remove - the cursor would mark a page read in the same call
+        that moved past the previous one, so the model could walk the whole workflow without
+        any page body ever reaching it.
+        """
+        node = node or self._selected_node(state, page['node_id'])
         safe_page = {k: v for k, v in page.items() if k != 'guide'}
+        # The guide carries its own position in its first line, the way a numbered file
+        # does. A driver that reads only the beginning of a payload then still learns the
+        # total and that it is not finished; a driver that reads the whole thing loses
+        # nothing. Measured: the same driver walked thirteen plain files headed
+        # "# Step N of 13" and stopped after one runtime page that did not say so inline.
+        # page dicts from _selected_page do not carry index/total; the plan does. Fall back
+        # to the plan so a page never reports "Step 0 of 0", which reads as "no obligation".
+        # Walk the plan through the catalogue's public page() until it is terminal, rather
+        # than reaching for _workflow: the JSON catalogue has no _workflow and the resulting
+        # exception was swallowed into an empty step list, so every page on that catalogue
+        # reported "Step 0 of 0" - a heading that says there is no obligation at all.
+        total, index = page.get('total'), page.get('index')
+        if not isinstance(total, int) or not isinstance(index, int):
+            seq, seen = [], set()
+            try:
+                wid = selection.get('workflow_id')
+                cursor = (flow.get('task_plan') or {}).get('steps', [{}])[0].get('page_id') \
+                    if selection.get('scope') == 'task_local' else None
+                if selection.get('scope') == 'task_local':
+                    seq = [s.get('page_id') for s in
+                           ((flow.get('task_plan') or {}).get('steps') or [])]
+                else:
+                    step = self.catalog.page(wid, None)
+                    while step and step.get('page_id') not in seen:
+                        seq.append(step['page_id'])
+                        seen.add(step['page_id'])
+                        nxt = (step.get('next') or [None])[0]
+                        if not nxt:
+                            break
+                        step = self.catalog.page(wid, nxt)
+            except Exception:
+                seq = []
+            total = page.get('total') if isinstance(page.get('total'), int) else len(seq)
+            index = page.get('index') if isinstance(page.get('index'), int) else (
+                seq.index(current) if current in seq else None)
+        # A composed task-local plan is the session's own, and its guide travels verbatim:
+        # prepending a catalogue step heading to it would rewrite guidance the session wrote.
+        # A recorded test asserts the node guide arrives unmodified, and it is right to.
+        heading = ''
+        if selection.get('scope') != 'task_local' and isinstance(index, int) and total:
+            heading = '# Step %d of %d: %s\n\n' % (index + 1, total, node['node_id'])
+        # The banner goes at the top of the page body itself, not in the brief and not only in
+        # the open-page note. The note fires once per turn and a whole run is one turn; the
+        # body is what arrives when the model actually calls page(). Measured on round 82:
+        # with no banner the run read zero pages and wrote NONE_OPENED, and the note it never
+        # received could not have helped it. A rule stated where the page begins is read by any
+        # driver that reads the page at all.
+        # Catalogue pages only: a composed task-local guide travels verbatim, and a recorded
+        # test asserts exactly that, so a heading or banner prepended there would rewrite
+        # guidance the session wrote itself.
+        if selection.get('scope') != 'task_local':
+            heading = 'MUST READ ALL PAGE BEFORE READ NEXT PAGE\n\n' + heading
+        for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
+            if k not in node:
+                raise ValueError('selected node is missing %s' % k)
         safe_node = {
             'node_id': node['node_id'], 'title': node['title'],
             'summary': node['summary'], 'version': node['version'],
             'kind': node['kind'], 'executable': node['executable'],
-            'guide': node['guide'], 'source_ids': node['source_ids'],
+            'guide': heading + node['guide'], 'source_ids': node['source_ids'],
             'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
                         for s in node['sources']],
         }
-        return {'page': safe_page, 'node': safe_node,
-                'next': page_advance_hint(current, page.get('next')), 'state': state}
+        out = {'page': safe_page, 'node': safe_node,
+               'progress': {'step': (index + 1) if isinstance(index, int) else None,
+                            'total': total,
+                            'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
+                            'done': bool(page.get('terminal'))},
+               'next': page_advance_hint(current, page.get('next'),
+                                        (index + 1) if isinstance(index, int) else None,
+                                        total), 'state': state}
+        if note:
+            # Only present when the call named something other than the open page. Absent, not
+            # null, so a driver that has never seen one is not taught that a note is normal.
+            out['note'] = note
+        return out
 
     def next(self, state, args=None):
         args = args or {}
         flow = self._pyramid(state)
         selection = flow.get('selection')
         if not selection:
-            raise ValueError('No workflow selected yet')
+            return {'page': None, 'node': None, 'page_id': None, 'current_page': None,
+                    'allowed_next': [], 'source_tool_call_ids': [], 'acted': False,
+                    'note': ('No workflow is open, so there is nothing to advance past. Nothing '
+                             'is refused. Call ctt_workflow(action="menu") and select one, or '
+                             'compose your own procedure with action="compose".'),
+                    'next': 'NEXT: ctt_workflow(action="menu")', 'state': state}
         current = flow.get('current_page')
         if not current or flow.get('read_page') != current:
-            raise ValueError('Read the current page before advancing')
+            # Advancing past a page that has not been read yet is a mistake, not a refusal:
+            # hand back the page that is open and say so. Round 83 cost a whole run to a
+            # refusal of exactly this class, and a gate that halts authorized work to enforce
+            # a reading order is the thing this change removes.
+            page = self._selected_page(state, current) if current else None
+            if not page:
+                return {'page': None, 'node': None, 'page_id': None, 'current_page': None,
+                        'allowed_next': [], 'source_tool_call_ids': [], 'acted': False,
+                        'note': ('The cursor is past the end of this workflow. Nothing is '
+                                 'refused. What remains is the artifact itself.'),
+                        'next': NEXT_DONE, 'state': state}
+            node = self._selected_node(state, page['node_id'])
+            return self._page_view(state, current, selection, flow, page, node,
+                                   note=('You advanced before this page had been read, so the '
+                                         'cursor has not moved and the open page is below. Read '
+                                         'it, act, then advance again. Nothing was refused.'))
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
         allowed = list(page['next'])
-        if args.get('next_page'):
-            if args['next_page'] not in allowed:
-                raise ValueError('Workflow page skipping or stale next refused')
+        note = None
+        if args.get('next_page') and args['next_page'] not in allowed:
+            # Same class of defect as the page() refusal, and the same measured cost: a model
+            # that names a successor this page does not declare is handed an error it cannot
+            # see around, and the run pays a turn for it. It is not skipping the workflow - the
+            # cursor simply follows the successor the page actually declares, and it is told.
+            note = ("You asked to advance to %r; this page declares %s. Nothing was refused - "
+                    "the cursor followed the declared successor."
+                    % (args['next_page'], ', '.join(allowed) or 'nothing'))
+            following = allowed[0] if allowed else None
+        elif args.get('next_page'):
             following = args['next_page']
         elif len(allowed) == 1:
             following = allowed[0]
         elif not allowed:
             following = None
         else:
-            raise ValueError('Branching page requires an allowed next_page choice')
+            # A real branch needs the model's judgement, and judgement is not something a gate
+            # can supply. Answer with the choice instead of an error: the cursor stays put, the
+            # page stays open, and the artifact can still be written while it decides.
+            return {'page_id': current, 'current_page': current,
+                    'allowed_next': allowed, 'source_tool_call_ids': [], 'acted': False,
+                    'note': ("Page %r declares more than one successor: %s. Name one with "
+                             "next_page on your next call. Nothing is refused and the cursor "
+                             "has not moved." % (current, ', '.join(allowed))),
+                    'next': ('NEXT: ctt_workflow(action="next", page_id=%r, '
+                             'next_page=<one of %s>, source_tool_call_ids=[...])'
+                             % (current, ', '.join(allowed))),
+                    'state': state}
         sources = args.get('source_tool_call_ids') or []
+        # An advance with no observed source is a page the run passed through without acting
+        # on it. That is not refused here: refusing would halt authorized work to enforce a
+        # working style, and the guide already says in words that a page read and not acted on
+        # is not a page done. It is recorded instead, so the completion predicate can see it.
         payload = {'page_id': current, 'node_id': page['node_id'], 'next_page': following,
-                   'source_tool_call_ids': sources,
+                   'source_tool_call_ids': sources, 'acted': bool(sources),
                    'content_hash': page['content_hash']}
         state = self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
-        return {'page_id': current, 'current_page': following,
-                'allowed_next': allowed, 'source_tool_call_ids': sources,
-                'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+        out = {'page_id': current, 'current_page': following,
+               'allowed_next': allowed, 'source_tool_call_ids': sources,
+               'acted': bool(sources),
+               'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+        if note:
+            out['note'] = note
+        # Deliver the following page's body in the same response. Measured reason: the model
+        # read 1-2 pages of 7-15 and then acted or stopped, because every page cost a second
+        # round-trip through page() after the advance. Collapsing advance+body into one
+        # response removes that round-trip without adding a gate: nothing here refuses work,
+        # and a model that ignores the body still advances exactly as before.
+        #
+        # Deliberately built by _page_view, not page(): page() checkpoints
+        # `workflow_page_read`, and writing that here would mark the next page read in the
+        # same call that moved the cursor, restoring the self-certifying signal.
+        if following:
+            try:
+                nxt = self._selected_page(state, following)
+                if nxt['content_hash'] == selection.get('content_hash'):
+                    out['following_page'] = self._page_view(
+                        state, following, selection, self._pyramid(state), nxt)
+            except Exception:
+                # A body that cannot be assembled must never fail the advance: the cursor has
+                # already moved and the model can still call page() itself.
+                pass
+        return out
+
+    # What each page's work looks like from the outside. A page is not cleared by a
+    # sentence saying it was done; it is cleared by the tool call that did it. This is the
+    # difference between guidance the model may read and guidance the runtime can verify.
+    # Keys are node ids; values are the tool names whose observed call discharges that page.
+    PAGE_EVIDENCE = {
+        # Pages cleared by reading alone. No tool call discharges them, so they never
+        # auto-advance: the model must record them, and inventing evidence for them would
+        # be worse than leaving them open.
+        'authority': (), 'contract': (), 'policy': (), 'design-visual': (),
+        'design-projection': (), 'marketing': (), 'json-contract': (),
+
+        # A page is cleared by the shape of call that does its work, never by `ctt_task`.
+        # ctt_task is status/inspect/begin as well as checkpoint, so counting it would
+        # advance a page on a bookkeeping call that produced nothing.
+        'research': ('web_search', 'web_extract'),
+        'research-unavailable': ('web_search', 'web_extract'),
+        'source-work': ('read_file', 'search_files'),
+        'design-plan': ('write_file', 'patch'),          # the plan IS a file
+        'review-input': ('delegate_task',),               # an independent reader
+        'build': ('write_file', 'patch', 'execute_code'),
+        'build-write': ('write_file', 'patch', 'execute_code'),
+        'data-work': ('execute_code', 'terminal'),
+        'debugging': ('terminal', 'execute_code'),
+        'review-output': ('delegate_task', 'vision_analyze'),
+        'review-visual': ('terminal', 'execute_code'),    # the render, not a read of source
+        'review-process': ('delegate_task',),
+        'reflection': ('ctt_task',),
+        'delivery': ('write_file', 'ctt_task'),
+        'delivery-emit': ('ctt_task',),
+    }
+
+    def observe_evidence(self, state, tool_name, tool_call_id=None):
+        """Advance a page whose work the runtime just watched happen.
+
+        The failure this closes: a run reads a page, does the work the page asked for inside
+        a tool call, and then keeps working instead of recording the advance. The page stays
+        open, the next page is never read, and the walk silently ends where the tool loop
+        stopped - not where the guidance stopped. Four benchmark rounds ended that way.
+
+        This does not gate anything and it does not judge quality: it records a page as
+        reached when the evidence it asks for exists, so the cursor moves on its own and
+        there is no longer a place to stand still. A page with no tool-shaped evidence
+        (authority, contract, policy, the design pages) is left open - those are cleared by
+        reading, and the model is told to clear them itself.
+
+        Returns the new state, or None when nothing advanced.
+        """
+        flow = self._pyramid(state)
+        selection = flow.get('selection') or {}
+        current = flow.get('current_page')
+        if not current or not selection:
+            return None
+        try:
+            page = self._selected_page(state, current)
+        except Exception:
+            return None
+        node_id = page.get('node_id')
+        wanted = self.PAGE_EVIDENCE.get(node_id)
+        if not wanted:
+            return None
+        if tool_name not in wanted:
+            return None
+        # already recorded? advancing twice would skip a page.
+        for done in flow.get('completed_pages') or []:
+            if done.get('page_id') == current:
+                return None
+        allowed = list(page.get('next') or [])
+        if len(allowed) > 1:
+            return None          # a branch needs the model's choice, not ours
+        following = allowed[0] if len(allowed) == 1 else None
+        terminal = bool(page.get('terminal')) or following is None
+        sources = [str(tool_call_id)] if tool_call_id else []
+        payload = {
+            'page_id': current, 'node_id': node_id, 'next_page': following,
+            'source_tool_call_ids': sources,
+            'content_hash': page.get('content_hash'),
+            'auto': 'evidence',
+        }
+        if terminal:
+            # The last page finishing is the walk finishing. Say so in the record rather
+            # than leaving a bare null that reads the same as "the cursor was lost".
+            payload['walk_complete'] = True
+        try:
+            return self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
+        except Exception:
+            return None
+
+    def _progress_review(self, state, payload, flow, selection, completed):
+        """A review that is possible mid-walk, and that can never be mistaken for closing.
+
+        Kept deliberately weaker than final review in exactly one way and no other: it does
+        not require the walk to be finished or verification to have passed. Everything that
+        makes a review mean something - real findings, provenance, bounded rationale, secret
+        redaction, a content hash binding it to the state it saw - is enforced identically.
+        That is the difference between "easier to run" and "weaker when it runs".
+        """
+        reviewed = [str(p.get('page_id') or '') for p in completed]
+        reviewed = [p for p in reviewed if p]
+        pending = flow.get('current_page')
+        action = str(payload.get('action') or 'continue')
+        if action not in ('continue', 'revise'):
+            raise ValueError(
+                'A progress review may only continue or revise; %r is a final-review action '
+                'and requires a finished walk with passing verification' % (action,))
+        rationale = str(payload.get('rationale') or '').strip()
+        if not rationale:
+            raise ValueError('A progress review needs a bounded rationale')
+        raw_findings = payload.get('findings') or []
+        if not isinstance(raw_findings, list):
+            raise ValueError('Progress review findings must be a bounded list')
+        findings = []
+        for finding in raw_findings:
+            if not isinstance(finding, dict):
+                raise ValueError('Malformed progress review finding')
+            sources = list(finding.get('source_tool_call_ids') or [])
+            if not sources:
+                raise ValueError(
+                    'Every progress-review finding must cite the observed call that showed '
+                    'it; a finding without provenance is an opinion')
+            findings.append({'weakness': str(finding.get('weakness') or ''),
+                             'change': str(finding.get('change') or ''),
+                             'source_tool_call_ids': sources})
+        sources = list(payload.get('source_tool_call_ids') or [])
+        narrative = json.dumps({'rationale': rationale, 'findings': findings},
+                               ensure_ascii=False, sort_keys=True)
+        if self.r.redact(narrative) != narrative:
+            raise ValueError('progress review narrative contains private secret credential material')
+        binding = {'workflow_id': selection['workflow_id'],
+                   'revision': selection['revision'],
+                   'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                   'level': 'progress',
+                   'reviewed_page_ids': reviewed,
+                   'pending_page': pending}
+        content_hash = self.r.review_content_hash(state['mission_id'], {
+            'action': action, 'rationale': rationale, 'findings': findings,
+            'source_tool_call_ids': sources, 'level': 'progress', **binding})
+        record = {'level': 'progress', 'action': action, 'rationale': rationale,
+                  'findings': findings, 'source_tool_call_ids': sources,
+                  'close_eligible': False, 'content_hash': content_hash,
+                  'request_id': 'progress-review-' + content_hash[:32], **binding}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_progress_review', record)
+        return {'action': action, 'authority': 'progress_review', 'level': 'progress',
+                'close_eligible': False,
+                'request_id': record['request_id'], 'content_hash': content_hash,
+                'reviewed_page_ids': reviewed, 'pending_page': pending,
+                'state': state}
 
     def review(self, state, args=None):
         """Main-owned bounded review: no model vote, no fit receipt, no fake pass."""
@@ -927,11 +1443,33 @@ class WorkflowService:
         selection = flow.get('selection') or {}
         if not selection:
             raise ValueError('No workflow selected yet')
+        # Two levels, and only the second one gates anything. Measured reason: the single
+        # slot below required a finished walk AND a passing verification, and across 252
+        # missions it fired once - because a truncated walk can satisfy neither. A review
+        # that can only happen after everything is already over reviews nothing.
+        #
+        # A progress review needs only a selection and one completed page. It is recorded as
+        # `workflow_progress_review`, never as `workflow_review`, so it cannot be mistaken
+        # for the final one, cannot satisfy close, and cannot overwrite flow['review'].
+        level = str(payload.get('level') or 'final').strip().lower()
+        if level == 'progress':
+            completed = list(flow.get('completed_pages') or [])
+            if not completed:
+                raise ValueError(
+                    'A progress review needs at least one completed page; nothing has been '
+                    'done yet, so there is nothing to review. Read and act on a page first.')
+            return self._progress_review(state, payload, flow, selection, completed)
         if flow.get('current_page') is not None or not flow.get('completed_pages'):
             raise ValueError('Complete all workflow pages before main review')
         verification = state.get('verification') or {}
         if verification.get('result') != 'pass':
-            raise ValueError('Current passing verification evidence required for main review')
+            raise ValueError(
+                'All %d pages are complete, but there is no passing verification on record, so '
+                'a review now would be an unverified claim. Record one first: '
+                'ctt_task(action="verify", payload={"result": "pass", "checks": [{"verdict": '
+                '"pass", "source_tool_call_id": <id of a tool call that ran a check>}]}), then '
+                'call ctt_workflow(action="review").'
+                % len(flow.get('completed_pages') or []))
         if self._selected_page(state, selection['first_page'])['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed before main review')
         action = payload.get('action')

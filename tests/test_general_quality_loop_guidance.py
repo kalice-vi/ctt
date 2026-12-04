@@ -4,6 +4,7 @@ Documentation assertions intentionally span the main path and reusable nodes: an
 agent following only a selected workflow page must still receive the contract.
 """
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,9 +107,9 @@ class ReleaseVersionConsistency(unittest.TestCase):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         catalog = (ROOT / 'docs' / 'catalog-submission.md').read_text(encoding='utf-8')
         skill = (REF.parent / 'SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('version: 3.3.5', plugin)
-        self.assertIn('| Plugin version | `3.3.5` |', readme)
-        self.assertIn('version: "3.3.5"', catalog)
+        version = re.search(r'^version: (\S+)$', plugin, re.M).group(1)
+        self.assertIn('| Plugin version | `%s` |' % version, readme)
+        self.assertIn('version: "%s"' % version, catalog)
         self.assertIn('version: 5.1.0', skill)
         self.assertIn('| Bundled skill version | `5.1.0` |', readme)
         self.assertNotIn('version: 5.0.0', skill)

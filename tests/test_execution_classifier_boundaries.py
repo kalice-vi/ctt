@@ -63,8 +63,9 @@ class ExecutionClassifierBoundaries(unittest.TestCase):
                 'status':'succeeded','inference_succeeded':True,'decision_valid':True,
                 'test_mode':False,'native_decisions':True,'actual_model':'gemini-decision-1',
                 'result':{'decision':'NEW','needs_review':False}})
-            with self.assertRaisesRegex(ValueError,'Gate|revision'):
-                reg.route_task(mid)
+            stale=reg.route_task(mid)['workflow']
+            self.assertEqual(stale['route_source'],'main_fallback')
+            self.assertTrue(stale['needs_review'])
 
 
 if __name__=='__main__':

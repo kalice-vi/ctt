@@ -33,7 +33,9 @@ class ReviewedBoundary(unittest.TestCase):
  def test_continuation_new_intake_requires_fresh_gate(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Build app','k');mid=s['mission_id'];r.record_intake(mid,'Build app');r.append_decision(mid,receipt('gate'));r.route_task(mid);r.record_intake(mid,'continue and upload app')
-   with self.assertRaises(ValueError):r.route_task(mid)
+   stale=r.route_task(mid)['workflow']
+   self.assertEqual(stale['route_source'],'main_fallback')
+   self.assertTrue(stale['needs_review'])
  def test_semantic_progress_cannot_forge_observation(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Create JSON file','k');mid=s['mission_id'];r.append_decision(mid,receipt('gate'));r.route_task(mid)

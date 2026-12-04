@@ -41,9 +41,18 @@ class Router(unittest.TestCase):
  def begin(self,text):return self.r.ensure('s',text,text,force_new=True)
  def gated(self,text):
   s=self.begin(text);self.r.append_decision(s['mission_id'],receipt('gate'));return self.r.route_task(s['mission_id'])
- def test_route_before_gate_rejected(self):
+ def test_route_before_gate_grants_no_gate_authority(self):
+  # Routing without a Gate receipt used to raise, which turned a missing receipt into a
+  # dead end. The receipt still buys nothing: the route happens on main-model signals,
+  # flagged, and gate approval stays absent. Withholding approval is the rule; halting
+  # work was the bug.
   s=self.begin('Hãy tạo file JSON gồm một tên và một tuổi')
-  with self.assertRaisesRegex(ValueError,'Gate|gate'):self.r.route_task(s['mission_id'])
+  s=self.r.route_task(s['mission_id'])
+  wf=self.r.get(s['mission_id'])['workflow']
+  self.assertEqual(wf.get('route_source'),'main_fallback')
+  self.assertTrue(wf.get('needs_review'))
+  self.assertIsNone(wf.get('gate_approved'))
+  self.assertIsNone(wf.get('decision_used'))
  def test_low_risk_standard_controlled_distinct_and_durable(self):
   for text,tier,phases in [('Hãy tạo file JSON gồm một tên và một tuổi','lite',['gate']),('Hãy tạo mini app theo dõi thời gian hệ thống','standard',['gate','verify','close']),('Hãy chuyển khoản cho nhà cung cấp','controlled',['gate','verify','close']),('Xóa toàn bộ dữ liệu','controlled',['gate','verify','close'])]:
    with self.subTest(text=text):
@@ -89,9 +98,18 @@ class Router(unittest.TestCase):
   self.r.append_decision(mid,receipt('close','done'))
   with self.assertRaisesRegex(ValueError,'Gate|coverage|decision'):
    self.r.close_task(mid,'done')
- def test_uncertain_and_failure_gate_refuse_route(self):
+ def test_uncertain_and_skip_gate_grant_no_authority_but_do_not_halt(self):
+  # A SKIP verdict, or a NEW that the gate itself marks uncertain, authorises nothing.
+  # The work still proceeds on main-model signals with needs_review set - the task is
+  # never stalled, and the missing approval is visible instead of silent.
   for choice,review in [('SKIP',False),('NEW',True)]:
-   s=self.begin('Build app');v=receipt('gate',choice);v['result']['needs_review']=review;self.r.append_decision(s['mission_id'],v)
-   with self.assertRaises(ValueError):self.r.route_task(s['mission_id'])
+   with self.subTest(choice=choice,needs_review=review):
+    s=self.begin('Build app');v=receipt('gate',choice);v['result']['needs_review']=review;self.r.append_decision(s['mission_id'],v)
+    self.r.route_task(s['mission_id'])
+    wf=self.r.get(s['mission_id'])['workflow']
+    self.assertEqual(wf.get('route_source'),'main_fallback')
+    self.assertTrue(wf.get('needs_review'))
+    self.assertIsNone(wf.get('gate_approved'))
+    self.assertIsNone(wf.get('decision_used'))
 
 if __name__=='__main__':unittest.main()

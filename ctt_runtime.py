@@ -86,6 +86,7 @@ EVENT_KINDS = frozenset([
     "ensure", "state_update", "tool_intent", "tool_observed", "tool_rollback",
     "decision", "verification", "step", "close", "adopt_state", "note", "context_selection", "intake_features", "workflow_route", "pyramid_enable", "workflow_choice", "workflow_page_read",
     "workflow_advance", "workflow_reflection", "workflow_candidate", "workflow_review",
+    "workflow_progress_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
@@ -116,6 +117,95 @@ ACTIVE_STATUSES = ("active", "verifying")
 # session_id), status, route and tracking are never writable this way.
 STATE_UPDATE_FIELDS = ("plan", "verification", "constraints", "boundaries",
                        "assumptions", "next_action", "evidence", "progress")
+# Plan-shaped record keys a caller may send at the top level of a state_update: these are
+# records the plan stores as they are, so folding them cannot change what the plan means.
+PLAN_SHAPED_FIELDS = ("criteria", "reviews", "review_loops", "tier3", "unknowns")
+# Plan-shaped keys the plan validates the shape of. A caller that sends `frame` as the object it
+# thinks in - deliverables, constraints - is not merged and not silently dropped either: the plan
+# names it under ignored_top_level. Before this, that one mismatch rejected the whole payload, so
+# five criteria and a finished reviewer loop were journalled and never projected, and a fully
+# reviewed run reported `criteria: 0`.
+PLAN_SHAPED_VALIDATED = ("frame", "core", "relations")
+
+
+def _beacon(message, root=None):
+    """Env-gated runtime beacon: proves which module a live process actually imported.
+
+    The walk report read criteria 0 for a run whose journal held them, while the same payload
+    replayed through the module on disk merged them. Nothing on disk could say which process
+    handled the call or which copy of this module it imported, so the module says so itself.
+
+    The environment is not a channel this can rely on: a plugin loaded by `hermes -p <profile>
+    chat` does not inherit the launcher's environment, which is why the catalogue had to move to
+    a marker file too. So the path is read from CTT_BEACON when the environment does reach us,
+    and otherwise from `beacon` beside the journal - root here is the plugin data root that also
+    holds the sqlite journal, a file the launcher can write and a child cannot lose. Unset and
+    absent, this costs one stat per state_update and writes nothing.
+    """
+    path = os.environ.get("CTT_BEACON")
+    if not path and root is not None:
+        marker = Path(root) / "beacon"
+        try:
+            path = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        except OSError:
+            path = ""
+    if not path:
+        return
+    try:
+        # not _now(): that helper is defined later in the module, and a beacon that crashes the
+        # import it is meant to observe reports nothing at all
+        stamp = dt.datetime.now().isoformat(timespec="seconds")
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write("%s %s %s\n" % (stamp, os.path.abspath(__file__), message))
+    except OSError:
+        pass
+
+
+
+def _fold_plan_shaped(payload):
+    """Move top-level plan-shaped keys under `plan`, leaving explicit nesting alone."""
+    if not isinstance(payload, dict):
+        return payload
+    moved = {k: payload[k] for k in PLAN_SHAPED_FIELDS if k in payload}
+    ignored = {}
+    frame = payload.get("frame")
+    frame_usable = (isinstance(frame, list) and bool(frame) and
+                    all(isinstance(v, str) and v.strip() for v in frame))
+    for key in PLAN_SHAPED_VALIDATED:
+        if key not in payload:
+            continue
+        value = payload[key]
+        if key == "frame":
+            usable = frame_usable
+        elif key == "core":
+            # a semantic core is only meaningful beside the frame it names the whole of
+            usable = (isinstance(value, str) and bool(value.strip()) and frame_usable)
+        else:
+            # a relation names two frame endpoints, so without a usable frame there is
+            # nothing for it to relate and the plan would refuse it on arrival
+            usable = isinstance(value, list) and frame_usable
+        if usable:
+            moved[key] = value
+        else:
+            ignored[key] = "not in the shape the plan accepts"
+    if not moved:
+        return payload
+    folded = dict(payload)
+    plan = folded.get("plan")
+    plan = dict(plan) if isinstance(plan, dict) else {}
+    for key, value in moved.items():
+        plan.setdefault(key, value)
+    for key in list(moved) + list(ignored):
+        folded.pop(key, None)
+    if ignored:
+        plan.setdefault("ignored_top_level", ignored)
+    folded["plan"] = plan
+    return folded
+
+
+_beacon("import fold=%s validated=%s" % ("_fold_plan_shaped" in globals(),
+                                        _fold_plan_shaped({"criteria": []})["plan"]["criteria"] == []))
+
 # Fields adopt_state may import from a legacy/exported JSON blob. Deliberately
 # narrower: no status, no verification result, no tracking counts.
 ADOPT_FIELDS = ("evidence", "progress", "plan", "next_action", "constraints",
@@ -125,6 +215,29 @@ ADOPT_VERIFICATION_KEYS = ("checks", "gaps")
 
 MAX_STR = 1200
 MAX_LIST = 200
+
+def _live_origins(state):
+    """Call ids that the handle registry still says are running.
+
+    `background_operations` is the only authority on live work: a deferred call registers
+    its handle with the originating call id as the value. Everything else in
+    `unfinished_actions` is an intent whose observation was lost to a restart, a
+    compaction boundary or a stop, so the process that would resolve it is gone.
+    """
+    live = set()
+    for origins in (state.get("background_operations") or {}).values():
+        for origin in (origins if isinstance(origins, list) else [origins]):
+            live.add(str(origin))
+    return live
+
+
+def _unresolved_actions(state):
+    """Pending call ids that still have a live handle, in their recorded order."""
+    pending = state.get("unfinished_actions")
+    if not isinstance(pending, list) or not pending:
+        return []
+    live = _live_origins(state)
+    return [c for c in pending if str(c) in live]
 MAX_JOURNAL_PAYLOAD = 16000
 
 _SENSITIVE_KEY = re.compile(
@@ -353,6 +466,40 @@ def _operation_facts(tool_name, args, result):
             'running': bool(started or running)}
 
 
+
+def catalog_source(data_root=None):
+    """Which catalogue to read for THIS root: env switch, then that root's marker, then JSON.
+
+    CTT_CATALOG is the documented switch, but a plugin only sees it when it inherits the
+    launcher's environment, and a `hermes -p <profile> chat` child does not. The marker file
+    gives the same switch a path a child process cannot lose. The env stays authoritative so
+    rolling back remains a variable for anyone who can set one.
+
+    The marker is read from the given root ONLY. An earlier version fell back to
+    $HERMES_HOME/plugin-data/ctt when the given root had no marker, which let one root's
+    configuration decide another's behaviour: a temporary test bundle loaded a catalogue from
+    the real install, and the failure surfaced as a missing *_md.py file inside an unrelated
+    test rather than as "this root has no catalogue chosen".
+
+    Returns 'json' or 'markdown', or None when this root states no preference - the caller
+    decides what its own default is, and None is distinguishable from a chosen value.
+    """
+    env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
+    if env in ('json', 'markdown'):
+        return env
+    if data_root is None:
+        return None
+    try:
+        marker = Path(data_root) / 'catalog'
+        if marker.is_file():
+            value = marker.read_text(encoding='utf-8').strip().lower()
+            if value in ('json', 'markdown'):
+                return value
+    except OSError:
+        return None
+    return None
+
+
 def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
@@ -571,10 +718,25 @@ class Registry:
         as a mismatch. Keying the cache on the source signature makes an upgrade
         take effect without a restart.
         """
-        path = self.bundle_root / 'ctt_workflows.py'
+        # The catalog has two implementations behind one interface: the JSON one in
+        # ctt_workflows.py and the markdown one in ctt_workflows_md.py. The runtime loads
+        # its own copy (the service is not the only caller), so the choice has to be made
+        # here too or the two would disagree on menu fingerprints - which is exactly how a
+        # valid selection gets rejected as "not bound to the current menu".
+        # The service resolves the source once and binds it here. Resolving independently in
+        # both places let them disagree - one reading markdown while the other read json -
+        # and the two menus then carried different revisions, so every selection was
+        # refused as 'not bound to the current menu/revision'.
+        bound = getattr(self, 'catalog_source_name', None)
+        if (bound or catalog_source(getattr(self, 'data_root', None)) or 'json') == 'markdown':
+            path = self.bundle_root / 'ctt_workflows_md.py'
+            root = self.bundle_root / 'md-catalog'
+        else:
+            path = self.bundle_root / 'ctt_workflows.py'
+            root = self.bundle_root
         try:
             stat = path.stat()
-            signature = (stat.st_mtime_ns, stat.st_size)
+            signature = (str(path), stat.st_mtime_ns, stat.st_size)
         except OSError:
             signature = None
         if self._workflow_catalog is None or getattr(self, '_workflow_signature', None) != signature:
@@ -583,7 +745,10 @@ class Registry:
             spec.loader.exec_module(module)
             self._workflow_module = module
             self._workflow_signature = signature
-            self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
+            if root == self.bundle_root:
+                self._workflow_catalog = module.Catalog(self.bundle_root, lock_dir=self.root / 'workflow-locks')
+            else:
+                self._workflow_catalog = module.MarkdownCatalog(root)
         return self._workflow_catalog
 
     @staticmethod
@@ -781,12 +946,27 @@ class Registry:
             frame = clean.get('frame', [])
             if not isinstance(frame, list):
                 raise ValueError('plan frame must be a list')
+            kept, dropped = [], []
             for edge in clean['relations']:
                 if (not isinstance(edge, dict) or
                     any(not isinstance(edge.get(k), str) or not edge[k].strip()
                         for k in ('from', 'to', 'type', 'contract', 'check')) or
                     edge['from'] not in frame or edge['to'] not in frame):
-                    raise ValueError('plan relation needs named frame endpoints, type, contract and check')
+                    dropped.append(edge)
+                    continue
+                kept.append(edge)
+            clean['relations'] = kept
+            if dropped:
+                # An edge that does not name two frame parts is not a relation, so it is not
+                # applied - but one bad edge is not a reason to lose the plan around it. Raising
+                # here refused the whole payload, so four criteria and a finished reviewer loop
+                # were journalled and never projected while the run reported `criteria: 0`.
+                # The edges that do not fit are named where a caller can see them.
+                ignored = dict(clean.get('ignored_top_level') or {})
+                ignored['relations'] = (
+                    'dropped %d edge(s) needing named frame endpoints, type, contract and check'
+                    % len(dropped))
+                clean['ignored_top_level'] = ignored
         if not old.get('revision') and not clean:
             return dict(old)
         if clean == {**prior, 'relations': prior.get('relations', [])}:
@@ -887,6 +1067,12 @@ class Registry:
                     reflection['current'] = False
 
         if kind == "state_update":
+            payload = _fold_plan_shaped(payload)
+            if "plan" in payload:
+                _beacon("state_update plan criteria=%s ignored=%s" % (
+                    len((payload["plan"].get("criteria") or [])),
+                    sorted((payload["plan"].get("ignored_top_level") or {}))),
+                    root=getattr(self, "root", None))
             for field in STATE_UPDATE_FIELDS:
                 if field not in payload:
                     continue
@@ -1072,7 +1258,25 @@ class Registry:
             return state
 
         if kind == "workflow_page_read":
-            state["pyramid"]["read_page"] = payload["page_id"]
+            flow = state["pyramid"]
+            page_id = payload.get("page_id")
+            # `page` used to stamp whatever string it was handed, so a skill reference such as
+            # `references/01-gate.md` was accepted as a walk page and recorded as read. That
+            # put a page in the record that no workflow row ever contained, and a walk that
+            # reports reading it cannot be trusted to have covered its own pages.
+            #
+            # The walk's own page ids are the only ones that are read pages. This does not
+            # refuse the call - authority belongs to the main model, and a refusal here would
+            # halt authorized work - it declines to stamp the cursor.
+            known = set()
+            plan = flow.get("task_plan") or {}
+            if isinstance(plan, dict):
+                for step in (plan.get("steps") or ()):
+                    if isinstance(step, dict) and step.get("page_id"):
+                        known.add(step["page_id"])
+            if known and page_id not in known:
+                return state
+            flow["read_page"] = page_id
             return state
 
         if kind == "workflow_advance":
@@ -1094,6 +1298,17 @@ class Registry:
             flow = state["pyramid"]
             flow["review"] = dict(payload, current=True)
             flow["reflection"] = dict(payload, current=True, authority="main_review")
+            return state
+
+        if kind == "workflow_progress_review":
+            # Deliberately NOT flow['review'] and NOT flow['reflection']: those two are what
+            # close and final fit read, so writing a mid-walk review there would let a
+            # partial walk satisfy completion. It lands in its own bounded list, newest last,
+            # and it says close_eligible: false about itself.
+            flow = state["pyramid"]
+            trail = flow.setdefault("progress_reviews", [])
+            trail.append(dict(payload, current=True))
+            del trail[:-10]
             return state
 
         if kind == "workflow_candidate":
@@ -1357,10 +1572,25 @@ class Registry:
             if status == "done" and result != "pass":
                 raise ValueError(
                     f"refusing done: verification.result is {result!r}, requires 'pass'")
-            if status == "done" and current.get("unfinished_actions"):
+            # Only ids with a live handle are actually still running. An intent whose
+            # observation was lost to a restart or a compaction has nothing left to
+            # resolve it, so it must not keep the mission open for good.
+            unresolved = _unresolved_actions(current)
+            if status == "done" and unresolved:
+                # Name the handles, not only opaque call ids: the release path is
+                # process_manage(action="poll", session_id=<handle>) and the call id
+                # alone gives the caller nothing to act on.
+                running = current.get("background_operations") or {}
+                hints = []
+                for handle, origins in list(running.items()):
+                    origins = origins if isinstance(origins, list) else [origins]
+                    hints.append(f"{handle} -> {', '.join(map(str, origins))}")
+                detail = "; ".join(hints) if hints else "no background handles recorded"
                 raise ValueError(
                     "refusing done: unfinished external actions remain: "
-                    + ", ".join(current["unfinished_actions"]))
+                    + ", ".join(unresolved)
+                    + " (release each with process_manage(action=\"poll\", session_id=<handle>): "
+                    + detail + ")")
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD and kind in ('state_update','adopt_state') and ('plan' in payload or 'plan' in payload.get('merged',{})):
             raise ValueError('plan checkpoint too large for the journal; reduce plan detail')
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD:
@@ -1391,8 +1621,9 @@ class Registry:
                 usable=(self._phase_receipt_usable(gate) and gate.get('inference_succeeded') and
                         gate.get('decision_valid') and result.get('decision') in ('NEW','CONTINUE') and
                         not result.get('needs_review') and gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0))
-                if not usable and not state.get('pyramid',{}).get('required'):
-                    raise ValueError('Fresh usable Gate required')
+                # Same rule as route_task: a missing or unusable Gate receipt routes on
+                # the main model's signals and is flagged, it does not refuse. The two
+                # sites must agree or the router refuses the very route it just computed.
                 selected=_policy().select_tier(features,state.get('workflow',{}).get('tier'),
                                             signals if usable else signals+['multi_step'])
                 if not usable:
@@ -1410,7 +1641,26 @@ class Registry:
                 flow = state.get("pyramid", {})
                 if flow.get("required"):
                     if not flow.get("selection") or flow.get("current_page") is not None:
-                        raise ValueError("Selected workflow pages are not complete")
+                        # A bare refusal leaves the caller with a built artifact and no
+                        # route: name the page that still owes work and the call that
+                        # continues it, so the workflow is finishable rather than a trap.
+                        pending = flow.get("current_page")
+                        done = [p.get('page_id') for p in flow.get('completed_pages') or []]
+                        if not flow.get("selection"):
+                            raise ValueError(
+                                'Cannot close as done: a workflow is required but none is '
+                                'selected. Call ctt_workflow(action="rank"), then '
+                                'action="select" with a real choice and rationale.')
+                        raise ValueError(
+                            'Cannot close as done: workflow %r still has page %r to '
+                            'complete (finished: %s). Read it with '
+                            'ctt_workflow(action="page"), do its work, advance with '
+                            'ctt_workflow(action="next", page_id=%r, '
+                            'source_tool_call_ids=[observed ids]), and repeat until no '
+                            'page remains. If the remaining pages cannot be done, close '
+                            'with status="partial" and say what was skipped.'
+                            % (flow.get('selection', {}).get('workflow_id'), pending,
+                               ', '.join(done) or 'none', pending))
                     if not flow.get("reflection", {}).get("current"):
                         raise ValueError("Current end-task workflow fit assessment required")
                     fit_action = flow.get("reflection", {}).get("action")
@@ -1466,13 +1716,37 @@ class Registry:
                     if source and source[1].get('observed_failed'):
                         raise ValueError('Passing verification cannot use an actual failed tool check')
                     if source and source[0] < last_edit:
-                        raise ValueError('Passing verification cannot use stale checks before the latest edit')
+                        # A refusal that does not say which check went stale and when the artifact
+                        # changed leaves the caller with one option: give up on verifying. Three
+                        # consecutive refusals of this exact shape ended a run's review chain, so
+                        # the output loop was never written even though the checks had been run.
+                        raise ValueError(
+                            'Passing verification cannot use stale checks before the latest edit: '
+                            'check %r was observed at event %d, but the artifact changed at event '
+                            '%d. Re-run that same check now and verify with its new tool_call_id.'
+                            % (str(check.get('source_tool_call_id'))[:40], source[0], last_edit))
                     if source and not source[1].get('observed_check'):
                         raise ValueError('Passing verification requires an actual tool-produced check outcome')
                 if not checks or any(not isinstance(c,dict) or c.get('verdict')!='pass' or c.get('source_tool_call_id') not in observations for c in checks):
-                    raise ValueError('Passing verification requires passing checks referencing actual observed tool_call_id values')
-                if any(not isinstance(g,dict) or g.get('blocking',True) for g in resulting_verification.get('gaps',[])):
-                    raise ValueError('Blocking or unclassified verification gaps remain')
+                    raise ValueError(
+                        'Passing verification needs checks that cite observed tool calls: send '
+                        'verdict "pass" with source_tool_call_id set to an id from a tool call '
+                        'that actually ran a check after the latest edit. Checks received: %r. '
+                        'Ids seen this mission: %s'
+                        % (checks, ', '.join(sorted(observations)[-5:]) or 'none yet'))
+                gaps = resulting_verification.get('gaps',[])
+                open_gaps = [g for g in gaps if not isinstance(g, dict) or g.get('blocking', True)]
+                if open_gaps:
+                    named = []
+                    for gap in open_gaps[:6]:
+                        named.append(str(gap.get('text') or gap.get('gap') or gap.get('note')
+                                         or 'unnamed gap')[:90] if isinstance(gap, dict) else str(gap)[:90])
+                    # The old message said only that something remained, so the caller had nothing
+                    # to answer. A gap is cleared by an observation or by classifying it; the
+                    # refusal now names each one and says which of the two clears it.
+                    raise ValueError(
+                        'Blocking verification gaps remain: %s. Clear each with an observed check, '
+                        'or record it as non-blocking with the reason.' % ' | '.join(named))
             self._append_event(con, mission_id, kind, payload, key)
             state = self._apply_event(kind, payload, state)
             state["checkpoint_version"] = int(state.get("checkpoint_version", 1)) + 1
@@ -1728,6 +2002,21 @@ class Registry:
             return self._catalog().task_page(flow['task_plan'], page_id)
         return self._catalog().page(selection['workflow_id'], page_id)
 
+    def _derived_tier(self, state):
+        """The tier a mission is (or would be) routed to. One definition, in ctt_policy.
+
+        Selection must not require routing to have run first: a main-owned choice on an
+        unrouted mission is normal, and refusing it with 'unknown tier: None' silently
+        drops the choice. This used to look for a Policy class that does not exist and
+        then return 'standard' for every mission, which is not deriving anything - a
+        high-risk unrouted mission was validated as standard.
+        """
+        try:
+            import ctt_policy as _policy
+            return _policy.tier_for(state)
+        except Exception:
+            return 'standard'
+
     def _validate_pyramid_event(self, con, state, kind, payload, *, activation_commit=False):
         flow = state.get("pyramid", {})
         if not flow.get("required"):
@@ -1749,7 +2038,11 @@ class Registry:
                                  ('content_hash', 'content_hash'), ('revision', 'revision')))):
                 raise ValueError('Task-local selection must match its actual plan, never a Decision')
         if kind in ('workflow_ranking', 'workflow_inspection'):
-            menu = self._catalog().menu(flow.get('gate_id'), state['workflow']['tier'])
+            # An unrouted mission has no 'tier' key at all, and indexing it raised a bare
+            # KeyError('tier') out of a ranking call - an advice request failing with a crash
+            # rather than advice. Derive the tier the router would have produced.
+            _tier = state.get('workflow', {}).get('tier') or self._derived_tier(state)
+            menu = self._catalog().menu(flow.get('gate_id'), _tier)
             if (payload.get('gate_id') != flow.get('gate_id')
                     or payload.get('revision') != menu['revision']
                     or payload.get('intake_revision') != state['workflow'].get('intake_revision')):
@@ -1762,7 +2055,7 @@ class Registry:
             if kind == 'workflow_inspection':
                 if payload.get('choice_id') not in eligible:
                     raise ValueError('Inspected preview is not a currently eligible sibling')
-                preview = self._catalog().preview(flow.get('gate_id'), payload.get('choice_id'), state['workflow']['tier'])
+                preview = self._catalog().preview(flow.get('gate_id'), payload.get('choice_id'), _tier)
                 if payload.get('summary_hash') != preview['summary_hash']:
                     raise ValueError('Preview hash differs from actual summary')
             else:
@@ -1925,12 +2218,18 @@ class Registry:
                 current_tier = state.get('workflow', {}).get('tier')
                 if current_tier and payload.get('tier') != current_tier:
                     raise ValueError('Workflow selection tier no longer matches current routed tier')
+                # A mission that has not been routed carries no tier, while the service
+                # derives one from the mission's own features. Validating against the derived
+                # tier keeps an unrouted mission workable; leaving it None made every main
+                # selection fail with 'unknown tier: None' before the choice was recorded.
+                validate_tier = (current_tier or payload.get('tier')
+                                 or self._derived_tier(state))
                 current_intake = int(state.get('workflow', {}).get('intake_revision') or 0)
                 bound_intake = payload.get('intake_revision') if deterministic or main_owned else (receipt.get('feature_contract') or {}).get('intake_revision', receipt.get('intake_revision'))
                 if bound_intake != current_intake:
                     raise ValueError('Workflow choice receipt intake revision no longer current')
                 catalog = self._catalog()
-                menu = catalog.menu(flow.get('gate_id'), current_tier)
+                menu = catalog.menu(flow.get('gate_id'), validate_tier)
                 bound = self._binding_view(payload)
                 if not deterministic and not main_owned:
                     contract = receipt.get('feature_contract') or {}
@@ -1941,10 +2240,18 @@ class Registry:
                     self._validate_choice_menu(receipt, catalog.choice_options(menu))
                 if main_owned and (not re.fullmatch(r'[0-9a-f]{64}', str(payload.get('revision') or ''))
                                    or bound.get('menu_fingerprint', bound.get('catalog_menu_fingerprint')) not in self._menu_fingerprints(menu)):
-                    raise ValueError('Main workflow choice is not bound to the current menu/revision')
+                    raise ValueError(
+                        'Main workflow choice is not bound to the current menu/revision: '
+                        'revision=%r bound_fingerprint=%r current_fingerprints=%r '
+                        'gate=%r catalogue=%s. Read ctt_workflow(action="menu") again and '
+                        'select from that response without editing the fields.'
+                        % (payload.get('revision'),
+                           bound.get('menu_fingerprint', bound.get('catalog_menu_fingerprint')),
+                           sorted(self._menu_fingerprints(menu))[:3],
+                           flow.get('gate_id'), type(catalog).__name__))
                 if deterministic and (len(eligible) != 1 or eligible[0]['id'] != payload.get('choice_id')):
                     raise ValueError('Deterministic choice needs the one actual eligible catalogue choice')
-                selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), current_tier)
+                selected = catalog.choose(flow.get('gate_id'), payload.get('choice_id'), validate_tier)
                 if bound.get('catalog_menu_fingerprint') not in self._menu_fingerprints(menu) or bound.get('revision') != menu['revision']:
                     raise ValueError('Workflow catalogue menu/revision does not match checkpoint')
                 if payload.get('kind') != selected['kind']:
@@ -1990,11 +2297,24 @@ class Registry:
         if kind == "workflow_advance":
             if flow.get("read_page") != payload.get("page_id"):
                 raise ValueError("Read current page/node before advancing")
-            sources = payload.get("source_tool_call_ids", [])
+            sources = payload.get("source_tool_call_ids", []) or []
             observations = {json.loads(row['payload_json']).get('tool_call_id'): (row['seq'], json.loads(row['payload_json'])) for row in
                 con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='tool_observed'", (state['mission_id'],))}
-            if not sources or any(not isinstance(s, str) or s not in observations for s in sources):
-                raise ValueError("Workflow advance requires actual observed source IDs")
+            # An empty citation list is not an error. Demanding observed ids to turn a page
+            # turned an ordinary multi-page task into a gate over the main model's work: a
+            # recorded arm called next() on the page it had just read, exactly as the hint
+            # said, was refused for citing nothing, and then wrote the artifact instead.
+            # The rule is that a citation must be real when one is given - an invented id is
+            # refused - not that the main model owes the runtime a receipt to keep working.
+            unknown = [s for s in sources if not isinstance(s, str) or s not in observations]
+            if unknown:
+                known = sorted(observations)[-5:]
+                raise ValueError(
+                    'Workflow advance requires actual observed source IDs when any are given: '
+                    'page %r cited %r, which this mission never observed. The most recent observed ids are '
+                    'listed here; cite ones produced by this page\'s own work, or advance '
+                    'with no citations at all: %s'
+                    % (payload.get('page_id'), unknown, ', '.join(known) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
                 raise ValueError("Observed workflow completion source already used by an earlier page")
@@ -2002,6 +2322,14 @@ class Registry:
             reads = [row['seq'] for row in con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='workflow_page_read' AND seq>?", (state['mission_id'], last_advance))
                      if json.loads(row['payload_json']).get('page_id') == payload.get('page_id')]
             read_seq = min(reads) if reads else 0
+            # The page's evidence window opens when the previous page completed, not when
+            # this page was read. Three recorded arms did the page work first and read the
+            # guide afterwards - a natural order for a page whose own instruction is to
+            # inspect what you already built - and every one was refused for evidence that
+            # was inside its page but older than the read. Ordering inside one page is the
+            # session's business; what must not happen is evidence reused from an earlier
+            # page, which the `used` check below still refuses.
+            window_start = last_advance
             for source in sources:
                 seq, observed = observations[source]
                 if (str(observed.get('tool_name', '')).startswith('ctt_') or
@@ -2010,8 +2338,20 @@ class Registry:
                     raise ValueError('Workflow bookkeeping is not observed page work')
                 if observed.get('observed_failed'):
                     raise ValueError('Failed observations cannot complete the current workflow page')
-                if not read_seq or seq <= read_seq:
-                    raise ValueError('Workflow completion evidence must occur after the current page read')
+                if not read_seq:
+                    raise ValueError(
+                        'Workflow completion evidence needs the current page to be read first: '
+                        'page %r has no page read in this window. Call '
+                        'ctt_workflow(action="page") for it, then advance.'
+                        % (payload.get('page_id'),))
+                if seq <= window_start:
+                    raise ValueError(
+                        'Workflow completion evidence must come from this page: page %r '
+                        'started at event %s but source %r was observed at event %s, before '
+                        'the page began. Use an observation made while working this page; the '
+                        'most recent are in ctt_task(action="status")'
+                        '.state.observations.items.'
+                        % (payload.get('page_id'), window_start, source, seq))
             successors = page['next']
             following = payload.get('next_page')
             if (successors and following not in successors) or (not successors and following is not None):
@@ -2048,8 +2388,18 @@ class Registry:
                 gate.get("decision_valid") and result.get("decision") in ("NEW","CONTINUE") and
                 not result.get("needs_review") and
                 gate.get("intake_revision",0)==state.get("workflow",{}).get("intake_revision",0))
-        if not usable and not state.get('pyramid',{}).get('required'):
-            raise ValueError("Usable real Gate decision required before router")
+        # A Decision is advice on how much process the work needs; it is not authority
+        # over whether the work may proceed. The branch below already handles a missing
+        # or unusable receipt by routing on the main model's own signals and flagging
+        # needs_review, so refusing here was a dead end with a working path underneath:
+        # a probe that began a task and routed immediately could never reach the router.
+        # A Decision is advice about how much process the work needs; it is not authority
+        # over whether the work may proceed. The branch below already handles a missing or
+        # unusable receipt - it routes on the main model's own signals and flags needs_review
+        # - so raising here was a dead end sitting on top of a working path. A caller that
+        # began a task and routed without first running `decision` could never reach the
+        # router at all.
+        _ = usable  # reported on the route below, never a reason to refuse
         old=state.get("workflow",{})
         features=_policy().merge_features(_policy().task_features(state['goal']),old.get('intake_features') or _policy().task_features(state['goal']))
         selected=_policy().select_tier(features,old.get("tier"),
@@ -2128,3 +2478,60 @@ def summarize_result(result):
     if len(text) > 500:
         text = text[:500] + "..."
     return text, handles
+
+def open_page_note(workflow, page, selection_hash='', progress=None):
+    """What a tool result says when a workflow page is still open.
+
+    Lives here, not in the shim, because the wording is the lever: this text has twice
+    changed what a run does, and a shim change costs a restart. A page is read, not
+    skipped - and clearing it is how it gets read.
+
+    ``progress`` carries where the walk is and what the plan has not recorded yet. Runs
+    stopped earlier the moment the note stopped reading as a block, so the note now counts:
+    page four of seven, criteria nought, reviews nought of two. It states the position and
+    leaves the decision alone.
+    """
+    where = ''
+    if isinstance(progress, dict) and progress:
+        index, total = progress.get('index'), progress.get('total')
+        bits = []
+        if index and total:
+            bits.append('page %d of %d' % (index, total))
+        remaining = progress.get('remaining') or []
+        if remaining:
+            bits.append('still to read: ' + ' -> '.join(remaining))
+        bits.append('criteria recorded %d (tier 1: %d, tier 2: %d)'
+                    % (progress.get('criteria', 0), progress.get('tier1', 0), progress.get('tier2', 0)))
+        bits.append('reviews recorded %d of 2' % progress.get('reviews_ran', 0))
+        where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
+    # The shim supplies 'remaining', not 'next', and returns no progress at all unless the
+    # bench flag is on - so derive the next page from either, and never claim to be the last
+    # page on a guess.
+    nxt = None
+    if isinstance(progress, dict) and progress:
+        nxt = progress.get('next') or (progress.get('remaining') or [None])[0]
+    if nxt:
+        move = (" Next page: %r. Clear this one first: ctt_workflow(action=\"page\", page_id=%r), "
+                "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...]) - the "
+                "next page is what follows, so an advance names where you are, not where you are "
+                "going." % (nxt, page, page))
+    elif isinstance(progress, dict) and progress:
+        move = (" This is the last page. Nothing follows it: ctt_workflow(action=\"page\", "
+                "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, "
+                "source_tool_call_ids=[...]) closes the walk." % (page, page))
+    else:
+        move = (" Clear it, then advance: ctt_workflow(action=\"page\", page_id=%r), then "
+                "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...])."
+                % (page, page))
+    return (' Workflow %r is open at page %r (selection %s).%s No step is a permission and this page '
+            'is read, not skipped.%s Clearing the page is what records what it exists to produce - '
+            'the criteria on design-plan, both reviews on the review pages. Writing the artifact '
+            'before those pages are read is the expensive mistake: it gets graded against criteria '
+            'nobody wrote, by a reviewer with nothing to read, so it scores nothing however good it '
+            'looks. There is no gate here - there is a cost, and it is paid at review.'
+            ' One thing about the evidence log: when you write this page up in PAGES.md, the QUOTE '
+            'has to be a sentence from inside a section body, after a heading. The few-line summary '
+            'at the top of a page is the same text you saw in the notice, so quoting it shows the '
+            'page was opened and not that it was read - and a report whose quotes all come from '
+            'those summaries fails validation.'
+            % (workflow, page, (selection_hash or '')[:12], where, move))

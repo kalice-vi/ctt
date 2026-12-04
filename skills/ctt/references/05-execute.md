@@ -11,6 +11,8 @@ Run this after each meaningful work unit (not every tiny edit), before continuin
 
 The helper builds a typed question and closed options from state, calls **gemini-decision-1** through `POST /v1beta/decisions`, and persists this phase receipt. Read `ok`, `decision`, `next_step`, `confidence` and `needs_review`; use the answer to choose the route, update state, then load that step. Do not pre-decide and ignore the output. On low confidence, gather evidence/escalate. A model does not authorize an irreversible action.
 
+`needs_review: true` is not a stop. It means the recommendation is weakly supported, so you owe the work a reason of your own rather than a vote of confidence in the model: say what evidence supports the route you take and continue. A recorded arm stopped here at confidence 0.30 with the artifact built and pages unread - the low score was about the decision, not about the work, and abandoning the workflow on it left the artifact exactly as it was. Keep going unless a real safety or authority boundary is at stake; if you do deviate, record the reason and the evidence in the same turn you deviate.
+
 `--phase` does not invent evidence: save the actual facts/results in state first. Use selected policy: deterministic skips are checkpointed; material semantic branches require a real call. Lite escalates before research, uncertainty or failures. Legacy phase_legacy keeps per-phase calls; loading a file is not itself a reason for inference.
 
 Carry out the plan with tools. Make real progress each turn; do not narrate intent without acting. Produce the **first usable artifact** early: a minimal end-to-end result at the authorized destination, then check its core behavior before polish. A file that merely exists is not yet a usable artifact.

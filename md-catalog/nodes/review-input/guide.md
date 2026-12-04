@@ -1,0 +1,64 @@
+# Input review: test the plan before building
+
+Read this after the plan is checkpointed and before any artifact exists. This review judges the criteria and plan, not implementation.
+
+## Preconditions and schema
+
+First confirm the plan exists and has Tier 1 criteria, all tiers required by the request, and the canonical criterion fields exactly: `id`, `tier`, `statement`, `observable`, `relation_and_falsifier`, `evidence`. If the plan is missing or malformed, record `FAIL` with a `missing-plan` finding, return to `design-plan`, and do not record a pass.
+
+## Reviewer and exact inputs
+
+Use an independent sub-agent that has not seen the author's reasoning, on the same mission that owns the plan. Spawn it with `delegate_task`; pass the mission ID and do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
+
+Give the reviewer exactly:
+1. The user's request verbatim.
+2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
+3. The explicit policy statement.
+
+Do not include private reasoning, confidence, drafts, artifact, or a summary that could bias the review.
+
+Ask it to compare every mandatory request with the criteria and return the following three categories, keyed by criterion ID where applicable:
+
+- **`fix`** — incorrect, vague, unmeasurable, or unfalsifiable criterion. Quote it, explain the defect, and propose a correction.
+- **`redundant`** — duplicate criteria or criteria that add no distinguishable observation.
+- **`missing`** — a request-implied requirement with no criterion. Check relations as well as objects: contact, containment, sequence, alignment, and dependency can be missing even when all parts are listed.
+
+Empty categories are valid only after checking the full brief and each criterion. Every fix should identify the failing field; reject schema synonyms.
+
+## Record and resolve each loop
+
+Write every loop to `plan.review_loops.input`; an answer only in the conversation is not the record. Preserve returned findings; do not silently omit disagreements—record a rebuttal alongside them. Keep `planned` and `ran` distinct and explain why they differ or why review stopped.
+
+```json
+{
+  "review_loops": {
+    "input": {
+      "planned": 2,
+      "ran": 1,
+      "why_stopped": "converged / budget ended / user stopped",
+      "loops": [
+        {
+          "n": 1,
+          "reviewer": "<distinct same-mission sub-agent>",
+          "independent": true,
+          "verdict": "FAIL",
+          "fix": ["<criterion ids and corrections>"],
+          "redundant": ["<criterion ids>"],
+          "missing": ["<requirements and rationale>"],
+          "note": "<what changed before the next loop>"
+        }
+      ]
+    }
+  }
+}
+```
+
+Checkpoint the record on the mission that owns the criteria. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
+
+## Where this page sits
+
+The plan and its criteria have been reviewed and, where needed, fixed. The scope is now
+frozen: what you build must satisfy these criteria and nothing invented later.
+
+Next: **build**. Call `ctt_workflow(action="next")` and the build guide arrives with the
+response. Build only what the reviewed criteria demand.

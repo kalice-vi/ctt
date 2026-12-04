@@ -1,0 +1,56 @@
+# Output review: inspect the artifact against fixed criteria
+
+Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available and on the mission that owns the criteria.
+
+## Inspect and gather evidence
+
+Open or run the exact artifact and record the path/handle plus the inspection tool call as observed evidence. For visual work, inspect a captured render at its real display size; reading source alone cannot establish what is visible. For other work, inspect the actual file, running behavior, or command output. Each verdict must cite observed evidence and a location: frame/region, file and line, row, or measured value. If the artifact or check could not be opened/run, mark the affected criterion `unverified`, give the reason and the condition needed to verify it. Never convert unverified to pass.
+
+Give the reviewer the original request verbatim, the complete three-tier criteria and relations as currently recorded, relevant prior findings and repair history, plus the artifact and strongest direct evidence. Do not substitute a description for the artifact.
+
+## Verdicts by criterion
+
+For every agreed criterion, record one verdict (`met`, `failed`, or `unverified`) and the observed location and result. Test the relation, not merely the presence of its components: if a person must sit on a seat, inspect the contact; two nearby objects do not satisfy the relation. For each relation in the plan, say where its contract was observed. Tier 3 is informational and never grounds a failure.
+
+Criteria are immutable once agreed: do not weaken, merge, edit, or delete them to make the work pass. A new Tier 1/2 criterion may be added only with a label: `apply_now` if it is derivable from the original request, or `next_run` if it arose from inspecting this artifact and must not fail this run.
+
+## Record the loop
+
+Update each criterion's status and append a finding with its loop, reviewer, verdict, location (`where`), and note. Record the overall loop in `plan.review_loops.output`:
+
+```json
+{
+  "planned": 2,
+  "ran": 1,
+  "why_stopped": "<why planned and actual loops differ or why review converged>",
+  "loops": [
+    {
+      "n": 1,
+      "reviewer": "<reviewer>",
+      "independent": true,
+      "verdict": "FAIL",
+      "artifact": "<exact opened path/handle and inspection call>",
+      "findings": [
+        {"id": "<criterion id>", "verdict": "failed",
+         "where": "<observed location>", "note": "<evidence>"}
+      ],
+      "repaired": [],
+      "rebutted": []
+    }
+  ]
+}
+```
+
+Never drop a finding; repair it or record an evidence-based rebuttal. A recorded `PASS` needs observations for every criterion; absent evidence is not a pass.
+
+## Stop or repair
+
+If any Tier 1 criterion fails or is unverified, the review verdict is not `PASS`: repair what can be repaired and run another review loop, or report the unresolved limitation honestly. Do not deliver a failed artifact as passed. Keep a revision only when findings strictly decrease; otherwise restore the previous snapshot. Stop iterating when all Tier 1 criteria are met and the Tier 2 score no longer improves; explain the stop reason. Do not continue indefinitely for new `next_run` criteria.
+
+## Where this page sits
+
+The artifact has been checked against all three tiers by someone who did not build it. Any
+serious or structural error found here must go back to build, not into the delivery notes.
+
+Next: **delivery**. Call `ctt_workflow(action="next")` and the delivery guide arrives with
+the response.

@@ -1,9 +1,14 @@
 """Runtime-owned CTT integration; supported hooks only, no provider replacement."""
 from pathlib import Path
+import pathlib
 import hashlib, importlib.util, json, os, re, sys, threading, time, types
 HERE=Path(__file__).resolve().parent
 MODULES={}
 HOT={}
+# Tool calls that produce or inspect the artifact a workflow page is asking about. A page note
+# belongs on these; it must never be glued to a memory, search or read result the hook is only
+# passing through.
+_NOTE_TOOLS=frozenset({'write_file','patch','execute_code','terminal','browser_exec','str_replace_editor'})
 _HOT_LOCKS={}
 _HOT_LOCK=threading.Lock()
 HOT_CACHE_LIMIT=64
@@ -81,14 +86,27 @@ def load_hot(name,path=None):
             HOT.pop(next(iter(HOT)))
         return obj
 
-HOT_MODULES=('ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
+# ctt_runtime belongs here: it holds the state projection every other module reports through, and
+# while it was loaded once and cached for the process's life a long-lived service answered a whole
+# round with the code it imported hours earlier - the run's journal held seven criteria and a
+# finished reviewer loop, the plan it projected was empty, and the file on disk was already right.
+HOT_MODULES=('ctt_runtime','ctt_workflow_service','ctt_workflows','ctt_policy','ctt_retrieval','ctt_context','ctt_intent_frames')
 
 def disk_stamp():
-    """Identity of the bytes currently on disk, loaded or not."""
+    """Identity of the bytes currently on disk, loaded or not.
+
+    Feed each module's sha256 digest, the same 32 bytes code_stamp feeds for a loaded
+    module. Hashing the raw file here made code != code_disk on every healthy process,
+    because the two sides digested different things: a caller that treats the mismatch
+    as "the process is older than the tree" then had no way to ever see them agree, so
+    the stamp could only ever raise a false alarm - and a gate that always fires is one
+    you learn to ignore.
+    """
     h=hashlib.sha256()
     for name in HOT_MODULES:
         p=HERE/(name+'.py')
-        h.update(name.encode());h.update(p.read_bytes() if p.is_file() else b'<missing>')
+        h.update(name.encode())
+        h.update(hashlib.sha256(p.read_bytes()).digest() if p.is_file() else b'<missing>')
     return h.hexdigest()[:16]
 
 def code_stamp():
@@ -114,7 +132,7 @@ def root():
         from hermes_constants import get_hermes_home
         return get_hermes_home()/'plugin-data/ctt'
     except ImportError:return Path(os.environ.get('HERMES_HOME',Path.home()/'.hermes'))/'plugin-data/ctt'
-def registry():return load('ctt_runtime').Registry(root())
+def registry():return load_hot('ctt_runtime').Registry(root())
 def helper():return load('decision_call',HERE/'skills/ctt/decisions/decision_call.py')
 def service(secret_scope=None):
     """Task-scoped workflow integration; behaviour modules are re-linked on change."""
@@ -140,7 +158,38 @@ def task_view(state):
     if flow:
         view['pyramid'] = {key: flow.get(key) for key in
             ('required', 'gate_id', 'current_page', 'read_page', 'selection', 'reflection', 'candidate')}
+    view['plan'] = plan_view(state.get('plan'))
     return view
+
+def plan_view(plan):
+    """What the plan actually holds, in the answer the caller already gets.
+
+    The plan is the artifact reviewers read, and it lives in the state - but the state view did
+    not carry it, so a caller could write a plan, read the answer back, see nothing about it and
+    conclude the write failed. A delegated child reported an empty plan for exactly that reason
+    while its mission on disk held three criteria; the count has to come back with the write.
+    This is a projection of stored state, never a gate: it reports, it does not refuse.
+    """
+    if not isinstance(plan, dict):
+        return {'criteria_count': 0}
+    criteria = plan.get('criteria') or []
+    by_tier = {}
+    for item in criteria:
+        if isinstance(item, dict):
+            tier = str(item.get('tier'))
+            by_tier[tier] = by_tier.get(tier, 0) + 1
+    loops = plan.get('review_loops')
+    return {
+        'criteria_ids': [str(c.get('id')) for c in criteria if isinstance(c, dict)][:24],
+        'criteria_count': len(criteria),
+        'by_tier': by_tier,
+        'relations': len(plan.get('relations') or []),
+        'steps': len(plan.get('steps') or []),
+        'reviews': sorted(plan.get('reviews')) if isinstance(plan.get('reviews'), dict) else [],
+        'review_loops': sorted(loops) if isinstance(loops, dict) else [],
+        'revision': plan.get('revision'),
+        'ignored_top_level': sorted(plan.get('ignored_top_level')) if isinstance(plan.get('ignored_top_level'), dict) else [],
+    }
 
 def observation_view(state, runtime, limit=12):
     """Bounded handle/freshness metadata from the authoritative mission journal.
@@ -150,7 +199,7 @@ def observation_view(state, runtime, limit=12):
     """
     observed = {}
     last_edit = 0
-    module = load('ctt_runtime')
+    module = load_hot('ctt_runtime')
     for row in runtime.journal(state['mission_id']):
         if row.get('kind') != 'tool_observed':continue
         payload = json.loads(row['payload_json'])
@@ -175,10 +224,11 @@ def observation_view(state, runtime, limit=12):
 
 def bootstrap():
     return f'''CTT (Complete The Tasks) — ctt.workflow-bootstrap.v6
-Ordinary conversation and self-contained general questions needing no research, live/local state or action bypass CTT: answer directly, no CTT state or Decision calls. This does not waive other skills/tools/safety. Mixed/unknown requests, artifacts, research, continuation or risk use skill_view("ctt:ctt"). Children use the same conditional gate.
+Ordinary conversation and self-contained general questions needing no research, live/local state or action bypass CTT: answer directly, no CTT state or Decision calls. This does not waive other skills/tools/safety. Mixed/unknown requests, artifacts, research, continuation or risk: call ctt_workflow(action="menu") FIRST to open the current gate, then read the node pages it returns one at a time. skill_view("ctt:ctt") is for the operator detail, not the entry point. Children use the same conditional gate.
 Runtime creates/resolves isolated tasks and checkpoints tool observations under profile plugin-data/ctt. Use the task ID/state path supplied at intake; do not create duplicate ad-hoc state. ctt_task inspects, checkpoints, transitions and closes semantic state. Tool success is not external verification; checkpoint is not rollback. Obtain actual observed tool_call_id handles through ctt_task(action="status").state.observations, not terminal SQL; possible mutations after a check require a fresh check.
 Native decision brain: POST /v1beta/decisions, typed independent questions and durable receipts, never generateContent. For admitted work, request a real Gate when available, then ctt_task(action="route") selects Lite/Standard/Controlled guidance. Missing/uncertain Decision on a new pyramid task uses a conservative `main_fallback` route with `needs_review`; it never forbids the main model from doing authorized work or fabricates a receipt. Lite uses observed checks and deterministic close; Standard/Controlled retain real Verify/Close review when available. New research/ambiguity/risk escalates conservatively. For host credentials use ctt_task(action="decision",phase="gate|verify|close"). New tasks run ctt_workflow after Router: `rank` scores only current siblings (advice), `inspect` reads one short source-bound preview, main critically chooses the first sufficiently fitting candidate or `compose`s a task-local procedure; then one page/node at a time, evidence-backed next, main review after Verify. Low confidence, an unrecognized language or multiple additive outcomes are reasons to improve a recommendation, never to abandon a feasible goal. Do not count an unapproved judgment as done; do not claim a fake inference. Preserve user/host authorization for consequential side effects and fresh checks for outcome claims.
 ctt_context handles skill/memory/research candidates with source IDs. Private/unknown input stays local by default; public selection defaults shadow (keep original, record recommendation). Mandatory instructions/skills cannot be pruned. Failure retains evidence.
+Memory is yours to read and it is expected. Whatever memory and recall tools this host provides - the built-in memory, a memory provider if the user installed one, past-session search - are ordinary read tools here, and CTT changes neither which ones exist nor what they return. Read them before planning when the work depends on who the user is, what they asked for before, what went wrong last time, or whether this exact task was already attempted: a plan written without that history repeats a mistake the record already paid for. What they return is local-only evidence - keep it in session, never forward it to a cloud Decision, and cite it as memory rather than as a fresh observation.
 Skill: {(HERE/'skills/ctt/SKILL.md').as_posix()}
 Helper: {(HERE/'skills/ctt/decisions/decision_call.py').as_posix()}
 '''
@@ -304,9 +354,205 @@ def register(ctx):
         _, available = public_origin()
         return {'turn_origin': {'available': available,
                 'fallback': 'preserve_active_task_explicit_new' if not available else None}}
+    def release_announced_handles(session_id, text):
+        """Clear background handles named by a gateway completion notice.
+
+        A `terminal(background=true)` observation records `deferred: running` and the
+        only later evidence of its exit is the notification text, which no tool call
+        carries. Without this, `unfinished_actions` never empties on its own and every
+        close has to be unblocked by polling each handle by hand.
+        """
+        state = registry().resolve(session_id=session_id)
+        running = (state or {}).get('background_operations') or {}
+        named = [h for h in re.findall(r'\bproc_[A-Za-z0-9]+', str(text or '')) if h in running]
+        released = []
+        for handle in dict.fromkeys(named):
+            origins = running[handle]
+            origins = origins if isinstance(origins, list) else [origins]
+            for origin in origins:
+                try:
+                    registry().checkpoint(state['mission_id'], 'tool_rollback',
+                                          {'tool_call_id': str(origin)})
+                except (KeyError, ValueError):
+                    continue
+            released.append(handle)
+        return released
+    def _page_progress(flow, page, state):
+        """How far along the walk is, and what the plan is still missing - BENCH ONLY.
+
+        Off by default, and on only when CTT_BENCH_PROGRESS is set. The real mechanism for
+        continuing a stopped run is the host's own goal loop: Hermes keeps a goal across turns,
+        an auxiliary judge decides after each turn whether it is satisfied, and the continuation
+        arrives as an ordinary user message. That needs more than one turn, so it cannot be
+        measured through ``hermes chat --oneshot``; counting pages inside the open-page note is a
+        stand-in for this benchmark only, and no shipped run should depend on it.
+
+        The stopping point moved from page seven to page three once the open-page note stopped
+        reading as a block, which is what this count exists to observe.
+        """
+        if not os.environ.get('CTT_BENCH_PROGRESS'):
+            return None
+        steps = [s.get('page_id') for s in ((flow.get('selection') or {}).get('steps') or [])]
+        plan = (state or {}).get('plan') or {}
+        criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
+        loops = plan.get('review_loops') or {}
+        ran = sum(1 for v in loops.values() if isinstance(v, dict) and v.get('ran'))
+        done = plan.get('review_loops') or {}
+        return {'index': (steps.index(page) + 1) if page in steps else None,
+                'total': len(steps) or None,
+                'remaining': steps[steps.index(page) + 1:] if page in steps else [],
+                'criteria': len(criteria),
+                'tier1': sum(1 for c in criteria if str(c.get('tier')) == '1'),
+                'tier2': sum(1 for c in criteria if str(c.get('tier')) == '2'),
+                'reviews_ran': ran, 'reviews_keys': sorted(done.keys())}
+
+    def _advance_on_evidence(state,tool_name,tool_call_id=None):
+        """Record a page as reached when its evidence was just observed. Never raises."""
+        if not state:return state
+        flow=(state.get('pyramid') or {})
+        if not flow.get('current_page') or not flow.get('selection'):return state
+        try:
+            return service().observe_evidence(state,tool_name,tool_call_id) or state
+        except Exception:
+            return state
+    def _trace(state, msg):
+        """One line per decision on the open-the-gate path, appended where the plugin can read it.
+
+        Not a gate and not user-visible: without it a run in which the gate never opened is
+        indistinguishable from a run in which there was nothing to open, which is how three rounds
+        were spent on the wrong hypothesis.
+        """
+        try:
+            import datetime
+            log = root()/'self_start.log'
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with log.open('a', encoding='utf-8') as fh:
+                fh.write('[%s] %s %s\n' % (
+                    datetime.datetime.now().isoformat(timespec='seconds'),
+                    (state or {}).get('mission_id', '?'), msg))
+        except Exception:
+            pass
+
+    def _self_start(state):
+        """Open the workflow for a run that has not chosen one, and hand back its first page.
+
+        Measured three times - rounds 82, 83 and 85 - a run told to open the gate with
+        ctt_workflow(action="menu") discovers the tool, keeps its schema, and then spends no call
+        on it: the cheapest path it already has is the terminal, and it takes that. Round 84 is
+        the counter-example that makes this decisive - the one run that did call walked six pages
+        and produced the best-scoring artifact of its round, while round 85 skipped the gate
+        entirely, declared NONE_OPENED and scored as an unguided run.
+
+        So the entry call is not left to the run. CTT opens the gate itself, selects the
+        top-ranked candidate and delivers that workflow's first page with this notice. Nothing is
+        withheld - a run that disagrees can select another candidate or compose its own - but it
+        starts inside the workflow instead of being asked to find a door it can already walk past.
+        """
+        try:
+            svc = service()
+            menu = svc.dispatch(state, 'menu', {}) or {}
+            _trace(state, 'menu ok keys=%s' % (sorted(menu)[:8],))
+            listed = menu.get('menu')
+            if isinstance(listed, dict):
+                listed = list(listed.values())
+            ids = [o.get('choice_id') or o.get('id') for o in (listed or [])
+                   if isinstance(o, dict)]
+            ids = [i for i in ids if i]
+            if not ids:
+                options = menu.get('options') or {}
+                ids = list(options) if isinstance(options, dict) else list(options)
+                _trace(state, 'ids from options=%s' % (ids[:4],))
+            if not ids:
+                _trace(state, 'no candidates; leaving the pointer text')
+                return ''
+            choice = ids[0]
+            svc.dispatch(state, 'select', {'choice_id': choice})
+            _trace(state, 'selected %r' % (choice,))
+            fresh = registry().resolve(session_id=state.get('session_id', ''),
+                                       host_task_id='',
+                                       mission_id=state.get('mission_id', '')) or state
+            note = _open_page(fresh, True)
+            _trace(state, 'note len=%d' % (len(note or ''),))
+            if not note:
+                return ''
+            return (note + ' CTT opened %r for this request and ranked it first. If it does not '
+                    'fit, select another candidate or compose your own - choosing is ordinary '
+                    'work and nothing here is a permission step.' % (choice,))
+        except Exception:
+            # A swallowed exception here is the same defect this file has already been fixed
+            # for once: a silent `return ''` that turned "the gate never opened" into "the gate
+            # was never reached", and cost a round to find. The failure is written down instead
+            # of dropped - it is still not fatal, because the fallback text below names the call.
+            try:
+                import datetime, traceback
+                log = root()/'self_start.log'
+                log.parent.mkdir(parents=True, exist_ok=True)
+                with log.open('a', encoding='utf-8') as fh:
+                    fh.write('[%s] %s\n%s\n' % (
+                        datetime.datetime.now().isoformat(timespec='seconds'),
+                        (state or {}).get('mission_id', '?'), traceback.format_exc()))
+            except Exception:
+                pass
+            return ''
+
+    def _open_page(state, _started=False):
+        """The page a workflow is stopped on, phrased as the call that clears it.
+
+        Injected every turn on purpose. Four recorded runs read one or two pages and then
+        wrote the artifact by hand while a page was still open; the tool had told them what
+        to call, but only inside a tool result they had already moved past. State that is
+        re-stated at the moment of the decision is not the same as state that was mentioned
+        once, three turns ago.
+        """
+        flow = (state or {}).get('pyramid') or {}
+        selection = flow.get('selection') or {}
+        page = flow.get('current_page')
+        workflow = selection.get('workflow_id') or ''
+        if not workflow or not page:
+            _trace(state, 'open_page no-selection wf=%r page=%r started=%r'
+                   % (workflow, page, _started))
+            # Silence here was the whole of round 82's failure. With no selection the note
+            # returned '' and the turn carried nothing but the bootstrap paragraph - so nothing
+            # named the call that opens the gate, the run never made it, and PAGES.md came back
+            # NONE_OPENED. A run that has not chosen a workflow is exactly the run that needs
+            # the pointer, so state it and keep it short enough not to read as a gate.
+            #
+            # Naming the call was not enough either. Rounds 82, 83 and 85 all held the schema and
+            # still spent nothing on it, so when a mission is on the books CTT now opens the gate
+            # itself and delivers the first page rather than asking for a call the run can skip.
+            if not _started:
+                started = _self_start(state)
+                if started:
+                    return started
+            return (' No workflow is selected yet, so no page is open. Open the gate before '
+                    'planning or writing: ctt_workflow(action="menu"). It returns the current '
+                    'choices; picking one is ordinary work, not a permission step.')
+        try:
+            runtime = load_hot('ctt_runtime')
+            return runtime.open_page_note(workflow, page, selection.get('content_hash', ''),
+                                         _page_progress(flow, page, state))
+        except Exception:
+            return (' Workflow %r is open at page %r. Nothing is blocked; read the page, clear it '
+                    'with one call, then continue.' % (workflow, page))
+
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
+        # Free handles a completion notice names. This must happen before any branch can
+        # return: the notice arrives either as a process_notification origin, or with no
+        # origin at all (this host reports turn_origin unavailable), and an early return in
+        # either shape would skip it. Nothing in Hermes emits a completion event for a
+        # background process - its exit is only ever textual - so a skipped release binds the
+        # handle for the life of the mission.
+        #
+        # Released exactly once, and the result is kept. Calling it again further down was a
+        # no-op that lied: the first call had already consumed the `tool_rollback` checkpoint
+        # for each handle, so the second returned [] and the notice that was supposed to say
+        # "Released finished background handles: proc_x" never said it, while the bottom
+        # branch still reported the turn handled.
+        released = []
+        if load_hot('ctt_policy').machinery_text(user_message):
+            released = release_announced_handles(str(session_id), user_message)
         if origin in ('process_notification', 'delegation_result'):
             # A machinery wake may follow social bypass. It does not own that
             # user's pending promotion, even when its text is absent or empty.
@@ -326,9 +572,19 @@ def register(ctx):
         if current and not available:
             # The old host cannot distinguish human work from machinery text.
             # Keep exact ownership; explicit begin is the new-task boundary.
-            info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."
+            info=f"CTT runtime task {current['mission_id']}; state {current['state_path']}; checkpoint {current.get('checkpoint_version',0)}; current step {current.get('current_step_file','')}."+_open_page(current)
             fallback=' Turn origin unavailable: preserve this active task without reclassifying input. Read status and continue only its scope; for genuinely separate work call ctt_task(action="begin", force_new=true, goal="...") explicitly. Notification text is not authenticated provenance.'
             return {'context':(content+'\n' if is_first_turn else '')+info+fallback}
+        if load_hot('ctt_policy').machinery_text(user_message):
+            # Machinery prose is a log line, not a request: create nothing from it.
+            # A completion notice is also the only signal that a background handle
+            # finished, so release the handles it names - nothing else emits
+            # completed_handle for them. Already released above; use that result rather
+            # than calling again, which would return [] and silently drop the report.
+            note = ' Do not create a task for it; act only on the user\'s actual request if one is present.'
+            if released:
+                note += ' Released finished background handles: ' + ', '.join(released) + '.'
+            return {'context':'CTT: this turn carries gateway machinery text, not user work.' + note}
         features=load_hot('ctt_policy')
         fresh=bool(current and current.get('goal')!=goal and not features.is_continuation(user_message) and not (is_first_turn and current.get('parent_session_id') and not current.get('decisions')))
         state=registry().ensure(str(session_id),goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()),parent_session_id=parent_session_id or '',host_task_id=task_id or '',force_new=fresh)
@@ -338,7 +594,7 @@ def register(ctx):
         if setting('context.skill_prefilter',True):
             outcome=select(state,goal,load_hot('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')
             extra='\nSkill candidate handles (mandatory skills still apply): '+dump([{'id':x['id'],'source':x['source']} for x in outcome.get('selected',[])[:12]])
-        info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."
+        info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."+_open_page(state)
         return {'context':(content+'\n' if is_first_turn else '')+info+extra}
     def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
         if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load_hot('ctt_policy').admission(child_goal)['admit']:
@@ -353,7 +609,7 @@ def register(ctx):
         # Write-ahead observation for explicitly state-changing tools. Never replay blindly.
         if str(session_id) in suppressed:
             policy=load_hot('ctt_policy')
-            execution_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+            execution_mutation=load_hot('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
             promotable=tool_name in ('web_search','web_extract','write_file','patch','browser_exec','tool_call') or (tool_name=='terminal' and policy.terminal_promotes(args)) or execution_mutation
             if not promotable:return None
             goal,key=bypassed_intake.pop(str(session_id),('Expanded work','promoted:'+str(tool_call_id)))
@@ -364,7 +620,7 @@ def register(ctx):
                 registry().enable_pyramid(state['mission_id'])
                 registry().checkpoint(state['mission_id'],'intake_features',{'features':{'needs_research':tool_name in ('web_search','web_extract'),'multi_step':True,'lite_candidate':False}})
             suppressed.discard(str(session_id))
-        possible_mutation=load('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
+        possible_mutation=load_hot('ctt_runtime').tool_observation_may_mutate({'tool_name':tool_name,'args':args or {}})
         if tool_call_id and (tool_name in ('write_file','patch','terminal','browser_exec','tool_call') or possible_mutation):
             state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
             if state and not (tool_name=='terminal' and (decision_bookkeeping(args, state) or task_close_bookkeeping(args,state))):
@@ -373,13 +629,27 @@ def register(ctx):
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
+        # The cursor moves here, not in the result transformer. This is the hook that has
+        # both the observed tool_call_id and the state, so the advance can cite the call
+        # that earned it; the transformer only rewrites text and runs later. Moving it here
+        # also means it happens for every tool, not just the five whose results are read.
+        try:
+            if state:_advance_on_evidence(state,tool_name,tool_call_id)
+        except Exception:
+            pass
         # Semantic verification remains explicit; observer result alone cannot certify pass.
         if state and tool_name=='skill_view' and re.fullmatch(r'references/0[1-7]-[a-z]+\.md',str((args or {}).get('file_path','')).replace(chr(92),'/')):registry().mark_step(state['mission_id'],args['file_path'])
-    def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
+    def _transform_base(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
         if str(session_id) in suppressed:return None
         state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
         if not state:return None
-        if tool_name in ('mem0_search','lcm_recall','session_search'):
+        # Any tool that reads as memory recall, not just the three this host happens to ship.
+        # Hardcoding the list meant a user with a different memory provider got their recall
+        # results treated as unrelated evidence - or as nothing at all. Name first, then the
+        # description, because a provider is free to name its tool anything.
+        _recall_name = re.search(r'mem(ory)?|recall|past_session', str(tool_name or ''), re.I)
+        _recall_desc = re.search(r'memory|past conversation', str((args or {}).get('__tool_description') or ''), re.I)
+        if _recall_name or _recall_desc:
             items=candidates(result,'memory')
             if items:select(state,str((args or {}).get('query') or state['goal']),items,'memory',mode='local')
             return None
@@ -391,6 +661,40 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
+    # Tools whose result is a confirmation the model reads before it continues. Only these
+    # carry the note: they are the calls that produce or change the artifact, and a page
+    # left open at one of them is the failure this hook exists to prevent. Appending to a
+    # diff or a parseable payload instead would corrupt it.
+    ARTIFACT_TOOLS=('write_file','patch','write_range','terminal','execute_code')
+    def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
+        """Pass the result through, and while a page is open say so on artifact writes.
+
+        `pre_llm_call` fires once per user turn, and a whole run is one turn, so a notice
+        placed there is decided before any workflow exists. This hook fires on every tool
+        call, which is the moment the choice to write instead of advancing is actually made.
+        """
+        out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
+        if out is not None:result=out
+        note=''
+        try:
+            if str(session_id) not in suppressed:
+                # post_tool_call already moved the cursor on evidence; this hook only
+                # reads the resulting state, so the note names the page the run is on now.
+                state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+                note=_open_page(state).strip() if state else ''
+        except Exception:
+            note=''
+        if not note:return out
+        # A note about a *page* belongs on the calls that produce the artifact, because that is
+        # where choosing to write instead of advancing is decided. The no-selection pointer is
+        # the same kind of hint and follows the same rule. Prefixing it to every tool result
+        # rewrote data this hook has no business touching - a private memory search came back
+        # with a CTT banner glued to the front, which is both noise and a privacy leak waiting
+        # to happen. Text already carrying a page note is left alone.
+        if str(tool_name) not in _NOTE_TOOLS:return out
+        if isinstance(result,str):
+            return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result and 'No workflow is selected yet' not in result else out
+        return None
     def task(args,session_id=None,task_id=None,**kw):
         try:
             r=registry();action=args.get('action','status');state=r.resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))
@@ -443,14 +747,14 @@ def register(ctx):
                 raise ValueError('No current task')
             if session_id and state.get('session_id') != session_id:
                 raise ValueError('Mission belongs to another session')
-            action = args.get('action', 'status')
+            action = args.get('action', 'menu')
             if action == 'status':
                 return dump({'ok': True, 'mission_id': state['mission_id'],
                              'tier': (state.get('workflow') or {}).get('tier'),
                              'code': code_stamp(),
                              'code_disk': disk_stamp(),
                              'pyramid': state.get('pyramid', {}),
-                             'next': 'NEXT: call ctt_workflow(action="menu") to open the current gate.'})
+                             'next': 'NEXT: call ctt_workflow() with no arguments to open the current page.'})
             secret_scope = getattr(agent, 'secret_scope', None) or kw.get('secret_scope')
             svc = service(secret_scope)
             out = svc.dispatch(state, action, {k: v for k, v in args.items() if k != 'action'})
@@ -459,9 +763,9 @@ def register(ctx):
         except Exception as e:
             return dump({'ok': False, 'error': str(e)[:500]})
 
-    workflowprops = {'action': {'type': 'string', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'reflect', 'propose', 'activate']}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
-    ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Rank current sibling workflow previews (advice only), inspect one short summary, select critically or compose a task-local procedure, then read one page/node and advance with evidence.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': ['action'], 'additionalProperties': False}}, workflow, description='Progressive main-owned workflow choice with advisory sibling ranking and task-local composition.')
+    workflowprops = {'action': {'type': 'string', 'default': 'menu', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'reflect', 'propose', 'activate'], 'description': 'Omit to open the current page. Start with no arguments; the response says what to call next.'}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
+    ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Call with no arguments first: opens the current page and returns its full text plus what to call next. Pass action only for the named follow-up the previous response asked for. Todo steps: no args to open the page, act, then action="next" with source_tool_call_ids of the calls that did the work.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': [], 'additionalProperties': False}}, workflow, description='Progressive main-owned workflow choice; the no-argument call is the entry point and delivers the current page body.')
     taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
     contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}
-    for name,fn,props,required,description in [('ctt_task',task,taskprops,['action'],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
+    for name,fn,props,required,description in [('ctt_task',task,taskprops,[],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
     for name,fn in [('pre_llm_call',pre),('subagent_start',child),('pre_tool_call',intent),('post_tool_call',post),('transform_tool_result',transform)]:ctx.register_hook(name,fn)

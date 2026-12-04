@@ -12,7 +12,7 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.3.5**, released as [v3.3.5](https://github.com/kalice-vi/ctt/releases/tag/v3.3.5). It keeps everyday
+The source tree declares **3.3.6**, released as [v3.3.6](https://github.com/kalice-vi/ctt/releases/tag/v3.3.6). It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
@@ -23,6 +23,77 @@ first usable result before polish, and completion requires fresh checks against
 the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
+
+## What changed in 3.4.0
+
+The markdown catalog is wired in behind `CTT_CATALOG`. Setting it to `markdown` reads the plan
+from `md-catalog/workflows/*.md` and `md-catalog/nodes/*/guide.md`; anything else keeps the
+JSON tree. Rolling back is a variable, not a revert.
+
+Wiring it up found three real bugs, none of them in the markdown:
+
+1. The runtime loads its own catalog copy, separately from the service. Switching only the
+   service left the runtime fingerprinting menus with the JSON module, so a valid selection
+   was rejected as *not bound to the current menu*.
+2. `MarkdownCatalog._revision()` returned 16 hex characters; the runtime requires a full
+   64-character digest before it accepts a main-owned choice.
+3. `NEXT_GATE_WITH_OPTIONS` takes three arguments and the gate-descent branch passed two. The
+   `TypeError` was swallowed by a bare `except Exception`, which fell back to the bare
+   "call select again" hint — the exact advice the branch existed to replace. **This one was
+   not markdown-specific: it broke the JSON catalog identically, and it is why round 7 read
+   zero pages.**
+
+Both catalogs then walked the same three tiers identically:
+
+    [markdown] gate descent: kind=gate options=2 ['creative-asset','creative-generic']
+    [markdown]   leaf: kind=workflow page=authority   node=authority guide=2744ch
+    [json]     gate descent: kind=gate options=2 ['creative-asset','creative-generic']
+    [json]       leaf: kind=workflow page=01-contract node=contract  guide=2852ch
+
+Suite on these bytes: **5 failed, 813 passed, 2 skipped, 625 subtests** — the same five
+classified in `markdown-catalog/CODE-FROZEN.md`, unchanged.
+
+### Benchmark: round 9, and what it actually measured
+
+Three CTT arms ran on the markdown catalog. All three produced their artifact, none timed out.
+The artifacts did **not** beat the comparators, and the cause is worth more than the result:
+**the arms never read the catalog.** They called `ctt_workflow(action="select")` zero times;
+they loaded the plugin skill and followed `references/NN-*.md` instead. `SKILL.md` mentions
+`references/` nineteen times and `workflows/`/`nodes/` zero times.
+
+So round 9 measured the old references tree, not the optimized nodes. Coverage judged by eye
+is fine — the village artifact draws all seven required elements, labelled differently from the
+checker's word list — but the projection clash the design and review nodes exist to prevent is
+still present in all three. Full evidence, receipts and reasoning in
+[`docs/benchmark/round9/RESULT.md`](docs/benchmark/round9/RESULT.md).
+
+Next: route `SKILL.md` through the workflow API so the model reads the nodes, then re-run
+round 9 unchanged.
+
+## What changed in 3.3.6
+
+Workflow selection and page advance stop being dead ends. A recorded benchmark arm
+selected a workflow correctly, read page one, then spent the rest of its budget
+guessing because three separate refusals gave it nothing to act on.
+
+**A missing route no longer blocks selection.** `rank`, `inspect` and `select` used to
+refuse outright with *"Usable routed tier required before workflow selection"* until
+`ctt_task(action="route")` had recorded a tier. An unrun routing step is not a statement
+about the work, so the tier is now derived from the mission's own intake features with
+the same policy the router uses. A recorded route still wins, and a route can never
+lower the derived value.
+
+**A rationale in a documented container is found.** `compose` read only a top-level
+`rationale`, but the schema exposes `payload` and `evidence` containers, so a caller
+holding a reason puts it there. It now reads all three and still refuses a call that
+carries none.
+
+**Advance refusals say what to do.** *"Workflow completion evidence must occur after the
+current page read"* now names the page, the read event and the offending source, and
+says to do the page work and then take a fresh id from `ctt_task(action="status")`.
+The unknown-source refusal lists the most recent observed ids. The page hint itself now
+states the rule up front: an id from before the read is stale, and an id used by an
+earlier page is a replay — so a session does not learn it by failing.
 
 ## What changed in 3.3.5
 
@@ -373,8 +444,8 @@ confined to re-timing 16.2 s of a frozen upstream film, the asset files were
 byte-identical across all three by construction, and the two comparators each
 rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
 
-> **Catalog status.** This is the source distribution for CTT 3.3.5, published as
-> [release v3.3.5](https://github.com/kalice-vi/ctt/releases/tag/v3.3.5).
+> **Catalog status.** This is the source distribution for CTT 3.3.6, published as
+> [release v3.3.6](https://github.com/kalice-vi/ctt/releases/tag/v3.3.6).
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -385,7 +456,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.3.5` |
+| Plugin version | `3.4.0` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

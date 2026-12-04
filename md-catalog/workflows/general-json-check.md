@@ -1,0 +1,47 @@
+---
+id: general-json-check
+title: JSON check with reviewed helper
+tiers: [standard, controlled]
+risk: local
+---
+
+# JSON check with reviewed helper
+
+Reusable json check with reviewed helper workflow.
+
+## Read one node at a time
+
+This file is the whole plan and is deliberately small. Each step names the node to open and
+the condition that makes it worth opening. **Open a node only when its condition is true,
+and at the moment you reach that step** — do not load the rest of the plan in advance. A
+node opened early is tokens spent on advice for work not yet done, and it crowds out the
+artifact itself.
+
+If a step is skipped, say which condition failed. Do not silently skip a row.
+
+| # | step | node | open when |
+|---|------|------|-----------|
+|1|authority|`nodes/authority`| always — first, once per task: who decides and what a gate may do |
+|2|contract|`nodes/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+|3|policy|`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
+|4|research|`nodes/research`| always — what already exists that serves this task, and what would make it wrong; look before you build|
+|5|design-plan|`nodes/design-plan`| always — you are planning before building|
+|6|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+|7|json-contract|`nodes/json-contract`| the task validates or checks a local JSON file — run the validator against it |
+|8|build-write|`nodes/build-write`| always — you are about to write the artifact|
+|9|build-verify|`nodes/build-verify`| always before claiming the artifact works|
+|10|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|11|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
+|12|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
+|13|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
+|14|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |
+
+## Stop conditions
+
+Work is finished when the deliverable answers the brief and the review has been read
+against the result. Item count is not the finish line.
+
+## If nothing here fits
+
+Say why in one line, then compose steps from the nodes that do fit. New nodes are allowed:
+a wrong plan followed carefully is worse than a right plan written on the spot.

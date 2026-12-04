@@ -1,0 +1,49 @@
+{
+  "arm": "city-ctt",
+  "topic": "city",
+  "round": 10,
+  "catalog": "markdown",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round10\\runs\\city-ctt",
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 312.49,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "plugin_version": "3.4.0",
+  "brief_sha256": "9c054701605d44de34420eb6fd84df940c87a441d60076a473404e6a3ef3a409",
+  "session_id": "local-56c15a41ec93daa793cb4b07c55d0fc4ffd930b1e8437eef43b720f459e6d867",
+  "artifact": {
+    "name": "district.svg",
+    "size": 10879,
+    "sha256": "b5694de54a2f46f38414cb4ef36086d421a937a5935e422568addcf5c03a12f3"
+  },
+  "files": [
+    {
+      "name": "checkenv.py",
+      "size": 109,
+      "sha256": "b67309ba47abdcb1210d20b377f84d3213c9d1c0966a4b829bae3f78ad5f92c6"
+    },
+    {
+      "name": "district.svg",
+      "size": 10879,
+      "sha256": "b5694de54a2f46f38414cb4ef36086d421a937a5935e422568addcf5c03a12f3"
+    },
+    {
+      "name": "NOTES.md",
+      "size": 1783,
+      "sha256": "f9b8e10cc12db75c6bbbff7977c2a790e27f30dc7c8ff1ea5347f19a7eecfb5d"
+    },
+    {
+      "name": "render.py",
+      "size": 356,
+      "sha256": "00b4f569336949b26ae78aaad38f10e3205cd54d8fc0b54b9212e388bf535e26"
+    },
+    {
+      "name": "verify.py",
+      "size": 970,
+      "sha256": "4326acb8f03cca0747c0cc7675b7538fc8703c3b153fb38c12e2442910c7b4ff"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "pelican-none",
+  "frames": 193,
+  "gif": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\matched-24s\\pelican-none\\pelican-none.gif",
+    "bytes": 3241503,
+    "size": [
+      720,
+      448
+    ]
+  },
+  "mp4": {
+    "path": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\pelican-bench\\matched-24s\\pelican-none\\pelican-none.mp4",
+    "bytes": 1112114
+  },
+  "motion_energy_mean": 2.199,
+  "motion_energy_max": 3.974,
+  "static_frame_pairs": 0,
+  "static_fraction": 0.0,
+  "loop_seam": 2.034,
+  "seam_spike_ratio": 1.86,
+  "seam_spike_frame": 192,
+  "seam_jump_abs": 8.53,
+  "seam_jump_at": {
+    "col": 2,
+    "row": 2,
+    "frame": 33,
+    "tile_median": 9.82,
+    "tile_peak": 18.35
+  },
+  "motion_bbox_frac_max": 0.0875,
+  "motion_bbox_frac_mean": 0.0493
+}

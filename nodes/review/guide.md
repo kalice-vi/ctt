@@ -38,3 +38,38 @@ Split its additions into two lists, or the loop never converges:
 
 A reviewer that sees the artifact and only then writes the criteria has moved the
 goalposts. The split is what keeps "add criteria" from becoming "fail forever".
+
+## Check the frame as a composition, not as a list of pieces
+
+Required items can all be present while the image still fails as a picture. Look at
+the rendered artifact at real display size and ask these in order, naming the
+location of each answer:
+
+- **Projection.** Does every element agree on where the ground plane is? Streets and
+  plazas flat while buildings stand in profile is a clash inside one frame, not a
+  style. Name the two disagreeing elements.
+- **Grounding.** Does every path end at something a person could cross (door, gate,
+  step, quay) rather than in open space beside a structure? Does every structure sit
+  on the terrain — worn ground, apron, contact shadow — rather than float over it?
+- **Legibility.** Is each label fully inside the frame, clear of the art it names and
+  clear of every other label, at final display size?
+- **One light story.** Is there a single, consistent light direction, or do some
+  elements carry shadows and others none?
+
+A finding here is blocking when a viewer can point at it without being told; polish
+when it only shows at magnification. Do not trade these away for item count: a piece
+that has every required label and still clashes will read as unfinished.
+
+### The projection tell
+
+A mixed frame has a specific signature, and finding it takes one look rather than an
+argument: **an upright rectangle of windows or a standing doorway on a building whose
+neighbours are seen from above.** If the roads are a plan and any building shows its
+front wall, the frame is mixed — that is blocking, not style, because it makes the
+ground plane ambiguous everywhere.
+
+Check the props too, since they are drawn last and copied from wherever: a tram, cart,
+boat or figure seen from the front on a plan ground is the same defect at smaller scale.
+
+Report it as: which two elements disagree, and what the chosen projection actually is.
+"Mixed perspective" alone tells the builder nothing to rebuild.

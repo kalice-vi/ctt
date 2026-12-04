@@ -1,0 +1,34 @@
+{
+  "arm": "harbour-ctt",
+  "topic": "harbour",
+  "round": 10,
+  "catalog": "markdown",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round10\\runs\\harbour-ctt",
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 202.84,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "plugin_version": "3.4.0",
+  "brief_sha256": "78b6df746f967f5e3b563623cf299900ad53fbc3e48744f1588a7c8aaa5b1869",
+  "session_id": "local-c5c8d25b64780bd9f56a74c101bfa8147f961d4b268f7b856310fa9972ad5ef8",
+  "artifact": {
+    "name": "harbour.svg",
+    "size": 10328,
+    "sha256": "c4fafd46ab8198312e04c16f089cb6c38be6970445a9cc72896a6f4dba1ab628"
+  },
+  "files": [
+    {
+      "name": "harbour.svg",
+      "size": 10328,
+      "sha256": "c4fafd46ab8198312e04c16f089cb6c38be6970445a9cc72896a6f4dba1ab628"
+    },
+    {
+      "name": "NOTES.md",
+      "size": 2739,
+      "sha256": "4d751f1a384bd4638332ee2f749710dc72beaf148abf35c41dd1c3c3fecb6495"
+    }
+  ]
+}
