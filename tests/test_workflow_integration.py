@@ -251,12 +251,28 @@ class WorkflowIntegration(unittest.TestCase):
         self.assertTrue(first['node']['guide'])
         self.assertEqual(first['page']['content_hash'], frozen['content_hash'])
         self.assertNotIn('guide', json.dumps(first['page']))
-        self.fail_call('page', 'current', page_id='05-delivery')
+        # A request for a page the workflow has not reached is answered with the open page
+        # rather than refused: round 83 measured that exact refusal costing a run its whole
+        # task, and a refusal the model cannot see around is a gate. The rule this test exists
+        # to protect is narrower, so it is asserted directly - the cursor must not move, and
+        # the payload must name the page that was asked for, otherwise "no skipping" survives
+        # only as an unexplained mismatch.
+        wrong = self.call('page', page_id='05-delivery')
+        self.assertEqual(wrong['page']['page_id'], '01-contract')
+        self.assertIn('05-delivery', json.dumps(wrong))
+        self.assertEqual(self.state_now()['pyramid']['current_page'], '01-contract')
         src = self.observe('src-contract')
-        self.fail_call('next', 'skipping|stale', source_tool_call_ids=[src],
-                       next_page='05-delivery')
-        advanced = self.call('next', source_tool_call_ids=[src], next_page='02-design')
-        self.assertEqual(advanced['current_page'], '02-design')
+        # An advance that names an undeclared successor is not refused either - the cursor
+        # follows the successor the page actually declares and says so. Measured on the
+        # registered tool: 01-contract declares exactly ['02-design'], so a request for
+        # 05-delivery moves to 02-design. The invariant worth asserting is that a request can
+        # never move the cursor to a page this page does not declare.
+        skipped = self.call('next', source_tool_call_ids=[src], next_page='05-delivery')
+        self.assertEqual(skipped['current_page'], '02-design')
+        self.assertIn('05-delivery', skipped.get('note') or '')
+        self.assertNotIn('05-delivery', (skipped['current_page'] or ''))
+        # The skip consumed `src`, so the cursor is already at the declared successor. Reading
+        # the page and re-presenting the same observed id is the replay case, and it must fail.
         self.call('page')
         self.fail_call('next', 'reused|already', source_tool_call_ids=[src])
 
