@@ -86,6 +86,7 @@ EVENT_KINDS = frozenset([
     "ensure", "state_update", "tool_intent", "tool_observed", "tool_rollback",
     "decision", "verification", "step", "close", "adopt_state", "note", "context_selection", "intake_features", "workflow_route", "pyramid_enable", "workflow_choice", "workflow_page_read",
     "workflow_advance", "workflow_reflection", "workflow_candidate", "workflow_review",
+    "workflow_progress_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
@@ -1297,6 +1298,17 @@ class Registry:
             flow = state["pyramid"]
             flow["review"] = dict(payload, current=True)
             flow["reflection"] = dict(payload, current=True, authority="main_review")
+            return state
+
+        if kind == "workflow_progress_review":
+            # Deliberately NOT flow['review'] and NOT flow['reflection']: those two are what
+            # close and final fit read, so writing a mid-walk review there would let a
+            # partial walk satisfy completion. It lands in its own bounded list, newest last,
+            # and it says close_eligible: false about itself.
+            flow = state["pyramid"]
+            trail = flow.setdefault("progress_reviews", [])
+            trail.append(dict(payload, current=True))
+            del trail[:-10]
             return state
 
         if kind == "workflow_candidate":

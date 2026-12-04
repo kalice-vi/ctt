@@ -685,6 +685,24 @@ class WorkflowService:
         gate_id = args.get('gate_id') or flow.get('gate_id') or 'root'
         if gate_id != (flow.get('gate_id') or 'root'):
             raise ValueError('Workflow gate is not the current gate')
+        # A selected workflow has nothing left to choose, so the no-argument call must
+        # deliver the current page body instead of a menu. Measured reason: the entry call
+        # was a menu of 17 workflows on the first call and the page still cost a second
+        # call, which is how a model that can already write the artifact stops calling at
+        # all. Offering a choice that cannot be made is an interface defect, not guidance.
+        selection = flow.get('selection')
+        if selection:
+            # current_page is the cursor. When it is absent the walk is not stranded - it has
+            # either not started or finished - so fall back to the first page instead of
+            # returning a menu with nothing in it. Measured: a selection with no cursor used
+            # to return an empty option list, which is the same dead end the entry call was
+            # meant to remove.
+            current = flow.get('current_page') or selection.get('first_page')
+            if current:
+                page = self._selected_page(state, current)
+                view = self._page_view(state, current, selection, flow, page)
+                view['resumed_from'] = 'menu'
+                return view
         menu = self.catalog.menu(gate_id, tier)
         options = self.catalog.choice_options(menu)
         return {'menu': menu, 'frozen': bool(flow.get('selection')),
@@ -1050,6 +1068,20 @@ class WorkflowService:
             'content_hash': page['content_hash'],
             'source_ids': node['source_ids'],
         })
+        return self._page_view(state, current, selection, flow, page, node)
+
+    def _page_view(self, state, current, selection, flow, page, node=None):
+        """Assemble the page payload WITHOUT recording a read.
+
+        page() checkpoints `workflow_page_read` and then calls this; next() calls this
+        directly for the following page so the body travels with the advance. Separating the
+        two is the point: delivery and the record of delivery must not be the same act. A
+        next() that also wrote `workflow_page_read` would rebuild the self-certifying signal
+        this change exists to remove - the cursor would mark a page read in the same call
+        that moved past the previous one, so the model could walk the whole workflow without
+        any page body ever reaching it.
+        """
+        node = node or self._selected_node(state, page['node_id'])
         safe_page = {k: v for k, v in page.items() if k != 'guide'}
         # The guide carries its own position in its first line, the way a numbered file
         # does. A driver that reads only the beginning of a payload then still learns the
@@ -1144,10 +1176,30 @@ class WorkflowService:
                    'source_tool_call_ids': sources, 'acted': bool(sources),
                    'content_hash': page['content_hash']}
         state = self.r.checkpoint(state['mission_id'], 'workflow_advance', payload)
-        return {'page_id': current, 'current_page': following,
-                'allowed_next': allowed, 'source_tool_call_ids': sources,
-                'acted': bool(sources),
-                'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+        out = {'page_id': current, 'current_page': following,
+               'allowed_next': allowed, 'source_tool_call_ids': sources,
+               'acted': bool(sources),
+               'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+        # Deliver the following page's body in the same response. Measured reason: the model
+        # read 1-2 pages of 7-15 and then acted or stopped, because every page cost a second
+        # round-trip through page() after the advance. Collapsing advance+body into one
+        # response removes that round-trip without adding a gate: nothing here refuses work,
+        # and a model that ignores the body still advances exactly as before.
+        #
+        # Deliberately built by _page_view, not page(): page() checkpoints
+        # `workflow_page_read`, and writing that here would mark the next page read in the
+        # same call that moved the cursor, restoring the self-certifying signal.
+        if following:
+            try:
+                nxt = self._selected_page(state, following)
+                if nxt['content_hash'] == selection.get('content_hash'):
+                    out['following_page'] = self._page_view(
+                        state, following, selection, self._pyramid(state), nxt)
+            except Exception:
+                # A body that cannot be assembled must never fail the advance: the cursor has
+                # already moved and the model can still call page() itself.
+                pass
+        return out
 
     # What each page's work looks like from the outside. A page is not cleared by a
     # sentence saying it was done; it is cleared by the tool call that did it. This is the
@@ -1236,6 +1288,66 @@ class WorkflowService:
         except Exception:
             return None
 
+    def _progress_review(self, state, payload, flow, selection, completed):
+        """A review that is possible mid-walk, and that can never be mistaken for closing.
+
+        Kept deliberately weaker than final review in exactly one way and no other: it does
+        not require the walk to be finished or verification to have passed. Everything that
+        makes a review mean something - real findings, provenance, bounded rationale, secret
+        redaction, a content hash binding it to the state it saw - is enforced identically.
+        That is the difference between "easier to run" and "weaker when it runs".
+        """
+        reviewed = [str(p.get('page_id') or '') for p in completed]
+        reviewed = [p for p in reviewed if p]
+        pending = flow.get('current_page')
+        action = str(payload.get('action') or 'continue')
+        if action not in ('continue', 'revise'):
+            raise ValueError(
+                'A progress review may only continue or revise; %r is a final-review action '
+                'and requires a finished walk with passing verification' % (action,))
+        rationale = str(payload.get('rationale') or '').strip()
+        if not rationale:
+            raise ValueError('A progress review needs a bounded rationale')
+        raw_findings = payload.get('findings') or []
+        if not isinstance(raw_findings, list):
+            raise ValueError('Progress review findings must be a bounded list')
+        findings = []
+        for finding in raw_findings:
+            if not isinstance(finding, dict):
+                raise ValueError('Malformed progress review finding')
+            sources = list(finding.get('source_tool_call_ids') or [])
+            if not sources:
+                raise ValueError(
+                    'Every progress-review finding must cite the observed call that showed '
+                    'it; a finding without provenance is an opinion')
+            findings.append({'weakness': str(finding.get('weakness') or ''),
+                             'change': str(finding.get('change') or ''),
+                             'source_tool_call_ids': sources})
+        sources = list(payload.get('source_tool_call_ids') or [])
+        narrative = json.dumps({'rationale': rationale, 'findings': findings},
+                               ensure_ascii=False, sort_keys=True)
+        if self.r.redact(narrative) != narrative:
+            raise ValueError('progress review narrative contains private secret credential material')
+        binding = {'workflow_id': selection['workflow_id'],
+                   'revision': selection['revision'],
+                   'intake_revision': int(state.get('workflow', {}).get('intake_revision') or 0),
+                   'level': 'progress',
+                   'reviewed_page_ids': reviewed,
+                   'pending_page': pending}
+        content_hash = self.r.review_content_hash(state['mission_id'], {
+            'action': action, 'rationale': rationale, 'findings': findings,
+            'source_tool_call_ids': sources, 'level': 'progress', **binding})
+        record = {'level': 'progress', 'action': action, 'rationale': rationale,
+                  'findings': findings, 'source_tool_call_ids': sources,
+                  'close_eligible': False, 'content_hash': content_hash,
+                  'request_id': 'progress-review-' + content_hash[:32], **binding}
+        state = self.r.checkpoint(state['mission_id'], 'workflow_progress_review', record)
+        return {'action': action, 'authority': 'progress_review', 'level': 'progress',
+                'close_eligible': False,
+                'request_id': record['request_id'], 'content_hash': content_hash,
+                'reviewed_page_ids': reviewed, 'pending_page': pending,
+                'state': state}
+
     def review(self, state, args=None):
         """Main-owned bounded review: no model vote, no fit receipt, no fake pass."""
         args = args or {}
@@ -1244,6 +1356,22 @@ class WorkflowService:
         selection = flow.get('selection') or {}
         if not selection:
             raise ValueError('No workflow selected yet')
+        # Two levels, and only the second one gates anything. Measured reason: the single
+        # slot below required a finished walk AND a passing verification, and across 252
+        # missions it fired once - because a truncated walk can satisfy neither. A review
+        # that can only happen after everything is already over reviews nothing.
+        #
+        # A progress review needs only a selection and one completed page. It is recorded as
+        # `workflow_progress_review`, never as `workflow_review`, so it cannot be mistaken
+        # for the final one, cannot satisfy close, and cannot overwrite flow['review'].
+        level = str(payload.get('level') or 'final').strip().lower()
+        if level == 'progress':
+            completed = list(flow.get('completed_pages') or [])
+            if not completed:
+                raise ValueError(
+                    'A progress review needs at least one completed page; nothing has been '
+                    'done yet, so there is nothing to review. Read and act on a page first.')
+            return self._progress_review(state, payload, flow, selection, completed)
         if flow.get('current_page') is not None or not flow.get('completed_pages'):
             raise ValueError('Complete all workflow pages before main review')
         verification = state.get('verification') or {}
