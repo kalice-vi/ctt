@@ -456,6 +456,20 @@ def register(ctx):
                     'fit, select another candidate or compose your own - choosing is ordinary '
                     'work and nothing here is a permission step.' % (choice,))
         except Exception:
+            # A swallowed exception here is the same defect this file has already been fixed
+            # for once: a silent `return ''` that turned "the gate never opened" into "the gate
+            # was never reached", and cost a round to find. The failure is written down instead
+            # of dropped - it is still not fatal, because the fallback text below names the call.
+            try:
+                import datetime, traceback
+                log = root()/'self_start.log'
+                log.parent.mkdir(parents=True, exist_ok=True)
+                with log.open('a', encoding='utf-8') as fh:
+                    fh.write('[%s] %s\n%s\n' % (
+                        datetime.datetime.now().isoformat(timespec='seconds'),
+                        (state or {}).get('mission_id', '?'), traceback.format_exc()))
+            except Exception:
+                pass
             return ''
 
     def _open_page(state, _started=False):
