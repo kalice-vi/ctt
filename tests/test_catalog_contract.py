@@ -133,6 +133,11 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
     pass every existing test while making the workflow unfollowable.
     """
 
+    # The seven steps every workflow must carry, in the order they must appear. Tier 1 is the
+    # floor, so a workflow that cannot review its criteria before building and its artifact
+    # after building cannot establish that floor at all. `contract` and `research` are
+    # conditional rows - unambiguous briefs and no-research tasks legitimately skip them - so
+    # the mandatory set is the seven that no task can skip.
     REQUIRED = ['design-plan', 'review-input', 'build-verify', 'review-output']
 
     # A workflow whose whole deliverable is a visual artifact cannot skip the render. These
@@ -196,6 +201,32 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
                             '%s reviews the artifact before verifying it' % wid)
             self.assertLess(ids.index('review-output'), ids.index(deliver),
                             '%s delivers before it reviews' % wid)
+
+    def test_every_workflow_carries_the_seven_mandated_steps(self):
+        """The seven steps, in order, on every workflow.
+
+        `docs/node-workflow-map.md` states the structure - choose, read the policy, research,
+        plan the tiers, review the criteria, build, review the artifact - and until now no test
+        held it: `REQUIRED` named four pages and the other three were convention. A workflow
+        missing `review-input` reviews nothing before it builds, and a workflow missing
+        `review-visual` delivers a picture nobody looked at. Conditional rows (`contract`,
+        `research`, `policy`) are excluded because an unambiguous brief or a no-research task
+        legitimately skips them; the seven below cannot be skipped by any task.
+        """
+        order = ['authority', 'policy', 'design-plan', 'review-input',
+                 'build-write', 'build-verify', 'review-output']
+        for wid in self.workflows:
+            ids = [s['page_id'] for s in self.md._workflow(wid)['steps']]
+            write = 'build' if 'build' in ids else 'build-write'
+            for step in order:
+                want = write if step == 'build-write' else step
+                self.assertIn(want, ids,
+                              '%s is missing the mandated step %r' % (wid, want))
+            present = [s for s in order if (write if s == 'build-write' else s) in ids]
+            indexes = [ids.index(write if s == 'build-write' else s) for s in present]
+            self.assertEqual(indexes, sorted(indexes),
+                             '%s carries the mandated steps out of order: %s'
+                             % (wid, [s for s in present]))
 
     def test_a_visual_review_precedes_the_process_review(self):
         # review-process says to load the visual guidance first for a visible deliverable.

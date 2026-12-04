@@ -53,6 +53,16 @@ through a checkpoint.
    Run assertions in an execution tool returning zero exit status, or return
    a structured `verdict: pass` from actual browser/behavior validation.
    This proves successful execution and provenance, not semantic truth alone.
+6b. **The output reviewer grades, and its grade is the goal.** `ctt_task(action="verify")`
+   records what *you* ran; it is not the grade. After the artifact exists, the `review-output`
+   page's independent reviewer decides each criterion, and you record its answer with
+   `ctt_workflow(action="grade", reviewer="<who reviewed>", criteria=[{criterion_id, verdict,
+   source_tool_call_id, evidence}])`. Only `done-review`, `failed` and `unverified` are
+   verdicts; an unnamed reviewer and an id the plan does not hold are both refused. The task
+   goal reads this record and nothing else, so `goal_met` stays false until every Tier 1
+   criterion is `done-review`, however clean the build checks were. `ctt_workflow(action="page")`
+   returns the goal (`tier1_met`, `tier1_open`, `goal_met`) and a `trigger` that says whether
+   stopping is allowed.
 7. **Main review is the default discovery path.** After the final delivery page
    and a current Verify pass, call `ctt_workflow(action="review",
    payload={action, rationale, findings, source_tool_call_ids})`. `action` is one

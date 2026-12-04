@@ -22,23 +22,25 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | # | step | node | open when |
 |---|------|------|-----------|
 |1|authority|`nodes/authority`| always — who decides and what a gate may do |
-|2|contract|`nodes/contract`| the brief is ambiguous, or names more than one deliverable |
-|3|design-plan|`nodes/design-plan`| always — you are planning before building |
-|4|review-input|`nodes/review-input`| always — tiers 1-2 are reviewed before any artifact exists |
-|5|build-write|`nodes/build-write`| always — you are about to write the artifact |
-|6|build-verify|`nodes/build-verify`| always — before claiming the artifact works |
-|7|review-visual|`nodes/review-visual`| always — a creative deliverable is looked at, at its real size |
-|8|review-output|`nodes/review-output`| always — grade the artifact against the plan |
-|9|delivery-emit|`nodes/delivery-emit`| always — you are presenting the result to the user |
+|2|policy|`nodes/policy`| always — the rules this run is held to, and what the user must approve |
+|3|contract|`nodes/contract`| the brief is ambiguous, or names more than one deliverable |
+|4|design-plan|`nodes/design-plan`| always — you are planning before building, in three tiers |
+|5|review-input|`nodes/review-input`| always — tiers 1-2 are reviewed before any artifact exists |
+|6|build-write|`nodes/build-write`| always — you are about to write the artifact |
+|7|build-verify|`nodes/build-verify`| always — before claiming the artifact works |
+|8|review-visual|`nodes/review-visual`| always — a creative deliverable is looked at, at its real size |
+|9|review-output|`nodes/review-output`| always — an independent reviewer grades it; only that grade closes the goal |
+|10|delivery-emit|`nodes/delivery-emit`| always — you are presenting the result to the user |
 
 Every one of them either changes what the artifact says or is how the work is checked and
 handed over. A creative brief that runs out of turns mid-plan has produced nothing.
 
-Two rules the tiers carry into this workflow: **Tier 1 is the floor** — the output reviewer
-grades every Tier 1 criterion `done-review` before the work counts as done — and **Tier 3 is
-the user's call**, so a Tier 3 item nobody approved is neither owed nor a defect. Tier 2 is
-depth: prove as much of it as the artifact can honestly carry, never assert more than you
-proved.
+The three tiers decide when the work is done, not how much effort to spend. **Tier 1 is the
+floor**: the output reviewer grades every Tier 1 criterion `done-review` — record it with
+`ctt_workflow(action="grade", ...)` — and until then the task is not complete, however
+finished the artifact looks. **Tier 2 is depth**: prove as much of it as the artifact can
+honestly carry, and grade what it cannot as `unverified` rather than claim it. **Tier 3 is
+the user's call**: an item nobody approved is neither owed nor a defect.
 
 ## Also covers
 
