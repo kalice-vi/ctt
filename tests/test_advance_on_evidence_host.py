@@ -112,7 +112,9 @@ class AdvanceIsAcceptedByTheRuntime(unittest.TestCase):
         Reading a page marks it read; the advance happens after the work. Arriving at the
         target means the previous page is recorded and the target is the cursor, untouched.
         """
-        self.select("creative-asset", "creative")
+        # `creative-asset` has no `research` row at all, so walking to it there could only
+        # ever time out. Use the workflow whose plan actually carries the page.
+        self.select("app-development-generic", "app-development")
         for _ in range(20):
             if self.current() == page_id:
                 return
@@ -168,7 +170,7 @@ class AdvanceIsAcceptedByTheRuntime(unittest.TestCase):
 
     def test_a_cited_id_the_mission_never_saw_is_refused_by_the_runtime(self):
         """The guard the service relies on: an invented citation cannot pass."""
-        self.select("creative-asset", "creative")
+        self.select("app-development-generic", "app-development")
         for _ in range(12):
             if self.current() == "research":
                 break

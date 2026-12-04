@@ -24,7 +24,14 @@ sys.path.insert(0, str(REPO))
 
 import ctt_workflow_service as svc  # noqa: E402
 
-WORKFLOW = "creative-asset"
+# The page graph these assertions describe - research straight into a design row, then the
+# reviews, then `delivery` and `delivery-emit` - is `app-development-generic`'s. It used to name
+# `creative-asset`, which has never carried `research`, `design-visual` or `delivery`, so three of
+# the six parametrised cases asserted a cursor move on a page that workflow does not have and the
+# whole file failed on setup rather than on the behaviour it exists to check. `design-2d-game` is
+# the nearest neighbour and is still wrong for one case: it routes `research` into
+# `research-unavailable` first.
+WORKFLOW = "app-development-generic"
 
 
 @pytest.fixture
