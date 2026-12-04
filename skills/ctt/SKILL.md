@@ -23,6 +23,8 @@ Create a usable result early. Use tools for facts and changes; distinguish evide
 
 For work requiring judgment, run both review loops: (1) review the brief and criteria for coverage before or during execution; (2) have an independent reviewer inspect the finished artifact against those criteria. Give the reviewer the brief, criteria, and artifact—not your self-assessment. Address findings and rerun affected checks after edits. If an independent reviewer or artifact access is unavailable, say so and label any fallback as self-review; never present it as independent.
 
+The task goal reads the **output reviewer's** grade and nothing else: `ctt_task(action="verify")` records what you ran, not what a reviewer concluded. Record the grade with `ctt_workflow(action="grade", reviewer=..., criteria=[{criterion_id, verdict, source_tool_call_id, evidence}])`, where verdict is `done-review`, `failed` or `unverified`. `goal_met` stays false until every Tier 1 criterion is `done-review` — so a clean build does not close the task, and a self-certified artifact never does. Tiers: 1 is the floor, 2 is depth that never blocks, 3 needs the user's approval and is therefore never owed.
+
 Verify the actual deliverable against the criteria on its real consumption surface. Use fresh checks after repairs. A checkpoint is not proof, and a model Decision is advice—not user authority or a substitute for checks. Record unresolved gaps. Close with `ctt_task(action="verify")` and `ctt_task(action="close")` when available, using observed evidence; otherwise report verification limits plainly.
 
 ## Reviewer capability — warn before promising it
