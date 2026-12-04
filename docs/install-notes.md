@@ -58,6 +58,5 @@ the note on the result:
     ctt_workflow(action="select", gate_id="app-development", choice_id="build-app", rationale="probe")
     echo probe        # the result must carry the note text you just wrote
 
-If the note is the text you wrote, the process is running the code you wrote. The page/criteria/review
-counts appear only when `CTT_BENCH_PROGRESS` is set, because they are a benchmark switch, not a
-default.
+If the note is the text you wrote, the process is running the code you wrote. The page / tier-1 /
+tier-2 goal line appears on every turn with no switch: it is the goal, not a benchmark count.

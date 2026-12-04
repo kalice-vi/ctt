@@ -2486,27 +2486,48 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
     changed what a run does, and a shim change costs a restart. A page is read, not
     skipped - and clearing it is how it gets read.
 
-    ``progress`` carries where the walk is and what the plan has not recorded yet. Runs
-    stopped earlier the moment the note stopped reading as a block, so the note now counts:
-    page four of seven, criteria nought, reviews nought of two. It states the position and
-    leaves the decision alone.
+    ``progress`` carries the internal goal. A bare count told a run where it was and never what
+    it still owed, so reading one page and writing the artifact looked finished from inside. The
+    note now states what remains, in priority order: pages left to open, tier-1 criteria with no
+    verdict yet, then the tier-2 criteria still open. Once the goal is met the note stops naming
+    further calls instead of sounding an alarm that is already answered.
     """
     where = ''
+    goal_met = False
     if isinstance(progress, dict) and progress:
         index, total = progress.get('index'), progress.get('total')
+        goal_met = bool(progress.get('goal_met'))
         bits = []
         if index and total:
             bits.append('page %d of %d' % (index, total))
         remaining = progress.get('remaining') or []
         if remaining:
             bits.append('still to read: ' + ' -> '.join(remaining))
-        bits.append('criteria recorded %d (tier 1: %d, tier 2: %d)'
-                    % (progress.get('criteria', 0), progress.get('tier1', 0), progress.get('tier2', 0)))
-        bits.append('reviews recorded %d of 2' % progress.get('reviews_ran', 0))
+        t1, t1m = progress.get('tier1', 0), progress.get('tier1_met', 0)
+        t2, t2m = progress.get('tier2', 0), progress.get('tier2_met', 0)
+        if t1:
+            bits.append('tier-1 criteria %d of %d met' % (t1m, t1))
+            open1 = progress.get('tier1_open') or []
+            if open1:
+                bits.append('tier-1 still unproven: ' + ', '.join(open1))
+        if t2:
+            bits.append('tier-2 criteria %d of %d met' % (t2m, t2))
+            open2 = progress.get('tier2_open') or []
+            if open2:
+                bits.append('tier-2 still open: ' + ', '.join(open2))
         where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
-    # The shim supplies 'remaining', not 'next', and returns no progress at all unless the
-    # bench flag is on - so derive the next page from either, and never claim to be the last
-    # page on a guess.
+        if goal_met:
+            where += (' The goal for this workflow is met: every page is behind you and no tier-1 '
+                      'criterion is unproven. Anything left at tier 2 is optional depth - add it '
+                      'only if the artifact honestly carries it.')
+        elif t1 and t1m < t1:
+            where += (' Unproven tier-1 criteria are what keeps this goal open: record a verdict '
+                      'for each one, or the artifact does not count as done however finished it '
+                      'looks. A verdict only settles a criterion when the check names it - send '
+                      'criterion_id with the criterion id, verdict "pass", and a '
+                      'source_tool_call_id from a check that actually ran after the last edit.')
+    # The shim supplies 'remaining', not 'next', and derives the next page from either - never
+    # claim to be the last page on a guess.
     nxt = None
     if isinstance(progress, dict) and progress:
         nxt = progress.get('next') or (progress.get('remaining') or [None])[0]

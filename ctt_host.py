@@ -385,33 +385,80 @@ def register(ctx):
             released.append(handle)
         return released
     def _page_progress(flow, page, state):
-        """How far along the walk is, and what the plan is still missing - BENCH ONLY.
+        """The internal goal: keep walking until the page budget is met, tier-1 is clear, and as
+        many tier-2 criteria as the artifact can honestly carry are met.
 
-        Off by default, and on only when CTT_BENCH_PROGRESS is set. The real mechanism for
-        continuing a stopped run is the host's own goal loop: Hermes keeps a goal across turns,
-        an auxiliary judge decides after each turn whether it is satisfied, and the continuation
-        arrives as an ordinary user message. That needs more than one turn, so it cannot be
-        measured through ``hermes chat --oneshot``; counting pages inside the open-page note is a
-        stand-in for this benchmark only, and no shipped run should depend on it.
+        This replaces a page COUNT that only ran under CTT_BENCH_PROGRESS and only said
+        "3 of 10". A count is not a goal: it told the model where it was and never what was
+        still owed, so a run that read one page and wrote the artifact looked finished from
+        inside. The goal answers three questions every turn, in the order that matters:
 
-        The stopping point moved from page seven to page three once the open-page note stopped
-        reading as a block, which is what this count exists to observe.
+          1. pages  - how many pages of this workflow the run has actually opened, against how
+                      many the plan declares. Distinct pages, not reads: re-reading the same
+                      page is not progress.
+          2. tier1  - criteria at tier 1 are the ones that make the artifact count at all. The
+                      goal is met only when every tier-1 criterion has a recorded verdict.
+                      Unmet tier-1 is the strongest signal to continue.
+          3. tier2  - the remaining quality criteria. More met is better, none of them may be
+                      claimed without evidence, and the goal is never blocked on reaching all
+                      of them - that would trade an honest artifact for a filled checklist.
+
+        Verdicts are read from state['verification']['checks'], the one place a verdict is
+        recorded, so there is no second bookkeeping store to drift. Nothing here refuses work;
+        it states what remains and stops naming calls once the goal is met.
         """
-        if not os.environ.get('CTT_BENCH_PROGRESS'):
-            return None
         steps = [s.get('page_id') for s in ((flow.get('selection') or {}).get('steps') or [])]
         plan = (state or {}).get('plan') or {}
         criteria = [c for c in (plan.get('criteria') or []) if isinstance(c, dict)]
-        loops = plan.get('review_loops') or {}
-        ran = sum(1 for v in loops.values() if isinstance(v, dict) and v.get('ran'))
-        done = plan.get('review_loops') or {}
+        seen = []
+        for done in (flow.get('completed_pages') or []):
+            pid = done.get('page_id') if isinstance(done, dict) else done
+            if isinstance(pid, str) and pid:
+                seen.append(pid)
+        for pid in (flow.get('current_page'), page, flow.get('read_page')):
+            if isinstance(pid, str) and pid:
+                seen.append(pid)
+        opened = [p for p in dict.fromkeys(seen) if p in steps] if steps else list(dict.fromkeys(seen))
+        verdicts = {}
+        for check in ((state or {}).get('verification') or {}).get('checks') or []:
+            if not isinstance(check, dict):
+                continue
+            # A check names the criterion it answers under any of these keys. checks[] was
+            # introduced for artifact checks and had no link to plan.criteria at all, which made
+            # a per-criterion goal impossible to satisfy: the verdict was recorded and nothing
+            # could tell which criterion it settled. Accept the names an honest caller reaches
+            # for, so the link does not depend on one spelling.
+            for key in ('criterion_id', 'criterion', 'criteria_id', 'id'):
+                val = check.get(key)
+                if isinstance(val, str) and val:
+                    verdicts.setdefault(val, str(check.get('verdict') or '').lower())
+        def met(item):
+            return verdicts.get(str(item.get('id'))) == 'pass'
+        t1 = [c for c in criteria if str(c.get('tier')) == '1']
+        t2 = [c for c in criteria if str(c.get('tier')) == '2']
+        t1_met = [c for c in t1 if met(c)]
+        t2_met = [c for c in t2 if met(c)]
+        total_pages = len(steps) or None
+        # The goal is met when the walk has no page left AND tier-1 is clear. Tier-2 is
+        # deliberately excluded: a goal that demands every optional criterion tempts a run to
+        # assert what it did not verify.
+        pages_done = bool(total_pages) and len(opened) >= total_pages
+        goal_met = pages_done and (not t1 or len(t1_met) == len(t1))
         return {'index': (steps.index(page) + 1) if page in steps else None,
-                'total': len(steps) or None,
+                'total': total_pages,
                 'remaining': steps[steps.index(page) + 1:] if page in steps else [],
+                'pages_read': len(opened), 'pages_total': total_pages, 'pages_done': pages_done,
+                'open_now': page,
+                'tier1': len(t1), 'tier1_met': len(t1_met),
+                'tier1_open': [str(c.get('id')) for c in t1 if not met(c)][:6],
+                'tier2': len(t2), 'tier2_met': len(t2_met),
+                'tier2_open': [str(c.get('id')) for c in t2 if not met(c)][:6],
                 'criteria': len(criteria),
-                'tier1': sum(1 for c in criteria if str(c.get('tier')) == '1'),
-                'tier2': sum(1 for c in criteria if str(c.get('tier')) == '2'),
-                'reviews_ran': ran, 'reviews_keys': sorted(done.keys())}
+                'goal_met': goal_met,
+                'goal': ('met' if goal_met else
+                         'pages %d/%s, tier-1 %d/%d, tier-2 %d/%d'
+                         % (len(opened), total_pages or '?', len(t1_met), len(t1),
+                            len(t2_met), len(t2)))}
 
     def _advance_on_evidence(state,tool_name,tool_call_id=None):
         """Record a page as reached when its evidence was just observed. Never raises."""
