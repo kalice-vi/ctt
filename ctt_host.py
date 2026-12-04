@@ -5,6 +5,10 @@ import hashlib, importlib.util, json, os, re, sys, threading, time, types
 HERE=Path(__file__).resolve().parent
 MODULES={}
 HOT={}
+# Tool calls that produce or inspect the artifact a workflow page is asking about. A page note
+# belongs on these; it must never be glued to a memory, search or read result the hook is only
+# passing through.
+_NOTE_TOOLS=frozenset({'write_file','patch','execute_code','terminal','browser_exec','str_replace_editor'})
 _HOT_LOCKS={}
 _HOT_LOCK=threading.Lock()
 HOT_CACHE_LIMIT=64
@@ -224,6 +228,7 @@ Ordinary conversation and self-contained general questions needing no research, 
 Runtime creates/resolves isolated tasks and checkpoints tool observations under profile plugin-data/ctt. Use the task ID/state path supplied at intake; do not create duplicate ad-hoc state. ctt_task inspects, checkpoints, transitions and closes semantic state. Tool success is not external verification; checkpoint is not rollback. Obtain actual observed tool_call_id handles through ctt_task(action="status").state.observations, not terminal SQL; possible mutations after a check require a fresh check.
 Native decision brain: POST /v1beta/decisions, typed independent questions and durable receipts, never generateContent. For admitted work, request a real Gate when available, then ctt_task(action="route") selects Lite/Standard/Controlled guidance. Missing/uncertain Decision on a new pyramid task uses a conservative `main_fallback` route with `needs_review`; it never forbids the main model from doing authorized work or fabricates a receipt. Lite uses observed checks and deterministic close; Standard/Controlled retain real Verify/Close review when available. New research/ambiguity/risk escalates conservatively. For host credentials use ctt_task(action="decision",phase="gate|verify|close"). New tasks run ctt_workflow after Router: `rank` scores only current siblings (advice), `inspect` reads one short source-bound preview, main critically chooses the first sufficiently fitting candidate or `compose`s a task-local procedure; then one page/node at a time, evidence-backed next, main review after Verify. Low confidence, an unrecognized language or multiple additive outcomes are reasons to improve a recommendation, never to abandon a feasible goal. Do not count an unapproved judgment as done; do not claim a fake inference. Preserve user/host authorization for consequential side effects and fresh checks for outcome claims.
 ctt_context handles skill/memory/research candidates with source IDs. Private/unknown input stays local by default; public selection defaults shadow (keep original, record recommendation). Mandatory instructions/skills cannot be pruned. Failure retains evidence.
+Memory is yours to read and it is expected. Whatever memory and recall tools this host provides - the built-in memory, a memory provider if the user installed one, past-session search - are ordinary read tools here, and CTT changes neither which ones exist nor what they return. Read them before planning when the work depends on who the user is, what they asked for before, what went wrong last time, or whether this exact task was already attempted: a plan written without that history repeats a mistake the record already paid for. What they return is local-only evidence - keep it in session, never forward it to a cloud Decision, and cite it as memory rather than as a fresh observation.
 Skill: {(HERE/'skills/ctt/SKILL.md').as_posix()}
 Helper: {(HERE/'skills/ctt/decisions/decision_call.py').as_posix()}
 '''
@@ -424,7 +429,14 @@ def register(ctx):
         page = flow.get('current_page')
         workflow = selection.get('workflow_id') or ''
         if not workflow or not page:
-            return ''
+            # Silence here was the whole of round 82's failure. With no selection the note
+            # returned '' and the turn carried nothing but the bootstrap paragraph - so nothing
+            # named the call that opens the gate, the run never made it, and PAGES.md came back
+            # NONE_OPENED. A run that has not chosen a workflow is exactly the run that needs
+            # the pointer, so state it and keep it short enough not to read as a gate.
+            return (' No workflow is selected yet, so no page is open. Open the gate before '
+                    'planning or writing: ctt_workflow(action="menu"). It returns the current '
+                    'choices; picking one is ordinary work, not a permission step.')
         try:
             runtime = load_hot('ctt_runtime')
             return runtime.open_page_note(workflow, page, selection.get('content_hash', ''),
@@ -541,7 +553,13 @@ def register(ctx):
         if str(session_id) in suppressed:return None
         state=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
         if not state:return None
-        if tool_name in ('mem0_search','lcm_recall','session_search'):
+        # Any tool that reads as memory recall, not just the three this host happens to ship.
+        # Hardcoding the list meant a user with a different memory provider got their recall
+        # results treated as unrelated evidence - or as nothing at all. Name first, then the
+        # description, because a provider is free to name its tool anything.
+        _recall_name = re.search(r'mem(ory)?|recall|past_session', str(tool_name or ''), re.I)
+        _recall_desc = re.search(r'memory|past conversation', str((args or {}).get('__tool_description') or ''), re.I)
+        if _recall_name or _recall_desc:
             items=candidates(result,'memory')
             if items:select(state,str((args or {}).get('query') or state['goal']),items,'memory',mode='local')
             return None
@@ -577,8 +595,15 @@ def register(ctx):
         except Exception:
             note=''
         if not note:return out
+        # A note about a *page* belongs on the calls that produce the artifact, because that is
+        # where choosing to write instead of advancing is decided. The no-selection pointer is
+        # the same kind of hint and follows the same rule. Prefixing it to every tool result
+        # rewrote data this hook has no business touching - a private memory search came back
+        # with a CTT banner glued to the front, which is both noise and a privacy leak waiting
+        # to happen. Text already carrying a page note is left alone.
+        if str(tool_name) not in _NOTE_TOOLS:return out
         if isinstance(result,str):
-            return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result else out
+            return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result and 'No workflow is selected yet' not in result else out
         return None
     def task(args,session_id=None,task_id=None,**kw):
         try:

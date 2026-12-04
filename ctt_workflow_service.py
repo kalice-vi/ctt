@@ -1124,6 +1124,17 @@ class WorkflowService:
         heading = ''
         if selection.get('scope') != 'task_local' and isinstance(index, int) and total:
             heading = '# Step %d of %d: %s\n\n' % (index + 1, total, node['node_id'])
+        # The banner goes at the top of the page body itself, not in the brief and not only in
+        # the open-page note. The note fires once per turn and a whole run is one turn; the
+        # body is what arrives when the model actually calls page(). Measured on round 82:
+        # with no banner the run read zero pages and wrote NONE_OPENED, and the note it never
+        # received could not have helped it. A rule stated where the page begins is read by any
+        # driver that reads the page at all.
+        # Catalogue pages only: a composed task-local guide travels verbatim, and a recorded
+        # test asserts exactly that, so a heading or banner prepended there would rewrite
+        # guidance the session wrote itself.
+        if selection.get('scope') != 'task_local':
+            heading = 'MUST READ ALL PAGE BEFORE READ NEXT PAGE\n\n' + heading
         for k in ('title', 'summary', 'version', 'kind', 'executable', 'guide', 'source_ids'):
             if k not in node:
                 raise ValueError('selected node is missing %s' % k)
