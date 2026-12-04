@@ -2512,26 +2512,32 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
         nxt = progress.get('next') or (progress.get('remaining') or [None])[0]
     if nxt:
         move = (" Next page: %r. Clear this one first: ctt_workflow(action=\"page\", page_id=%r), "
-                "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...]) - the "
-                "next page is what follows, so an advance names where you are, not where you are "
-                "going." % (nxt, page, page))
+                "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids copied from "
+                "ctt_task(action=\"status\").state.observations>) - the next page is what follows, so "
+                "an advance names where you are, not where you are going." % (nxt, page, page))
     elif isinstance(progress, dict) and progress:
         move = (" This is the last page. Nothing follows it: ctt_workflow(action=\"page\", "
-                "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, "
-                "source_tool_call_ids=[...]) closes the walk." % (page, page))
+                "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids "
+                "copied from ctt_task(action=\"status\").state.observations>) closes the walk."
+                % (page, page))
     else:
         move = (" Clear it, then advance: ctt_workflow(action=\"page\", page_id=%r), then "
-                "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=[...])."
+                "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids copied from "
+                "ctt_task(action=\"status\").state.observations>)."
                 % (page, page))
     return (' Workflow %r is open at page %r (selection %s).%s No step is a permission and this page '
             'is read, not skipped.%s Clearing the page is what records what it exists to produce - '
             'the criteria on design-plan, both reviews on the review pages. Reading a page is how it '
-            'earns its keep; you can write the artifact at any point, and every page you read before '
-            'that still changes what the artifact says and how review grades it. Nothing here blocks '
-            'you and nothing is withheld for finishing early.'
+            'earns its keep: write the artifact only after the pages up to build are read, because '
+            'every page you skip is a requirement the artifact will not satisfy and review will '
+            'reject. Finishing early is not a shortcut, it is an unfinished walk.'
+            ' Write source_tool_call_ids as real ids copied from '
+            'ctt_task(action="status").state.observations; a placeholder, or an id this mission never '
+            'observed, is rejected and the advance does not happen.'
             ' One thing about the evidence log: when you write this page up in PAGES.md, the QUOTE '
-            'has to be a sentence from inside a section body, after a heading. The few-line summary '
-            'at the top of a page is the same text you saw in the notice, so quoting it shows the '
-            'page was opened and not that it was read - and a report whose quotes all come from '
-            'those summaries fails validation.'
+            'has to be a full sentence of at least fifteen words taken from inside a section body, '
+            'after a heading - never the heading line itself, which is a title and not a sentence. '
+            'The few-line summary at the top of a page is the same text you saw in the notice, so '
+            'quoting it shows the page was opened and not that it was read - and a report whose '
+            'quotes are headings or summaries fails validation.'
             % (workflow, page, (selection_hash or '')[:12], where, move))
