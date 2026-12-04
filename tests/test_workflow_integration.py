@@ -251,12 +251,21 @@ class WorkflowIntegration(unittest.TestCase):
         self.assertTrue(first['node']['guide'])
         self.assertEqual(first['page']['content_hash'], frozen['content_hash'])
         self.assertNotIn('guide', json.dumps(first['page']))
-        self.fail_call('page', 'current', page_id='05-delivery')
+        # A call naming a page that is not the open one is answered, not refused: round 83
+        # measured the cost of exactly this refusal (the run abandoned the workflow, tried to
+        # read the brief through a shell call, hit an unrelated kernel fault and ended at 53s
+        # with no artifact), and no gate may halt authorized work. The open page comes back,
+        # with a note saying what was asked for, and the cursor has not moved.
+        redirected = self.call('page', page_id='05-delivery')
+        self.assertEqual(redirected['page']['page_id'], '01-contract')
+        self.assertIn('05-delivery', redirected['note'])
         src = self.observe('src-contract')
-        self.fail_call('next', 'skipping|stale', source_tool_call_ids=[src],
-                       next_page='05-delivery')
-        advanced = self.call('next', source_tool_call_ids=[src], next_page='02-design')
-        self.assertEqual(advanced['current_page'], '02-design')
+        # Same class: an advance naming a successor this page does not declare follows the
+        # declared successor and says so, instead of returning an error the model cannot see
+        # around. Skipping ahead is still impossible - the cursor lands on '02-design'.
+        skipped = self.call('next', source_tool_call_ids=[src], next_page='05-delivery')
+        self.assertEqual(skipped['current_page'], '02-design')
+        self.assertIn('05-delivery', skipped['note'])
         self.call('page')
         self.fail_call('next', 'reused|already', source_tool_call_ids=[src])
 

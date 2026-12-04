@@ -1052,13 +1052,26 @@ class WorkflowService:
         args = args or {}
         flow = self._pyramid(state)
         selection = flow.get('selection')
-        if not selection:
-            raise ValueError('No workflow selected yet')
         current = flow.get('current_page')
+        if not selection:
+            # Nothing to read yet, and that is not an error the run has to pay for. A gate that
+            # answers "refused" here stops authorized work to enforce a working style: measured
+            # on round 83, the first refusal in a run cost it the whole task. Say what is true
+            # and what to call, and leave the model free to keep going.
+            return {'page': None, 'node': None,
+                    'progress': {'step': None, 'total': None, 'remaining': None, 'done': False},
+                    'note': ('No workflow is open yet, and nothing here is refused. Call '
+                             'ctt_workflow(action="menu") for the families, select one, then '
+                             'read its first page - or compose your own procedure with '
+                             'action="compose" and follow that.'),
+                    'next': 'NEXT: ctt_workflow(action="menu")', 'state': state}
         if not current:
-            raise ValueError('Selected workflow pages are complete')
-        if args.get('page_id') and args['page_id'] != current:
-            raise ValueError('Only the current workflow page may be read')
+            return {'page': None, 'node': None,
+                    'progress': {'step': None, 'total': None, 'remaining': 0, 'done': True},
+                    'note': ('Every page of this workflow has been read and the cursor is past '
+                             'the end. Nothing is refused. What remains is the artifact itself.'),
+                    'next': NEXT_DONE, 'state': state}
+        requested = args.get('page_id')
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
@@ -1068,9 +1081,26 @@ class WorkflowService:
             'content_hash': page['content_hash'],
             'source_ids': node['source_ids'],
         })
-        return self._page_view(state, current, selection, flow, page, node)
+        redoubt = (self._redirect_note(requested, current)
+                   if requested and requested != current else None)
+        return self._page_view(state, current, selection, flow, page, node, note=redoubt)
 
-    def _page_view(self, state, current, selection, flow, page, node=None):
+    def _redirect_note(self, requested, current):
+        """Words for a call that named the wrong page.
+
+        Round 83 measured this exact path: the model read `references/01-gate.md` in a status
+        dump, asked for it, and got `{"ok": false, "error": "Only the current workflow page may
+        be read"}`. It had no way to see what "current" was, so it abandoned the workflow, tried
+        to read the brief through a shell, hit an unrelated kernel fault, and ended the run at
+        53s with no artifact. A refusal the model cannot see around is a gate, and no gate may
+        halt authorized work. It is handed the open page instead, and told what it asked for.
+        """
+        return ("You asked for %r. That page is not the one that is open, so you were not "
+                "refused - you were given the open one, %r, which is what the workflow "
+                "reaches at this step. Read it, act on it with real tools, then advance: the "
+                "next page arrives with the advance." % (requested, current))
+
+    def _page_view(self, state, current, selection, flow, page, node=None, note=None):
         """Assemble the page payload WITHOUT recording a read.
 
         page() checkpoints `workflow_page_read` and then calls this; next() calls this
@@ -1146,38 +1176,82 @@ class WorkflowService:
             'sources': [{'path': s['path'], 'sha256': self.digest(s['content'])}
                         for s in node['sources']],
         }
-        return {'page': safe_page, 'node': safe_node,
-                'progress': {'step': (index + 1) if isinstance(index, int) else None,
-                             'total': total,
-                             'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
-                             'done': bool(page.get('terminal'))},
-                'next': page_advance_hint(current, page.get('next'),
+        out = {'page': safe_page, 'node': safe_node,
+               'progress': {'step': (index + 1) if isinstance(index, int) else None,
+                            'total': total,
+                            'remaining': max(0, total - ((index + 1) if isinstance(index, int) else 0)),
+                            'done': bool(page.get('terminal'))},
+               'next': page_advance_hint(current, page.get('next'),
                                         (index + 1) if isinstance(index, int) else None,
                                         total), 'state': state}
+        if note:
+            # Only present when the call named something other than the open page. Absent, not
+            # null, so a driver that has never seen one is not taught that a note is normal.
+            out['note'] = note
+        return out
 
     def next(self, state, args=None):
         args = args or {}
         flow = self._pyramid(state)
         selection = flow.get('selection')
         if not selection:
-            raise ValueError('No workflow selected yet')
+            return {'page': None, 'node': None, 'page_id': None, 'current_page': None,
+                    'allowed_next': [], 'source_tool_call_ids': [], 'acted': False,
+                    'note': ('No workflow is open, so there is nothing to advance past. Nothing '
+                             'is refused. Call ctt_workflow(action="menu") and select one, or '
+                             'compose your own procedure with action="compose".'),
+                    'next': 'NEXT: ctt_workflow(action="menu")', 'state': state}
         current = flow.get('current_page')
         if not current or flow.get('read_page') != current:
-            raise ValueError('Read the current page before advancing')
+            # Advancing past a page that has not been read yet is a mistake, not a refusal:
+            # hand back the page that is open and say so. Round 83 cost a whole run to a
+            # refusal of exactly this class, and a gate that halts authorized work to enforce
+            # a reading order is the thing this change removes.
+            page = self._selected_page(state, current) if current else None
+            if not page:
+                return {'page': None, 'node': None, 'page_id': None, 'current_page': None,
+                        'allowed_next': [], 'source_tool_call_ids': [], 'acted': False,
+                        'note': ('The cursor is past the end of this workflow. Nothing is '
+                                 'refused. What remains is the artifact itself.'),
+                        'next': NEXT_DONE, 'state': state}
+            node = self._selected_node(state, page['node_id'])
+            return self._page_view(state, current, selection, flow, page, node,
+                                   note=('You advanced before this page had been read, so the '
+                                         'cursor has not moved and the open page is below. Read '
+                                         'it, act, then advance again. Nothing was refused.'))
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
             raise ValueError('Selected workflow content changed; selection is frozen')
         allowed = list(page['next'])
-        if args.get('next_page'):
-            if args['next_page'] not in allowed:
-                raise ValueError('Workflow page skipping or stale next refused')
+        note = None
+        if args.get('next_page') and args['next_page'] not in allowed:
+            # Same class of defect as the page() refusal, and the same measured cost: a model
+            # that names a successor this page does not declare is handed an error it cannot
+            # see around, and the run pays a turn for it. It is not skipping the workflow - the
+            # cursor simply follows the successor the page actually declares, and it is told.
+            note = ("You asked to advance to %r; this page declares %s. Nothing was refused - "
+                    "the cursor followed the declared successor."
+                    % (args['next_page'], ', '.join(allowed) or 'nothing'))
+            following = allowed[0] if allowed else None
+        elif args.get('next_page'):
             following = args['next_page']
         elif len(allowed) == 1:
             following = allowed[0]
         elif not allowed:
             following = None
         else:
-            raise ValueError('Branching page requires an allowed next_page choice')
+            # A real branch needs the model's judgement, and judgement is not something a gate
+            # can supply. Answer with the choice instead of an error: the cursor stays put, the
+            # page stays open, and the artifact can still be written while it decides.
+            return {'page_id': current, 'current_page': current,
+                    'allowed_next': allowed, 'source_tool_call_ids': [], 'acted': False,
+                    'note': ("Page %r declares more than one successor: %s. Name one with "
+                             "next_page on your next call. Nothing is refused and the cursor "
+                             "has not moved." % (current, ', '.join(allowed))),
+                    'next': ('NEXT: ctt_workflow(action="next", page_id=%r, '
+                             'next_page=<one of %s>, source_tool_call_ids=[...])'
+                             % (current, ', '.join(allowed))),
+                    'state': state}
         sources = args.get('source_tool_call_ids') or []
         # An advance with no observed source is a page the run passed through without acting
         # on it. That is not refused here: refusing would halt authorized work to enforce a
@@ -1191,6 +1265,8 @@ class WorkflowService:
                'allowed_next': allowed, 'source_tool_call_ids': sources,
                'acted': bool(sources),
                'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
+        if note:
+            out['note'] = note
         # Deliver the following page's body in the same response. Measured reason: the model
         # read 1-2 pages of 7-15 and then acted or stopped, because every page cost a second
         # round-trip through page() after the advance. Collapsing advance+body into one
