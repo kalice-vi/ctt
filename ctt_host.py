@@ -613,6 +613,34 @@ def register(ctx):
     # left open at one of them is the failure this hook exists to prevent. Appending to a
     # diff or a parseable payload instead would corrupt it.
     ARTIFACT_TOOLS=('write_file','patch','write_range','terminal','execute_code')
+    # Pages whose full note has already been attached in this process, keyed (mission, page).
+    # The paragraph is long because it has to be read once; repeating it verbatim on every
+    # artifact call teaches a run to skip the region, and round 23 skipped a syntax error that
+    # way. A restart costs one more long note and nothing else.
+    _noted_pages=set()
+    def _short_page_note(note, page=''):
+        """The line that still names the page and the call that clears it.
+
+        For a run this process already gave the full paragraph. The rules that paragraph spells
+        out (PAGES.md block shape, QUOTE validity, what a real observation id looks like) are
+        stated once per page; re-stating them on every write is what made a 118-byte error
+        unreadable in round 23. Built here rather than cut out of the long note, so shortening can
+        never quietly drop the call the run has to make.
+        """
+        head = note.split(' No step is a permission', 1)[0].strip()
+        # Keep the position sentence, drop the rest of the prose.
+        cut = head.find(' Still to read:')
+        if cut > 0:
+            head = head[:cut].rstrip()
+        if len(head) > 300:
+            head = head[:297].rstrip() + '...'
+        tail = (' Clear it with ctt_workflow(action="page", page_id=%r) then '
+                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
+                'ctt_task(action="status").state.observations>). Nothing is blocked.'
+                % (page, page)) if page else \
+               ' Clear it with ctt_workflow(action="page"); nothing is blocked.'
+        return head + tail
+
     def transform(session_id=None,task_id=None,tool_name=None,args=None,result=None,**kw):
         """Pass the result through, and while a page is open say so on artifact writes.
 
@@ -622,7 +650,7 @@ def register(ctx):
         """
         out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
         if out is not None:result=out
-        note=''
+        note='';state=None
         try:
             if str(session_id) not in suppressed:
                 # post_tool_call already moved the cursor on evidence; this hook only
@@ -640,7 +668,22 @@ def register(ctx):
         # to happen. Text already carrying a page note is left alone.
         if str(tool_name) not in _NOTE_TOOLS:return out
         if isinstance(result,str):
-            return ('CTT: '+note+'\n\n'+result) if 'is open at page' not in result and 'No workflow is selected yet' not in result else out
+            if 'is open at page' in result or 'No workflow is selected yet' in result:return out
+            # Full paragraph once per page, then the line that still names the page. The
+            # observation id comes from ctt_task(status) rather than the page id, so this key
+            # is the page alone: one mission, one page, one long note.
+            key=None;page_id=''
+            try:
+                flow=(state or {}).get('pyramid') or {}
+                page_id=flow.get('current_page') or ''
+                key=((state or {}).get('mission_id'),page_id)
+            except Exception:
+                key=None
+            if key and key in _noted_pages:
+                note=_short_page_note(note,page_id)
+            elif key:
+                _noted_pages.add(key)
+            return 'CTT: '+note+'\n\n'+result
         return None
     def task(args,session_id=None,task_id=None,**kw):
         try:
