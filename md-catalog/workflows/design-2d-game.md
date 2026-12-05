@@ -21,22 +21,22 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-|1|authority|`nodes/authority`| always — first, once per task: who decides and what a gate may do |
-|2|contract|`nodes/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
-|3|policy|`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
-|4|research|`nodes/research`| you need external sources or facts you cannot verify locally |
-|5|research-unavailable|`nodes/research-unavailable`| a source you need is blocked or missing — record the blocker and continue on what you have |
-|6|design-plan|`nodes/design-plan`| always — you are planning before building |
-|7|design-visual|`nodes/design-visual`| the deliverable is meant to be looked at and has no agreed look yet |
-|8|design-projection|`nodes/design-projection`| the scene has a ground plane and needs one consistent projection |
-|9|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-|10|build-write|`nodes/build-write`| always — you are about to write the artifact |
-|11|build-verify|`nodes/build-verify`| always before claiming the artifact works |
-|12|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
-|13|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
-|14|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
-|15|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
-|16|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |
+|1|authority|`nodes/required/authority`| always - first, once per task: write the brief, then who decides and what a gate may do |
+|2|contract|`nodes/optional/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+|3|policy|`nodes/required/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
+|4|research|`nodes/optional/research`| you need external sources or facts you cannot verify locally |
+|5|research-unavailable|`nodes/optional/research-unavailable`| a source you need is blocked or missing — record the blocker and continue on what you have |
+|6|design-plan|`nodes/required/design-plan`| always — you are planning before building |
+|7|design-visual|`nodes/optional/design-visual`| the deliverable is meant to be looked at and has no agreed look yet |
+|8|design-projection|`nodes/optional/design-projection`| the scene has a ground plane and needs one consistent projection |
+|9|review-input|`nodes/required/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+|10|build-write|`nodes/required/build-write`| always — you are about to write the artifact |
+|11|build-verify|`nodes/required/build-verify`| always before claiming the artifact works |
+|12|review-visual|`nodes/optional/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|13|review-output|`nodes/required/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
+|14|review-process|`nodes/optional/review-process`| the same failure repeated across passes, or the user asked how the work was done |
+|15|delivery|`nodes/required/delivery`| always — after reviews, immediately before presenting the result |
+|16|delivery-emit|`nodes/optional/delivery-emit`| when you present the result to the user |
 
 ## Stop conditions
 

@@ -31,9 +31,13 @@ Format, and it is deliberately rigid so that a typo fails loudly instead of sile
         ---
         | # | step | node | open when |
         |---|---|---|---|
-        | 1 | authority | `nodes/authority` | always - first |
+        | 1 | authority | `nodes/required/authority` | always - first |
 
-    nodes/<id>/guide.md      the guide text, unchanged
+    nodes/required/<id>/guide.md   nodes every workflow must open (the spine)
+    nodes/optional/<id>/guide.md   nodes a workflow opens only when its condition holds
+
+    The node id is the leaf directory name, so the split does not change any page id,
+    frozen selection or learned node: only where the file lives.
 """
 
 from __future__ import annotations
@@ -123,6 +127,25 @@ class MarkdownCatalog:
 
     def _workflow_path(self, workflow_id):
         return self._path('workflows', workflow_id + '.md')
+
+    # A node's id is its leaf directory name. It lives under nodes/<id>/ (the old flat
+    # layout), or under nodes/required/<id>/ and nodes/optional/<id>/. Resolving by id
+    # rather than by a fixed depth is what lets the requirement split be a file move
+    # instead of a rename of every page, selection and learned node.
+    _NODE_BUCKETS = ('nodes', 'nodes/required', 'nodes/optional')
+
+    def _node_path(self, node_id, *parts):
+        for bucket in self._NODE_BUCKETS:
+            path = self._path(bucket, node_id, *parts)
+            if path.exists():
+                return path
+        return self._path('nodes', node_id, *parts)
+
+    def _node_text(self, node_id, name='guide.md'):
+        try:
+            return self._node_path(node_id, name).read_text(encoding='utf-8')
+        except OSError as exc:
+            raise ValueError('markdown catalog missing: nodes/%s/%s' % (node_id, name)) from exc
 
     def _gate_path(self, gate_id):
         return self._path('workflows', 'gates', gate_id + '.md')
@@ -296,7 +319,7 @@ class MarkdownCatalog:
         return payload
 
     def node(self, node_id):
-        guide = self._text('nodes', node_id, 'guide.md')
+        guide = self._node_text(node_id)
         first = next((l.lstrip('# ').strip() for l in guide.splitlines()
                       if l.startswith('# ')), node_id)
         payload = {'node_id': node_id, 'title': first, 'summary': '',
@@ -340,12 +363,16 @@ class MarkdownCatalog:
         """Every catalog node id, read from disk once per instance.
 
         task_plan() is called on every compose, and the guard below may ask about three
-        requirements. Globbing nodes/*/guide.md each time was three filesystem walks per
-        compose over an immutable tree, so it is cached.
+        requirements. Walking the node tree each time was several filesystem walks per
+        compose over an immutable tree. Nodes sit at nodes/<id>/ or nodes/<bucket>/<id>/,
+        so both depths are scanned once and the result is cached.
         """
         cached = getattr(self, '_node_id_cache', None)
         if cached is None:
-            cached = frozenset(p.parent.name for p in (self.root / 'nodes').glob('*/guide.md'))
+            base = self.root / 'nodes'
+            seen = list(base.glob('*/guide.md')) + list(base.glob('*/*/guide.md'))
+            cached = frozenset(p.parent.name for p in seen
+                               if p.parent.name not in ('required', 'optional'))
             self._node_id_cache = cached
         return cached
 
@@ -442,7 +469,7 @@ class MarkdownCatalog:
         sequence = candidate.get('sequence') or []
         missing = [n for n in sequence
                    if n not in (candidate.get('new_nodes') or {})
-                   and not (self.root / 'nodes' / n / 'guide.md').is_file()]
+                   and n not in self._node_ids()]
         if missing:
             raise ValueError('candidate names nodes that do not exist: %s'
                              % ', '.join(missing))
@@ -456,7 +483,7 @@ class MarkdownCatalog:
 
     def reflect(self, payload, evidence=None):
         action = (payload or {}).get('action', 'status')
-        ledger = {'action': action, 'nodes': len(list(self.root.glob('nodes/*/guide.md'))),
+        ledger = {'action': action, 'nodes': len(self._node_ids()),
                   'workflows': len(list(self.root.glob('workflows/*.md'))),
                   'revision': self._revision()}
         ledger['evidence'] = evidence or {}

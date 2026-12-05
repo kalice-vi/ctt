@@ -24,6 +24,8 @@ ALLOWED_ROOT_FILES = {
     "ctt_retrieval.py",
     "ctt_runtime.py",
     "ctt_workflows.py",
+    "ctt_workflows_md.py",
+    "catalog_contract.py",
     "ctt_workflow_service.py",
     "ctt_intent_frames.py",
     "plugin.yaml",
@@ -34,7 +36,7 @@ ALLOWED_ROOT_FILES = {
     ".gitignore",
     ".gitattributes",
 }
-ALLOWED_DIRS = {"skills", "nodes", "workflows", "scripts", "docs", "tests", ".github"}
+ALLOWED_DIRS = {"skills", "nodes", "workflows", "md-catalog", "scripts", "docs", "tests", ".github"}
 ALLOWED_SUFFIXES = {".py", ".md", ".json", ".yaml", ".yml", ".txt", ".toml"}
 BINARY_MAGIC = (b"\x7fELF", b"MZ", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xfe",
                 b"\xfe\xed\xfa\xce", b"\x00asm", b"PK\x03\x04")

@@ -2577,7 +2577,10 @@ def _grade_index(review):
             continue
         verdict = str(row.get('verdict') or '').strip().lower().replace('_', '-')
         graded = verdict in (DONE_REVIEW, 'pass', 'met', 'done')
-        index.setdefault(cid, DONE_REVIEW if graded else (verdict or 'ungraded'))
+        # Last verdict wins, not the first: a reviewer that records fail, the run fixes the
+        # artifact, and the reviewer regrades done-review has to be believed. `setdefault` kept
+        # the stale fail and reported a fixed criterion as ungraded.
+        index[cid] = DONE_REVIEW if graded else (verdict or 'ungraded')
     return index
 
 
@@ -2621,6 +2624,10 @@ def goal_progress(state, page=None):
             seen.append(pid)
     opened = [p for p in dict.fromkeys(seen) if p in steps] if steps else list(dict.fromkeys(seen))
     total_pages = len(steps) or None
+    # The page leg is "every page of the workflow opened", per the contract asserted in
+    # tests/test_internal_goal.py: the cursor only lands on a page the walk has delivered, so
+    # `opened` is the right set. Requiring an advance past the final page would leave
+    # pages_done False after a complete walk.
     pages_done = bool(total_pages) and len(opened) >= total_pages
 
     review = output_review(state)
@@ -2635,6 +2642,21 @@ def goal_progress(state, page=None):
     t1 = [c for c in criteria if tier_of(c) == '1']
     t2 = [c for c in criteria if tier_of(c) == '2']
     t3 = [c for c in criteria if tier_of(c) == '3']
+
+    # Grades are keyed by criterion id, so two plan rows sharing an id were both satisfied by a
+    # single grade - and tier1_complete could be true while a distinct requirement was never
+    # graded. Count each id once.
+    def _by_id(items):
+        unique, ids = [], set()
+        for item in items:
+            cid = str(item.get('id'))
+            if cid in ids:
+                continue
+            ids.add(cid)
+            unique.append(item)
+        return unique
+
+    t1, t2, t3 = _by_id(t1), _by_id(t2), _by_id(t3)
     t1_done = [c for c in t1 if is_done(c)]
     t2_done = [c for c in t2 if is_done(c)]
     t3_done = [c for c in t3 if is_done(c)]
@@ -2783,9 +2805,8 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
             'a page of the walk and gets no block. The QUOTE has to be a full sentence of at least '
             'fifteen words copied letter for letter out of a section body, after a heading - never '
             'the heading line itself, which is a title and not a sentence. Copy it, do not retype '
-            'it and do not tidy its wording: a quote that differs by a single word from the guide '
-            'is not in the guide, and the report fails on it. The few-line summary at the top of a '
-            'page is the same text you saw in the notice, so quoting it shows the page was opened '
-            'and not that it was read - and a report whose quotes are headings, summaries or '
-            'paraphrases fails validation.'
+            'it - a quote that differs by a single word from the guide is not in the guide. The '
+            'few-line summary at the top of a page is the same text you saw in the notice, so '
+            'quoting it shows the page was opened, not that it was read. Nothing here is '
+            'machine-checked, so a careless quote costs the record, not the run.'
             % (workflow, page, (selection_hash or '')[:12], where, move, page))

@@ -27,8 +27,9 @@ the real user outcome.
 ## What changed in 3.4.0
 
 The markdown catalog is wired in behind `CTT_CATALOG`. Setting it to `markdown` reads the plan
-from `md-catalog/workflows/*.md` and `md-catalog/nodes/*/guide.md`; anything else keeps the
-JSON tree. Rolling back is a variable, not a revert.
+from `md-catalog/workflows/*.md` and the node tree under `md-catalog/nodes/required/<id>/` and
+`md-catalog/nodes/optional/<id>/`; anything else keeps the JSON tree. Rolling back is a variable,
+not a revert.
 
 Wiring it up found three real bugs, none of them in the markdown:
 
@@ -455,7 +456,7 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.4.7` |
+| Plugin version | `3.4.10` |
 | Bundled skill version | `5.1.0` |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |

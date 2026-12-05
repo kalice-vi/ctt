@@ -2,6 +2,27 @@
 
 Read this once at the start of any substantial task.
 
+## First action: write the brief
+
+Write the brief before you open any other page, in every workflow, however small the request.
+This is the step that turns one line from the user into requirements someone else could check.
+
+Write it into the mission folder as `brief.md`:
+
+- **Deliverables** - every output the request names or needs, one line each, with the form it
+  takes: file, count, format. "A landing page" is not a requirement; "one self-contained
+  `index.html`, opened from the file system, no build step" is.
+- **Constraints** - what the request fixes: stack, language, size, deadline, what must not be
+  touched, what must keep working when you are done.
+- **Assumptions** - every requirement you had to infer, marked as an inference. A guessed
+  requirement written down is one the user can correct; the same guess kept in your head is
+  one nobody can see.
+- **Done means** - the Tier 1 sentence plus how you will check it, so the output review has
+  something fixed to grade against.
+
+Read it back once before you move on. If the request really is one output with no ambiguity,
+three lines is a complete brief. Short is correct; missing is not.
+
 ## The three tiers
 
 Every non-trivial plan is built in three tiers, and each one has a pass condition:
@@ -24,18 +45,19 @@ exist **in the plan** when you finish, and each has exactly one call:
 
 | what | call |
 |---|---|
-| `plan.criteria` — at least one Tier 1 and one Tier 2, written before any artifact exists | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
+| `plan.criteria` — at least one Tier 1 and one Tier 2; write them as soon as you can name them, which is often after the first artifact draft tells you what the work actually is | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
 | `review_loops.input` — reviewed by an independent sub-agent **on this mission** (`delegate_task`) | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
 | `review_loops.output` — reviewed by a independent sub-agent on this mission that **looked at the artifact** | same call, key `"review_loops": {"output": {...}}` |
 
-Two consequences, and they are the whole point of this page:
+Two things are true at once, and this page exists to say both:
 
-- **A file delivered without them is scored as a failed task**, however good the file looks. It
-  is not a smaller task that still counts, and the missing pieces are not made up for by length
-  or polish.
-- **No gate refuses your write, and no step is a permission** — but "the gate will not stop me"
-  is not a reason to skip. The order is what makes the artifact gradeable: what is not written
-  down cannot be reviewed, and what is not reviewed does not count.
+- **No gate refuses your write, and no step is a permission.** The artifact comes first when the
+  task needs it: write it, ship it, and then come back and record the plan, the criteria and the
+  reviews against what you actually built. A run that never produces the file, in order to keep
+  the bookkeeping tidy, has the order backwards.
+- **A missing record is a gap you state, not a failure you dodge.** If turns, budget or reviewer
+  capability run out before the plan and the two reviews are in, deliver the artifact and say
+  plainly what was not recorded and why. That is an honest delivery. Withholding the file is not.
 
 The pages that record these are named in the workflow's step table, in order. Read them the way
 you read this one, and keep the plan current as you go.

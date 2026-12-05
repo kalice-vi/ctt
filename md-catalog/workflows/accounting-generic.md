@@ -21,20 +21,20 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-|1|authority|`nodes/authority`| always — first, once per task: who decides and what a gate may do |
-|2|contract|`nodes/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
-|3|policy|`nodes/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
-|4|research|`nodes/research`| always — what already exists that serves this task, and what would make it wrong; look before you build|
-|5|design-plan|`nodes/design-plan`| always — you are planning before building|
-|6|review-input|`nodes/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-|7|data-work|`nodes/data-work`| data must be transformed, reconciled, or written out — after the plan, never before it |
-|8|build-write|`nodes/build-write`| always — you are about to write the artifact|
-|9|build-verify|`nodes/build-verify`| always before claiming the artifact works|
-|10|review-visual|`nodes/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
-|11|review-output|`nodes/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
-|12|review-process|`nodes/review-process`| the same failure repeated across passes, or the user asked how the work was done |
-|13|delivery|`nodes/delivery`| always — after reviews, immediately before presenting the result |
-|14|delivery-emit|`nodes/delivery-emit`| when you present the result to the user |
+|1|authority|`nodes/required/authority`| always - first, once per task: write the brief, then who decides and what a gate may do |
+|2|contract|`nodes/optional/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+|3|policy|`nodes/required/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
+|4|research|`nodes/optional/research`| always — what already exists that serves this task, and what would make it wrong; look before you build|
+|5|design-plan|`nodes/required/design-plan`| always — you are planning before building|
+|6|review-input|`nodes/required/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+|7|data-work|`nodes/optional/data-work`| data must be transformed, reconciled, or written out — after the plan, never before it |
+|8|build-write|`nodes/required/build-write`| always — you are about to write the artifact|
+|9|build-verify|`nodes/required/build-verify`| always before claiming the artifact works|
+|10|review-visual|`nodes/optional/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+|11|review-output|`nodes/required/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
+|12|review-process|`nodes/optional/review-process`| the same failure repeated across passes, or the user asked how the work was done |
+|13|delivery|`nodes/required/delivery`| always — after reviews, immediately before presenting the result |
+|14|delivery-emit|`nodes/optional/delivery-emit`| when you present the result to the user |
 
 ## Also covers
 

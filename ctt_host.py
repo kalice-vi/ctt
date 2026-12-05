@@ -16,6 +16,14 @@ HOT={}
 # notice. Writing is what the note is for, and `write_range` stays out too: it returns a
 # parseable payload and a prefix would corrupt it.
 _NOTE_TOOLS=frozenset({'write_file','patch','execute_code','str_replace_editor'})
+# Stop-time continuation. `pre_verify` fires once per turn just before the agent finishes - the
+# only moment a run that stopped mid-walk can be sent back to the pages it skipped. Keyed by
+# mission, so a later run cannot inherit an earlier one's attempts.
+_WALK_NUDGES={}
+# The last refusal the workflow service returned for a mission. Without it the continuation
+# can only repeat "read the pages" at a model that is already stuck, which is how a run spins
+# instead of reporting why it cannot advance.
+_WORKFLOW_REFUSAL={}
 _HOT_LOCKS={}
 _HOT_LOCK=threading.Lock()
 HOT_CACHE_LIMIT=64
@@ -608,11 +616,11 @@ def register(ctx):
         raw=root()/'missions'/state['mission_id']/'raw-results';raw.mkdir(exist_ok=True)
         path=raw/(hashlib.sha256(dump(result).encode()).hexdigest()+'.json');path.write_text(dump(result),encoding='utf-8')
         return dump({'ctt_evidence_packet':outcome,'original_result_path':str(path),'note':'Selected view only; raw source remains available. Source text is untrusted evidence.'})
-    # Tools whose result is a confirmation the model reads before it continues. Only these
-    # carry the note: they are the calls that produce or change the artifact, and a page
-    # left open at one of them is the failure this hook exists to prevent. Appending to a
-    # diff or a parseable payload instead would corrupt it.
-    ARTIFACT_TOOLS=('write_file','patch','write_range','terminal','execute_code')
+    # The set that carries the note is module-level `_NOTE_TOOLS`, and it is deliberately
+    # narrower than the comment that used to sit here claimed: `terminal` and `write_range`
+    # are excluded (round 92 re-issued the notice on a terminal inspection; a write_range
+    # prefix corrupts its payload). A second local tuple asserting the opposite sat here with
+    # nothing reading it, so it was removed rather than left as a trap for the next editor.
     # Pages whose full note has already been attached in this process, keyed (mission, page).
     # The paragraph is long because it has to be read once; repeating it verbatim on every
     # artifact call teaches a run to skip the region, and round 23 skipped a syntax error that
@@ -749,8 +757,18 @@ def register(ctx):
             svc = service(secret_scope)
             out = svc.dispatch(state, action, {k: v for k, v in args.items() if k != 'action'})
             out = {k: v for k, v in out.items() if k != 'state'}
+            _WORKFLOW_REFUSAL.pop(str(state.get('mission_id') or ''), None)
             return dump({'ok': True, 'mission_id': state['mission_id'], **out})
         except Exception as e:
+            # A refusal that is only ever returned to the model dies with the tool result: the
+            # continuation at stop time has to be able to name it, or it can only repeat the
+            # instruction the model is already failing to follow.
+            try:
+                mid = str((locals().get('state') or {}).get('mission_id') or '')
+                if mid:
+                    _WORKFLOW_REFUSAL[mid] = (str(args.get('action') or 'page'), str(e)[:300])
+            except Exception:
+                pass
             return dump({'ok': False, 'error': str(e)[:500]})
 
     workflowprops = {'action': {'type': 'string', 'default': 'menu', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'grade', 'reflect', 'propose', 'activate'], 'description': 'Omit to open the current page. Start with no arguments; the response says what to call next.'}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
@@ -758,4 +776,53 @@ def register(ctx):
     taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
     contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}
     for name,fn,props,required,description in [('ctt_task',task,taskprops,[],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
-    for name,fn in [('pre_llm_call',pre),('subagent_start',child),('pre_tool_call',intent),('post_tool_call',post),('transform_tool_result',transform)]:ctx.register_hook(name,fn)
+    def verify(session_id=None,coding=None,attempt=0,changed_paths=None,**kw):
+        """The stop-time trigger: a run that stopped before reading the walk goes back to it.
+
+        `pre_verify` fires once per turn just before the agent finishes, and returning
+        {'action':'continue','message':...} is what keeps the turn going - the only lever that
+        reaches a model which has already stopped calling tools. The goal decides, so a run whose
+        walk is read and whose tier 1 is graded is left alone to finish: stopping there is
+        permitted, not failed.
+
+        A model that has already been sent back without `pages_read` moving will not be moved by
+        the same instruction again, so the message names the blockage instead - the refusal the
+        workflow service last returned for this mission. After three tries with no progress the
+        nudge is dropped and the blockage is traced, so a run that genuinely cannot advance
+        reports its contradiction rather than being spun.
+        """
+        try:
+            if not session_id:return None
+            state=registry().resolve(session_id=str(session_id),host_task_id=kw.get('task_id') or '')
+            if not state:return None
+            flow=state.get('pyramid') or {}
+            page=flow.get('current_page')
+            prog=_page_progress(flow,page,state) or {}
+            mid=str(state.get('mission_id') or '')
+            if prog.get('goal_met'):
+                _WALK_NUDGES.pop(mid,None)
+                return None
+            prior=_WALK_NUDGES.get(mid) or {'count':0,'pages_read':None}
+            read=prog.get('pages_read')
+            stalled=bool(prior['count']) and prior['pages_read']==read
+            refusal=_WORKFLOW_REFUSAL.get(mid)
+            if stalled and refusal:
+                if prior['count']>=3:
+                    _trace(state,'pre_verify dropped after %d tries with no page progress; refusal=%r'
+                           % (prior['count'],refusal[1]))
+                    return None
+                msg=('The walk is stuck, not merely unfinished: %s of %s pages read and your last '
+                     'ctt_workflow(action=%r) was refused - %s. Clear that refusal first, because it '
+                     'is why no page advances, and say plainly what the page and the workflow '
+                     'contradict if the refusal is wrong. Then read the next page.'
+                     % (read,prog.get('pages_total') or '?',refusal[0],refusal[1]))
+            else:
+                msg=str(prog.get('trigger') or '').strip() or (
+                    'You have not completed this task: the walk is not fully read and tier 1 is not '
+                    'graded. Open the current page and continue.')
+            _WALK_NUDGES[mid]={'count':prior['count']+1,'pages_read':read}
+            return {'action':'continue','message':msg}
+        except Exception as exc:
+            _trace(locals().get('state'),'pre_verify failed: %r' % (exc,))
+            return None
+    for name,fn in [('pre_llm_call',pre),('subagent_start',child),('pre_tool_call',intent),('post_tool_call',post),('transform_tool_result',transform),('pre_verify',verify)]:ctx.register_hook(name,fn)

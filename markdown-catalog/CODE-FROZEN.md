@@ -7,6 +7,13 @@ markdown catalog has been benched.
 Frozen at: suite-351 result, `5 failed, 813 passed, 2 skipped, 625 subtests passed`
 (1648.42s, EXIT=1).
 
+> **Status now: the freeze is lifted.** The markdown catalog has since been benched, the
+> refusal rules in Class 1 below were changed as the user directed (a receipt withholds
+> approval, it does not halt work), and the plugin can be edited again. Current result on the
+> same suite: **`932 passed, 2 skipped, 625 subtests passed`** (1887.94s, EXIT=0), plugin
+> 3.4.9. The narrative below is kept as the record of why the freeze happened, not as a
+> current instruction.
+
 ## Why frozen
 
 Six consecutive repair rounds each fixed one refusal and revealed another. The last one was

@@ -31,13 +31,13 @@ class WorkflowHost(unittest.TestCase):
     def test_workflow_tool_registered_with_small_fixed_surface(self):
         self.assertIn('ctt_workflow', self.ctx.tools, 'Missing workflow gate tool')
         self.assertEqual(len(self.ctx.tools), 3)
-        self.assertEqual(len(self.ctx.hooks), 5)
+        self.assertEqual(len(self.ctx.hooks), 6)
         self.assertTrue(all(k in self.ctx.tools for k in ('ctt_task', 'ctt_context')))
 
     def test_task_decision_action_is_registered_for_real_phases(self):
         self.assertEqual(len(self.ctx.tools), 3)
         self.assertEqual(set(self.ctx.hooks), {'pre_llm_call', 'subagent_start',
-            'pre_tool_call', 'post_tool_call', 'transform_tool_result'})
+            'pre_tool_call', 'post_tool_call', 'transform_tool_result', 'pre_verify'})
 
     def test_workflow_status_needs_pyramid_and_rejects_legacy(self):
         legacy = self.host.registry().ensure('legacy-host', 'Create JSON', 'legacy-host-key',

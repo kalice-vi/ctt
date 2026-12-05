@@ -1,5 +1,5 @@
 name: ctt
-version: 3.4.8
+version: 3.4.10
 description: "Help Hermes finish what it starts—with clear steps, saved progress, checked results, and lessons it can reuse."
 author: kalice-vi
 kind: standalone
@@ -19,6 +19,7 @@ provides_hooks:
   - pre_tool_call
   - post_tool_call
   - transform_tool_result
+  - pre_verify
 provides_tools:
   - ctt_task
   - ctt_context

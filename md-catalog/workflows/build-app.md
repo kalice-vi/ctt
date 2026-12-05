@@ -21,16 +21,16 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-| 1 | authority | `nodes/authority` | always — first, once per task: who decides and what a gate may do |
-| 2 | policy | `nodes/policy` | always — before research: the rules this run is held to, and the reuse posture |
-| 3 | research | `nodes/research` | always — what already exists that serves this task, and what must be vetted before use |
-| 4 | design-plan | `nodes/design-plan` | always — you are planning before building|
-| 5 | review-input | `nodes/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-| 6 | build | `nodes/build-write` | always — you are about to write the artifact|
-| 7 | build-verify | `nodes/build-verify` | always — run the decisive checks against the actual built app and record the observed results before review or delivery |
-| 8 | review-output | `nodes/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2|
-| 9 | delivery | `nodes/delivery` | always — after reviews, immediately before presenting the result |
-| 10 | delivery-emit | `nodes/delivery-emit` | always — when you present the result to the user |
+| 1 | authority | `nodes/required/authority` | always - first, once per task: write the brief, then who decides and what a gate may do |
+| 2 | policy | `nodes/required/policy` | always — before research: the rules this run is held to, and the reuse posture |
+| 3 | research | `nodes/optional/research` | always — what already exists that serves this task, and what must be vetted before use |
+| 4 | design-plan | `nodes/required/design-plan` | always — you are planning before building|
+| 5 | review-input | `nodes/required/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
+| 6 | build | `nodes/required/build-write` | always — you are about to write the artifact|
+| 7 | build-verify | `nodes/required/build-verify` | always — run the decisive checks against the actual built app and record the observed results before review or delivery |
+| 8 | review-output | `nodes/required/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2|
+| 9 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
+| 10 | delivery-emit | `nodes/optional/delivery-emit` | always — when you present the result to the user |
 
 ## Why this plan is nine rows and not seventeen
 

@@ -277,5 +277,18 @@ class InternalGoal(unittest.TestCase):
         self.assertIn("done-review", out.get("error", ""))
 
 
+    def test_a_regrade_overrides_an_earlier_verdict_on_the_same_criterion(self):
+        """The newest verdict for a criterion is the one that counts.
+
+        The `grade` tool refuses any verdict but `done-review`, so a stale row cannot arrive
+        through the public action - which is exactly why the index must not silently keep a
+        first verdict when a record written another way carries two.
+        """
+        from ctt_runtime import _grade_index
+        index = _grade_index({"criteria": [{"criterion_id": "c1", "verdict": "fail"},
+                                           {"criterion_id": "c1", "verdict": "done-review"}]})
+        self.assertEqual(index.get("c1"), "done-review")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

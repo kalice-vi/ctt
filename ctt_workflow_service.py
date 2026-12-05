@@ -272,7 +272,8 @@ class WorkflowService:
         self.helper = helper
         self.secret_scope = secret_scope
         # Two catalogs, one interface. CTT_CATALOG=markdown reads the plan from
-        # workflows/*.md and nodes/*/guide.md; anything else keeps the JSON catalog. The
+        # workflows/*.md and the node tree (nodes/required/<id>/, nodes/optional/<id>/);
+        # anything else keeps the JSON catalog. The
         # env switch exists so a benchmark arm can be run on either without editing code,
         # and so rolling back is a variable rather than a revert.
         # None means this root stated no preference; JSON is the documented default.

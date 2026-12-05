@@ -13,6 +13,21 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BUNDLE = HERE.parent
+
+
+def _guide_for(node_id):
+    """A node's guide, in either layout: nodes/<id>/ or nodes/<bucket>/<id>/.
+
+    A node's id is the leaf directory name, so a layout change must not change which
+    pages resolve - only where their file sits.
+    """
+    base = BUNDLE / 'md-catalog' / 'nodes'
+    for path in (base / node_id / 'guide.md',
+                 base / 'required' / node_id / 'guide.md',
+                 base / 'optional' / node_id / 'guide.md'):
+        if path.is_file():
+            return path
+    return base / node_id / 'guide.md'
 sys.path.insert(0, str(BUNDLE))
 
 import catalog_contract as contract
@@ -84,8 +99,9 @@ class ContractParity(unittest.TestCase):
         """
         exempt = {'build-write', 'delivery', 'delivery-emit'}
         nodes = BUNDLE / 'md-catalog' / 'nodes'
+        guides = list(nodes.glob('*/guide.md')) + list(nodes.glob('*/*/guide.md'))
         checked = 0
-        for guide in sorted(nodes.glob('*/guide.md')):
+        for guide in sorted(g for g in guides if g.parent.name not in ('required', 'optional')):
             name = guide.parent.name
             if name in exempt:
                 continue
@@ -173,7 +189,7 @@ class EveryWorkflowObeysTheSameContract(unittest.TestCase):
         for wid in self.workflows:
             for step in self.md._workflow(wid)['steps']:
                 node = step['node_id']
-                guide = BUNDLE / 'md-catalog' / 'nodes' / node / 'guide.md'
+                guide = _guide_for(node)
                 self.assertTrue(guide.is_file(),
                                 '%s row %r points at nodes/%s which has no guide'
                                 % (wid, step['page_id'], node))

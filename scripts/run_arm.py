@@ -137,6 +137,11 @@ def main():
                  % (topic, BRIEF_SHA[topic]))
 
     work = COHORT / ('round%d' % args.round) / 'runs' / args.arm
+    # A rerun must not inherit the previous run's files. The artifact scan below reads whatever
+    # is in this directory and cannot tell a stale file from one this invocation wrote, so a
+    # dirty directory can report a pass for a run that produced nothing.
+    if work.exists() and any(p.name != 'BRIEF.md' for p in work.iterdir()):
+        shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy2(brief, work / 'BRIEF.md')
 

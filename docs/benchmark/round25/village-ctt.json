@@ -1,0 +1,38 @@
+{
+  "arm": "village-ctt",
+  "topic": "village",
+  "treatment": "ctt",
+  "round": 25,
+  "profile": "bmcttsol",
+  "plugin_version": "3.4.9",
+  "catalog": "markdown",
+  "catalog_source": "marker",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 100,
+  "run_budget": 1200,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round10\\runs\\village-ctt\\BRIEF.md",
+  "brief_sha256": "e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round25\\runs\\village-ctt",
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 167.85,
+  "artifact": {
+    "name": "village.svg",
+    "size": 4163,
+    "sha256": "439b8f9f537e3907e04f2c1d67e99f78b95cb37eff0a9240c49f4488f86165a4"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 839,
+      "sha256": "d2c2cc4747106788c85e5dc07fc504efc762ccc9669aaaa4cae251696c7a007c"
+    },
+    {
+      "name": "village.svg",
+      "size": 4163,
+      "sha256": "439b8f9f537e3907e04f2c1d67e99f78b95cb37eff0a9240c49f4488f86165a4"
+    }
+  ]
+}
