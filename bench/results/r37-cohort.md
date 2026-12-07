@@ -60,3 +60,40 @@ So the diagnosis was right and the fix was worth making, and CTT still does not 
 comparators on this task. Two things remain unexplained by the fix: r38 ran with
 `session_id: null`, meaning the CTT runtime did not attach on that run at all, and the arm
 produced its smallest artifact in the series on the round it got faster.
+
+## Final timing, all nine arms
+
+| topic | arm | sec | bytes | timeout |
+|---|---|---|---|---|
+| village | ctt | 744.1 | none | no |
+| village | none | 152.4 | 9721 | no |
+| village | superpowers | 136.4 | 8904 | no |
+| city | ctt | 1910.6 | 8177 | **yes** |
+| city | none | 159.4 | 11246 | no |
+| city | superpowers | 157.3 | 9475 | no |
+| harbour | ctt | 971.2 | 8830 | **yes** |
+| harbour | none | 134.6 | 9192 | no |
+| harbour | superpowers | 189.9 | 9317 | no |
+
+CTT is 5.5x, 12.1x and 7.2x slower than the fastest comparator on village, city and harbour.
+Two of its three arms exceeded the 900s budget; city-ctt was killed at 1910s and its artifact
+was written somewhere inside that window, so the file exists but the run did not finish.
+
+## Final scores
+
+| topic | ctt | none | superpowers |
+|---|---|---|---|
+| village | 6/7, 57 shapes, 10 groups | 7/7, 71, 18 | 7/7, 78, 17 |
+| city | 8/8, 71, 14, style | 8/8, 93, 22 | 7/8, 61, 24, style |
+| harbour | 8/8, 59, 17, style | 8/8, 77, 15 | 8/8, 85, 16 |
+
+CTT meets the required terms where it produces a file and is the only arm with a style block
+on two topics, but it has the fewest shapes on every topic it finished. The walk does not
+currently buy depth; it buys latency.
+
+## Verdict
+
+Condition 1 of the goal is not met and this data does not support arguing otherwise. On this
+task the CTT arm is 5x-12x slower, loses on shape depth in all three topics, produced nothing
+in one, and was killed by the budget in two. Whatever the guidance layer is contributing here,
+it is not a better artifact.
