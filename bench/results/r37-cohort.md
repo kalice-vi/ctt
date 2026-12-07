@@ -155,3 +155,20 @@ Counting shapes rewards a generator that places more of them; it does not notice
 is orthogonal. Condition 1 asks for decisively better, and by eye it is not decisively better -
 it is differently better on structure and worse on organic flow. Recorded as a split verdict
 rather than resolved in the arm's favour.
+
+## Round 40: city-ctt, measured, and it does not win
+
+Round 39's city arm timed out at 900s with zero files and an 18-event mission that advanced
+past `authority` without acting on it. Round 40, after the criteria fix and on a 1200s budget,
+produced `district.svg` (10593 bytes):
+
+| arm | score | shapes | groups | text | style |
+|---|---|---|---|---|---|
+| none | **8/8** | **93** | 22 | 13 | no |
+| ctt | 7/8 | 84 | 20 | **19** | **yes** |
+| superpowers | 7/8 | 61 | 24 | 18 | **yes** |
+
+CTT is second on required terms and shapes, first on labels. Both CTT and superpowers miss
+`café|diner|coffee`; none has it and is the only arm with all eight terms. So the village
+result is not a general CTT win - it is one topic where CTT happened to lead on counters, and
+the neighbouring topic where it does not.
