@@ -172,3 +172,31 @@ CTT is second on required terms and shapes, first on labels. Both CTT and superp
 `café|diner|coffee`; none has it and is the only arm with all eight terms. So the village
 result is not a general CTT win - it is one topic where CTT happened to lead on counters, and
 the neighbouring topic where it does not.
+
+## All three topics measured, and CTT is not the best at two of them
+
+| topic | arm | terms | shapes | groups | text | style |
+|---|---|---|---|---|---|---|
+| village (r39) | ctt | 7/7 | **90** | 17 | **16** | yes |
+| | none | 7/7 | 71 | 18 | 12 | no |
+| | superpowers | 7/7 | 78 | 17 | 12 | no |
+| city (r40) | ctt | 7/8 | 84 | 20 | **19** | yes |
+| | none | **8/8** | **93** | 22 | 13 | no |
+| | superpowers | 7/8 | 61 | 24 | 18 | yes |
+| harbour (r41) | ctt | **8/8** | 71 | 14 | 12 | yes |
+| | none | **8/8** | 77 | 15 | 13 | yes |
+| | superpowers | **8/8** | **85** | 16 | 11 | yes |
+
+CTT: first on village, second on city, last on harbour. Its shape counts run 90, 84, 71 while
+superpowers runs 78, 61, 85 and none runs 71, 93, 77 - no arm is stably ahead, and the spread
+across one arm's three topics is larger than the gap between arms.
+
+What CTT does consistently is carry a `<style>` block (3/3, sole holder on village and city) and
+the most labels on the two topics where it is competitive. That is not condition 1. Condition 1
+asks for two SVGs and one animated SVG decisively better than the other two sessions, and on
+this evidence it is not there: the best single artifact is CTT's village, the worst single
+artifact is also CTT's harbour.
+
+harbour-ctt also improved between rounds on the requirement it was failing - r40 missed `boat`
+and `lighthouse` at 6/8, r41 meets all eight - so the criteria fix does reach the artifact. The
+arm reads its plan now. It still does not draw more than the other arms.
