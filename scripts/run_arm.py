@@ -46,9 +46,14 @@ BRIEF_SHA = {
     'village': 'e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed',
     'city': '9c054701605d44de34420eb6fd84df940c87a441d60076a473404e6a3ef3a409',
     'harbour': '78b6df746f967f5e3b563623cf299900ad53fbc3e48744f1588a7c8aaa5b1869',
+    # Pelican is the animated challenge: same three-arm treatment, different subject. Its brief
+    # pins to the upstream pelican-bench prompt plus the animation and self-containment
+    # constraints, so all three arms animate the same subject under the same rules.
+    'pelican': 'a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43',
 }
 
-ARTIFACT_HINT = {'village': 'village.svg', 'city': 'district.svg', 'harbour': 'harbour.svg'}
+ARTIFACT_HINT = {'village': 'village.svg', 'city': 'district.svg', 'harbour': 'harbour.svg',
+                 'pelican': 'pelican.svg'}
 
 
 def sha256(path):
@@ -74,6 +79,33 @@ def catalog_mode(profile_dir):
     except OSError:
         pass
     return 'json', 'default'
+
+
+def sync_catalog(profile_dir, mode):
+    """Make the profile read the catalog this repo actually has, and say which bytes it read.
+
+    An arm runs with HERMES_HOME pointed at its own profile, so it loads
+    <profile>/plugins/ctt/.hermes-plugin/md-catalog - a copy taken whenever the profile was
+    created. Nothing refreshed that copy, so after a catalog fix every arm kept reading the
+    old guide and the receipt could not tell: round 47's CTT arm reported the exact defect
+    the fix removes, because it ran the pre-fix copy made hours earlier.
+
+    Returns a digest over (relative path, sha256) of every catalog file, so two runs claiming
+    the same configuration can be compared without diffing the tree by hand.
+    """
+    src = PLUGIN / 'md-catalog'
+    if mode != 'markdown' or not src.is_dir():
+        return None
+    dst = profile_dir / 'plugins/ctt/.hermes-plugin/md-catalog'
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    h = hashlib.sha256()
+    for p in sorted(dst.rglob('*.md')):
+        h.update(str(p.relative_to(dst)).replace('\\', '/').encode())
+        h.update(p.read_bytes())
+    return h.hexdigest()
 
 
 def plugin_version(profile_dir):
@@ -148,10 +180,12 @@ def main():
 
     version = plugin_version(profile_dir)
     catalog, catalog_source = catalog_mode(profile_dir)
+    catalog_sha = sync_catalog(profile_dir, catalog)
     plan = {
         'arm': args.arm, 'topic': topic, 'treatment': treatment, 'round': args.round,
         'profile': profile, 'plugin_version': version,
         'catalog': catalog, 'catalog_source': catalog_source,
+        'catalog_sha256': catalog_sha,
         'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),

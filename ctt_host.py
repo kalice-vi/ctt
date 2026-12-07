@@ -353,6 +353,7 @@ def register(ctx):
         registry().checkpoint(state['mission_id'],'context_selection',{'kind':kind,'selected_ids':[x['id'] for x in outcome.get('selected',[])],'dropped_ids':outcome.get('dropped_ids',[]),'uncertain_ids':outcome.get('uncertain_ids',[]),'network_called':outcome.get('network_called',False),'request_count':outcome.get('request_count',0),'question_count':outcome.get('question_count',0)})
         return outcome
     suppressed=set(); bypassed_intake={}
+    readers=set()
     def public_origin():
         """Optional host metadata. Unknown provenance never grants an exemption."""
         try:
@@ -481,6 +482,13 @@ def register(ctx):
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
         origin, available = public_origin()
         if not session_id:return None
+        if str(session_id) in readers:
+            # A delegated reader answers with the material it was handed. It inherits this
+            # plugin, so without this it would be told which page the parent's workflow is
+            # stopped on and would report that status instead of reviewing - the abstention
+            # that failed three pelican input reviews. Return the boundary explicitly so the
+            # child cannot mistake silence for permission to begin a mission of its own.
+            return {'context':'CTT: this session was spawned as an independent reader. Do not call ctt_workflow or ctt_task, do not advance or grade anything, and do not begin a mission. Answer only with what the delegating request asked you to return.'}
         # Free handles a completion notice names. This must happen before any branch can
         # return: the notice arrives either as a process_notification origin, or with no
         # origin at all (this host reports turn_origin unavailable), and an early return in
@@ -552,10 +560,18 @@ def register(ctx):
         info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."+_open_page(state)
         return {'context':(content+'\n' if is_first_turn else '')+info+extra}
     def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
-        if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load_hot('ctt_policy').admission(child_goal)['admit']:
-            state=registry().ensure(str(child_session_id),goal_text(child_goal),'child:'+str(child_subagent_id or child_session_id),parent_session_id=parent_session_id or '')
-            registry().record_intake(state['mission_id'],child_goal)
-            registry().enable_pyramid(state['mission_id'])
+        # A delegated reader is not the mission owner. Every `delegate_task` child used to get a
+        # mission of its own here, and because a child inherits this plugin it then received the
+        # same walk notice the parent gets and answered with workflow status instead of the work
+        # it was delegated. Three pelican rounds failed the input review exactly this way: the
+        # reviewer was spawned "to review mission <id>", got a mission of its own, could not see
+        # the parent's artifact, and returned an abstention. The review guide already tells the
+        # parent to declare the child a reader that must not call ctt_workflow or ctt_task; the
+        # plugin must not hand it the means to do otherwise. Genuine child work still begins its
+        # own mission - by calling ctt_task(action="begin") itself, which is an explicit act by
+        # the child, not something granted by being spawned.
+        readers.add(str(child_session_id)) if child_session_id else None
+        return None
     def intent(session_id=None,task_id=None,tool_name=None,args=None,tool_call_id=None,**kw):
         # Recheck at execution: accepted human steering clears a machinery origin.
         origin, available = public_origin()

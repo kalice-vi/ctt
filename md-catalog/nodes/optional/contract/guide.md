@@ -53,6 +53,9 @@ necessary and it is not the work.
 
 ## Where this page ends
 
-The page after this one is **`policy`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+In `fix-app` the next step is **`policy`**; in a plan that puts `policy` earlier it is the next
+unread page after this one. Advance only when what this page asked for is recorded, and name the
+page in the `next` call — if you name one the run already holds, the walk passes over it and hands
+you the next one it does not, which is not an error and not a reason to re-read. Do not guess the
+page from the table, and do not stop here on the grounds that the artifact already exists. A page
+that was read but not acted on is not progress.

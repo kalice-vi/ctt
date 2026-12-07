@@ -618,19 +618,30 @@ class WorkflowService:
                 raise ValueError('Receipt is bound to a stale workflow selection')
 
     def _selection_steps(self, engine):
-        """The page ids the goal counts, straight from the choice that was made.
+        """The page ids the goal counts, live from the catalogue when it can answer.
 
         The goal in the shim counts opened pages against
         `selection['steps']`; without it `total_pages` stays None and "enough
-        pages" can never be met. `choose()` already hands back the page list
-        for a workflow, so only a catalogue that stays silent pays for a walk.
+        pages" can never be met. `choose()` hands back the page list it saw at
+        the time, but that list was frozen into mission state: a mission begun
+        before a catalogue fix kept counting the old pages, so round 48 walked
+        15 pages while `fix-app` had 16 and `workflow-audit` was never opened or
+        reported missing. The catalogue is the authority for a workflow, so walk
+        it now and fall back to the frozen list only when the walk fails - a
+        composed plan has no catalogue entries at all, so its steps must stand.
         """
+        if engine.get('kind') == 'workflow' and engine.get('workflow_id'):
+            try:
+                walked = [p.get('page_id')
+                          for p in self._workflow_pages(engine['workflow_id'])]
+            except ValueError:
+                walked = []
+            if walked:
+                return walked
         steps = engine.get('steps')
         if isinstance(steps, list) and steps:
             return [s.get('page_id') if isinstance(s, dict) else s for s in steps]
-        if engine.get('kind') != 'workflow' or not engine.get('workflow_id'):
-            return []
-        return [p.get('page_id') for p in self._workflow_pages(engine['workflow_id'])]
+        return []
 
     def _workflow_pages(self, workflow_id, start=None):
         pages, page_id = [], start
