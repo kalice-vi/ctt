@@ -200,3 +200,35 @@ artifact is also CTT's harbour.
 harbour-ctt also improved between rounds on the requirement it was failing - r40 missed `boat`
 and `lighthouse` at 6/8, r41 meets all eight - so the criteria fix does reach the artifact. The
 arm reads its plan now. It still does not draw more than the other arms.
+
+## Why the CTT arm loses: measured on harbour, same task, same model
+
+Read from the session store rather than inferred. All three ran gpt-6-luna-silicloud on the
+same brief, comparators first, CTT last.
+
+| arm | tool calls | ctt overhead | skill_view | write | patch | msgs | in-tok | out-tok | wall |
+|---|---|---|---|---|---|---|---|---|---|
+| none | 7 | 0 | 0 | 2 | 0 | 16 | 30,649 | 5,786 | 128s |
+| superpowers | 14 | 0 | 3 | 3 | 3 | 30 | 37,177 | 7,108 | 183s |
+| ctt | 36 | **19** | 0 | **3** | 0 | 78 | **107,100** | 11,018 | **642s** |
+
+CTT spends 19 of 36 calls on its own machinery and produces the same 3 writes. It burns 3.5x the
+input tokens and 5x the wall clock of the arm that beats it, and writes no more.
+
+The overhead is not evenly spread. The main session's 14 `ctt_workflow` and 10 `ctt_task` calls
+are the walk, and the walk completes. The waste is in a delegated reviewer:
+
+> 106 messages, 78 of them the same sentence in slightly different words - "I can't grade Tier 1:
+> the review scope explicitly prohibits advancing or grading the mission." Two tool calls total,
+> 534 seconds, then it exits without grading anything.
+
+That reviewer was given a reader-only brief that forbids calling `ctt_workflow` and `ctt_task`,
+and then asked to grade Tier 1 - which is exactly a `ctt_task` operation. The brief contradicts
+itself, the model correctly refuses, and because nothing in the loop can resolve the
+contradiction it refuses 78 times. Every one of those refusals is a full model turn. The parent
+waited on it and burned its budget.
+
+So the CTT arm's deficit is not that its model reasons worse. On village, the one topic where
+its walk ran without that deadlock, it led on shapes and labels. It loses where its own
+reviewer prompt makes grading impossible and the loop retries instead of reporting the
+contradiction once and returning.
