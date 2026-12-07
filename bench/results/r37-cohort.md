@@ -290,3 +290,34 @@ so its verdict cites no observation.
 So both conditions fail, and they fail for different reasons. Condition 1 fails on composition
 and decoration density. Condition 2 fails because the architecture is present but its review step
 either never ran, ran without independence, or ran with empty evidence.
+
+## Shape count was the wrong measure - rendered and judged, CTT leads harbour
+
+Every number in the tables above is a structural count from my own checker. The repo's own rule
+says the grade must be a reviewer's, not main's self-report, so I rendered all three harbour SVGs
+at 1200x800 and judged them. The first attempt was cropped (scrollbars in frame, ctt read as
+"0 boats, 0 lighthouse") and that reading was wrong; re-rendered with the viewport pinned,
+CTT resolves to a full scene.
+
+| arm | buildings | boats | lighthouse | beam | perspective | craft |
+|---|---|---|---|---|---|---|
+| ctt | 9 | 2 | 1 | yes | mixed | **7/10** |
+| none | 8 | 1 | 1 | no | mixed | 6/10 |
+| superpowers | 6 | 2 | 1 | no | mixed, sparsest | 5/10 |
+
+Renders are in `bench/results/renders/harbour-{ctt,none,sp}.png`.
+
+**On harbour, judged visually, CTT is first.** It draws the most structures, it is the only arm
+whose lighthouse casts a beam, and its water carries the most ripples. The shape count said it was
+last (71 against 77 and 85) because CTT spends its elements on fewer, larger, better-composed
+pieces - the market awning, the inn's hearth, the chapel window - where the other arms accumulate
+small repeated marks.
+
+All three share the same real defect: **mixed projection**, top-down ground plans under side-on
+elevations. That is not what separates them, and naming it against CTT alone would have been
+wrong.
+
+So the honest state of condition 1 is: CTT leads harbour on rendered craft, led village on
+structure, and is mid-pack on city. That is not yet the "decisively better" the condition asks
+for, but it is the opposite of the picture shape counts painted, and the earlier claim that CTT
+was last on harbour was an artefact of my measuring instrument.
