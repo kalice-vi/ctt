@@ -1,8 +1,20 @@
-# Measured: CTT arm ranked last on artifact quality
+# Measured: CTT matches superpowers at peak, loses on variance
 
-Nine artifacts, three locations (village, city, harbour) x three treatments (none, superpowers,
-ctt), rendered to PNG and graded blind by vision on three axes: perspective consistency, depth
-ordering, visual density. Each axis 1-10, total out of 30.
+Nine artifacts in the original run, three locations (village, city, harbour) x three treatments
+(none, superpowers, ctt), rendered to PNG and graded blind by vision on three axes: perspective
+consistency, depth ordering, visual density. Each axis 1-10, total out of 30.
+
+## Superseded — read `rounds-43-45.md` for the current conclusion
+
+This file records the first nine artifacts, where the ctt arm averaged 9.2/30 and ranked last.
+Seven later CTT artifacts change that: `r43 city-ctt` scored **21, tying superpowers city**, and
+`r43 village-ctt` scored **20, tying superpowers village**. Over all seven CTT runs the mean is
+14.7 with sd 5.7, against superpowers 20.3 with sd 0.5.
+
+The ranking in this file was correct for the nine artifacts it measured and is wrong as a
+statement about the arm. The arm's problem is not its ceiling — it reaches parity — it is an
+eleven-fold larger spread, entirely in the bottom tail. Numbers below are kept unedited because
+they are the baseline the later rounds are compared against.
 
 ## Scores
 
