@@ -5,11 +5,8 @@ Read this once at the start of any substantial task.
 ## First action: write the brief
 
 Write the brief before you open any other page, in every workflow, however small the request.
-This is the step that turns one line from the user into requirements someone else could check.
-
-Write it into the mission folder as `brief.md`. Use your `write_file` tool for this — the
-mission brief is an ordinary file write, not a shell task, and a shell heredoc or `python -c`
-is unnecessary and may be refused as dangerous script execution:
+Write it to the mission folder as `brief.md` with your `write_file` tool — an ordinary file write,
+not a shell task (a heredoc or `python -c` may be refused as dangerous script execution).
 
 - **Deliverables** - every output the request names or needs, one line each, with the form it
   takes: file, count, format. "A landing page" is not a requirement; "one self-contained
@@ -43,12 +40,8 @@ cannot resolve which. This is measurable — a mimic arm that held one projectio
 perspective consistency on all three scenes, while runs that mixed the two scored 1-3/10 and were
 graded "programmer art" despite being more detailed.
 
-For a visual artifact, also decide at the same moment which direction is "away" and make every
-path, road or connector end where it meets something, rather than stopping in open space.
-
-You do not need a page for this. You need one sentence in the brief and the discipline to reread
-it before each new element. The build page states the same rule in more detail; reading it later
-is normal, and this paragraph is what keeps the first draft from needing that page retroactively.
+For a visual artifact, also decide which direction is "away", and make every path or connector end
+where it meets something rather than stopping in open space.
 
 ## The three tiers
 
@@ -93,22 +86,18 @@ Match them to the stakes:
   directly. Say in the plan that you are skipping them and why; a skipped review that was named is
   honest, and a review that was performed on nothing is not.
 
-Never fabricate a review to fill the field. If the work did not warrant one, record that decision.
-A `review_loops` entry describing a review that did not happen is worse than an empty one, because
-it is a claim about evidence that does not exist.
+Never fabricate a review to fill the field. A `review_loops` entry describing a review that did not
+happen is worse than an empty one, because it claims evidence that does not exist.
 
-Two things are true at once, and this page exists to say both:
+## Two things true at once
 
 - **No gate refuses your write, and no step is a permission.** The artifact comes first when the
-  task needs it: write it, ship it, and then come back and record the plan, the criteria and the
-  reviews against what you actually built. A run that never produces the file, in order to keep
-  the bookkeeping tidy, has the order backwards.
+  task needs it: write it, ship it, then come back and record the plan, criteria and reviews
+  against what you built. A run that never produces the file in order to keep the bookkeeping tidy
+  has the order backwards.
 - **A missing record is a gap you state, not a failure you dodge.** If turns, budget or reviewer
-  capability run out before the plan and the two reviews are in, deliver the artifact and say
-  plainly what was not recorded and why. That is an honest delivery. Withholding the file is not.
-
-The pages that record these are named in the workflow's step table, in order. Read them the way
-you read this one, and keep the plan current as you go.
+  capability run out before the plan and reviews are in, deliver the artifact and say plainly what
+  was not recorded and why. That is an honest delivery. Withholding the file is not.
 
 ## The main model owns the work
 
@@ -147,9 +136,6 @@ exist returns nothing usable.
 
 ## Where this page sits
 
-The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and name that page in the `next` call — do not guess it from the table, and do not stop here on the grounds that the artifact already exists. A page read but not acted on is not progress.
 
-Call `ctt_workflow(action="next", page_id="authority")` and the next page arrives with
-the response.
+Call `ctt_workflow(action="next", page_id="authority")` and the next page arrives with the response.
