@@ -45,7 +45,7 @@ RUN_BUDGET = 1200
 BRIEF_SHA = {
     'village': 'e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed',
     'city': '9c054701605d44de34420eb6fd84df940c87a441d60076a473404e6a3ef3a409',
-    'harbour': '78b6df746f967f5e3b563623cf299900ad3fbc3e48744f1588a7c8aaa5b1869',
+    'harbour': '78b6df746f967f5e3b563623cf299900ad53fbc3e48744f1588a7c8aaa5b1869',
 }
 
 ARTIFACT_HINT = {'village': 'village.svg', 'city': 'district.svg', 'harbour': 'harbour.svg'}
