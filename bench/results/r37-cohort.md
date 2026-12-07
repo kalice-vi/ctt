@@ -321,3 +321,43 @@ So the honest state of condition 1 is: CTT leads harbour on rendered craft, led 
 structure, and is mid-pack on city. That is not yet the "decisively better" the condition asks
 for, but it is the opposite of the picture shape counts painted, and the earlier claim that CTT
 was last on harbour was an artefact of my measuring instrument.
+
+## Judged by eye on all nine, the ordering is the reverse of the shape counts
+
+Nine renders at 1200x800, viewport pinned, read one at a time and scored on one scale. Files in
+`bench/results/renders/`.
+
+| topic | ctt | none | superpowers | ctt rank |
+|---|---|---|---|---|
+| village | **7.5** | 7.5 | 5.0 | joint first |
+| city | **8.0** | 7.0 | 7.5 | first |
+| harbour | **7.0** | 6.0 | 5.0 | first |
+
+What the renders show that the counts did not:
+
+**CTT has the most varied structures in every topic.** In village it draws a mill with a turning
+wheel, a chapel with a lit window and a forge; `none` draws four identical cottages copy-pasted,
+which is why it ties on craft score while reading as sparser. In city CTT is the only arm with a
+tram, a plaza fountain and a named quest marker over a specific building; `none` has a text glitch
+that renders "LANTERN SQUARE" as "FANTERN SQUARE"; superpowers overlaps its "Beacon Workshop"
+label through the roofline behind it and cuts pointer lines across neighbouring lots.
+
+**Every arm mixes top-down ground plans with side-on elevations.** This is the defect the brief
+actually cares about, and it is universal, not a CTT weakness. Charging it to CTT alone would have
+been wrong, and my earlier note that CTT "loses on composition" was measuring the wrong thing.
+
+**The r39 to r43 change is a real improvement on the same artifact.** Village went from 6/10 with
+six structures and visible bridge artifacts to 7.5/10 with nine structures and clean label
+placement; groups rose 17 to 22 while shapes fell 90 to 82, i.e. fewer marks organised into more
+groups. That is the reviewer-prompt fix showing up in the output.
+
+## Condition 1 status: not met, and close
+
+CTT is first on city and harbour, joint first on village on craft score, and last on none of the
+three. It has the most distinct structures everywhere and the fewest defects of the kind that read
+as accidental.
+
+That is a lead, not the "decisively better" the condition asks for. Village ties, and a tie on the
+weakest topic is not a demonstration. What remains is the one defect shared by all three arms:
+consistent projection. Fixing it in CTT alone is the shortest path to a real margin, because the
+other two arms would still be drawing mixed projections.
