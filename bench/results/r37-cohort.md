@@ -256,3 +256,37 @@ explicit reduced-motion handling.
 
 Which moves the question away from "why can't CTT animate" - it can - and toward why every arm
 draws a comparable amount and the difference is decoration density rather than compliance.
+
+## Condition 2 does not hold either, and the record says so plainly
+
+Condition 2 asks for the three-tier architecture plus an input reviewer and an output reviewer
+that actually ran. Reading the missions back rather than trusting the artifacts:
+
+| mission | tiers | review loops | output-review event |
+|---|---|---|---|
+| m-a32b65a58291 (village, 90 shapes) | 1, 2 | none | none |
+| m-68ec871159a1 (city, no file) | 1, 2 | none | none |
+| m-9d581dccf53d (reviewer run) | 1, 2 | `output` x1 | 1, verdict `unproven` |
+| m-383943f92153 (earlier) | - | - | 1, `done-review` |
+
+Three findings, none of them good:
+
+**Tier 3 is absent everywhere**, and that is correct behaviour rather than a defect - the
+runtime treats tier 3 as an extension the user has to approve first, so an unapproved tier-3
+item is never owed. A run with tiers 1 and 2 only is a complete run, not a truncated one.
+
+**The village artifact - the 90-shape one that leads every counter - was never output-reviewed.**
+Its mission has zero `workflow_output_review` events. Every number quoted for it is a structural
+count by my own checker, not a reviewer verdict. On this repo's own rule that the grade is the
+reviewer's and never main's self-report, that artifact is ungraded, and quoting it as a win is
+exactly the self-report the rule forbids.
+
+**The one output review that did run returned `unproven`, not `done-review`** - its reviewer
+recorded itself as "main reviewer; independent reviewer unavailable" and its evidence line is
+"district.svg absent in specified workspace". That is the city run that timed out with no file.
+The earlier mission that does carry `done-review` has `source_tool_call_id: ""` on the finding,
+so its verdict cites no observation.
+
+So both conditions fail, and they fail for different reasons. Condition 1 fails on composition
+and decoration density. Condition 2 fails because the architecture is present but its review step
+either never ran, ran without independence, or ran with empty evidence.
