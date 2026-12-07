@@ -46,6 +46,22 @@ rendered evidence, never your notes, your plan commentary or an earlier verdict.
 
 ## Keep the reviewer read-only
 
+Read-only means the reviewer never advances the walk, edits the artifact, or records a verdict
+on your behalf. It does not mean it cannot grade: grading a criterion is the whole reason it was
+spawned, and the `review-input` and `review-output` pages are where that verdict is written down.
+
+Say this in the delegated prompt itself, in these terms. A brief that says "reader only, do not
+call `ctt_workflow` or `ctt_task`" and then asks for a Tier 1 grade is asking for two
+incompatible things. Given that contradiction a careful model refuses, and it refuses once per
+turn: one measured reviewer spent 106 messages and 534 seconds returning the same sentence -
+"I can't grade Tier 1: the review scope explicitly prohibits advancing or grading the mission" -
+and graded nothing, while its parent waited and spent its budget.
+
+So write the boundary as a permission, not a prohibition. State what the reviewer must not do
+(advance, edit, decide) and separately that answering the grade question is its job. If a
+reviewer reports that its scope forbids the thing you asked for, that is a defect in the prompt:
+fix the prompt and rerun, do not retry the same contradictory instruction.
+
 Make it answer in structured findings: what it saw, where (coordinates, frame or metric),
 which criterion breaks, severity (blocking or polish), and a final PASS / PASS WITH POLISH /
 FAIL.
