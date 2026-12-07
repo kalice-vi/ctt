@@ -58,8 +58,11 @@ now, in the same mission, then advance:
 Three to seven lines, no restatement of this page. The input reviewer reads this block, so an empty
 one is a review of nothing.
 
-## Where this page ends
+## Where this page sits
 
 The page after this one is **`research`**. Advance only when what this page asked for is recorded, and
 name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.
+
+Call `ctt_workflow(action="next", page_id="policy")` and the next page arrives with
+the response.

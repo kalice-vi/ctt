@@ -51,6 +51,27 @@ exist **in the plan** when you finish, and each has exactly one call:
 | `review_loops.input` — reviewed by an independent sub-agent **on this mission** (`delegate_task`) | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
 | `review_loops.output` — reviewed by a independent sub-agent on this mission that **looked at the artifact** | same call, key `"review_loops": {"output": {...}}` |
 
+### The two reviews scale to the task; the criteria never do
+
+`plan.criteria` is owed on **every** run, however small. Writing two honest criteria costs one call
+and is what stops a run from grading itself against a feeling.
+
+The two review loops are **not** owed on every run. They exist to catch a wrong artifact before a
+user sees it, and they earn their cost when the work is large, independent, or hard to reverse.
+Match them to the stakes:
+
+- **Both loops** — the deliverable is an artifact someone will act on, the work is multi-file, or a
+  mistake is expensive to undo. This is the default for building anything.
+- **Output review only** — a single artifact whose criteria you can check yourself, where a second
+  reader still catches what you cannot see. Common for one document or one render.
+- **Neither** — a question to answer, a lookup, a one-line fix, a calculation you can verify
+  directly. Say in the plan that you are skipping them and why; a skipped review that was named is
+  honest, and a review that was performed on nothing is not.
+
+Never fabricate a review to fill the field. If the work did not warrant one, record that decision.
+A `review_loops` entry describing a review that did not happen is worse than an empty one, because
+it is a claim about evidence that does not exist.
+
 Two things are true at once, and this page exists to say both:
 
 - **No gate refuses your write, and no step is a permission.** The artifact comes first when the
@@ -99,8 +120,11 @@ path — while you work, and name it in your progress line. Do not spawn one her
 one there is nothing to review yet, and a reviewer asked to grade an artifact that does not
 exist returns nothing usable.
 
-## Where this page ends
+## Where this page sits
 
 The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and
 name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.
+
+Call `ctt_workflow(action="next", page_id="authority")` and the next page arrives with
+the response.

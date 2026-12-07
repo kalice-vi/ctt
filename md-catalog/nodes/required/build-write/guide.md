@@ -2,6 +2,21 @@
 
 Read this when you are about to write. Read `build-verify` before you claim it works.
 
+## Write the file with the file tool, not with a shell
+
+Use `write_file` for the artifact. A shell heredoc — `cat > artifact.svg <<'EOF'` — is the wrong
+tool and fails in a way that looks like a content problem instead of a shell problem. Markup
+carries quotes, and a heredoc nested inside a quoted shell argument terminates the wrong `'`,
+producing `unexpected EOF while looking for matching '` with `exit_code: 2`.
+
+That failure is worth recognising because it is easy to misread: the command returns, no file
+exists, and the next turn writes the same thing again. In a measured round an arm lost its entire
+artifact to exactly this — two identical heredoc attempts, both `exit_code: 2`, no file, and a
+final answer that described a scene it never wrote.
+
+If you must use a shell for a genuinely shell-shaped job, quote nothing that contains markup. For
+writing a file, `write_file` needs no quoting and confirms `bytes_written` and `verified`.
+
 ## Own exactly what you change
 
 Edit only owned files. Keep the change reviewable. Do not modify runtime authority,
@@ -52,6 +67,47 @@ record its source and licence.
 
 Diagnose, then try one bounded different route. Do not repeat an unchanged call and call the
 failure a limitation.
+
+## If the artifact is looked at, look at it before you hand it over
+
+This applies to anything a person sees rather than queries: a page, a chart, a diagram, a scene, a
+map, a slide, a poster, a rendered video frame. Source that is internally consistent can still be
+wrong on screen, and the screen is what was asked for.
+
+1. **Render it at the size it will be used.** Open the artifact in the browser tool and capture it,
+   full frame, at the width the brief implies. Do not judge a 1200px scene from a 300px thumbnail
+   and do not judge it from the source at all.
+2. **Look at the image.** Call the vision tool on the capture and ask it what is actually in the
+   picture: how many of each thing the brief named, whether they are where they should be, whether
+   anything overlaps, collides, is clipped at an edge, or carries text that is broken. A missing
+   element and a misplaced element look identical in source and obvious in the picture.
+3. **Only then claim it works.** The render is the check. "It should be there" is not a check.
+
+Three failure modes this catches that reading the source never will: an object that exists in the
+document but renders outside the viewport; a label that overlaps the thing it names; and text that
+is subtly corrupted, which reads fine as a string and wrong as pixels.
+
+If the deliverable moves — an animation, a transition — capture at least the first, middle and last
+frame. One frame proves a still, not an animation.
+
+### When the scene has a ground plane
+
+A map, a room, a board, a field, a landscape: anything where things sit on a surface and recede.
+Decide the projection **once, before the first shape**, and hold it for every element:
+
+- **Pick one.** Straight-down plan, a fixed isometric, or a flat elevation. Name it in the plan.
+- **Buildings take the projection; they do not each pick their own.** Two huts seen from above
+  beside one hut seen from the side is the single most common way a drawn scene reads as broken,
+  and it is invisible in a coordinate list because every element is individually correct.
+- **A path goes somewhere.** It starts at a door, a gate, a quay or an edge, and it ends at a real
+  threshold. Lines that stop in open ground, or that cross a wall instead of meeting its opening,
+  read as decorative noise rather than as a route.
+- **Depth order is the projection's job, not the sort order's.** In a fixed projection, what is
+  lower on the canvas is nearer; size and shadow follow the same rule. If the near thing overlaps
+  the far thing and the sizes disagree, the eye rejects it before the mind names why.
+
+If you cannot draw the projection consistently, draw fewer elements in one projection rather than
+more in two.
 
 ## This is not the end of the task
 
