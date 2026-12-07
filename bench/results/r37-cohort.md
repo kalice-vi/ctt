@@ -361,3 +361,27 @@ That is a lead, not the "decisively better" the condition asks for. Village ties
 weakest topic is not a demonstration. What remains is the one defect shared by all three arms:
 consistent projection. Fixing it in CTT alone is the shortest path to a real margin, because the
 other two arms would still be drawing mixed projections.
+
+## The reviewer-prompt fix, measured
+
+The deadlock was a reviewer prompt that forbade grading and then pasted a Tier 1 criteria list.
+Fixed in two commits: `bff4f91` said the wrong thing (it told callers that grading is the
+reviewer's job, which is only true for an output reviewer), and `04337f9` corrected it after I
+read the actual delegated prompt - an input reviewer returns `fix`/`redundant`/`missing` on the
+criteria and is given no criterion sheet to grade.
+
+Measured before and after, on the same harness and model:
+
+| run | messages | tool calls | refusals | wall | outcome |
+|---|---|---|---|---|---|
+| harbour r41, before | 106 | 2 | 81 | 534s | no grade, no useful findings |
+| village r43, after | 76 | 34 | 0 | 698s | graded, artifact written |
+
+The refusal loop is gone. r43 village does 34 tool calls to r41's 2, returns findings, and the
+artifact it produced scores 7.5/10 against r39's 6/10 - nine structures instead of six, 22 groups
+instead of 17, clean label placement instead of collisions.
+
+Wall time rose, not fell: 698s against 534s. The deadlock was not slow because it was thinking,
+it was slow because it was stuck, and a run that actually works takes longer than one that
+spends an hour refusing. The honest comparison is that r41 produced nothing in 534s, so its
+speed is not a speed to match.
