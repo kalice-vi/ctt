@@ -126,3 +126,32 @@ rather than inventing a review. Its 25 print-only terminal calls were not the mo
 work - it was a read-only reviewer repeatedly establishing that the file was not there. An
 earlier attempt to fix those calls as "narrating instead of writing" was wrong and is reverted
 in 261f145.
+
+## Round 39: the first arm where CTT leads on measurement
+
+village-ctt, after the criteria fix:
+
+| arm | score | shapes | groups | text | style block |
+|---|---|---|---|---|---|
+| ctt | 7/7 | **90** | 17 | **16** | **yes** |
+| none | 7/7 | 71 | 18 | 12 | no |
+| superpowers | 7/7 | 78 | 17 | 12 | no |
+
+First arm in this series where CTT is not last. It leads on shape count (+27% over none, +15%
+over superpowers), carries the most labels, is the only one with a `<style>` block, and meets
+every required term with nothing missing. The file has real structure rather than bulk: `<defs>`
+with two `linearGradient`s, two `pattern`s and a `filter`, 70 paths, 22 `use` references to
+reusable symbols, `<title>`/`<desc>`/`role="img"`/`aria-labelledby`.
+
+## The measurement and the eye disagree, and both are recorded
+
+A blind visual read of the three rendered side by side ranked superpowers first and CTT second:
+
+> "superpowers achieves the most natural, organic village aesthetic. The curved, flowing pathways
+> avoid the rigid symmetry of the none map and the strict orthogonal cross layout of the ctt map."
+
+So CTT wins the counters and loses the composition: its paths form a cross, superpowers' curve.
+Counting shapes rewards a generator that places more of them; it does not notice that the layout
+is orthogonal. Condition 1 asks for decisively better, and by eye it is not decisively better -
+it is differently better on structure and worse on organic flow. Recorded as a split verdict
+rather than resolved in the arm's favour.
