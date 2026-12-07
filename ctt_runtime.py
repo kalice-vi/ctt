@@ -531,7 +531,16 @@ def _json_fragments(text):
 
 def _scrub(value, known_secrets, *, depth=0):
     """Recursively drop sensitive keys and scrub known secret values."""
-    if depth > 8:
+    # A plan-shaped checkpoint nests legitimately: the payload arrives as
+    # args.calls[0].arguments.payload.plan.criteria[n].statement, which is depth nine before
+    # its own content is even reached. A ceiling of eight replaced every field of every
+    # criterion with the marker below, so the plan that arrived was structurally a list of
+    # empty dicts - the merge saw no criteria, and a run that had written four graded
+    # criteria reported `criteria: 0` and could not be reviewed against them. Secret discovery
+    # runs its own unbounded walk (_discover_secrets) and does not depend on this ceiling, so
+    # raising it here does not weaken redaction; a sensitive key is still replaced wherever it
+    # sits, it is only deep ordinary text that now survives.
+    if depth > 32:
         return "[truncated:depth]"
     if isinstance(value, dict):
         out = {}
@@ -580,7 +589,11 @@ def _scrub(value, known_secrets, *, depth=0):
     return _scrub(str(value), known_secrets, depth=depth + 1)
 
 def _scrub_provenance_id(value, known_secrets, *, depth):
-    if depth > 8:
+    # Same ceiling as _scrub, for the same reason: provenance ids ride inside the same nested
+    # payload, and cutting them at depth eight replaced the tool_call_id the walk needs to
+    # accept an advance with a marker string, so a correct id read as an id this mission never
+    # observed.
+    if depth > 32:
         return '[truncated:depth]'
     if _OPAQUE_TOOL_ID.fullmatch(value):
         # A bare 16-digit suffix is a possible PAN, but only canonical host

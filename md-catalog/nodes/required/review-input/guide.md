@@ -18,6 +18,14 @@ delegation, not a review, and it does not clear this page.
 
 Give the reviewer exactly:
 1. The user's request verbatim.
+
+Paste that material into the delegated goal as text. A reviewer told only "review mission
+<id>" has no way to reach the plan: it runs in a separate session, cannot call `ctt_task`, and
+the mission state is not on its disk - it will spend its whole budget discovering that and
+come back with an abstention. One measured round paid 347 seconds for exactly that answer.
+The mission ID is context a human can trace, not the reviewer's means of access; the means of
+access is the text you paste.
+
 2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
 3. The explicit policy statement.
 
