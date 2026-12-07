@@ -97,3 +97,32 @@ Condition 1 of the goal is not met and this data does not support arguing otherw
 task the CTT arm is 5x-12x slower, loses on shape depth in all three topics, produced nothing
 in one, and was killed by the budget in two. Whatever the guidance layer is contributing here,
 it is not a better artifact.
+
+## The criteria bug, and what actually fixed it
+
+Three neutral-fix arms recorded `criteria: 0` while their plans carried four to six graded
+criteria, and review-input wrote "Plan criteria checkpoint did not persist in canonical criteria
+schema". The stored checkpoint payload shows every field of every criterion replaced with
+`[truncated:depth]`: `_scrub` cut at depth eight, and a plan nests to nine
+(`args.calls[0].arguments.payload.plan.criteria[n].statement`).
+
+Reproducing the old ceiling against the real payload shape returns exactly what the missions
+stored - `{'id': '[truncated:depth]', 'tier': '[truncated:depth]', 'statement':
+'[truncated:depth]'}` - and the new ceiling returns the criteria intact. Secret discovery walks
+its own unbounded path, so the ceiling was never the redaction boundary; a secret planted at
+depth nine is still `[REDACTED]`.
+
+Confirmed on live runs, not only in tests:
+
+| mission | when | criteria stored | events carrying `criteria` |
+|---|---|---|---|
+| m-3b79cdb5c15a (village) | before | 0 | 0 |
+| m-a32b65a58291 (village) | after | 5 | 2 |
+| m-9d581dccf53d (reviewer) | after | 6 | - |
+
+The reviewer mission is worth reading twice: it walked all fifteen pages, graded each criterion
+`unproven` with the evidence "district.svg absent in specified workspace", and reported honestly
+rather than inventing a review. Its 25 print-only terminal calls were not the model avoiding
+work - it was a read-only reviewer repeatedly establishing that the file was not there. An
+earlier attempt to fix those calls as "narrating instead of writing" was wrong and is reverted
+in 261f145.
