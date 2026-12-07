@@ -7,7 +7,7 @@ risk: local
 
 # Data transform
 
-Reusable data transform workflow.
+Convert, clean, reshape or validate a dataset where the output is data rather than prose or pictures.
 
 ## Read one node at a time
 

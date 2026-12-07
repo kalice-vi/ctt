@@ -7,7 +7,7 @@ risk: local
 
 # Operations fallback
 
-Reusable operations fallback workflow.
+Operational work with no specific shape: runbooks, process steps, scheduling, handovers.
 
 ## Read one node at a time
 

@@ -7,7 +7,7 @@ risk: local
 
 # Fix app
 
-Reusable fix app workflow.
+Repair a specific defect in something that already exists and is expected to keep working: read the failing behaviour, reproduce it, change the least that fixes it, verify the same case now passes and nothing adjacent broke. Not for building something new.
 
 ## Read one node at a time
 

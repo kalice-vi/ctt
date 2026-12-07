@@ -7,7 +7,7 @@ risk: local
 
 # Marketing fallback
 
-Reusable marketing fallback workflow.
+Marketing work with no specific shape: copy, campaign plans, positioning, launch material.
 
 ## Read one node at a time
 

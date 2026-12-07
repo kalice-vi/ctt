@@ -7,7 +7,7 @@ risk: local
 
 # Design 2D game
 
-Reusable design 2d game workflow.
+Draw a scene, map, level or playfield meant to be looked at: choose one projection and hold it, lay out a ground plane and paths that end at real thresholds, compose foreground to background, then review the render itself. Use when the deliverable is visual and has a ground plane.
 
 ## Read one node at a time
 

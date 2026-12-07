@@ -7,7 +7,7 @@ risk: local
 
 # Creative asset
 
-Reusable creative asset workflow.
+Produce a single visual asset judged on how it looks rather than how it computes: poster, key art, cover, icon set, illustration. Decide the look before drawing, then review the rendered result against the brief.
 
 ## Read one node at a time
 

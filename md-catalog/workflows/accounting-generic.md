@@ -7,7 +7,7 @@ risk: local
 
 # Accounting fallback
 
-Reusable accounting fallback workflow.
+Accounting work with no specific shape: journals, reconciliations, tax filings, ledgers. Prefer the specific accounting workflow when one matches.
 
 ## Read one node at a time
 

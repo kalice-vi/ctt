@@ -7,7 +7,7 @@ risk: local
 
 # General work
 
-Reusable general work workflow.
+Ordinary work that fits no specialist workflow and needs no particular discipline: small edits, one-off questions, chores with a clear finish.
 
 ## Read one node at a time
 

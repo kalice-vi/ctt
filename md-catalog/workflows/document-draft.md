@@ -7,7 +7,7 @@ risk: local
 
 # Document draft
 
-Reusable document draft workflow.
+Write or rewrite a document meant to be read: report, memo, spec, proposal, README.
 
 ## Read one node at a time
 

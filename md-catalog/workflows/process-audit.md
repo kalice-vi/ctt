@@ -7,7 +7,7 @@ risk: local
 
 # Process audit
 
-Reusable process audit workflow.
+Examine an existing process or system and report where it fails, with evidence, without changing it.
 
 ## Read one node at a time
 

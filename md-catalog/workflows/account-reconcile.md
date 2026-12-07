@@ -7,7 +7,7 @@ risk: local
 
 # Account reconciliation
 
-Reusable account reconciliation workflow.
+Reconcile two records that should agree - bank against ledger, payroll against register - and account for every difference.
 
 ## Read one node at a time
 

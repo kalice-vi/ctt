@@ -7,7 +7,7 @@ risk: local
 
 # App development fallback
 
-Reusable app development fallback workflow.
+Build or extend an application where the shape of the work is not yet clear: reads policy, researches what already exists, plans criteria, then builds and verifies.
 
 ## Read one node at a time
 
