@@ -33,6 +33,17 @@ claiming CTT selected a workflow.
 
 ## Build order
 
+The artifact exists before this page is cleared. Clearing `build-write` is a claim that
+something was written to disk, so write first and checkpoint the write second: a run that
+walks every page without a file on disk has produced a record of reading, not a deliverable.
+In a measured round one arm cleared this page nine seconds after opening it, called `pwd` six
+times over the whole run, and never invoked a write tool - the walk looked complete while the
+directory held only the brief.
+
+Checkpoint the loop once, at the end of the build, not after each step. Every checkpoint is a
+turn the main model does not get back; eighteen of them in a twenty-nine-call run leaves too
+few turns to draw anything at depth, and depth is what the artifact is judged on.
+
 Aim for a first usable artifact or end-to-end slice, check its core behaviour, then polish or
 expand within the recorded budget. Prefer a vetted reusable component to duplicate work, and
 record its source and licence.
