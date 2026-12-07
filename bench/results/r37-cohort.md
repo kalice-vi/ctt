@@ -232,3 +232,27 @@ So the CTT arm's deficit is not that its model reasons worse. On village, the on
 its walk ran without that deadlock, it led on shapes and labels. It loses where its own
 reviewer prompt makes grading impossible and the loop retries instead of reporting the
 contradiction once and returning.
+
+## harbour is the animated brief, and CTT meets its animation contract
+
+The brief at `briefs/harbour/BRIEF.md` is titled "living illustrated map of a harbour town at
+dusk (animated SVG)" and requires four identifiable motions, with animation permitted either as
+SVG-native elements or as CSS inside `<style>`.
+
+| arm | smil elements | @keyframes | reduced-motion | required motions |
+|---|---|---|---|---|
+| ctt | 0 | 5 | yes | ripple, rock, beam, flame, flag |
+| none | 6 | 0 | yes | - |
+| superpowers | 7 | 0 | yes | - |
+
+CTT covers all four required motions - water, a rocking boat, a sweeping beam, a flame and a flag
+- through CSS keyframes, which the brief explicitly allows, and honours `prefers-reduced-motion`.
+It is the only arm that used the CSS route.
+
+So the animated deliverable is not a failure of the animation requirement. It is the same
+shortfall as the static topics: fewer drawn elements (71 shapes against 77 and 85, 14 groups
+against 15 and 16) on a file that meets the brief's motion contract and carries the most
+explicit reduced-motion handling.
+
+Which moves the question away from "why can't CTT animate" - it can - and toward why every arm
+draws a comparable amount and the difference is decoration density rather than compliance.
