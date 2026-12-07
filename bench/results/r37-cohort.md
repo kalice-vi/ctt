@@ -39,3 +39,24 @@ below superpowers on both count and shape depth.
 Nothing here supports claiming the CTT arm is better. The honest reading is that CTT currently
 walks its pages without converting the walk into a denser artifact, and one run in three
 produced no artifact at all.
+
+## Round 38 - did the build-write fix help?
+
+The fix said the artifact exists before `build-write` is cleared, and that the loop is
+checkpointed once at the end. Re-ran village-ctt, the arm that had produced nothing.
+
+| run | file | sec | score | shapes | groups |
+|---|---|---|---|---|---|
+| r37 village-ctt | none | 744.1 | - | - | - |
+| r38 village-ctt | 7566 B | 321.3 | 6/7 | 57 | 10 |
+| r37 village-none | 9721 B | 152.4 | 7/7 | 71 | 18 |
+| r37 village-superpowers | 8904 B | 136.4 | 7/7 | 78 | 17 |
+
+The fix moved the arm from producing no file to producing one, and halved the elapsed time.
+It did not close the gap: 57 shapes against 71 and 78, and it is the only village entry that
+misses a required term (`legend|key`) even though it is the only one carrying a style block.
+
+So the diagnosis was right and the fix was worth making, and CTT still does not beat the
+comparators on this task. Two things remain unexplained by the fix: r38 ran with
+`session_id: null`, meaning the CTT runtime did not attach on that run at all, and the arm
+produced its smallest artifact in the series on the round it got faster.
