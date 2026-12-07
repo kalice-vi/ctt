@@ -89,7 +89,7 @@ and a `loops` list whose entries name the reviewer, the verdict, the findings ke
 what was done about each. An empty `review_loops` at delivery means neither review happened, whatever
 the transcript shows.
 
-The reviewer is a sub-agent **on this mission** - it does not begin its own, because criteria written
+The reviewer is a sub-agent given the criteria as **text** - it does not begin its own mission, because criteria written
 here are invisible to it there, and a loop recorded on another mission is not a loop on this one.
 
 ## Where this page sits
@@ -106,16 +106,16 @@ When you have done what this page asks, advance - and record it in the same miss
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
 
-## Mandatory: this review runs as a independent sub-agent on this mission, and it is recorded
+## Mandatory: this review runs as an independent sub-agent that is handed the material, and it is recorded
 
-- The review **must** run as an independent sub-agent **on this mission** (spawn it with `delegate_task`; it has not
+- The review **must** run as an independent sub-agent given the material as text (spawn it with `delegate_task`; it has not
   seen your reasoning). "No independent reviewer was available" is not an outcome: if `delegate_task`
   errors, find the cause, fix it, and report what happened.
 - Then **write the loop** — a review that is not in the plan did not happen:
 
       ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
                 payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": 1,
-                           "loops": [{"n": 1, "reviewer": "<sub-agent on this mission>",
+                           "loops": [{"n": 1, "reviewer": "<delegated sub-agent>",
                                       "verdict": "PASS|FAIL",
                                       "findings": ["<criterion id>: <what it found>"],
                                       "disposition": "<what you changed, or why you rebutted it>"}]}}}})

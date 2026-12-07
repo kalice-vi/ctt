@@ -81,7 +81,7 @@ necessary and it is not the work.
 
 ## Mandatory: look at the artifact, then record the loop
 
-- Review the **artifact you produced**, as an independent sub-agent **on this mission** (`delegate_task`), and give it
+- Review the **artifact you produced**, with an independent sub-agent (`delegate_task`), and give it
   the render: capture the picture with the browser tool. Reading the source is not looking at it —
   the best review recorded so far found a leg-phase bug in the animation and missed that the
   bicycle had **no chain at all**, because a missing chain is invisible in code and obvious in the

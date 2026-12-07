@@ -115,7 +115,7 @@ The page after this one is `review-output`: review what you just produced before
 Ending the run here — artifact written, no output review — fails this task, and in a measured
 round it was the difference between a 6.5 and a 3 out of 10. After the artifact exists:
 
-1. read `review-output` and do what it says, as an independent sub-agent (`delegate_task`) **on this mission**,
+1. read `review-output` and do what it says, with an independent sub-agent (`delegate_task`) handed the artifact and criteria as text,
    and give it the render: capture the artifact with the browser tool and look at the image, because
    a chain that is missing is invisible in source and obvious in the picture;
 2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored

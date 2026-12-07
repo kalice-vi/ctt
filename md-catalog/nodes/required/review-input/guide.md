@@ -8,7 +8,7 @@ First confirm the plan exists and has Tier 1 criteria, all tiers required by the
 
 ## Reviewer and exact inputs
 
-Use an independent sub-agent that has not seen the author's reasoning, on the same mission that owns the plan. Spawn it with `delegate_task`; pass the mission ID and do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
+Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention. One measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
 
 State in the delegated goal that the reviewer is a **reader, not the mission owner**: it must not
 call `ctt_workflow`/`ctt_task`, must not advance or grade anything, and must answer with the three
@@ -67,7 +67,7 @@ Write every loop to `plan.review_loops.input`; an answer only in the conversatio
 }
 ```
 
-Checkpoint the record on the mission that owns the criteria. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
+Checkpoint the record on the mission that owns the criteria, in the main agent - the reviewer never writes it. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
 
 ## Where this page sits
 

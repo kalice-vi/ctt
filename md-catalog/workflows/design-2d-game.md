@@ -37,6 +37,7 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 |14|review-process|`nodes/optional/review-process`| the same failure repeated across passes, or the user asked how the work was done |
 |15|delivery|`nodes/required/delivery`| always — after reviews, immediately before presenting the result |
 |16|delivery-emit|`nodes/optional/delivery-emit`| when you present the result to the user |
+|17|workflow-audit|`nodes/required/workflow-audit`| always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
 
 ## Stop conditions
 

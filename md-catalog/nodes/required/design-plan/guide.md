@@ -43,7 +43,7 @@ Read back the checkpoint. Confirm criteria are present, include Tier 1 and Tier 
 
 ## Input-review handoff
 
-Before building, give an independent input reviewer the user's request verbatim, the plan as written (`core`, `frame`, `relations`, and Tier 1/Tier 2 criteria), and the explicit policy statement—nothing else. The reviewer must identify fix, redundant, or missing criteria and any plan step that cannot produce its claimed outcome. Use a fresh independent reviewer on the same mission for each loop; record the review in `plan.review_loops.input`. Apply fixes, remove redundancy, and add missing coverage before proceeding. If independence is genuinely unavailable, record that honestly as self-assessed and unapproved; do not imply an independent pass.
+Before building, give an independent input reviewer the user's request verbatim, the plan as written (`core`, `frame`, `relations`, and Tier 1/Tier 2 criteria), and the explicit policy statement—nothing else. The reviewer cannot read mission state, so paste that material into the delegated goal; a goal naming only the mission ID returns an abstention. The reviewer must identify fix, redundant, or missing criteria and any plan step that cannot produce its claimed outcome. Use a fresh independent reviewer for each loop; record the review in `plan.review_loops.input`. Apply fixes, remove redundancy, and add missing coverage before proceeding. If independence is genuinely unavailable, record that honestly as self-assessed and unapproved; do not imply an independent pass.
 
 ## Where this page sits
 

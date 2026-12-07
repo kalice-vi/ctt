@@ -1,6 +1,6 @@
 # Output review: inspect the artifact against fixed criteria
 
-Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available and on the mission that owns the criteria.
+Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available; it cannot read mission state, so give it the artifact and criteria as text.
 
 Spawn that reviewer with `delegate_task` and tell it in the goal that it is a **reader, not the
 mission owner**: it must not call `ctt_workflow`/`ctt_task`, must not advance or grade, and must

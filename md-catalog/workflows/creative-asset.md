@@ -31,6 +31,7 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 |8|review-visual|`nodes/optional/review-visual`| always — a creative deliverable is looked at, at its real size |
 |9|review-output|`nodes/required/review-output`| always — an independent reviewer grades it; only that grade closes the goal |
 |10|delivery-emit|`nodes/optional/delivery-emit`| always — you are presenting the result to the user |
+|11|workflow-audit|`nodes/required/workflow-audit`| always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
 
 Every one of them either changes what the artifact says or is how the work is checked and
 handed over. A creative brief that runs out of turns mid-plan has produced nothing.
