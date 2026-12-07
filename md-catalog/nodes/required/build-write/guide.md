@@ -82,13 +82,6 @@ against nothing.
 Then advance to `build-verify` and prove it works. Writing it was step eight of the job, not the end of
 it.
 
-## Where this page sits
-
-Step eight of the walk. The next page is **`build-verify`** - the artifact you just recorded has to be
-proven before anything else happens to it:
-
-    ctt_workflow(action="next", page_id="build-write", source_tool_call_ids=["<the checkpoint call id>"])
-
 ## Where this page ends
 
 The page after this one is **`build-verify`**. Advance only when what this page asked for is recorded, and

@@ -99,63 +99,6 @@ path — while you work, and name it in your progress line. Do not spawn one her
 one there is nothing to review yet, and a reviewer asked to grade an artifact that does not
 exist returns nothing usable.
 
-## Where this page sits
-
-This is one page of a longer workflow. Its guidance is only the part that belongs to this
-step, and the work of this step is what the text above asks for — nothing more.
-
-When you have done that, advance:
-
-`ctt_workflow(action="next", page_id=authority, source_tool_call_ids=[...])`
-
-and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. Do not write the artifact before the plan exists. The runtime will not stop you, which is why this
-is stated as a rule and not a warning: a file produced before the criteria exist is graded against
-nothing, by a reviewer with nothing to read, so it counts for zero however good it looks. Keep going,
-in this order.
-
-## One goal is one mission, and delegation inherits it
-
-The plan, the criteria and the review loops belong to the **mission that owns the goal**. A mission is
-the unit the runtime can hold evidence for: `ctt_task(action="status")` on it shows the criteria, the
-loops and the verification checks, and the output review grades that artifact against them.
-
-So when a goal needs a second pair of eyes - and the review pages require one - the reviewer **joins
-the mission that owns the goal**. It reads the pages it needs on that mission and records its loop on
-that mission's plan. A second mission with the same goal is not a second opinion; it is a fork.
-
-What a fork costs, concretely:
-
-- the criteria recorded in the first mission are invisible to the reviewer in the second, so the review
-  has nothing to grade and the artifact is certified against a list nobody wrote;
-- `review_loops` stays empty on **both** missions, so the loop count the plan depends on is never
-  recorded;
-- the walk splits: one mission reads `authority, policy, research, design-plan` and the next reads
-  `authority` and stops, and the pages that hold the review are never read in either.
-
-This is why a run can look busy and score zero. Three missions, each briefly on a page, is worse
-evidence than one mission walked to the end.
-
-**The test before you delegate:** the sub-task you are about to hand off must be answerable from the
-mission you are already in. If the honest answer is "the reviewer needs the goal and the criteria",
-then pass *this mission's* id, page and criteria to the reviewer and have it record its loop back onto
-this mission. If you cannot do that, you are not delegating a task - you are starting a second one, and
-the evidence you already produced will not transfer.
-
-A sub-agent that calls `ctt_task(action="begin", force_new=true, ...)` has forked the evidence. That is
-permitted, and it is recorded as a separate mission - but it is never a step of this goal, and it never
-counts as the review of this artifact.
-
-## Your move: open the next page
-
-You have authority. The work still has to be walked, and the next page is **`policy`** — read it
-before you research and before you write the plan. Open it now:
-
-    ctt_workflow(action="next", page_id="authority", source_tool_call_ids=["<the call id of the tool call you just made>"])
-
-A run that reads this page and then goes straight to the artifact has authority it never used. The
-plan, the criteria and the two reviews are the reason the artifact is worth anything.
-
 ## Where this page ends
 
 The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and

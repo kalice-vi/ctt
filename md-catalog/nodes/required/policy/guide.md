@@ -58,21 +58,6 @@ now, in the same mission, then advance:
 Three to seven lines, no restatement of this page. The input reviewer reads this block, so an empty
 one is a review of nothing.
 
-## Where this page sits
-
-This is one page of a longer workflow. Its guidance is only the part that belongs to this
-step, and the work of this step is what the text above asks for — nothing more.
-
-When you have done that, advance:
-
-`ctt_workflow(action="next", page_id=policy, source_tool_call_ids=[...])`
-
-and read the page it names. The pages after this one carry the plan, the three tiers of criteria
-and the two review loops. You may write the artifact at any point; nothing stops you and nothing is
-withheld for finishing early. What the plan pages buy is a better artifact — the criteria they record
-are the ones review grades against, and work done before the plan exists tends to get graded against
-criteria nobody wrote. Reading the next page first is the cheaper order, not an obligation.
-
 ## Where this page ends
 
 The page after this one is **`research`**. Advance only when what this page asked for is recorded, and

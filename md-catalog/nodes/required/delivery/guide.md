@@ -49,12 +49,6 @@ Delivery is where a partial result gets called complete. Before you present anyt
 a delivery declared `complete` is the one thing the output reviewer will catch, and it is cheaper to
 catch here. If something is missing, either produce it now or say `partial` and name it.
 
-## Where this page sits
-
-The next page is **`delivery-emit`** - what you checked here is what you are about to say:
-
-    ctt_workflow(action="next", page_id="delivery", source_tool_call_ids=["<the checkpoint call id>"])
-
 ## Where this page ends
 
 The page after this one is **`delivery-emit`**. Advance only when what this page asked for is recorded, and
