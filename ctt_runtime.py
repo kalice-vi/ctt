@@ -2650,6 +2650,15 @@ def goal_progress(state, page=None):
     # pages_done False after a complete walk.
     pages_done = bool(total_pages) and len(opened) >= total_pages
 
+    # Advances that named no observed tool call: the page was delivered, the cursor moved past
+    # it, and nothing on it was acted on. Counted from completed_pages, which is where each
+    # advance is written down; `history` is not populated by this flow at all, so reading it
+    # there would have reported zero forever and looked like the problem did not exist.
+    pages_advanced_unacted = 0
+    for entry in (flow.get('completed_pages') or []):
+        if isinstance(entry, dict) and not (entry.get('source_tool_call_ids') or []):
+            pages_advanced_unacted += 1
+
     review = output_review(state)
     graded = _grade_index(review)
 
@@ -2701,6 +2710,13 @@ def goal_progress(state, page=None):
         'tier1': len(t1), 'tier1_met': len(t1_done),
         'tier1_open': [str(c.get('id')) for c in t1 if not is_done(c)][:8],
         'tier1_complete': tier1_complete,
+        # How many advances were made without naming a single observed tool call. The page was
+        # marked read and nothing on it was acted on. Not a gate - refusing would halt
+        # authorized work to enforce a working style - but it was being recorded and then never
+        # read by anything, so 34 of 101 measured advances passed a page with an empty source
+        # list and no part of the run said so. Surfaced here so the count in the notice matches
+        # the count in the event log.
+        'pages_advanced_unacted': pages_advanced_unacted,
         'tier2': len(t2), 'tier2_met': len(t2_done),
         'tier2_open': [str(c.get('id')) for c in t2 if not is_done(c)][:8],
         'tier3': len(t3), 'tier3_met': len(t3_done),
