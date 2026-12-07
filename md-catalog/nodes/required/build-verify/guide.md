@@ -31,6 +31,13 @@ Use the strongest check the artifact allows, in this order:
    its real size and looked at — see `build-write` for how, including the projection rule when a
    scene has a ground plane. If the render path genuinely cannot run, say so in the notes and leave
    the visual claim unverified. Never describe an unrendered file as looking right.
+
+   When the render shows a scene, state in one line which projection you chose and that every
+   element follows it: `isometric 30deg, held` or `flat front elevation, held`. This is not a
+   formality. Measured over thirteen graded scenes, the runs that could name one projection
+   scored 8-9/10 for perspective and the runs that could not scored 1-3/10 — including runs with
+   a written projection rule already in their context. If you cannot name which one you used,
+   the scene has two and you have not looked closely enough yet.
 3. **Compare it, if it must agree with something.** Two records that should match get matched, and
    every difference gets a reason.
 
