@@ -1371,6 +1371,7 @@ class WorkflowService:
         'reflection': ('ctt_task',),
         'delivery': ('write_file', 'ctt_task'),
         'delivery-emit': ('ctt_task',),
+        'workflow-audit': ('write_file', 'ctt_task'),
     }
 
     def observe_evidence(self, state, tool_name, tool_call_id=None):

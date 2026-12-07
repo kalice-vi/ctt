@@ -84,9 +84,10 @@ class ContractParity(unittest.TestCase):
         # workflow's own description promises delivery, and a table that stops at review-output
         # leaves the artifact reviewed but never presented.
         self.assertEqual(['authority', 'policy', 'research', 'design-plan', 'review-input',
-                          'build', 'build-verify', 'review-output', 'delivery', 'delivery-emit'],
+                          'build', 'build-verify', 'review-output', 'delivery', 'delivery-emit',
+                          'workflow-audit'],
                          [s['page_id'] for s in steps])
-        self.assertEqual(10, len(steps))
+        self.assertEqual(11, len(steps))
 
     def test_every_guidance_page_hands_off_to_the_next_one(self):
         """A page that does not say what comes after it is a place a run stops.
@@ -94,10 +95,11 @@ class ContractParity(unittest.TestCase):
         Measured, twice: with the hand-off only on the first page a run walked one page,
         and adding it to that page moved the stop to the second. The rule is therefore per
         page, not per workflow - and it is checked here so a new node cannot be added
-        without it. `build-write` writes and `delivery*` end the walk, so the block would
-        contradict them and they are exempt by name.
+        without it. `build-write` writes, `delivery*` end the walk, and `workflow-audit` is
+        the terminal page whose own text says not to advance, so the block would contradict
+        them and they are exempt by name.
         """
-        exempt = {'build-write', 'delivery', 'delivery-emit'}
+        exempt = {'build-write', 'delivery', 'delivery-emit', 'workflow-audit'}
         nodes = BUNDLE / 'md-catalog' / 'nodes'
         guides = list(nodes.glob('*/guide.md')) + list(nodes.glob('*/*/guide.md'))
         checked = 0

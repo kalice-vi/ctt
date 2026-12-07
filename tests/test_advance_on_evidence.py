@@ -153,7 +153,7 @@ def test_a_page_already_recorded_is_not_recorded_twice(service):
 
 def test_the_last_page_records_that_the_walk_is_complete(service):
     """A bare null cursor reads the same as a lost cursor; the record must say which."""
-    advanced, _ = observe(service, "delivery-emit", "ctt_task", completed=[])
+    advanced, _ = observe(service, "workflow-audit", "ctt_task", completed=[])
     assert advanced is not None
     record = advanced["pyramid"]["completed_pages"][-1]
     assert record["walk_complete"] is True

@@ -8,7 +8,7 @@ First confirm the plan exists and has Tier 1 criteria, all tiers required by the
 
 ## Reviewer and exact inputs
 
-Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention. One measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
+Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention — one measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
 
 State in the delegated goal that the reviewer is a **reader, not the mission owner**: it must not
 call `ctt_workflow`/`ctt_task`, must not advance or grade anything, and must answer with the three
@@ -16,16 +16,8 @@ finding categories only. A child that inherits this plugin will otherwise see th
 notices you do and reply with workflow status instead of a review — that answer is a failed
 delegation, not a review, and it does not clear this page.
 
-Give the reviewer exactly:
+Give the reviewer exactly, as pasted text:
 1. The user's request verbatim.
-
-Paste that material into the delegated goal as text. A reviewer told only "review mission
-<id>" has no way to reach the plan: it runs in a separate session, cannot call `ctt_task`, and
-the mission state is not on its disk - it will spend its whole budget discovering that and
-come back with an abstention. One measured round paid 347 seconds for exactly that answer.
-The mission ID is context a human can trace, not the reviewer's means of access; the means of
-access is the text you paste.
-
 2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
 3. The explicit policy statement.
 
@@ -53,7 +45,7 @@ Write every loop to `plan.review_loops.input`; an answer only in the conversatio
       "loops": [
         {
           "n": 1,
-          "reviewer": "<distinct same-mission sub-agent>",
+          "reviewer": "<distinct delegated sub-agent>",
           "independent": true,
           "verdict": "FAIL",
           "fix": ["<criterion ids and corrections>"],
