@@ -47,20 +47,28 @@ rendered evidence, never your notes, your plan commentary or an earlier verdict.
 ## Keep the reviewer read-only
 
 Read-only means the reviewer never advances the walk, edits the artifact, or records a verdict
-on your behalf. It does not mean it cannot grade: grading a criterion is the whole reason it was
-spawned, and the `review-input` and `review-output` pages are where that verdict is written down.
+on your behalf. It still returns findings, and on the `review-output` page those findings carry
+the verdicts that decide the run. What it must not do is act: move the cursor, change the file,
+or decide that the task is finished.
 
 Say this in the delegated prompt itself, in these terms. A brief that says "reader only, do not
-call `ctt_workflow` or `ctt_task`" and then asks for a Tier 1 grade is asking for two
-incompatible things. Given that contradiction a careful model refuses, and it refuses once per
-turn: one measured reviewer spent 106 messages and 534 seconds returning the same sentence -
-"I can't grade Tier 1: the review scope explicitly prohibits advancing or grading the mission" -
-and graded nothing, while its parent waited and spent its budget.
+call `ctt_workflow` or `ctt_task`, do not grade" and then pastes the Tier 1 criteria into the
+prompt is asking for two incompatible things. The prohibition is correct for an input review -
+grading is the output reviewer's job - but pasting the criteria reads as an instruction to grade
+them. Given that contradiction a careful model refuses, and it refuses once per turn: one
+measured input reviewer spent 106 messages and 534 seconds returning the same sentence - "I can't
+grade Tier 1: the review scope explicitly prohibits advancing or grading the mission" - and
+returned no findings at all, while its parent waited and spent its budget.
 
-So write the boundary as a permission, not a prohibition. State what the reviewer must not do
-(advance, edit, decide) and separately that answering the grade question is its job. If a
-reviewer reports that its scope forbids the thing you asked for, that is a defect in the prompt:
-fix the prompt and rerun, do not retry the same contradictory instruction.
+So keep the two questions apart in the prompt, and say which one this is. An input reviewer is
+given the user's request and the plan, and asked whether the criteria are complete and correct -
+`fix`, `redundant`, `missing`. It is not shown the criteria as a grading sheet and it is not
+asked for a verdict; that is the output reviewer's page, on the artifact. Write the boundary as
+what the reviewer is for, not only as what it may not do, and do not paste a Tier 1 list into an
+input review's prompt where it will be read as a grade request.
+
+If a reviewer reports that its scope forbids the thing you asked for, that is a defect in the
+prompt: fix the prompt and rerun, do not retry the same contradictory instruction.
 
 Make it answer in structured findings: what it saw, where (coordinates, frame or metric),
 which criterion breaks, severity (blocking or polish), and a final PASS / PASS WITH POLISH /
