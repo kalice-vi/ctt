@@ -1313,12 +1313,29 @@ class WorkflowService:
         # Deliberately built by _page_view, not page(): page() checkpoints
         # `workflow_page_read`, and writing that here would mark the next page read in the
         # same call that moved the cursor, restoring the self-certifying signal.
+        #
+        # Amended: that reasoning only holds while the body can fail to arrive. Once the
+        # view is assembled it IS delivered in this same response, so recording the read is
+        # truthful - the page text reached the model. Measured on round33: authority was
+        # read twice and policy twice (identical payloads, 12.4KB and 4.1KB), because the
+        # model had to call page() to get a read on the record for a body it already held.
+        # 53KB of the run's 97KB of tool output was that duplication. The checkpoint is
+        # written only inside the try, after `following_page` is populated, so a page whose
+        # body could not be assembled stays unread and still has to be fetched with page().
         if following:
             try:
                 nxt = self._selected_page(state, following)
                 if nxt['content_hash'] == selection.get('content_hash'):
                     out['following_page'] = self._page_view(
                         state, following, selection, self._pyramid(state), nxt)
+                    nxt_node = self._selected_node(state, nxt['node_id'])
+                    state = self.r.checkpoint(state['mission_id'], 'workflow_page_read', {
+                        'page_id': following, 'node_id': nxt_node['node_id'],
+                        'content_hash': nxt['content_hash'],
+                        'source_ids': nxt_node['source_ids'],
+                        'delivered_with': 'workflow_advance',
+                    })
+                    out['state'] = state
             except Exception:
                 # A body that cannot be assembled must never fail the advance: the cursor has
                 # already moved and the model can still call page() itself.

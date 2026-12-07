@@ -23,6 +23,13 @@ repair visible defects before delivery:
 Re-render and re-check the changed bytes. A structural or syntax pass cannot certify what a
 person actually sees.
 
+For an SVG on this host there is no rasteriser library to reach for: `cairosvg` imports but
+`cairocffi` cannot load a native `cairo-2` library on Windows, so it fails at `dlopen` no matter
+how many times it is imported or reinstalled. Do not spend turns on it. Render through the
+browser you already have — open the artifact as a `file:///C:/…/artifact.svg` URL and screenshot
+it — and look at the pixels. If the render path genuinely cannot run, say so in the notes and
+leave the visual claim unverified; never describe an unrendered file as looking right.
+
 ## Labels: compute the boxes, do not eyeball them
 
 Where the artifact carries text labels, compute their boxes — a short script over the

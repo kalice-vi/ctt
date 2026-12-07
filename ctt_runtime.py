@@ -2712,6 +2712,15 @@ def goal_progress(state, page=None):
             'You have not completed this task: %s. Get every tier-1 criterion graded %s by the '
             'output reviewer - Tier 1 is the floor, and nothing else counts as done until it is '
             'met.' % (owed, DONE_REVIEW))
+        # A nudge that only names the shortfall is re-read as advice and narrated back; the
+        # literal call is what a stopped run acts on. It names the page the run stands on,
+        # because an advance names where you are, never where you are going.
+        if page:
+            out['trigger'] = (
+                'Next call, exactly: ctt_workflow(action="page", page_id=%r) then '
+                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
+                'ctt_task(action="status").state.observations>). %s'
+                % (page, page, out['trigger']))
     return out
 
 
@@ -2762,6 +2771,15 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
         where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
         trigger = progress.get('trigger')
         if trigger:
+            # A nudge that only names the shortfall reads as advice and gets narrated back; one
+            # that opens with the literal call gets acted on. Name the page the run is standing
+            # on - an advance names where you are, never where you are going.
+            cur = progress.get('open_now') or (flow.get('current_page') if isinstance(flow, dict) else None)
+            if cur:
+                where += (' Next call, exactly: ctt_workflow(action="page", page_id=%r) then '
+                          'ctt_workflow(action="next", page_id=%r, '
+                          'source_tool_call_ids=<ids from '
+                          'ctt_task(action="status").state.observations>).' % (cur, cur))
             where += ' ' + trigger
         elif not goal_met:
             where += (' You have not completed this task yet: read the pages this workflow '
