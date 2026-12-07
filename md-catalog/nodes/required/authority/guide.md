@@ -25,6 +25,31 @@ is unnecessary and may be refused as dangerous script execution:
 Read it back once before you move on. If the request really is one output with no ambiguity,
 three lines is a complete brief. Short is correct; missing is not.
 
+## Decide the shared convention before the first shape
+
+If the artifact has parts that must agree on a spatial or structural convention, name that
+convention in the brief, before you draw or write the first element. This is the one design
+decision that cannot be recovered later: each element you add without it is drawn against
+whatever felt local at that moment, and the result reads as inconsistent no matter how good the
+individual pieces are.
+
+Name it concretely: `straight-down plan`, `fixed isometric at 30 degrees`, `flat front elevation`,
+or for a non-visual artifact the equivalent — one schema, one naming pattern, one unit system.
+
+Then hold it. Every element takes the convention the brief names and no element picks its own.
+The specific failure to avoid is mixing a top-down ground with front-facing objects: the ground
+says you are looking down, the buildings say you are standing in front of them, and the eye
+cannot resolve which. This is measurable — a mimic arm that held one projection scored 8/10 for
+perspective consistency on all three scenes, while runs that mixed the two scored 1-3/10 and were
+graded "programmer art" despite being more detailed.
+
+For a visual artifact, also decide at the same moment which direction is "away" and make every
+path, road or connector end where it meets something, rather than stopping in open space.
+
+You do not need a page for this. You need one sentence in the brief and the discipline to reread
+it before each new element. The build page states the same rule in more detail; reading it later
+is normal, and this paragraph is what keeps the first draft from needing that page retroactively.
+
 ## The three tiers
 
 Every non-trivial plan is built in three tiers, and each one has a pass condition:
