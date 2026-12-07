@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -176,16 +177,38 @@ def main():
 
     started = time.time()
     timed_out = False
+    # `hermes.exe` in venv/Scripts is a launcher stub that spawns the real python.exe, and that
+    # grandchild inherits the stdout pipe. `subprocess.run(timeout=...)` kills only its direct
+    # child, so communicate() then blocks forever on a pipe the grandchild still holds - the arm
+    # overruns its budget and the runner itself hangs after the model process is already dead.
+    # Start it in its own process group and kill the whole tree on expiry.
+    proc = subprocess.Popen(cmd, cwd=str(work), env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, encoding='utf-8',
+                            errors='replace', start_new_session=(os.name != 'nt'),
+                            creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0))
     try:
-        proc = subprocess.run(cmd, cwd=str(work), env=env, timeout=args.budget,
-                              capture_output=True, text=True, encoding='utf-8',
-                              errors='replace')
-        rc, out, err = proc.returncode, proc.stdout, proc.stderr
-    except subprocess.TimeoutExpired as exc:
+        out, err = proc.communicate(timeout=args.budget)
+        rc = proc.returncode
+    except subprocess.TimeoutExpired:
         timed_out = True
         rc = None
-        out = (exc.stdout or '') if isinstance(exc.stdout, str) else ''
-        err = (exc.stderr or '') if isinstance(exc.stderr, str) else ''
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)],
+                           capture_output=True)
+        else:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except Exception:
+                proc.kill()
+        try:
+            out, err = proc.communicate(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            out, err = '', ''
+    if out is None:
+        out = ''
+    if err is None:
+        err = ''
     elapsed = time.time() - started
 
     (work / 'stdout.log').write_text(out or '', encoding='utf-8', errors='replace')

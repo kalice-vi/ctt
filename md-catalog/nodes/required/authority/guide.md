@@ -7,7 +7,9 @@ Read this once at the start of any substantial task.
 Write the brief before you open any other page, in every workflow, however small the request.
 This is the step that turns one line from the user into requirements someone else could check.
 
-Write it into the mission folder as `brief.md`:
+Write it into the mission folder as `brief.md`. Use your `write_file` tool for this — the
+mission brief is an ordinary file write, not a shell task, and a shell heredoc or `python -c`
+is unnecessary and may be refused as dangerous script execution:
 
 - **Deliverables** - every output the request names or needs, one line each, with the form it
   takes: file, count, format. "A landing page" is not a requirement; "one self-contained

@@ -2,6 +2,12 @@
 
 Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available and on the mission that owns the criteria.
 
+Spawn that reviewer with `delegate_task` and tell it in the goal that it is a **reader, not the
+mission owner**: it must not call `ctt_workflow`/`ctt_task`, must not advance or grade, and must
+return per-criterion verdicts with evidence only. A child inheriting this plugin otherwise answers
+with workflow status instead of a review. You — the mission owner — stamp `done-review` yourself
+from its findings; the reviewer never writes the grade.
+
 ## Inspect and gather evidence
 
 Open or run the exact artifact and record the path/handle plus the inspection tool call as observed evidence. For visual work, inspect a captured render at its real display size; reading source alone cannot establish what is visible. For other work, inspect the actual file, running behavior, or command output. Each verdict must cite observed evidence and a location: frame/region, file and line, row, or measured value. If the artifact or check could not be opened/run, mark the affected criterion `unverified`, give the reason and the condition needed to verify it. Never convert unverified to pass.

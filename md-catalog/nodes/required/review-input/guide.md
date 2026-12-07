@@ -10,6 +10,12 @@ First confirm the plan exists and has Tier 1 criteria, all tiers required by the
 
 Use an independent sub-agent that has not seen the author's reasoning, on the same mission that owns the plan. Spawn it with `delegate_task`; pass the mission ID and do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
 
+State in the delegated goal that the reviewer is a **reader, not the mission owner**: it must not
+call `ctt_workflow`/`ctt_task`, must not advance or grade anything, and must answer with the three
+finding categories only. A child that inherits this plugin will otherwise see the same walk
+notices you do and reply with workflow status instead of a review — that answer is a failed
+delegation, not a review, and it does not clear this page.
+
 Give the reviewer exactly:
 1. The user's request verbatim.
 2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
