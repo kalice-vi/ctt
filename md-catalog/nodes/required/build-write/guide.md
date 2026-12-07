@@ -7,6 +7,12 @@ Read this when you are about to write. Read `build-verify` before you claim it w
 Edit only owned files. Keep the change reviewable. Do not modify runtime authority,
 credentials or shipped catalog material during an ordinary task.
 
+The first write is the threshold this page exists for: before it, nothing has happened no
+matter how much was read or planned. Reach it with a real file-writing tool — `write_file`, a
+redirect, an editor — not with a command that states an intention. A run that reaches
+`build-verify` without one write has not built anything, and no amount of verification prose
+turns that into an artifact.
+
 ## Serve the whole request, not one label
 
 The main model executes all requested outcomes, not merely the artifact implied by one

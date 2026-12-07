@@ -5,6 +5,13 @@
 Leave observable evidence of the write and of the check. Mark an outcome unverified until its
 essential checks run — an unrun check is not a passing check.
 
+Evidence means the artifact's own bytes or output, read back from disk. A command whose only
+effect is to print a sentence about the artifact is not evidence: `python3 -c "print('x.svg
+not found')"` produces a clean exit code and no information about x.svg. Measured cost of
+reading that as evidence is high — one arm spent 25 of its 34 tool calls printing statements
+about an artifact it never wrote, and finished with zero files. If your last several calls
+only said something about the work, stop calling tools that say it and write the file.
+
 For substantial work, inspect the real consumption surface. Link a weakness to an
 observation, or record an evidence-backed no-change decision. Repair essential weakness within
 a bounded budget, and obtain a fresh observation of changed bytes before claiming a
