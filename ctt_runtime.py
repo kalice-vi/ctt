@@ -214,6 +214,13 @@ ADOPT_FIELDS = ("evidence", "progress", "plan", "next_action", "constraints",
 ADOPT_VERIFICATION_KEYS = ("checks", "gaps")
 
 MAX_STR = 1200
+# How deep _scrub walks before it gives up and writes a marker. It has to clear the nesting a
+# legitimate checkpoint arrives in - args.calls[0].arguments.payload.plan.criteria[n].statement
+# is depth nine - or a plan arrives as a list of empty dicts and the merge records nothing.
+# At eight, three measured missions stored `criteria: 0` while carrying four to six graded
+# criteria. Secret discovery walks its own unbounded path, so this ceiling is not the redaction
+# boundary; do not lower it back without re-checking that plans still survive.
+MAX_SCRUB_DEPTH = 32
 MAX_LIST = 200
 
 def _live_origins(state):
@@ -540,7 +547,7 @@ def _scrub(value, known_secrets, *, depth=0):
     # runs its own unbounded walk (_discover_secrets) and does not depend on this ceiling, so
     # raising it here does not weaken redaction; a sensitive key is still replaced wherever it
     # sits, it is only deep ordinary text that now survives.
-    if depth > 32:
+    if depth > MAX_SCRUB_DEPTH:
         return "[truncated:depth]"
     if isinstance(value, dict):
         out = {}
@@ -593,7 +600,7 @@ def _scrub_provenance_id(value, known_secrets, *, depth):
     # payload, and cutting them at depth eight replaced the tool_call_id the walk needs to
     # accept an advance with a marker string, so a correct id read as an id this mission never
     # observed.
-    if depth > 32:
+    if depth > MAX_SCRUB_DEPTH:
         return '[truncated:depth]'
     if _OPAQUE_TOOL_ID.fullmatch(value):
         # A bare 16-digit suffix is a possible PAN, but only canonical host

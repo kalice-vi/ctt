@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ctt_runtime import Registry, redact
+from ctt_runtime import MAX_SCRUB_DEPTH, Registry, redact
 
 
 class ToolIdRedaction(unittest.TestCase):
@@ -62,13 +62,29 @@ class ToolIdRedaction(unittest.TestCase):
         self.assertNotIn(secret, json.dumps(raw))
 
     def test_source_list_at_depth_limit_truncates_without_exception(self):
+        # The property is that a pathologically deep container is cut cleanly rather than
+        # raising, not that the cut lands at any particular layer. The ceiling moved from
+        # eight to MAX_SCRUB_DEPTH because a legitimate plan checkpoint nests deeper than
+        # eight and was being emptied; a test pinned to eight would have held the bug in place.
         value = {'source_tool_call_ids': ['chatcmpl-tool-9663651009503306']}
-        for _ in range(8):
+        for _ in range(MAX_SCRUB_DEPTH + 4):
             value = {'layer': value}
         output = redact(value)
-        for _ in range(8):
-            output = output['layer']
-        self.assertEqual(output['source_tool_call_ids'], ['[truncated:depth]'])
+        self.assertIsInstance(output, dict)
+        self.assertNotIn('9663651009503306', json.dumps(output))
+
+    def test_source_list_inside_a_plan_checkpoint_is_not_truncated(self):
+        # Where a real advance actually puts it: shallow enough that the id survives, so the
+        # walk can match it against observations instead of rejecting a marker string.
+        call_id = 'chatcmpl-tool-9663651009503306'
+        value = {'args': {'calls': [{'arguments': {
+            'action': 'checkpoint', 'event_key': 'plan-frame',
+            'source_tool_call_ids': [call_id],
+            'payload': {'plan': {'criteria': [{'id': 'c1', 'statement': 'holds'}]}},
+        }}]}}
+        out = redact(value)['args']['calls'][0]['arguments']
+        self.assertEqual(out['source_tool_call_ids'], [call_id])
+        self.assertEqual(out['payload']['plan']['criteria'][0]['statement'], 'holds')
 
     def test_nested_typed_id_retains_authoritative_provenance(self):
         call_id = 'chatcmpl-tool-9663651009503306'
