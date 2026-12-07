@@ -560,18 +560,18 @@ def register(ctx):
         info=f"CTT runtime task {state['mission_id']}; state {state['state_path']}; checkpoint {state.get('checkpoint_version',0)}; current step {state.get('current_step_file','')}. Read and use this state at gate/continue; ctt_task(action=status) resolves it."+_open_page(state)
         return {'context':(content+'\n' if is_first_turn else '')+info+extra}
     def child(child_session_id=None,parent_session_id=None,child_goal=None,child_subagent_id=None,**kw):
-        # A delegated reader is not the mission owner. Every `delegate_task` child used to get a
-        # mission of its own here, and because a child inherits this plugin it then received the
-        # same walk notice the parent gets and answered with workflow status instead of the work
-        # it was delegated. Three pelican rounds failed the input review exactly this way: the
-        # reviewer was spawned "to review mission <id>", got a mission of its own, could not see
-        # the parent's artifact, and returned an abstention. The review guide already tells the
-        # parent to declare the child a reader that must not call ctt_workflow or ctt_task; the
-        # plugin must not hand it the means to do otherwise. Genuine child work still begins its
-        # own mission - by calling ctt_task(action="begin") itself, which is an explicit act by
-        # the child, not something granted by being spawned.
-        readers.add(str(child_session_id)) if child_session_id else None
-        return None
+        # A delegated child keeps an isolated mission of its own - that is the point of tracking
+        # it - but it must not be treated as an owner of the parent's workflow. A child inherits
+        # this plugin, so it received the same walk notice the parent gets and answered with
+        # workflow status instead of the work it was delegated: three pelican rounds failed the
+        # input review exactly this way, each spending the full budget to report that it could
+        # not see the artifact. Marking the session a delegate lets `pre` hand it a boundary
+        # instead of a page. Its mission, and any work it records there, still stands.
+        if child_session_id and str(child_session_id)!=str(parent_session_id) and goal_text(child_goal) and load_hot('ctt_policy').admission(child_goal)['admit']:
+            state=registry().ensure(str(child_session_id),goal_text(child_goal),'child:'+str(child_subagent_id or child_session_id),parent_session_id=parent_session_id or '')
+            registry().record_intake(state['mission_id'],child_goal)
+            registry().enable_pyramid(state['mission_id'])
+            readers.add(str(child_session_id))
     def intent(session_id=None,task_id=None,tool_name=None,args=None,tool_call_id=None,**kw):
         # Recheck at execution: accepted human steering clears a machinery origin.
         origin, available = public_origin()

@@ -41,6 +41,13 @@ ctt_task(action="checkpoint", mission_id="<mission id>", event_key="plan-frame",
 
 Read back the checkpoint. Confirm criteria are present, include Tier 1 and Tier 2, and each has `observable` and `evidence`; repair the write if not. Keep the plan in mission state, not only in prose.
 
+The checkpoint call you just made is the evidence that clears this page, and `next` is refused without
+its id. Get the id from `ctt_task(action="status")`: read `state.observations`, take the entry whose
+`tool_name` is `ctt_task` and whose arguments carry this checkpoint's `event_key`, and pass its
+`tool_call_id`. Copy the id exactly; an id this mission never observed is rejected and the advance
+does not happen. Do not paste an id that already advanced an earlier page, and do not call `next`
+with an empty list - an empty list says the page was read and not acted on.
+
 ## Input-review handoff
 
 Before building, give an independent input reviewer the user's request verbatim, the plan as written (`core`, `frame`, `relations`, and Tier 1/Tier 2 criteria), and the explicit policy statement—nothing else. The reviewer cannot read mission state, so paste that material into the delegated goal; a goal naming only the mission ID returns an abstention. The reviewer must identify fix, redundant, or missing criteria and any plan step that cannot produce its claimed outcome. Use a fresh independent reviewer for each loop; record the review in `plan.review_loops.input`. Apply fixes, remove redundancy, and add missing coverage before proceeding. If independence is genuinely unavailable, record that honestly as self-assessed and unapproved; do not imply an independent pass.

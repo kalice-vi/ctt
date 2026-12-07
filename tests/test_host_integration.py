@@ -36,6 +36,18 @@ class HostIntegration(unittest.TestCase):
         self.run_hook();self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Build a stopwatch',child_subagent_id='child-a')
         paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),2)
         states=[json.loads(p.read_text()) for p in paths];self.assertEqual({s['session_id'] for s in states},{'s','child'})
+    def test_delegated_child_is_told_its_boundary_not_the_parents_page(self):
+        # A reviewer spawned with delegate_task inherits this plugin. If it is handed the parent's
+        # open page it answers with workflow status instead of a review - the abstention that
+        # failed three pelican input reviews. It must also still get a mission of its own.
+        self.run_hook()
+        self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Review this plan',child_subagent_id='child-a')
+        out=self.ctx.hooks['pre_llm_call'](session_id='child',user_message='Review the plan',conversation_history=[],is_first_turn=True,turn_id='t2',task_id='host-child')
+        text=out['context']
+        self.assertIn('independent reader',text)
+        self.assertIn('Do not call ctt_workflow',text)
+        self.assertNotIn('is open at page',text)
+        self.assertNotIn('Still to read',text)
     def test_post_tool_observer_checkpoints_automatically(self):
         self.run_hook();paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),1);before=json.loads(paths[0].read_text())
         self.ctx.hooks['post_tool_call'](session_id='s',task_id='host-s',tool_name='write_file',args={'path':'app.py'},result={'verified':True},tool_call_id='call-1',status='ok')
