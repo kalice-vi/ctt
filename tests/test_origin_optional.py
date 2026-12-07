@@ -41,7 +41,11 @@ class OptionalOrigin(unittest.TestCase):
         out = self.pre()
         self.assertNotEqual(out.get('action'), 'block')
         self.assertIn('CTT runtime task', out['context'])
-        self.assertEqual(len(self.ctx.hooks), 5)
+        # six hooks, not five: `pre_verify` is the stop-time continuation that keeps an
+        # approved walk moving instead of waiting for a nudge, and it is a real Hermes hook
+        # (agent/shell_hooks.py parses it). The count assertion lagged behind that addition.
+        self.assertEqual(len(self.ctx.hooks), 6)
+        self.assertIn('pre_verify', self.ctx.hooks)
         self.assertEqual(set(self.ctx.tools), {'ctt_task', 'ctt_context', 'ctt_workflow'})
 
     def test_missing_api_tracks_mutation_and_observed_result(self):
