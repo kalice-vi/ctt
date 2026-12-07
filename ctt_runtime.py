@@ -2672,6 +2672,12 @@ def goal_progress(state, page=None):
         'remaining': steps[steps.index(page) + 1:] if page in steps else [],
         'pages_read': len(opened), 'pages_total': total_pages, 'pages_done': pages_done,
         'open_now': page or (flow.get('current_page') or ''),
+        # Whether the page the cursor stands on has already been read. next() delivers the
+        # following page's body in the same response and now records the read, so the notice
+        # must stop ordering a page() call for text the model is already holding - round34
+        # spent a whole extra round-trip per page obeying that order (authority read at
+        # 04:53:29, body delivered again at 04:55:40, advance at 04:55:48).
+        'open_read': bool(page) and str(page) in opened,
         'tier1': len(t1), 'tier1_met': len(t1_done),
         'tier1_open': [str(c.get('id')) for c in t1 if not is_done(c)][:8],
         'tier1_complete': tier1_complete,
@@ -2715,12 +2721,25 @@ def goal_progress(state, page=None):
         # A nudge that only names the shortfall is re-read as advice and narrated back; the
         # literal call is what a stopped run acts on. It names the page the run stands on,
         # because an advance names where you are, never where you are going.
+        # A nudge that only names the shortfall is re-read as advice and narrated back; the
+        # literal call is what a stopped run acts on. It names the page the run stands on,
+        # because an advance names where you are, never where you are going. The action differs
+        # by whether the body is already in hand: telling a run to page() a page next() just
+        # delivered made round34 fetch every page twice (authority at 04:53:29, the same bytes
+        # again at 04:55:40).
         if page:
-            out['trigger'] = (
-                'Next call, exactly: ctt_workflow(action="page", page_id=%r) then '
-                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
-                'ctt_task(action="status").state.observations>). %s'
-                % (page, page, out['trigger']))
+            if out.get('open_read'):
+                out['trigger'] = (
+                    'Next call, exactly: ctt_workflow(action="next", page_id=%r, '
+                    'source_tool_call_ids=<ids from '
+                    'ctt_task(action="status").state.observations>). %s'
+                    % (page, out['trigger']))
+            else:
+                out['trigger'] = (
+                    'Next call, exactly: ctt_workflow(action="page", page_id=%r) then '
+                    'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
+                    'ctt_task(action="status").state.observations>). %s'
+                    % (page, page, out['trigger']))
     return out
 
 
@@ -2775,11 +2794,15 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
             # that opens with the literal call gets acted on. Name the page the run is standing
             # on - an advance names where you are, never where you are going.
             cur = progress.get('open_now') or (flow.get('current_page') if isinstance(flow, dict) else None)
-            if cur:
-                where += (' Next call, exactly: ctt_workflow(action="page", page_id=%r) then '
-                          'ctt_workflow(action="next", page_id=%r, '
-                          'source_tool_call_ids=<ids from '
-                          'ctt_task(action="status").state.observations>).' % (cur, cur))
+            already = bool(progress.get('open_read'))
+            if cur and already:
+                # Body in hand: the advance alone finishes this page. No call is emitted here -
+                # progress['trigger'] already names it, and printing the same command twice made
+                # round34's note 2.7KB of which 200 bytes were the duplicate.
+                pass
+            elif cur:
+                where += (' This page is not read yet, so fetch it before moving on: '
+                          'ctt_workflow(action="page", page_id=%r).' % (cur,))
             where += ' ' + trigger
         elif not goal_met:
             where += (' You have not completed this task yet: read the pages this workflow '
@@ -2792,15 +2815,27 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
     if isinstance(progress, dict) and progress:
         nxt = progress.get('next') or (progress.get('remaining') or [None])[0]
     if nxt:
-        move = (" Next page: %r. Clear this one first: ctt_workflow(action=\"page\", page_id=%r), "
-                "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids copied from "
-                "ctt_task(action=\"status\").state.observations>) - the next page is what follows, so "
-                "an advance names where you are, not where you are going." % (nxt, page, page))
+        if progress.get('open_read'):
+            move = (" Next page: %r, and this page is already read, so advance: "
+                    "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids from "
+                    "ctt_task(action=\"status\").state.observations>)."
+                    % (nxt, page))
+        else:
+            move = (" Next page: %r. Clear this one first: ctt_workflow(action=\"page\", page_id=%r), "
+                    "then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids copied from "
+                    "ctt_task(action=\"status\").state.observations>) - the next page is what follows, so "
+                    "an advance names where you are, not where you are going." % (nxt, page, page))
     elif isinstance(progress, dict) and progress:
-        move = (" This is the last page. Nothing follows it: ctt_workflow(action=\"page\", "
-                "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids "
-                "copied from ctt_task(action=\"status\").state.observations>) closes the walk."
-                % (page, page))
+        if progress.get('open_read'):
+            move = (" Last page, already read: ctt_workflow(action=\"next\", page_id=%r, "
+                    "source_tool_call_ids=<ids from "
+                    "ctt_task(action=\"status\").state.observations>) closes the walk."
+                    % (page,))
+        else:
+            move = (" This is the last page. Nothing follows it: ctt_workflow(action=\"page\", "
+                    "page_id=%r) then ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids "
+                    "copied from ctt_task(action=\"status\").state.observations>) closes the walk."
+                    % (page, page))
     else:
         move = (" Clear it, then advance: ctt_workflow(action=\"page\", page_id=%r), then "
                 "ctt_workflow(action=\"next\", page_id=%r, source_tool_call_ids=<ids copied from "

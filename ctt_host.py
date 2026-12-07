@@ -642,10 +642,9 @@ def register(ctx):
             head = head[:cut].rstrip()
         if len(head) > 300:
             head = head[:297].rstrip() + '...'
-        tail = (' Clear it with ctt_workflow(action="page", page_id=%r) then '
-                'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
+        tail = (' Go on with ctt_workflow(action="next", page_id=%r, source_tool_call_ids=<ids from '
                 'ctt_task(action="status").state.observations>). Nothing is blocked.'
-                % (page, page)) if page else \
+                % (page,)) if page else \
                ' Clear it with ctt_workflow(action="page"); nothing is blocked.'
         return head + tail
 
