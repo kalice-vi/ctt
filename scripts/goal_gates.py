@@ -116,10 +116,61 @@ def _delegation_exists(delegation_id: str, work: Path) -> bool:
     return False
 
 
+SCHEMA_PATH = Path(__file__).resolve().parent / "reviewers.schema.json"
+
+
+def validate_reviewers(record: dict) -> list[str]:
+    """Check reviewers.json against its schema, without a jsonschema dependency.
+
+    The schema is the contract; this function is the part that is executed. It is deliberately
+    narrow - it checks what the gate needs to trust, and it does not pretend to be a general
+    validator, because a half-implemented general validator is worse than a documented narrow one.
+    """
+    problems: list[str] = []
+    if not isinstance(record, dict):
+        return ["reviewers.json is not an object"]
+    for slot in ("input", "output"):
+        block = record.get(slot)
+        if not isinstance(block, dict):
+            problems.append("%s: missing" % slot)
+            continue
+        extra = set(block) - {"reviewer", "delegation_id", "criteria_review", "grades"}
+        if extra:
+            problems.append("%s: unexpected keys %s" % (slot, sorted(extra)))
+        if not str(block.get("reviewer") or "").strip():
+            problems.append("%s.reviewer: empty" % slot)
+        if not re.fullmatch(r"deleg_[0-9a-f]+", str(block.get("delegation_id") or "")):
+            problems.append("%s.delegation_id: not a delegation id" % slot)
+        if slot == "input":
+            crit = block.get("criteria_review")
+            if not isinstance(crit, dict) or not crit.get("criteria"):
+                problems.append("input.criteria_review.criteria: missing or empty")
+        else:
+            grades = block.get("grades")
+            if not isinstance(grades, list) or not grades:
+                problems.append("output.grades: missing or empty")
+                continue
+            for i, grade in enumerate(grades):
+                if not isinstance(grade, dict):
+                    problems.append("output.grades[%d]: not an object" % i)
+                    continue
+                if not str(grade.get("id") or "").strip():
+                    problems.append("output.grades[%d].id: empty" % i)
+                if grade.get("verdict") not in ("met", "failed", "unverified"):
+                    problems.append("output.grades[%d].verdict: %r is not a verdict"
+                                    % (i, grade.get("verdict")))
+                if not str(grade.get("evidence") or "").strip():
+                    problems.append("output.grades[%d].evidence: empty" % i)
+    return problems
+
+
 def gate_reviewers(work: Path) -> tuple[bool, str]:
     """The verdicts were produced by separate agents, and there were two of them."""
     reviewers = _load(work / "reviewers.json")
-    problems = []
+    problems = validate_reviewers(reviewers)
+    if problems:
+        return False, ("reviewers.json does not match scripts/reviewers.schema.json: "
+                       + "; ".join(problems))
     for slot, needed in (("input", "criteria_review"), ("output", "grades")):
         block = reviewers.get(slot) or {}
         if not block:

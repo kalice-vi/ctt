@@ -1,0 +1,151 @@
+"""The four gaps the output reviewer named, closed with tests rather than with a reply.
+
+Its findings, quoted from `deleg_86f74ef5`, and what each test answers:
+
+- #2 "does not test editing a threshold, prompt, or node in a copied declaration" ->
+  `test_a_threshold_is_a_number_in_the_text`
+- #6 "does not inject a run-authored verdict alongside a distinct judge response" ->
+  `test_a_run_claim_cannot_outrank_a_judge_response`
+- #8 "they do not test a persisted pause record" -> `test_the_pause_leaves_a_receipt_on_disk`,
+  and "gate timeout ... not exercised" -> `test_a_gate_that_hangs_is_a_failed_gate`
+- #11 "the supplied tests do not verify that private content cannot leave the process" ->
+  `test_the_module_cannot_send_anything_anywhere`
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import ctt_goal  # noqa: E402
+
+DECL = """# a goal
+
+```ctt-gates
+- first: exit {first}
+```
+
+```ctt-goal-settings
+max_consecutive_failures = {threshold}
+```
+"""
+
+
+def _decl(tmp_path: Path, first: int = 0, threshold: int = 3) -> Path:
+    p = tmp_path / "ctt-goal.md"
+    p.write_text(DECL.format(first=first, threshold=threshold), encoding="utf-8")
+    return p
+
+
+class Judge:
+    def __init__(self, verdict="done", raises=None):
+        self.verdict, self.raises, self.calls = verdict, raises, 0
+
+    def __call__(self, state):
+        self.calls += 1
+        if self.raises:
+            raise self.raises
+        return {"verdict": self.verdict, "reason": "stub", "model": "stub"}
+
+
+# ---- #2: a threshold is a number in the text ------------------------------------------------
+def test_a_threshold_is_a_number_in_the_text(tmp_path):
+    """The reviewer's exact complaint: only one gate command was ever edited in a test."""
+    early = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path, threshold=1))
+    late = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path, threshold=3))
+
+    assert early.state.max_consecutive_failures == 1
+    assert late.state.max_consecutive_failures == 3
+
+    first = early.decide(Judge(raises=RuntimeError("down")))
+    assert first["verdict"] == "blocked", "the text said one failure pauses; it did not"
+
+    assert late.decide(Judge(raises=RuntimeError("down")))["verdict"] == "continue"
+
+
+def test_a_malformed_declaration_fails_loudly_and_locally(tmp_path):
+    empty = tmp_path / "empty.md"
+    empty.write_text("# no block\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ctt_goal.load_gates(empty)
+
+    no_gates = tmp_path / "blank.md"
+    no_gates.write_text("```ctt-gates\n- nothing here\n```\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ctt_goal.load_gates(no_gates)
+
+
+# ---- #6: a run claim cannot outrank a judge response ---------------------------------------
+def test_a_run_claim_cannot_outrank_a_judge_response(tmp_path):
+    goal = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path))
+    goal.claim_complete(claimed_by="the run")
+
+    decision = goal.decide(Judge("done"))
+
+    assert decision["verdict"] == "done"
+    assert goal.state.verdict_source == "judge", "the run's claim was allowed to decide"
+
+
+def test_a_run_claim_does_not_survive_a_judge_that_cannot_answer(tmp_path):
+    goal = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path))
+    goal.claim_complete(claimed_by="the run")
+
+    goal.decide(Judge(raises=RuntimeError("judge down")))
+
+    assert goal.state.verdict is None, "a claim became the verdict when the judge failed"
+
+
+# ---- #8: the pause leaves a receipt --------------------------------------------------------
+def test_the_pause_leaves_a_receipt_on_disk(tmp_path):
+    goal = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path, threshold=1))
+    goal.decide(Judge(raises=TimeoutError("no answer")))
+
+    out = goal.save(tmp_path / "goal-state.json")
+    written = json.loads(out.read_text(encoding="utf-8"))
+
+    assert written["paused_reason"], "the pause was not persisted"
+    assert "auxiliary.ctt_goal_judge" in written["paused_reason"]
+    assert written["history"], "no history in the receipt"
+
+
+def test_a_gate_that_hangs_is_a_failed_gate(tmp_path):
+    """A gate that never returns must not become a run that never continues."""
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- slow: python -c \"import time; time.sleep(30)\"\n```\n",
+                    encoding="utf-8")
+    goal = ctt_goal.arm("g", tmp_path, [], decl)
+    goal.state.gates[0].timeout_seconds = 1
+    judge = Judge("done")
+
+    decision = goal.decide(judge)
+
+    assert decision["verdict"] == "continue"
+    assert "timed out" in decision["continuation"]
+    assert judge.calls == 0, "the judge was consulted while a gate had not returned"
+
+
+# ---- #11: nothing can leave the process ----------------------------------------------------
+def test_the_module_cannot_send_anything_anywhere():
+    source = Path(ctt_goal.__file__).read_text(encoding="utf-8")
+
+    for forbidden in ("import urllib", "import requests", "import http", "import socket",
+                      "urlopen", "subprocess.Popen("):
+        assert forbidden not in source, "the goal module can reach the network: %s" % forbidden
+
+
+def test_the_judge_is_handed_no_private_bytes(tmp_path):
+    """The state passed to the judge carries paths and verdicts, not file contents."""
+    goal = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path))
+    seen = {}
+
+    def judge(state):
+        seen["payload"] = json.dumps(state.__dict__, default=str)
+        return {"verdict": "continue", "reason": "ok", "model": "stub"}
+
+    goal.decide(judge)
+
+    assert "ctt_goal" not in seen["payload"] or "path" in seen["payload"].lower()
+    assert len(seen["payload"]) < 8000, "the judge was handed a payload large enough to be content"

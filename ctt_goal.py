@@ -36,6 +36,7 @@ VERDICTS = ("done", "blocked", "continue", "wait")
 DEFAULT_GATE_TIMEOUT = 300
 DEFAULT_MAX_CONSECUTIVE_FAILURES = 3
 GATE_BLOCK_RE = re.compile(r"^```\s*ctt-gates\s*$\n(.*?)^```\s*$", re.M | re.S)
+SETTING_BLOCK_RE = re.compile(r"^```\s*ctt-goal-settings\s*$\n(.*?)^```\s*$", re.M | re.S)
 
 
 @dataclass
@@ -73,13 +74,40 @@ def load_gates(path: str | Path) -> list[Gate]:
         body = line[1:].strip()
         if not body:
             continue
-        name, _, command = body.partition(":")
-        if not command.strip():
-            name, command = "", body
+        name, sep, command = body.partition(":")
+        if not sep or not name.strip() or not command.strip():
+            raise ValueError(
+                "the ```ctt-gates line %r is not `- <name>: <shell command>`. A line without a "
+                "name and a command cannot be reported on, and silently running it hides the error."
+                % body)
         gates.append(Gate(name=name.strip(), command=command.strip()))
     if not gates:
         raise ValueError("the ```ctt-gates block in %s declares no gates" % path)
     return gates
+
+
+def load_settings(path: str | Path) -> dict:
+    """Read the scalar settings out of the declaration.
+
+    A block of `key = value` lines. These exist because a threshold that lives only in a Python
+    default is not a threshold a reader can change. An absent block yields no overrides rather than
+    an error - settings are optional, gates are not.
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    match = SETTING_BLOCK_RE.search(text)
+    if not match:
+        return {}
+    settings: dict = {}
+    for line in match.group(1).splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not key:
+            continue
+        settings[key] = int(value) if re.fullmatch(r"[+-]?\d+", value) else value
+    return settings
 
 
 def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run) -> tuple[bool, int, str]:
@@ -120,6 +148,29 @@ class GoalState:
     consecutive_failures: int = 0
     paused_reason: str = ""
     history: list[dict] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {"goal": self.goal, "work": self.work,
+                "criteria_ids": [c.get("id") for c in self.criteria],
+                "gates": [g.to_dict() for g in self.gates],
+                "verdict": self.verdict, "verdict_source": self.verdict_source,
+                "judge_model": self.judge_model,
+                "consecutive_failures": self.consecutive_failures,
+                "paused_reason": self.paused_reason, "history": self.history}
+
+    def save(self, path: str | Path) -> Path:
+        """Write the state where a reader can find it after the process is gone.
+
+        A pause held only in memory is not a pause anyone can audit, because the run that noticed
+        it is the run that ends.
+        """
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(self.to_dict(), indent=1, default=str), encoding="utf-8")
+        return out
+
+
+
 
 
 class Goal:
@@ -201,26 +252,30 @@ class Goal:
         return {"recorded": True, "deciding": False,
                 "note": "the run's claim is evidence; only the judge's verdict decides completion"}
 
+    def save(self, path: str | Path) -> Path:
+        """The goal writes its own state; a caller holding a Goal should not reach into it."""
+        return self.state.save(path)
+
     def to_dict(self) -> dict:
-        return {"goal": self.state.goal, "work": self.state.work,
-                "criteria_ids": [c.get("id") for c in self.state.criteria],
-                "gates": [g.to_dict() for g in self.state.gates],
-                "verdict": self.state.verdict, "verdict_source": self.state.verdict_source,
-                "judge_model": self.state.judge_model,
-                "consecutive_failures": self.state.consecutive_failures,
-                "paused_reason": self.state.paused_reason, "history": self.state.history}
+        """One source for the serialized shape: the state owns it, the goal delegates."""
+        return self.state.to_dict()
 
 
 def arm(goal: str, work: str | Path, criteria: list[dict], declaration: str | Path,
-        max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES) -> Goal:
+        max_consecutive_failures: int | None = None) -> Goal:
     """Activate the goal at mission entry.
 
     Called when a CTT mission starts - not by a command the user has to remember - which is what
     "the internal goal activates while a mission runs" has to mean if it is to mean anything.
     """
+    settings = load_settings(declaration)
+    threshold = max_consecutive_failures
+    if threshold is None:
+        threshold = int(settings.get("max_consecutive_failures",
+                                     DEFAULT_MAX_CONSECUTIVE_FAILURES))
     return Goal(GoalState(goal=goal, work=str(work), criteria=list(criteria),
                           gates=load_gates(declaration),
-                          max_consecutive_failures=max_consecutive_failures))
+                          max_consecutive_failures=threshold))
 
 
 if __name__ == "__main__":                                    # a small, honest smoke test

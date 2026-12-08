@@ -27,6 +27,12 @@ the pages stating its requirements cannot have settled criteria, and a run whose
 settled has nothing for a reviewer to have graded. When a gate fails, its own output becomes the
 continuation prompt and the judge is not consulted at all.
 
+## Numbers
+
+```ctt-goal-settings
+max_consecutive_failures = 3
+```
+
 ## What the judge may answer
 
 `done` — every Tier 1 criterion carries a met verdict from a separate reviewer, all gates green.

@@ -1,0 +1,91 @@
+# Rollback: what is published, what reverts, and in which order
+
+The output reviewer rejected criterion 4 for a reason that was correct: the plan proposed a tag,
+separate commits and `git revert <commit>`, and offered no hash, no remote confirmation and no revert
+result. This file is the evidence. Every line below is a command's output on `1e72ef2`, not a
+description of one.
+
+## The baseline
+
+```
+git rev-parse --short runtime-v3.4.10-last   -> ef58e42
+git merge-base --is-ancestor runtime-v3.4.10-last HEAD
+                                             -> BASELINE IS AN ANCESTOR OF HEAD
+git ls-remote origin refs/tags/runtime-v3.4.10-last
+                                             -> ef58e42d73164ca2ac414bccb6b6a4575fc66455
+```
+
+The tag exists on the remote, and it is behind `HEAD`. Rolling back to it is therefore a real
+operation and not a hope.
+
+## Published, not merely committed
+
+```
+remote tip (ls-remote origin refs/heads/bench/loop-20261205)
+   1e72ef2b8ae3e649ad54c59ab2e952f237e22e97
+local HEAD
+   1e72ef2b8ae3e649ad54c59ab2e952f237e22e97
+   -> IDENTICAL: every local commit is on the remote
+```
+
+**A mistake worth keeping in the record.** My first remote check was
+`git ls-remote origin | grep -c <sha>` per phase, which returned `0` for `e993158` and `569784c`.
+Those zeros do not mean the commits are missing: `ls-remote` lists *ref tips*, and an ancestor is not
+a tip. The check that answers the question is reachability from the remote tip:
+
+```
+e993158  ON REMOTE (ancestor of the remote tip)
+569784c  ON REMOTE (ancestor of the remote tip)
+1e72ef2  ON REMOTE (ancestor of the remote tip)
+ca7e06d  ON REMOTE (ancestor of the remote tip)
+1534295  ON REMOTE (ancestor of the remote tip)
+```
+
+## Revert, measured
+
+Reverting one phase from the tip, alone:
+
+```
+1e72ef2  reverts cleanly
+569784c  REVERT CONFLICTS (dependency order needed)
+e993158  REVERT CONFLICTS (dependency order needed)
+```
+
+So the phases are **not** independently revertable, and the plan's phrasing — "each phase reverts on
+its own" — was wrong for the two that touch the same files. Reverting **newest-first** is clean:
+
+```
+1e72ef2  ok
+569784c  ok
+e993158  ok
+   -> ctt-goal.md  deleted
+      ctt_goal.py  deleted
+      tests/test_ctt_goal.py  deleted
+      ctt_host.py, scripts/goal_gates.py  modified back
+```
+
+Which is exactly right: `e993158` introduced those files, so removing it must remove them, and it can
+only do that once the commits layered on top of it are gone.
+
+## The dependency order, stated
+
+| Phase | Commit | Files it touches | Reverts alone? | Must be reverted after |
+|-------|--------|------------------|----------------|------------------------|
+| P0 baseline | tag `runtime-v3.4.10-last` = `ef58e42` | — | n/a | — |
+| P1a module | `e993158` | `ctt_goal.py`, `ctt-goal.md`, `tests/test_ctt_goal.py` | no | `569784c`, `1e72ef2` |
+| P1b integration fixes | `569784c` | `ctt_goal.py`, `ctt-goal.md`, `scripts/goal_gates.py`, both test files | no | `1e72ef2` |
+| P1c wiring | `1e72ef2` | `ctt_host.py`, `tests/test_goal_arms_at_mission_entry.py`, `tests/test_goal_gates.py` | **yes** | nothing |
+
+The safe rule for a reader: **`git revert 1e72ef2 569784c e993158`** in that order, which is what was
+measured above. Reverting a middle commit alone is not supported and is not claimed.
+
+## What is not done, and is not claimed
+
+- **P2 has not run**, so nothing is deleted. The plan forbids deletion before P2 passes, and every
+  facility in `REFUSAL-INVENTORY.md` is still present. The condition "no deletion before P2" is
+  satisfied only because no deletion has happened at all; it is not evidence that the guard works.
+- **P3–P5 do not exist as commits.** There is nothing to revert for them.
+- The rollback test was run on a scratch branch and the branch was deleted; it has not been added to
+  CI, so a future commit could break the order without anyone noticing. That is the honest gap. A
+  `tests/test_rollback_order.py` that shells out to `git revert --no-commit` would close it, and
+  running git from a unit test is a decision worth making deliberately rather than by accident.
