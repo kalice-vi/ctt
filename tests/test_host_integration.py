@@ -61,6 +61,19 @@ class HostIntegration(unittest.TestCase):
         self.assertIn('Return the review itself',text)
         self.assertNotIn('is open at page',text)
         self.assertNotIn('Still to read',text)
+    def test_the_reader_boundary_permits_judging_and_forbids_only_recording(self):
+        # Round 64's pelican reviewer abstained with "identifies this session as an independent
+        # reader and disallows advancing or grading a workflow" - a paraphrase of the boundary's
+        # "do not record grades in CTT state". Reading "do not record" as "may not grade" cost the
+        # run its output review and, with the delegation cap, its whole goal. The boundary must
+        # say what the reader is for before it says what it may not do.
+        self.run_hook()
+        self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Grade these criteria',child_subagent_id='child-a')
+        text=self.ctx.hooks['pre_llm_call'](session_id='child',user_message='Grade these criteria',conversation_history=[],is_first_turn=True,turn_id='t2',task_id='host-child')['context']
+        self.assertIn('judging the material you were handed is expected',text)
+        self.assertIn('The boundary is about writing, not about judging',text)
+        self.assertIn('nothing here forbids concluding, only recording',text)
+        self.assertNotIn('do not record grades in CTT state. Return the review itself as your reply text - the findings',text)
     def test_post_tool_observer_checkpoints_automatically(self):
         self.run_hook();paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),1);before=json.loads(paths[0].read_text())
         self.ctx.hooks['post_tool_call'](session_id='s',task_id='host-s',tool_name='write_file',args={'path':'app.py'},result={'verified':True},tool_call_id='call-1',status='ok')

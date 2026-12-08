@@ -488,14 +488,14 @@ def register(ctx):
             # stopped on and would report that status instead of reviewing - the abstention
             # that failed three pelican input reviews. Return the boundary explicitly so the
             # child cannot mistake silence for permission to begin a mission of its own.
-            return {'context':'CTT: this session was spawned as an independent reader. The delegating agent owns the mission, so do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not record grades in CTT state. Return the review itself as your reply text - the findings, the corrections, and what is missing. Answering with the review is exactly what is asked of you; only writing it into mission state is not yours to do.'}
+            return {'context':'CTT: this session was spawned as an independent reader. Reviewing is what you are for: judging the material you were handed is expected, give a verdict per criterion if that is what was asked, plus the corrections and the gaps you found. Return the review itself as your reply text - that reply is the product. The boundary is about writing, not about judging: do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not write grades into CTT state, because the delegating agent records them. A reader that declines to judge because it is a reader has misread this - nothing here forbids concluding, only recording.'}
         _reader_state=registry().resolve(session_id=str(session_id),host_task_id=task_id or '')
         if _reader_state and (_reader_state.get('delegate_reader') or {}).get('reader'):
             # The child runs in its own process, so the in-process `readers` set above is empty
             # there. The durable flag is what actually reaches it; without this branch a spawned
             # reviewer re-ran selection and held a page of its own instead of reviewing.
             readers.add(str(session_id))
-            return {'context':'CTT: this session was spawned as an independent reader. The delegating agent owns the mission, so do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not record grades in CTT state. Return the review itself as your reply text - the findings, the corrections, and what is missing. Answering with the review is exactly what is asked of you; only writing it into mission state is not yours to do.'}
+            return {'context':'CTT: this session was spawned as an independent reader. Reviewing is what you are for: judging the material you were handed is expected, give a verdict per criterion if that is what was asked, plus the corrections and the gaps you found. Return the review itself as your reply text - that reply is the product. The boundary is about writing, not about judging: do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not write grades into CTT state, because the delegating agent records them. A reader that declines to judge because it is a reader has misread this - nothing here forbids concluding, only recording.'}
         if _reader_state and str(_reader_state.get('parent_session_id') or '').strip():
             # The delegacy marker that is already durable: `ensure` records parent_session_id
             # for every spawned child, so a mission that has one is a delegate by construction.
@@ -504,7 +504,7 @@ def register(ctx):
             # creative-asset's full 11-page walk from `authority` to `workflow-audit` while the
             # mission that spawned it waited, which is the failure this branch removes.
             readers.add(str(session_id))
-            return {'context':'CTT: this session was spawned as an independent reader. The delegating agent owns the mission, so do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not record grades in CTT state. Return the review itself as your reply text - the findings, the corrections, and what is missing. Answering with the review is exactly what is asked of you; only writing it into mission state is not yours to do.'}
+            return {'context':'CTT: this session was spawned as an independent reader. Reviewing is what you are for: judging the material you were handed is expected, give a verdict per criterion if that is what was asked, plus the corrections and the gaps you found. Return the review itself as your reply text - that reply is the product. The boundary is about writing, not about judging: do not call ctt_workflow or ctt_task, do not begin or advance a mission, and do not write grades into CTT state, because the delegating agent records them. A reader that declines to judge because it is a reader has misread this - nothing here forbids concluding, only recording.'}
         # Free handles a completion notice names. This must happen before any branch can
         # return: the notice arrives either as a process_notification origin, or with no
         # origin at all (this host reports turn_origin unavailable), and an early return in
