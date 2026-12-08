@@ -71,3 +71,49 @@ blind question.
   needs the blind reviewer panel, which is what the earlier rounds collected.
 - **Nothing is deleted before this closes.** The plan is explicit, and `REFUSAL-INVENTORY.md` says so
   in its own text.
+
+
+## The plugin arm, measured on the same ruler (rounds 75-76)
+
+Three runs, the same briefs, the same model, the same frozen conditions as the goal arm. All three
+were killed by the wall-clock budget and returned `rc=None`:
+
+| run | budget | elapsed | artifact | walk.json | reviewers.json |
+|---|---|---|---|---|---|
+| `r76/village-ctt` | 1800 s | **1800.14 s** | 10,151 B | none | none |
+| `r75/harbour-ctt` | 1500 s | **1500.11 s** | 7,994 B | none | none |
+| `r75/pelican-ctt` | 1500 s | **1500.15 s** | 4,498 B | none | none |
+
+Every elapsed time equals its budget to within a tenth of a second. That is not a run that finished
+slightly late; it is a run that was stopped.
+
+Put beside the goal arm in the same rounds:
+
+| arm | runs completed | runs killed | records produced | elapsed |
+|---|---|---|---|---|
+| goal | 3 of 3 | 0 | 3 of 3 with both reviewers | 419-880 s |
+| plugin (CTT) | **0 of 3** | **3 of 3** | **0 of 3** | exhausted every budget |
+
+## What this means for condition 1
+
+The standing goal asks that the plugin arm be *notably better* than the two comparators. On the only
+ruler that measures both arms the same way, the plugin arm currently cannot finish the task at all: it
+spends the entire budget and produces an artifact with no walk record and no reviews, while the goal
+arm finishes in a quarter to a half of the budget with both reviews recorded.
+
+An artifact that exists is not a completed task. The plugin arm's SVG at 10,151 B is larger than the
+goal arm's at 9,499 B, and that is the only column where it leads.
+
+This is the finding to fix, and it is exactly what condition 4 of the goal describes: use the workflow
+itself to improve speed and completeness. The next run of the plugin arm has to finish inside the
+budget and produce the record, or condition 1 cannot be claimed at any price.
+
+## Rounds 75 and 76, and a self-inflicted mess worth recording
+
+`round75` holds `village` frozen at 100 turns / 1200 s - created by a dry-run - with `harbour` and
+`pelican` at 200/1500, so nothing in that round is comparable with anything. `round76` was started with
+200/1800 declared from the first run, which is the same condition as the goal arm's round 73 and 74.
+
+The reason the mess exists: a dry-run writes the manifest. Running a dry-run to check a command is
+therefore not free. That is recorded here rather than quietly deleted, because the rounds are the
+record of what was measured.
