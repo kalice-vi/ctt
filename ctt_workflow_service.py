@@ -664,6 +664,19 @@ class WorkflowService:
                 'or start a new mission whose selection matches the current catalogue.'
                 % (workflow_id, current, error))
         before = list(selection.get('steps') or [])
+        # Adoption exists for one situation: the catalogue's page list moved under the mission, so
+        # the selection hash no longer matches even though nothing the mission read has changed.
+        # When the list did NOT move there is no revision to adopt - the page body itself differs
+        # from the one this mission selected, and that is the drift the frozen selection exists to
+        # refuse. Adopting it silently let an advance proceed on material the run had already read:
+        # a security test that edits a page title after reading it started passing the advance
+        # instead of being refused, which is the self-certifying-read hole reopened from the side.
+        if list(live) == before:
+            raise ValueError(
+                'Selected workflow content changed; selection is frozen. The workflow still lists '
+                'the same %d pages, so this is not a catalogue revision - a page body differs from '
+                'the one this mission selected. Restore the page, or select the workflow again so '
+                'the run reads what it will be judged against.' % len(before))
         state = self.r.checkpoint(state['mission_id'], 'workflow_revision_adopt', {
             'workflow_id': workflow_id,
             'from_content_hash': selection.get('content_hash'),
