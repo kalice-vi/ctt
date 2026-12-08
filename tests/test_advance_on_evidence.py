@@ -115,27 +115,36 @@ def test_work_observed_moves_the_cursor(service, page, tool, expected_next):
         "the advance must cite the call that earned it, or it is just an assertion")
 
 
-def test_delegating_a_reviewer_does_not_clear_review_input(service):
+@pytest.mark.parametrize("page,loop_key,expected_next", [
+    ("review-input", "input", "build-write"),
+    ("review-output", "output", "review-process"),
+])
+def test_delegating_a_reviewer_does_not_clear_the_review_page(service, page, loop_key, expected_next):
     """Spawning the reviewer is the beginning of the page's work, not its evidence.
 
-    `delegate_task` used to discharge this page outright, so the review the page exists to
-    obtain was never written down and the walk moved on. Mission m-55ab63fa1e69 shows it live:
-    review-input sits in completed_pages with plan.review_loops null, and bench round 56
-    reached delivery-emit with only `output` recorded.
+    `delegate_task` used to discharge these pages outright, so the review they exist to obtain
+    was never written down and the walk moved on. Mission m-55ab63fa1e69 shows both, one page
+    apart: review-input and review-output are in completed_pages while plan.review_loops holds
+    only `input` and plan.reviewer is null. Bench round 56 did the same at scale, reaching
+    delivery-emit with only `output` recorded.
     """
-    advanced, runtime = observe(service, "review-input", "delegate_task")
-    assert advanced is None, "the page cleared on the spawn, with no review recorded"
+    advanced, runtime = observe(service, page, "delegate_task")
+    assert advanced is None, "%s cleared on the spawn, with no review recorded" % page
     assert runtime.calls == []
 
 
-def test_review_input_clears_once_the_loop_is_recorded(service):
+@pytest.mark.parametrize("page,loop_key,expected_next", [
+    ("review-input", "input", "build-write"),
+    ("review-output", "output", "review-process"),
+])
+def test_the_review_page_clears_once_its_loop_is_recorded(service, page, loop_key, expected_next):
     """With the loop written down, the same observed call moves the cursor."""
-    plan = {"review_loops": {"input": {"planned": 1, "ran": 1, "why_stopped": "converged",
-                                       "loops": [{"n": 1, "reviewer": "sa-0-test",
-                                                  "independent": True, "verdict": "FAIL"}]}}}
-    advanced, runtime = observe(service, "review-input", "delegate_task", plan=plan)
-    assert advanced is not None, "a recorded review still did not clear the page"
-    assert advanced["pyramid"]["current_page"] == "build-write"
+    plan = {"review_loops": {loop_key: {
+        "planned": 1, "ran": 1, "why_stopped": "converged",
+        "loops": [{"n": 1, "reviewer": "sa-0-test", "independent": True, "verdict": "FAIL"}]}}}
+    advanced, runtime = observe(service, page, "delegate_task", plan=plan)
+    assert advanced is not None, "a recorded review still did not clear %s" % page
+    assert advanced["pyramid"]["current_page"] == expected_next
 
 
 @pytest.mark.parametrize("page,tool", [

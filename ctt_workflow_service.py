@@ -617,6 +617,11 @@ class WorkflowService:
             if contract.get('revision') != selection.get('revision') or contract.get('workflow_id') != selection.get('workflow_id'):
                 raise ValueError('Receipt is bound to a stale workflow selection')
 
+    # Pages whose product is a recorded review loop, and which loop key holds it. Listing them
+    # here rather than special-casing one page id keeps the next review page from repeating the
+    # defect: `review-output` cleared on its own delegation one page after `review-input` did.
+    LOOP_PAGES = {'review-input': 'input', 'review-output': 'output'}
+
     def _live_page_ids(self, workflow_id):
         """Every page id of a workflow, in walk order, read from the catalogue as it is now."""
         ids, page_id = [], None
@@ -1493,12 +1498,15 @@ class WorkflowService:
         # work. `review-input` was discharged by `delegate_task` itself, so the independent
         # review the page exists to obtain was never written down and the walk moved on:
         # mission m-55ab63fa1e69 lists review-input in completed_pages with plan.review_loops
-        # null, and bench round 56 reached delivery-emit with only `output` recorded. Spawning
-        # a reviewer is the beginning of this page's work, not its evidence. This withholds
-        # only the auto-advance - an explicit `next` is still the model's call, which is what
-        # keeps ordinary walks that never record loops working.
-        if node_id == 'review-input':
-            loops = ((state.get('plan') or {}).get('review_loops') or {}).get('input')
+        # null. `review-output` then did the same thing in the same mission - it is in
+        # completed_pages with plan.review_loops holding only `input` and no reviewer, so the
+        # artifact was never graded by anyone but its builder. Spawning a reviewer is the
+        # beginning of these pages' work, not its evidence. This withholds only the
+        # auto-advance - an explicit `next` is still the model's call, which is what keeps
+        # ordinary walks that never record loops working.
+        loop_key = self.LOOP_PAGES.get(node_id)
+        if loop_key:
+            loops = ((state.get('plan') or {}).get('review_loops') or {}).get(loop_key)
             recorded = loops.get('loops') if isinstance(loops, dict) else None
             if not isinstance(recorded, list) or not recorded:
                 return None
