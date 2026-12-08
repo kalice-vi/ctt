@@ -348,7 +348,58 @@ def main():
         receipt['files'] = settled
         receipt['artifact_settled_after_receipt'] = True
         out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+
+    # The settle re-read closes the drift between hashing and writing, but it does not check that
+    # the numbers in the receipt are the file's numbers. An independent audit found receipts that
+    # disagreed with disk in rounds 51, 54, 56, 57, 60, 61, 64 and 66 - the artifact in some, a
+    # NOTES.md in others - and every one of them read as fact. This is the check that would have
+    # caught all of them at once, so it runs on every receipt and records what it found instead of
+    # trusting the write that just happened.
+    problems = verify_receipt(receipt, work)
+    receipt['integrity'] = {'ok': not problems, 'mismatches': problems}
+    if problems:
+        out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
     print(json.dumps(receipt, indent=2))
+
+
+def verify_receipt(receipt, root):
+    """Every file a receipt names, compared with the file on disk right now.
+
+    Returns a list of mismatches; an empty list means the receipt describes what exists. A receipt
+    that names a file it does not describe is worse than no receipt, because a reader has no
+    reason to doubt it - which is how eight rounds of drift were quoted as measurements.
+
+    Compared per named file: that it exists, that its byte length matches, and that its sha256
+    matches. A field the receipt does not state is not a mismatch: absence is not a claim.
+    """
+    problems = []
+    named = []
+    artifact = receipt.get('artifact')
+    if isinstance(artifact, dict) and artifact.get('name'):
+        named.append(artifact)
+    for row in receipt.get('files') or []:
+        if isinstance(row, dict) and row.get('name'):
+            named.append(row)
+    seen = set()
+    for row in named:
+        name = row['name']
+        if name in seen:
+            continue
+        seen.add(name)
+        path = root / name
+        if not path.is_file():
+            problems.append({'file': name, 'problem': 'missing'})
+            continue
+        data = path.read_bytes()
+        if row.get('size') is not None and int(row['size']) != len(data):
+            problems.append({'file': name, 'problem': 'size',
+                             'recorded': row['size'], 'on_disk': len(data)})
+        if row.get('sha256'):
+            digest = hashlib.sha256(data).hexdigest()
+            if row['sha256'] != digest:
+                problems.append({'file': name, 'problem': 'sha256',
+                                 'recorded': row['sha256'], 'on_disk': digest})
+    return problems
 
 
 def _repo_state():
