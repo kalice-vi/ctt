@@ -47,12 +47,48 @@ def _load(path: Path) -> dict:
 
 
 def gate_pages(work: Path) -> tuple[bool, str]:
-    """Every page the workflow lists has been read."""
-    workflow = _load(work / "WORKFLOW.json")
-    pages = [str(p) for p in (workflow.get("pages") or [])]
-    raw = _load(work / "walk.json").get("read") or []
+    """Every page the record claims was read must carry the tool call that read it.
+
+    The first version required WORKFLOW.json or mission-state.json to list the walk, which made the
+    gate measurable only against the plugin's own arm: the goal arm writes walk.json and has no
+    workflow file, so the gate failed on a missing file rather than on missing evidence. A gate that
+    can only read one arm cannot compare two, which is the reason it exists.
+
+    The distinction kept: a workflow file that declares no pages is a broken workflow and is
+    refused; no workflow file at all means the walk is judged on its own evidence.
+    """
+    walk = work / "walk.json"
+    workflow = work / "WORKFLOW.json"
+    state = work / "mission-state.json"
+
+    declared, workflow_present = [], workflow.exists() or state.exists()
+    for path in (workflow, state):
+        if not path.exists():
+            continue
+        try:
+            data = _load(path)
+        except Exception:
+            continue
+        pyramid = data.get("pyramid") or {}
+        declared = list(data.get("pages")
+                        or pyramid.get("steps")
+                        or (pyramid.get("selection") or {}).get("steps")
+                        or [])
+        if declared:
+            break
+    if workflow_present and not declared:
+        return False, (
+            "no pages found: neither WORKFLOW.json nor mission-state.json lists the walk. Write it "
+            "first - the pages you will read, before you read them.")
+
+    if not walk.exists():
+        return False, "no walk.json: the record of which pages were read is missing"
+    record = _load(walk)
+    # Two writers, two names for the same thing: the plugin's own code appends `transitions`, and
+    # the goal text asks for `read`. Accepting both is the whole point of a shared ruler.
+    entries = record.get("read") or record.get("transitions") or []
     read, unevidenced = set(), []
-    for entry in raw:
+    for entry in entries:
         if isinstance(entry, str):                     # a bare page name carries no evidence
             read.add(entry); unevidenced.append(entry); continue
         page = str(entry.get("page") or entry.get("stage") or "")
@@ -61,37 +97,29 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             read.add(page)
         elif page:
             read.add(page); unevidenced.append(page)
-    if not pages:
-        # The declared shape is WORKFLOW.json + walk.json; a live mission keeps the same facts in
-        # mission-state.json. Reading only the declared shape made this gate red for the wrong
-        # reason: it reported "no pages" on a mission that had read nine of sixteen, which is how a
-        # gate teaches a run to ignore it.
-        state = _load(work / "mission-state.json")
-        pyramid = state.get("pyramid") or {}
-        pages = [str(p) for p in (pyramid.get("steps")
-                                 or (pyramid.get("selection") or {}).get("steps") or [])]
-        read |= {str(c.get("page_id")) for c in (pyramid.get("completed_pages") or [])}
-    if not pages:
-        return False, ("no pages found: neither WORKFLOW.json nor mission-state.json lists the walk. "
-                       "Write it first - the pages you will read, by name - because a walk that is "
-                       "not written down cannot be checked.")
-    missing = [p for p in pages if p not in read]
+
+    if not read:
+        return False, "walk.json records no page transitions"
     if unevidenced:
         # A page name with no tool call is a claim that it was read, not a record of reading it.
         return False, (
             "%d transitions carry no tool_call_id: %s. Record the call that read each page - a list "
             "of page names is an assertion, and this gate reads evidence."
             % (len(unevidenced), ", ".join(sorted(unevidenced))))
+
+    missing = [page for page in declared if page not in read]
     if missing:
         return False, (
-            "%d of %d pages unread: %s. Read them and record each in walk.json as you go - a "
-            "skipped page means guessing the requirement it states."
-            % (len(missing), len(pages), ", ".join(missing)))
-    return True, "all %d pages read" % len(pages)
+            "%d of %d pages unread: %s. Read them and record each in walk.json as you go - a skipped "
+            "page means guessing the requirement it states."
+            % (len(missing), len(declared), ", ".join(missing)))
+    if declared:
+        return True, "all %d pages read, each carrying the tool call that read it" % len(declared)
+    return True, "%d transitions, each carrying the tool call that read it" % len(read)
 
 
 def _accepted(block: dict) -> list[dict]:
-    review = block.get("criteria_review") or {}
+    review = (block or {}).get("criteria_review") or {}
     return [c for c in (review.get("criteria") or []) if isinstance(c, dict)]
 
 
@@ -136,12 +164,29 @@ def gate_tier1(work: Path) -> tuple[bool, str]:
 
 
 def _delegation_exists(delegation_id: str, work: Path) -> bool:
-    """The host writes a live directory per dispatch; a run cannot invent one."""
-    for base in (Path.home() / "AppData/Local/hermes/cache/delegation/live",
-                 work / "delegation"):
-        if delegation_id and (base / delegation_id).is_dir():
-            return True
-    return False
+    """A delegation id is real if the host created a directory for it, under any profile.
+
+    The first version looked only in the current profile's cache, and so declared the goal arm's
+    reviewers to be self-reviews written as reviews - the arm had run under `bmgoalsol`, and the ids
+    were real, sitting in that profile's cache. A gate that accuses an honest reviewer of fabrication
+    is worse than no gate: it replaces a measurement with a false finding.
+    """
+    if not delegation_id.startswith("deleg_"):
+        return False
+    home = Path.home()
+    candidates = [
+        home / "AppData" / "Local" / "hermes" / "cache" / "delegation" / "live" / delegation_id,
+        home / ".hermes" / "cache" / "delegation" / "live" / delegation_id,
+    ]
+    profiles = home / "AppData" / "Local" / "hermes" / "profiles"
+    if profiles.is_dir():
+        candidates += [d / "cache" / "delegation" / "live" / delegation_id for d in profiles.iterdir()]
+    # an explicit override, so a benchmark can point at the tree its arm actually ran in
+    for env in ("CTT_DELEGATION_ROOT", "HERMES_DELEGATION_ROOT"):
+        root = os.environ.get(env)
+        if root:
+            candidates.append(Path(root) / delegation_id)
+    return any(path.is_dir() for path in candidates)
 
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "reviewers.schema.json"

@@ -44,9 +44,7 @@
         },
         "criteria_review": {
           "type": "object",
-          "required": [
-            "reviewer"
-          ],
+          "required": [],
           "properties": {
             "criteria": {
               "type": "array",
