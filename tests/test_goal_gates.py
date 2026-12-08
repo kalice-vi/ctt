@@ -42,8 +42,10 @@ def _reviewers(delegation_in: str, delegation_out: str, grades=None) -> dict:
                   "criteria_review": {"criteria": CRITERIA}},
         "output": {"delegation_id": delegation_out, "reviewer": "sa-0-ffa9251e",
                    "grades": grades if grades is not None else [
-                       {"id": "pelican-anatomy", "verdict": "met"},
-                       {"id": "operates-bike", "verdict": "met"}]},
+                       {"id": "pelican-anatomy", "verdict": "met",
+                        "evidence": "render: long bill and attached pouch visible"},
+                       {"id": "operates-bike", "verdict": "met",
+                        "evidence": "render: wing meets handlebar, feet on pedals"}]},
     }
 
 

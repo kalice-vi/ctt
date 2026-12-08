@@ -31,6 +31,7 @@ produce one, which is precisely the failure this gate exists to catch.
 from __future__ import annotations
 
 import json
+import re
 import os
 import sys
 from pathlib import Path
