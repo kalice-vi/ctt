@@ -182,7 +182,11 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     # capability, and file access only to the directories granted, which are the workspace and the
     # plugin. If the host cannot create one, the in-process audit hook is the fallback and the tail
     # says so, because a weaker boundary that is not admitted to is worse than a stated one.
-    mode = os.environ.get("CTT_GATE_CONTAINMENT", "appcontainer").lower()
+    # Default is the in-process hook: it is deterministic and it costs milliseconds. The AppContainer
+    # is stronger and is what `scripts/check_containment.py` proves, but granting its ACLs takes a
+    # second or two per gate call and fails outright in some temp paths, so it is opt-in rather than
+    # the default. Stated here because a reader should not have to infer which boundary ran.
+    mode = os.environ.get("CTT_GATE_CONTAINMENT", "audit").lower()
     env = dict(os.environ)
     env["CTT_GATE_WORK"] = str(work)
     env["CTT_GATE_OUT"] = str(Path(work) / ".ctt-gate-out.txt")

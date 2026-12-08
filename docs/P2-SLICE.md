@@ -42,11 +42,31 @@ arm, not about the ruler, which is what P2 needed.
 | `village-goal` | 419.71 s | 9,499 B | input + output, both with delegation ids |
 | `city-goal` | 879.67 s | 11,846 B | input + output, both with delegation ids |
 
+## Three topics, one ruler (complete)
+
+Pelican was re-run under the record contract (round 74). All three topics now produce the same two
+records, and the three gates read all three without special-casing.
+
+| arm | elapsed | artifact | pages | tier1 | reviewers |
+|---|---|---|---|---|---|
+| `village-goal` (r73) | 419.71 s | 9,499 B | pass, 9 transitions | **pass, 2/2 met** | pass |
+| `city-goal` (r73) | 879.67 s | 11,846 B | pass, 9 transitions | **fail, 5 unverified** | pass |
+| `pelican-goal` (r74) | 421.81 s | 3,803 B | pass, 9 transitions | **fail, 2 unverified** (pelican-ride, coherent-motion) | pass |
+
+Two real reviewers in every run, with distinct delegation ids: `deleg_71a85e73`, `deleg_0a72edb3`,
+`deleg_f6565d2a` / `deleg_0ae0cbc5`.
+
+**What this says about the goal arm, and it is the point of the slice**: the same goal text and the
+same model declare Tier-1 criteria and then fail to close them on two of three topics - five criteria
+unverified on the city, two on the pelican. The criteria are written, the reviews happen, and the work
+does not come back to meet its own bar. Village is the only topic where the arm finished what it
+declared.
+
+That is a fact about the arm, not about the ruler. Whether it makes the plugin arm better is still the
+blind question.
+
 ## What P2 still needs
 
-- **The third topic.** Village and city are two of three. `pelican` must be re-run under the current
-  goal text, because the r70 pelican run predates the record requirement and produced no
-  `reviewers.json`.
 - **The blind comparison.** The gates measure the record; they do not judge the artifact. That still
   needs the blind reviewer panel, which is what the earlier rounds collected.
 - **Nothing is deleted before this closes.** The plan is explicit, and `REFUSAL-INVENTORY.md` says so
