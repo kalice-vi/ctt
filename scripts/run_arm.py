@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -314,6 +315,11 @@ def main():
         'artifact': artifact,
         'files': artifacts,
     })
+    # Why an arm that exited cleanly produced nothing. Without this, `returncode: 0` with a null
+    # artifact is one value for a crash, a silent no-op and a question asked of an operator who is
+    # not there.
+    if artifact is None:
+        receipt['artifact_absent_reason'] = _absent_reason(out)
     out_path = COHORT / ('round%d' % args.round) / ('%s.json' % args.arm)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
@@ -353,6 +359,25 @@ def _repo_commit():
                               capture_output=True, text=True, timeout=20).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ''
+
+
+def _absent_reason(text):
+    """Why an arm that exited cleanly produced nothing.
+
+    `returncode: 0` with `artifact: null` reads the same whether the arm crashed quietly, ran out
+    of ideas, or stopped to ask the operator something. An independent process review flagged exactly
+    that: "the schema does not distinguish a clean exit from a produced deliverable". One cause is
+    now named, because it is the one that actually happened - round 62's village-superpowers exited
+    0 in 23.75s having written no file, and its stdout was a question: "Which art direction should
+    I use: warm storybook parchment-and-ink, or the richer forest palette ... If you'd rather I
+    just dive in, say so." In a one-shot harness nobody answers, so the arm ends. One of eight
+    superpowers runs did this, and it was the run that made equal-comparison fail - variance in the
+    comparator, not a property of the treatment.
+    """
+    if re.search(r"(which .{0,60}(?:prefer|direction|option)|would you prefer|let me know|"
+                 r"say so|should i|do you want|which one)", text or "", re.I):
+        return 'asked_a_question_instead_of_working'
+    return 'no_artifact_written'
 
 
 def _session_id(text):
