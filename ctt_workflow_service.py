@@ -1329,7 +1329,53 @@ class WorkflowService:
             # Only present when the call named something other than the open page. Absent, not
             # null, so a driver that has never seen one is not taught that a note is normal.
             out['note'] = note
+        if node['node_id'] in ('review-input', 'review-output'):
+            # Guidance that says "state the remit clearly" is guidance the mission owner has to
+            # compose from, and a composed brief is where the abstentions come from. Measured on
+            # r79/village, both input loops, verbatim:
+            #   "Reviewer said it lacked output evidence although its remit was input review only."
+            #   "Reviewer conflated criteria review with artifact done-review."
+            # The page has said for rounds that the reviewer judges the criteria and not the
+            # artifact, in as many words. So the text is not what was missing - the composition was.
+            # The plugin builds the brief now, from this mission's own criteria and brief, and the
+            # model pastes a value instead of writing one.
+            out['review_brief'] = self._review_brief(state, node['node_id'])
         return out
+
+    def _review_brief(self, state, node_id):
+        """The delegated reviewer's goal, ready to paste. Text, not a template to fill in."""
+        plan = state.get('plan') or {}
+        criteria = plan.get('criteria') or []
+        lines = []
+        for c in criteria:
+            if isinstance(c, dict):
+                lines.append("- [%s] tier %s: %s" % (c.get('id'), c.get('tier', 1),
+                                                     c.get('statement') or c.get('text') or ''))
+        listed = '\n'.join(lines) or '- (no criteria are written yet)'
+        if node_id == 'review-input':
+            return (
+                "You are a reader, not the mission owner. You have no CTT tools and need none. "
+                "There is no artifact yet and none is expected: do not ask for one and do not "
+                "review one. Do not call any tool - everything you need is below.\n\n"
+                "Your subject is the criteria and nothing else: are they complete, correct, free "
+                "of duplication, and do they measure what the brief asks for? You are not grading "
+                "the criteria and you are not approving or rejecting anything.\n\n"
+                "Return only this JSON:\n"
+                '{"criteria_review":{"fix":[{"id":"<id>","why":"<what is wrong>"}],'
+                '"redundant":[{"id":"<id>","with":"<other id>"}],'
+                '"missing":[{"what":"<missing criterion>","why":"<why>"}],'
+                '"notes":"<anything else>"}}\n\n'
+                "Criteria (verbatim):\n" + listed)
+        return (
+            "You are a reader, not the mission owner. You have no CTT tools and need none: read "
+            "the artifact and the render named below, nothing else, and do not call any tool that "
+            "changes anything.\n\n"
+            "For each criterion return a verdict, and say where on the artifact you saw it. A "
+            "verdict is text in your reply; it needs no interface.\n\n"
+            "Return only this JSON:\n"
+            '{"grades":[{"id":"<id>","verdict":"met|failed|unverified",'
+            '"evidence":"<what you saw and where>"}],"notes":"<anything else>"}\n\n'
+            "Criteria (verbatim):\n" + listed)
 
     def next(self, state, args=None):
         args = args or {}

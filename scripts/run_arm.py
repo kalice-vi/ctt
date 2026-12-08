@@ -600,31 +600,59 @@ def release_bench_lock(fd):
 
 
 def _attribute_mission(profile_dir, work, started):
-    """Write work/mission.json naming the mission this run created, or write nothing.
+    """Name the mission this run created, in work/mission.json, or write nothing.
 
-    Attribution by time window is only available here, at the end of the run, and only for the
-    profile this arm used. If several missions appeared in the window the newest is taken and the
-    count is recorded, so a reader can see the link was not unique rather than trusting it.
+    The first version took the newest mission in the window and it named the wrong one every time:
+    an arm that spawns reviewers creates a mission per reviewer, so the newest mission in the window
+    is usually a child's. Measured on r79/village - the marker said `m-0ea4e5abf555`, whose goal is
+    "You are an independent output reader, not the mission owner", while the arm's own mission was
+    `m-cc6eac4a0864` with 11 of 11 pages. The gate then reported "no walk record" for a run that had
+    walked the whole thing.
 
-    Writes nothing when the window holds no mission - the goal and skill arms create none - and the
-    gate then reports the work directory rather than some other run's walk.
+    So the choice is by content, not by time: the arm's mission carries the brief's first line as its
+    goal, and a reviewer's carries a sentence beginning "You are". Both are checked, and the window
+    and every candidate are recorded so a reader can audit the pick.
     """
     store = profile_dir / 'plugin-data/ctt/missions'
     if not store.is_dir():
         return
-    found = []
+    brief = ''
+    try:
+        for line in (work / 'BRIEF.md').read_text(encoding='utf-8').splitlines():
+            if line.strip():
+                brief = line.strip()
+                break
+    except OSError:
+        brief = ''
+
+    candidates = []
     for state_path in store.glob('*/mission-state.json'):
         try:
-            if state_path.stat().st_mtime >= started - 5:
-                found.append((state_path.stat().st_mtime, state_path.parent.name))
-        except OSError:
+            if state_path.stat().st_mtime < started - 5:
+                continue
+            state = json.loads(state_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
             continue
-    if not found:
+        goal = str(state.get('goal') or '').strip()
+        candidates.append({'mission_id': state_path.parent.name, 'goal': goal,
+                           'mtime': state_path.stat().st_mtime,
+                           'reviewer': goal.startswith('You are') or goal.startswith('Independently'
+                                                                                    ' review'),
+                           'matched_brief': bool(brief) and brief[:60] in goal})
+    if not candidates:
         return
-    found.sort()
-    marker = {'mission_id': found[-1][1], 'missions_in_window': [name for _, name in found]}
-    if len(found) > 1:
-        marker['ambiguous'] = True
+    ours = [c for c in candidates if c['matched_brief'] and not c['reviewer']]
+    if not ours:
+        ours = [c for c in candidates if not c['reviewer']]
+    if not ours:
+        ours = candidates
+    ours.sort(key=lambda c: c['mtime'])
+    marker = {'mission_id': ours[-1]['mission_id'],
+              'chosen_because': ('brief match' if ours[-1]['matched_brief'] else 'not a reviewer'),
+              'missions_in_window': [c['mission_id'] for c in sorted(candidates, key=lambda c: c['mtime'])],
+              'reviewer_missions': [c['mission_id'] for c in candidates if c['reviewer']]}
+    if len(ours) > 1:
+        marker['other_candidates'] = [c['mission_id'] for c in ours[:-1]]
     (work / 'mission.json').write_text(json.dumps(marker, indent=2), encoding='utf-8')
 
 
