@@ -76,8 +76,10 @@ only do that once the commits layered on top of it are gone.
 | P1b integration fixes | `569784c` | `ctt_goal.py`, `ctt-goal.md`, `scripts/goal_gates.py`, both test files | no | `1e72ef2` |
 | P1c wiring | `1e72ef2` | `ctt_host.py`, `tests/test_goal_arms_at_mission_entry.py`, `tests/test_goal_gates.py` | **yes** | nothing |
 
-The safe rule for a reader: **`git revert 1e72ef2 569784c e993158`** in that order, which is what was
-measured above. Reverting a middle commit alone is not supported and is not claimed.
+**Historical, not advice.** That three-commit list was measured before `c15a9e3` existed, and a
+reader caught the contradiction between it and this record's own range revert. It is kept because it
+is what was observed, and it is not the instruction. **The instruction is the range revert above:**
+`git revert --no-commit 1534295..HEAD`, which needs no maintenance and cannot go stale.
 
 ## What is not done, and is not claimed
 

@@ -1,0 +1,41 @@
+{
+  "arm": "pelican-none",
+  "topic": "pelican",
+  "treatment": "none",
+  "round": 64,
+  "profile": "bmnonesol",
+  "plugin_version": "3.4.10",
+  "plugin_source_sha256": null,
+  "catalog": "json",
+  "catalog_source": "default",
+  "catalog_sha256": null,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 200,
+  "run_budget": 1800,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\briefs\\pelican\\BRIEF.md",
+  "brief_sha256": "a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round64\\runs\\pelican-none",
+  "repo_commit": "f0f53524b9005ed596f86c85482a81a278d4ae53",
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 82.04,
+  "artifact": {
+    "name": "pelican.svg",
+    "size": 4426,
+    "sha256": "b036f85592ed88fdaa4c3f476c53f185318dd68e8a00cadc661b204d48996950"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 902,
+      "sha256": "e88c3aed609fc9b583d3b9acea95f7f3dcbb5413c813b40faadf868edcd5082e"
+    },
+    {
+      "name": "pelican.svg",
+      "size": 4426,
+      "sha256": "b036f85592ed88fdaa4c3f476c53f185318dd68e8a00cadc661b204d48996950"
+    }
+  ]
+}

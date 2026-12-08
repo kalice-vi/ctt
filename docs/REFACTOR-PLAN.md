@@ -92,7 +92,7 @@ Chi tiết code:
                    │
 ┌─ tool duy nhất: ctt_start(workflow) ─────┐   mở menu chọn workflow, ghi vào workspace:
 │  WORKFLOW.json  (danh sách trang)         │   - WORKFLOW.json
-│  GOAL.md        (chữ + hợp đồng hoàn thành)│   - GOAL.md (9 stage + FINISH LINE)
+│  GOAL.md        (5 mục, §5.5)              │   - GOAL.md (9 stage + FINISH LINE)
 │  trả về goal text để host arm goal        │
 └───────────────────────────────────────────┘
                    │
@@ -116,7 +116,7 @@ thể bịa một thư mục trong `cache/delegation/live/` do host tạo.
 
 Người đọc độc lập hỏi bốn câu; đây là câu trả lời, dưới dạng hợp đồng.
 
-### 4.1 `ctt_start(workflow)`
+### 5.1 `ctt_start(workflow)`
 
 ```
 input :  workflow (string, bắt buộc)  - id workflow đã chọn từ menu
@@ -128,13 +128,16 @@ workflow_json = <workdir>/WORKFLOW.json      goal_md = <workdir>/GOAL.md
 `<workdir>` mặc định = cwd. Không ghi vào plugin, không ghi vào plugin-data.
 
 `pages`     : thứ tự node của workflow, đọc từ md-catalog/workflows/<id>.md
-`selection_hash` : chính `content_hash` mà catalogue đã tính cho workflow đã chọn - cùng giá trị
-                   đang nằm trong `pyramid.selection.content_hash` của mission (ví dụ
-                   `99d0d70c0810…`). Không băm lại theo cách riêng: hai cách băm là hai nguồn lệch.
+`selection_hash` : **cách lấy**: `ctt_start` không tự băm. Nó đọc workflow từ
+                   `md-catalog/workflows/<id>.md` bằng loader catalogue hiện có, và lấy đúng giá trị
+                   `content_hash` mà `ctt_workflows.py` đặt vào `result['content_hash'] = digest(result)`
+                   (dòng 855) - cùng giá trị đang nằm ở `pyramid.selection.content_hash` của mission
+                   (ví dụ `99d0d70c0810…`). Không có hàm băm thứ hai: hai cách băm là hai nguồn lệch.
+                   `pages` lấy từ `steps` của cùng kết quả đó, theo đúng thứ tự catalogue trả về.
 `goal_text` : nội dung GOAL.md, dựng theo §5.5
 ```
 
-### 4.2 `WORKFLOW.json` — `ctt_start` ghi, run không sửa
+### 5.2 `WORKFLOW.json` — `ctt_start` ghi, run không sửa
 
 ```json
 {"workflow": "fix-app", "selection_hash": "<content_hash đã chọn>",
@@ -143,13 +146,13 @@ workflow_json = <workdir>/WORKFLOW.json      goal_md = <workdir>/GOAL.md
 
 `pages` là **thứ tự đọc**, lấy từ catalogue, không lấy từ run. Gate `pages` đọc chính file này.
 
-### 4.3 `walk.json` — run ghi, mỗi lần đọc một trang
+### 5.3 `walk.json` — run ghi, mỗi lần đọc một trang
 
 ```json
 {"read": [{"page": "authority", "at": "2026-12-08T19:40:00Z", "tool_call_id": "call_..."}]}
 ```
 
-### 4.4 `reviewers.json` — schema đầy đủ ở `scripts/reviewers.schema.json`
+### 5.4 `reviewers.json` — schema đầy đủ ở `scripts/reviewers.schema.json`
 
 ```json
 {"input":  {"reviewer": "sa-0-...", "delegation_id": "deleg_...", "verdict": "PASS",
@@ -161,7 +164,11 @@ workflow_json = <workdir>/WORKFLOW.json      goal_md = <workdir>/GOAL.md
 `delegation_id` phải khớp `^deleg_[0-9a-f]+$` và resolve tới một thư mục host tạo. Một grade **không
 có evidence** bị schema từ chối, vì verdict không kèm quan sát đúng là lỗi gate sinh ra để bắt.
 
-### 4.5 `GOAL.md` — chữ, không phải JSON
+### 5.5 `GOAL.md` — chữ, không phải JSON
+
+**Sửa một chỗ lệch:** sơ đồ §4 từng ghi "GOAL.md (9 stage + FINISH LINE)" - sai. 9 stage là
+**các trang** của workflow, không phải các mục của GOAL.md. Một người đọc bắt được chỗ đó, nên nó
+được sửa ở đây thay vì để hai mô tả cùng tồn tại.
 
 Đúng năm mục, theo thứ tự:
 
@@ -248,7 +255,7 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P2 đạt **cả ba** điều kiện |
 | Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
 | Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
-| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Nhóm được định nghĩa trước theo bảng §6, theo thứ tự xoá **từ nhóm chồng ít file nhất**: (G1) `_WORKFLOW_REFUSAL`; (G2) `ctt_policy` continuation; (G3) `goal_progress` + notice; (G4) `close_task` + `_ungraded_commitments`; (G5) `_adopt_or_refuse` / `_merge_plan` / drift; (G6) page-walk engine; (G7) `grade()` + mission store. Revert ngược đúng thứ tự G7→G1 |
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**G1** `ctt_host.py:_WORKFLOW_REFUSAL` (+3 chỗ đọc/ghi) · **G2** `ctt_policy.py:is_continuation`, `machinery_text` · **G3** `ctt_runtime.py:goal_progress` + phần `_open_page` dựng notice · **G4** `ctt_runtime.py:close_task`, `_ungraded_commitments`, `_approved_criteria`, `_unruled_exam` · **G5** `ctt_workflow_service.py:_adopt_or_refuse`, `ctt_runtime.py:_merge_plan` + nhánh drift · **G6** `ctt_workflow_service.py:_refuse`, `next_page`, advance-on-evidence trong `ctt_runtime.py` · **G7** `ctt_workflow_service.py:grade`, sqlite mission store. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
 | Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
 | Trạng thái | ⬜ chưa tới |
 
