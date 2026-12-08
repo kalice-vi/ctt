@@ -20,7 +20,7 @@ The measurements below are the collected values from the real artifacts, not fix
 import importlib.util
 import pathlib
 
-MODULE = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "measure_motion.py"
+MODULE = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "measure_artifact.py"
 
 
 def _mod():
@@ -93,3 +93,51 @@ def test_the_comparators_animate_the_right_parts():
         violations, allowed = m.containment(measurement)
         assert violations == []
         assert allowed, "wheels and crank must be recognised as the permitted animated parts"
+
+
+# --------------------------------------------------------------------------------------------------
+# Framing. Measured on round 64: eight of nine artifacts carry no width/height and scale to the
+# container; city-ctt carries width="1200" height="800", renders at its natural size in a 654x535
+# viewport, and shows a reader the top-left corner only. The geometry was correct inside the
+# viewBox, so a viewBox-based check found nothing - 102% filled.
+# --------------------------------------------------------------------------------------------------
+
+def _frame(w_attr, h_attr, rendered, viewport):
+    return {"width_attr": w_attr, "height_attr": h_attr,
+            "rendered": {"w": rendered[0], "h": rendered[1]},
+            "viewport": {"w": viewport[0], "h": viewport[1]}}
+
+
+def test_the_measured_round_64_artifacts_are_classified_by_framing():
+    m = _mod()
+
+    assert m.framing(_frame("1200", "800", (1200, 800), (654, 535))) == "cropped"
+    assert m.framing(_frame(None, None, (654, 535), (654, 535))) == "fits"
+    assert m.framing(_frame(None, None, (1200, 800), (1200, 800))) == "fits"
+
+
+def test_the_crop_names_its_cause():
+    m = _mod()
+
+    assert m.framing_cause(_frame("1200", "800", (1200, 800), (654, 535))) == "width='1200'"
+    assert m.framing_cause(_frame(None, None, (654, 535), (654, 535))) == ""
+
+
+def test_a_framing_measurement_without_sizes_is_refused_not_guessed():
+    m = _mod()
+
+    for bad in ({}, {"viewport": {"w": 654, "h": 535}}, {"rendered": {"w": 1200, "h": 800}}):
+        try:
+            m.framing(bad)
+        except ValueError:
+            continue
+        raise AssertionError("a framing measurement needs both sizes: %r" % (bad,))
+
+
+def test_a_motion_only_measurement_is_not_given_a_framing_verdict():
+    m = _mod()
+
+    summary = m.summarize("pelican.svg", CTT)
+
+    assert "framing" not in summary, "a motion measurement says nothing about visibility"
+    assert summary["class"] == "animated"

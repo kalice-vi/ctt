@@ -84,12 +84,52 @@ def containment(measurement):
     return violations, allowed
 
 
+def framing(measurement):
+    """Whether a viewer sees the whole artifact, or only its top-left corner.
+
+    A drawing that carries fixed pixel dimensions does not scale to its container, so in any
+    viewport smaller than those pixels the viewer is shown the corner. Measured on round 64,
+    where one arm of nine did this:
+
+        city-ctt          width="1200" height="800"  -> rendered 1200x800 in a 654x535 viewport
+        city-none         no width/height            -> rendered 654x535, whole map visible
+        city-superpowers  no width/height            -> rendered 654x535, whole map visible
+
+    The reviewer who spotted it said the map was "cropped to a small upper-left portion", which is
+    what a viewer sees; the geometry inside the viewBox was correct, so measuring content against
+    the viewBox found nothing (city-ctt filled it to 102%). The two measurements answer different
+    questions and only this one asks whether a reader can see the artifact at all.
+
+    The defect is scale-dependent, which is why verifying each artifact on its own missed it: the
+    same topic drew at viewBox 400x400, which fits every ordinary viewport, so an identical
+    mistake would have looked fine there. It shows up when one artifact is large and the others
+    are not - that is, when they are compared.
+    """
+    viewport = measurement.get('viewport') or {}
+    rendered = measurement.get('rendered') or {}
+    numbers = [viewport.get('w'), viewport.get('h'), rendered.get('w'), rendered.get('h')]
+    if not all(isinstance(n, (int, float)) and n > 0 for n in numbers):
+        raise ValueError('a framing measurement needs positive rendered and viewport sizes')
+    rw, rh, vw, vh = numbers[2], numbers[3], numbers[0], numbers[1]
+    return 'fits' if rw <= vw and rh <= vh else 'cropped'
+
+
+def framing_cause(measurement):
+    """The attribute that explains a crop: a fixed width or height on the root element."""
+    if framing(measurement) == 'fits':
+        return ''
+    for attr in ('width_attr', 'height_attr'):
+        if measurement.get(attr):
+            return '%s=%r' % (attr.replace('_attr', ''), measurement[attr])
+    return 'unknown'
+
+
 def summarize(path, measurement):
     media = measurement.get("media")
     running = measurement.get("running", 0)
     verdict = classify(media, running)
     violations, allowed = containment(measurement)
-    return {
+    summary = {
         "artifact": path,
         "media": media,
         "animations_total": measurement.get("total", 0),
@@ -98,6 +138,13 @@ def summarize(path, measurement):
         "animated_parts": allowed,
         "containment_violations": violations,
     }
+    # Framing is only answerable when the measurement carries the two sizes it compares. A
+    # motion-only measurement says nothing about whether a viewer sees the artifact, so it must
+    # not be given a framing verdict - and must not be refused for lacking one.
+    if measurement.get("viewport") and measurement.get("rendered"):
+        summary["framing"] = framing(measurement)
+        summary["framing_cause"] = framing_cause(measurement)
+    return summary
 
 
 def main(argv=None):
