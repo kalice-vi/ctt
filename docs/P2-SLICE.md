@@ -217,3 +217,39 @@ is changing the conditions.
 The lesson is worth its own line, because it silently invalidates measurements: **editing the repository
 does not change what runs.** The install step is part of the change, and a benchmark round run between
 the edit and the install measures neither the old thing nor the new one.
+
+
+## Rounds 77 and 78 are void, and the reason is mine
+
+While round 77 was still running I launched round 78. Both use the `bmcttsol` profile, and a profile
+is where an arm's plugin code, its catalog sync and its mission store all live. So:
+
+| round | arm | outcome |
+|---|---|---|
+| 77 | village | 1800.18 s, budget exhausted, artifact written, no records |
+| 77 | harbour | 1800 s, budget exhausted |
+| 77 | pelican | 1800 s, budget exhausted |
+| 78 | village | **1800.12 s, no artifact at all - only BRIEF.md** |
+
+The attribution marker for r78/village recorded thirteen missions in its window and set
+`"ambiguous": true`. That flag is the only reason the contamination is visible; without it the receipts
+would read as four ordinary results.
+
+Two arms on one profile are not two experiments. `run_arm.py` now refuses the second one: byte 0 of
+`bench-arm.lock` is held with an OS lock that the OS drops when the process dies, so a stale lock is
+impossible rather than detected. Proven across processes - a child holds it, the parent is refused
+with the child's pid, and the lock is free the moment the child exits.
+
+## What is actually established, and what is not
+
+Established by measurement:
+
+- the plugin arm reads 9 to 11 pages and writes 6 to 7 criteria per run - it is not idle;
+- it advances 6 of 8 pages without recording the call that read them, and the gate now says so;
+- its reviewers are spawned and abstain, for two different reasons, both of them sentences the
+  guidance itself put in the prompt;
+- the goal arm, in the same rounds, completes 3 of 3 with both reviewers recorded.
+
+Not established: whether the fixed guidance and the fixed notices change the arm's behaviour. Every
+round that could have answered that was void - two by the text being wrong when it ran, two by my
+concurrency error. The next round is the first one that runs the current text alone.
