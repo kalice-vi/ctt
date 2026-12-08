@@ -174,9 +174,17 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
         return False, 126, (
             "gate script %s is outside the plugin directory %s. A declaration cannot point a gate at "
             "code the plugin does not ship." % (script, repo_root))
+    # The gate runs under scripts/sandboxed_gate.py: an audit hook that refuses reads outside the
+    # workspace, the plugin and the standard library, and refuses every route to the network or
+    # another process. Refusing a shell was not containment; this is, as far as an in-process
+    # boundary can be, and the file says where that boundary stops.
+    sandbox = repo_root / "scripts" / "sandboxed_gate.py"
+    argv = [argv[0], str(sandbox)] + argv[1:]
+    env = dict(os.environ)
+    env["CTT_GATE_WORK"] = str(work)
     try:
         proc = run(argv, shell=False, cwd=str(work), capture_output=True, text=True,
-                   timeout=gate.timeout_seconds)
+                   timeout=gate.timeout_seconds, env=env)
     except subprocess.TimeoutExpired:
         return False, 124, "gate timed out after %ds: %s" % (gate.timeout_seconds, command)
     except OSError as exc:                                   # a shell that will not start

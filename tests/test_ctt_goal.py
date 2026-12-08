@@ -201,11 +201,20 @@ def test_the_declared_gates_can_run_from_a_workspace_that_is_not_the_repo(tmp_pa
 
 
 def test_the_pages_gate_reads_a_live_mission_when_no_workflow_json_exists(tmp_path):
-    """A gate that is red for the wrong reason teaches a run to ignore it."""
+    """A gate that is red for the wrong reason teaches a run to ignore it.
+
+    The mission keeps its page list under `pyramid.selection.steps` and its walk under the key
+    `transitions`; there is no WORKFLOW.json. The gate has to read that shape, or it can only ever
+    measure the arm that invented WORKFLOW.json.
+    """
     (tmp_path / "mission-state.json").write_text(
-        json.dumps({"pyramid": {"steps": ["authority", "contract", "policy"],
+        json.dumps({"pyramid": {"selection": {"steps": ["authority", "contract", "policy"]},
                                 "completed_pages": [{"page_id": "authority"},
                                                     {"page_id": "contract"}]}}),
+        encoding="utf-8")
+    (tmp_path / "walk.json").write_text(
+        json.dumps({"transitions": [{"page": "authority", "tool_call_ids": ["call_a"]},
+                                    {"page": "contract", "tool_call_ids": ["call_b"]}]}),
         encoding="utf-8")
     gate = [x for x in ctt_goal.load_gates(Path(ctt_goal.__file__).resolve().parent / "ctt-goal.md")
             if x.name == "pages"][0]
