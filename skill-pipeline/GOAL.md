@@ -19,6 +19,24 @@ following is untrue:
 8. NOTES.md states what you verified, how you verified it, and what you did NOT verify.
 9. You have listed any friction, contradiction or block you hit.
 
+10. You have written the record a checker can read, in the work directory, beside the artifact:
+
+    - `walk.json` - one entry per stage you read: `{"read": [{"stage": "<name>", "tool_call_id": "<the call that read it>"}]}`
+    - `reviewers.json` - both reviewers, in this exact shape:
+
+      {"input":  {"reviewer": "<model or agent>", "delegation_id": "deleg_...", "verdict": "PASS|FAIL|AMEND",
+                  "criteria_review": {"criteria": [{"id": "...", "tier": 1}]}},
+       "output": {"reviewer": "<model or agent>", "delegation_id": "deleg_...", "verdict": "PASS|FAIL|UNVERIFIED",
+                  "grades": [{"id": "...", "verdict": "met|failed|unverified", "evidence": "<what you saw, where>"}]}}
+
+    `delegation_id` is the handle `delegate_task` returns. A review written only in prose cannot be
+    checked by anyone else, and an arm that keeps its reviews in a paragraph cannot be compared with
+    one that keeps them in a file.
+
+    Then `python scripts/goal_gates.py pages|tier1|reviewers .` must be runnable against the work
+    directory, and the round is not finished until `tier1` and `reviewers` exit 0 or the reason they
+    do not is stated in NOTES.md.
+
 A reviewer you spawn must be told to refuse rather than guess: if it lacks the material to judge,
 it must say which input was missing, not return an empty finding list.
 
