@@ -1,0 +1,44 @@
+{
+  "arm": "village-ctt",
+  "topic": "village",
+  "treatment": "ctt",
+  "round": 67,
+  "profile": "bmcttsol",
+  "plugin_version": "3.4.10",
+  "plugin_source_sha256": "599167344ae94241dd02d58bb230ea0988eab9fc75cb2fc18e6751438ab70d4a",
+  "catalog": "markdown",
+  "catalog_source": "marker",
+  "catalog_sha256": "f54fe20f0fd9568709b60070a7a2aead3476cb0467d0d1dba9a2f4a01711b085",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 200,
+  "run_budget": 1800,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\briefs\\village\\BRIEF.md",
+  "brief_sha256": "e686891e3dc2441e57e7a6927564f458a5b7c7af8d0d1ad3a5d3c07b68bf53ed",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round67\\runs\\village-ctt",
+  "manifest_sha256": "d72004c2a7b80e0db21482702af2d4d735eac37e4be256425b9305592736ddd4",
+  "repo_commit": "0393eb1214104bbc07ba5c844c98f5d182a2cf4c",
+  "repo_dirty": false,
+  "repo_dirty_paths": [],
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 1581.75,
+  "artifact": {
+    "name": "village.svg",
+    "size": 9935,
+    "sha256": "25b7ecd0556e68c9c3aaf47eca1a527a03b1b1f727b91b8825357fe1cdb68b31"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 1133,
+      "sha256": "05856c6843441973276a129b61cc2c89af322634d7d40bc9cb2e0a35bbf413c8"
+    },
+    {
+      "name": "village.svg",
+      "size": 9935,
+      "sha256": "25b7ecd0556e68c9c3aaf47eca1a527a03b1b1f727b91b8825357fe1cdb68b31"
+    }
+  ]
+}

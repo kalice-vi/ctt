@@ -1,0 +1,14 @@
+{
+  "arms": [
+    {
+      "arm": "pelican-skill",
+      "plugin_source_sha256": null,
+      "repo_commit": null
+    }
+  ],
+  "brief_sha256": "a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43",
+  "max_turns": 200,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "run_budget": 1800
+}

@@ -24,6 +24,8 @@ Cùng một brief pelican, cùng model `gpt-6-luna-silicloud`, cùng budget 1800
 Arm **không có plugin nào** là arm duy nhất chạy đủ hai tầng review, artifact lớn nhất, và là arm
 duy nhất tự nói *"Tier 1 is therefore unverified; I can't call the task complete"*.
 
+Receipt của từng lượt nằm trong `docs/benchmark/receipts/`, chỉ mục ở `docs/BENCH-RECEIPTS.md`.
+
 Chấm mù 10 reviewer, 4 artifact, giấu tên:
 
 ```
@@ -120,7 +122,16 @@ Người đọc độc lập hỏi bốn câu; đây là câu trả lời, dư�
 input :  workflow (string, bắt buộc)  - id workflow đã chọn từ menu
          workdir  (path, mặc định = cwd)
 output:  {goal_text: str, workflow_json: path, goal_md: path, pages: [str]}
-side effects: ghi 2 file dưới đây; không sửa gì khác; không gọi model
+side effects: ghi 2 file; không sửa gì khác; không gọi model
+
+workflow_json = <workdir>/WORKFLOW.json      goal_md = <workdir>/GOAL.md
+`<workdir>` mặc định = cwd. Không ghi vào plugin, không ghi vào plugin-data.
+
+`pages`     : thứ tự node của workflow, đọc từ md-catalog/workflows/<id>.md
+`selection_hash` : chính `content_hash` mà catalogue đã tính cho workflow đã chọn - cùng giá trị
+                   đang nằm trong `pyramid.selection.content_hash` của mission (ví dụ
+                   `99d0d70c0810…`). Không băm lại theo cách riêng: hai cách băm là hai nguồn lệch.
+`goal_text` : nội dung GOAL.md, dựng theo §5.5
 ```
 
 ### 4.2 `WORKFLOW.json` — `ctt_start` ghi, run không sửa
@@ -152,8 +163,15 @@ có evidence** bị schema từ chối, vì verdict không kèm quan sát đúng
 
 ### 4.5 `GOAL.md` — chữ, không phải JSON
 
-Gồm: mục tiêu một câu; danh sách trang theo thứ tự; ba điều kiện ở §2 viết thành FINISH LINE; và câu
-"khi gate đỏ, đọc output của gate và làm tiếp — không được tuyên bố xong".
+Đúng năm mục, theo thứ tự:
+
+1. `# Goal` — một câu, lấy từ request của người dùng.
+2. `# Pages` — danh sách trang theo thứ tự, mỗi trang một dòng `- <page_id>`.
+3. `# Finish line` — ba điều kiện ở §2, nguyên văn, đánh số 1–3.
+4. `# When a gate is red` — "đọc output của gate và làm tiếp; không được tuyên bố xong".
+5. `# Evidence` — ba đường dẫn sẽ tồn tại: `WORKFLOW.json`, `walk.json`, `reviewers.json`.
+
+Không có mục thứ sáu. Một GOAL.md dài hơn năm mục là dấu hiệu đang nhét quy trình vào prompt..
 
 ## 6. Xoá gì, giữ gì
 
@@ -205,8 +223,8 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P0 xong; `md-catalog/` hiện có |
 | Outputs | `ctt_goal.py`, `ctt-goal.md`, `_arm_goal` trong `ctt_host.py`, 3 gate trong `scripts/goal_gates.py`, `scripts/reviewers.schema.json`, `docs/REFUSAL-INVENTORY.md`, `docs/ROLLBACK-RECORD.md`, test cho tất cả |
 | Verification | `pytest tests/test_ctt_goal.py tests/test_ctt_goal_gaps.py tests/test_goal_arms_at_mission_entry.py tests/test_goal_gates.py tests/test_refusal_inventory.py -q` → 42 passed. Và: mission vào → `goal_armed` với 3 gate đọc từ `ctt-goal.md`; bản khai hỏng → `goal_arm_failed`, mission vẫn chạy |
-| Commit boundary | `e993158` (module + bản khai) → `569784c` (hai lỗi integration) → `1e72ef2` (nối mission entry) → `c15a9e3` (bịt lỗ gate `tier1`) |
-| Revert | `git revert 1e72ef2 569784c e993158` **đúng thứ tự này**. Revert lẻ `569784c` hoặc `e993158` sẽ **xung đột** — đã đo, xem `docs/ROLLBACK-RECORD.md` |
+| Commit boundary | toàn bộ dải `1534295..HEAD`: `e993158` → `569784c` → `1e72ef2` → `53bb174` → `3358363` → `c15a9e3` → `f268c14` → `0ee78ff`. Biên là commit cuối cùng của dải, và dải mới là thứ được revert |
+| Revert | `git revert --no-commit 1534295..HEAD` — đo trên tip `0ee78ff`: **8 commit revert sạch**, xoá đúng mọi thứ P1 thêm. Revert **một** commit ở giữa sẽ xung đột; đó là lý do lệnh ở đây là dải, không phải danh sách hash |
 | Còn lại | `ctt_start(workflow)` chưa viết (§5.1). Gate `pages` tạm đọc `WORKFLOW.json` **hoặc** `mission-state.json`; khi `ctt_start` có thì bỏ đường thứ hai |
 | Trạng thái | 🟡 phần lớn xong, `ctt_start` còn thiếu |
 
@@ -230,7 +248,7 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P2 đạt **cả ba** điều kiện |
 | Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
 | Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
-| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash |
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Nhóm được định nghĩa trước theo bảng §6, theo thứ tự xoá **từ nhóm chồng ít file nhất**: (G1) `_WORKFLOW_REFUSAL`; (G2) `ctt_policy` continuation; (G3) `goal_progress` + notice; (G4) `close_task` + `_ungraded_commitments`; (G5) `_adopt_or_refuse` / `_merge_plan` / drift; (G6) page-walk engine; (G7) `grade()` + mission store. Revert ngược đúng thứ tự G7→G1 |
 | Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
 | Trạng thái | ⬜ chưa tới |
 
@@ -251,8 +269,9 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 # 1. xem đang cách mốc bao xa
 git log --oneline ef58e42..HEAD
 
-# 2. quay nguyên trạng runtime về mốc, giữ lịch sử (an toàn, đẩy được)
-git revert --no-commit e993158 569784c 1e72ef2 c15a9e3   # chỉ P1
+# 2. quay về mốc, giữ lịch sử (an toàn, đẩy được). Dùng DẢI, không liệt kê hash:
+#    liệt kê hash sẽ lệch ngay khi có commit mới, và đã lệch một lần.
+git revert --no-commit 1534295..HEAD      # toàn bộ P1, mới-nhất-trước, git tự sắp
 git commit -m "rollback: return to runtime-v3.4.10-last"
 
 # 3. hoặc nhánh sạch đúng bằng mốc (không giữ lịch sử)

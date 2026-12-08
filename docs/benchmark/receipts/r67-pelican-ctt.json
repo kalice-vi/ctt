@@ -1,0 +1,43 @@
+{
+  "arm": "pelican-ctt",
+  "topic": "pelican",
+  "treatment": "ctt",
+  "round": 67,
+  "profile": "bmcttsol",
+  "plugin_version": "3.4.10",
+  "plugin_source_sha256": "5e893ceb08938cfc206a36718fb54761d4258b53bf636b81b51932b4a9ec6a42",
+  "catalog": "markdown",
+  "catalog_source": "marker",
+  "catalog_sha256": "f54fe20f0fd9568709b60070a7a2aead3476cb0467d0d1dba9a2f4a01711b085",
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 200,
+  "run_budget": 1800,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\briefs\\pelican\\BRIEF.md",
+  "brief_sha256": "a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round67\\runs\\pelican-ctt",
+  "repo_commit": "90e6ae091fa7f42e3738883268f62a3f054dd19b",
+  "repo_dirty": false,
+  "repo_dirty_paths": [],
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 1380.29,
+  "artifact": {
+    "name": "pelican.svg",
+    "size": 3910,
+    "sha256": "c8564ec60f3a9ddb2a750bca129c135b121cdd376952f6de2920b3f4159d5d5f"
+  },
+  "files": [
+    {
+      "name": "NOTES.md",
+      "size": 1776,
+      "sha256": "db2ce3b57dcd6f18fbd05d7fa5f29110fa07c98310539dfab974bc533e5ee406"
+    },
+    {
+      "name": "pelican.svg",
+      "size": 3910,
+      "sha256": "c8564ec60f3a9ddb2a750bca129c135b121cdd376952f6de2920b3f4159d5d5f"
+    }
+  ]
+}

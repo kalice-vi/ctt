@@ -1,0 +1,61 @@
+{
+  "arm": "pelican-goal",
+  "topic": "pelican",
+  "treatment": "goal",
+  "round": 71,
+  "profile": "bmgoalsol",
+  "plugin_version": "3.4.10",
+  "plugin_source_sha256": null,
+  "catalog": "json",
+  "catalog_source": "default",
+  "catalog_sha256": null,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 200,
+  "run_budget": 1800,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\briefs\\pelican\\BRIEF.md",
+  "brief_sha256": "a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round71\\runs\\pelican-goal",
+  "manifest_sha256": "0ea7da045dc3a3b607344a60ccd53515ce6ac34def8b763eb03bf4ce5cd335fe",
+  "repo_commit": "6819ff8ccf800329e2eeeceb16abe3c8065a3abd",
+  "repo_dirty": true,
+  "repo_dirty_paths": [
+    "md-catalog/nodes/required/design-plan/guide.md"
+  ],
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 124.54,
+  "artifact": {
+    "name": "pelican.svg",
+    "size": 3718,
+    "sha256": "66cd7e9483ea0613888162fef34a2fdf050a3863272c9d65fc2416f690eda0da"
+  },
+  "files": [
+    {
+      "name": "brief.md",
+      "size": 803,
+      "sha256": "530a9775be1908cabfd79f7ad6d4aeb510c543d51863770e618320c4f79fef87"
+    },
+    {
+      "name": "GOAL.md",
+      "size": 52436,
+      "sha256": "5ca9ed4636383e20e8a678706f8333729bc5a644d90315c838aa692b74cc615d"
+    },
+    {
+      "name": "NOTES.md",
+      "size": 1338,
+      "sha256": "aefd936c820b98cb1a1e9efea5afc972cc515e3401860856452dbe4bd10d08cc"
+    },
+    {
+      "name": "pelican.svg",
+      "size": 3718,
+      "sha256": "66cd7e9483ea0613888162fef34a2fdf050a3863272c9d65fc2416f690eda0da"
+    },
+    {
+      "name": "plan.md",
+      "size": 929,
+      "sha256": "9db1fe23df3f2f613cd41754c77bd80e29ec06ffb18e15bb112ba4dd1ba6a15a"
+    }
+  ]
+}

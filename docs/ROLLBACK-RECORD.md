@@ -101,3 +101,28 @@ Every phase's parent, so a reader can see the chain without running git:
 
 The chain is linear: each phase's parent is the commit before it, so reverting newest-first
 walks back along the parents and no phase has to be applied out of order.
+
+## Range revert — the form that cannot drift
+
+Reverting a hand-listed set of hashes goes stale the moment another commit lands, and it did: this
+record once listed three commits while the plan listed four, and a reader caught the contradiction.
+The measured form is the range, which needs no maintenance:
+
+```
+git revert --no-commit 1534295..HEAD      # every P1 commit, newest-first, by git itself
+git commit -m "rollback: P1 removed"
+```
+
+Measured on tip `0ee78ff`, eight commits, result:
+
+    ALL P1 COMMITS REVERT CLEANLY newest-first from 0ee78ff
+      D ctt-goal.md            D ctt_goal.py            D docs/REFUSAL-INVENTORY.md
+      D docs/ROLLBACK-RECORD.md D scripts/reviewers.schema.json
+      D tests/test_ctt_goal.py D tests/test_ctt_goal_gaps.py
+      D tests/test_goal_arms_at_mission_entry.py
+      M ctt_host.py            M scripts/goal_gates.py  M scripts/run_arm.py
+      M docs/REFACTOR-PLAN.md
+
+Everything P1 introduced disappears and every file it edited returns to its P0 content. Reverting a
+single middle commit still conflicts - that is why the range is the documented form and single-commit
+reverts are not offered as a general instruction.

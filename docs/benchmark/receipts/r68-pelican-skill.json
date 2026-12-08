@@ -1,0 +1,52 @@
+{
+  "arm": "pelican-skill",
+  "topic": "pelican",
+  "treatment": "skill",
+  "round": 68,
+  "profile": "bmskillsol",
+  "plugin_version": "3.4.10",
+  "plugin_source_sha256": null,
+  "catalog": "json",
+  "catalog_source": "default",
+  "catalog_sha256": null,
+  "model": "gpt-6-luna-silicloud",
+  "provider": "vilao",
+  "max_turns": 200,
+  "run_budget": 1800,
+  "brief": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\briefs\\pelican\\BRIEF.md",
+  "brief_sha256": "a2711ba76ac4085308c2eab51f8fab8765305d958cf49a37f2f06dfcdf109d43",
+  "work": "C:\\Users\\Admin\\AppData\\Local\\hermes\\cache\\scratch\\ctt-svg-village-20261128\\animated-svg\\round68\\runs\\pelican-skill",
+  "manifest_sha256": "0ea7da045dc3a3b607344a60ccd53515ce6ac34def8b763eb03bf4ce5cd335fe",
+  "repo_commit": "5f1456da3b170b40dae3069d878d2c8bf576e444",
+  "repo_dirty": true,
+  "repo_dirty_paths": [
+    "scripts/run_arm.py",
+    "skill-pipeline/"
+  ],
+  "session_id": null,
+  "returncode": 0,
+  "timeout": false,
+  "elapsed_seconds": 152.77,
+  "artifact": {
+    "name": "pelican.svg",
+    "size": 3025,
+    "sha256": "4e04a66e2ede2273c4a69772636c82324fd59c7ffaa81507780defac9ea5526d"
+  },
+  "files": [
+    {
+      "name": "brief.md",
+      "size": 2005,
+      "sha256": "c02f36ea6dec532414bd4eba3485573c7c34f93db6cd3e2753856095f6ba1d47"
+    },
+    {
+      "name": "NOTES.md",
+      "size": 1000,
+      "sha256": "3d454750257e3aebebfab606528cce9783d499db69f57425b7e574392e5a4040"
+    },
+    {
+      "name": "pelican.svg",
+      "size": 3025,
+      "sha256": "4e04a66e2ede2273c4a69772636c82324fd59c7ffaa81507780defac9ea5526d"
+    }
+  ]
+}
