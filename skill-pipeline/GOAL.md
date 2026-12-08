@@ -28,30 +28,6 @@ unmet when you stopped. Stopping early and calling it done is the one outcome th
 
 ---
 
-# Task pipeline: plan, review the plan, build, verify, review the artifact, deliver
-
-You are running a task to a standard rather than to a stopping point. Nine stages, in order. Each
-one exists because a run that skipped it shipped a defect that the skipped stage would have caught.
-
-The stages are written as instructions to you, not as pages to fetch: nothing here needs a plugin
-or a runtime. Where a stage says to record something, record it in your own notes file beside the
-artifact, because the record is what makes the next stage checkable rather than remembered.
-
-## The order
-
-1. **authority** - establish what you are allowed to do and on whose behalf.
-2. **policy** - state the rules that constrain the work.
-3. **design-plan** - write the plan and the criteria you will be judged by.
-4. **review-input** - have an independent reviewer settle those criteria before you build.
-5. **build-write** - build the artifact.
-6. **build-verify** - measure the artifact against each criterion.
-7. **review-output** - have an independent reviewer grade each criterion on the artifact.
-8. **delivery** - hand over, stating what is met and what is not.
-9. **workflow-audit** - record friction, contradictions and blocks.
-
-A criterion is met only when someone other than its author observed it. Until then it is unmet, and
-the work continues.
-
 ## Stage 1: authority
 
 Read this once at the start of any substantial task.
@@ -59,7 +35,7 @@ Read this once at the start of any substantial task.
 ## First action: write the brief
 
 Write the brief before you open any other page, in every workflow, however small the request.
-Write it to the task folder as `brief.md` with your `write_file` tool — an ordinary file write,
+Write it to the mission folder as `brief.md` with your `write_file` tool — an ordinary file write,
 not a shell task (a heredoc or `python -c` may be refused as dangerous script execution).
 
 - **Deliverables** - every output the request names or needs, one line each, with the form it
@@ -119,8 +95,8 @@ exist **in the plan** when you finish, and each has exactly one call:
 
 | what | call |
 |---|---|
-| `plan.criteria` — at least one Tier 1 and one Tier 2; write them as soon as you can name them, which is often after the first artifact draft tells you what the work actually is | `record it in your notes` |
-| `review_loops.input` — reviewed by an independent sub-agent (`delegate_task`) that was given the plan as **text**, since it cannot read your own notes | `record it in your notes` |
+| `plan.criteria` — at least one Tier 1 and one Tier 2; write them as soon as you can name them, which is often after the first artifact draft tells you what the work actually is | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
+| `review_loops.input` — reviewed by an independent sub-agent (`delegate_task`) that was given the plan as **text**, since it cannot read mission state | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
 | `review_loops.output` — reviewed by an independent sub-agent that was given the **artifact and criteria as text** and looked at the artifact itself | same call, key `"review_loops": {"output": {...}}` |
 
 ### The two reviews scale to the task; the criteria never do
@@ -237,9 +213,13 @@ being restated instead of applied.
 ## Record the rules before you advance
 
 This page has no size of its own in the plan unless you write it. Add the policy block to the plan
-now, in the same task, then advance:
+now, in the same mission, then advance:
 
-    record it in your notes
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="policy",
+             payload={"plan": {"policy": {"authority": "<what the user asked and this host permits>",
+                                          "privacy": "<what may leave this machine>",
+                                          "reversible": "<which actions are, and which are not>",
+                                          "reuse": "<what may be reused, and under which licence>"}}})
 
 Three to seven lines, no restatement of this page. The input reviewer reads this block, so an empty
 one is a review of nothing.
@@ -274,21 +254,29 @@ A criterion must be observable and falsifiable. Replace vague adjectives with vi
 Checkpoint before writing any artifact. Preserve the field names exactly:
 
 ```python
-record it in your notes
+ctt_task(action="checkpoint", mission_id="<mission id>", event_key="plan-frame",
+         payload={"plan": {"frame": ["<deliverables>"],
+                           "core": "<one-sentence outcome>",
+                           "criteria": [
+                             {"id": "offline", "tier": 1,
+                              "statement": "the page renders without network access",
+                              "observable": "load offline; all regions render and no fetch error appears",
+                              "relation_and_falsifier": "inline assets only; any remote asset reference falsifies this",
+                              "evidence": "page render and console output"}]}})
 ```
 
-Read back the checkpoint. Confirm criteria are present, include Tier 1 and Tier 2, and each has `observable` and `evidence`; repair the write if not. Keep the plan in your own notes, not only in prose.
+Read back the checkpoint. Confirm criteria are present, include Tier 1 and Tier 2, and each has `observable` and `evidence`; repair the write if not. Keep the plan in mission state, not only in prose.
 
 The checkpoint call you just made is the evidence that clears this page, and `next` is refused without
-its id. Get the id from `record it in your notes`: read `state.observations`, take the entry whose
-`tool_name` is `the runtime` and whose arguments carry this checkpoint's `event_key`, and pass its
-`tool_call_id`. Copy the id exactly; an id this task never observed is rejected and the advance
+its id. Get the id from `ctt_task(action="status")`: read `state.observations`, take the entry whose
+`tool_name` is `ctt_task` and whose arguments carry this checkpoint's `event_key`, and pass its
+`tool_call_id`. Copy the id exactly; an id this mission never observed is rejected and the advance
 does not happen. Do not paste an id that already advanced an earlier page, and do not call `next`
 with an empty list - an empty list says the page was read and not acted on.
 
 ## Input-review handoff
 
-Before building, give an independent input reviewer the user's request verbatim, the plan as written (`core`, `frame`, `relations`, and Tier 1/Tier 2 criteria), and the explicit policy statement—nothing else. The reviewer cannot read your own notes, so paste that material into the delegated goal; a goal naming only the task ID returns an abstention. The reviewer must identify fix, redundant, or missing criteria and any plan step that cannot produce its claimed outcome. Use a fresh independent reviewer for each loop; record the review in the input review record. Apply fixes, remove redundancy, and add missing coverage before proceeding. If independence is genuinely unavailable, record that honestly as self-assessed and unapproved; do not imply an independent pass.
+Before building, give an independent input reviewer the user's request verbatim, the plan as written (`core`, `frame`, `relations`, and Tier 1/Tier 2 criteria), and the explicit policy statement—nothing else. The reviewer cannot read mission state, so paste that material into the delegated goal; a goal naming only the mission ID returns an abstention. The reviewer must identify fix, redundant, or missing criteria and any plan step that cannot produce its claimed outcome. Use a fresh independent reviewer for each loop; record the review in `plan.review_loops.input`. Apply fixes, remove redundancy, and add missing coverage before proceeding. If independence is genuinely unavailable, record that honestly as self-assessed and unapproved; do not imply an independent pass.
 
 ## Stage 4: review-input
 
@@ -300,7 +288,7 @@ First confirm the plan exists and has Tier 1 criteria, all tiers required by the
 
 ## Reviewer and exact inputs
 
-Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the task ID alone. The reviewer runs in a separate session: it cannot call `the runtime`, the your own notes is not on its disk, and a goal that says only "review task <id>" spends the whole budget discovering that and returns an abstention — one measured round paid 347 seconds for exactly that answer. The task ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new task. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
+Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention — one measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
 
 State in the delegated goal what the reviewer is **for**, not only what it may not do. It is
 reviewing the criteria themselves — are they complete, correct, and free of duplication — and it
@@ -311,7 +299,7 @@ and 534 seconds returning the same sentence — it could not grade Tier 1 becaus
 forbade grading — and returned no findings at all while its parent waited. The criteria are the
 object of this review, not a grading sheet, and the goal should say so.
 
-Say also that it must not call `the runtime`/`the runtime` and must not advance or begin a task:
+Say also that it must not call `ctt_workflow`/`ctt_task` and must not advance or begin a mission:
 it inherits this plugin, and without that boundary it sees the same walk notices you do and
 replies with workflow status instead of a review. That answer is a failed delegation, not a
 review. If a reviewer reports that its scope forbids what you asked, that is a defect in your
@@ -384,7 +372,7 @@ Empty categories are valid only after checking the full brief and each criterion
 
 ## Record and resolve each loop
 
-Write every loop to the input review record; an answer only in the conversation is not the record. Preserve returned findings; do not silently omit disagreements—record a rebuttal alongside them. Keep `planned` and `ran` distinct and explain why they differ or why review stopped.
+Write every loop to `plan.review_loops.input`; an answer only in the conversation is not the record. Preserve returned findings; do not silently omit disagreements—record a rebuttal alongside them. Keep `planned` and `ran` distinct and explain why they differ or why review stopped.
 
 ```json
 {
@@ -417,7 +405,7 @@ Write every loop to the input review record; an answer only in the conversation 
 }
 ```
 
-Checkpoint the record on the task that owns the criteria, in the main agent - the reviewer never writes it. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
+Checkpoint the record on the mission that owns the criteria, in the main agent - the reviewer never writes it. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
 
 Then write the amendments back into `plan.criteria`: the accepted set, with the dropped ones gone
 and the added ones present, each carrying the canonical fields. Two things read that set and
@@ -554,7 +542,10 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 
 The file existing is not a fact anyone can check until you name it. Record the write itself:
 
-    record it in your notes
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="build-write",
+             payload={"plan": {"artifacts": [
+                 {"path": "<absolute path>", "bytes": <size>, "serves": ["<criterion id>", ...],
+                  "what_it_is": "<one line: what a reader opens this file for>"}]}})
 
 Every requested output gets an entry - if the brief asked for two files and you wrote one, the list has
 one entry and that gap is visible from here. `serves` is what stops an artifact from being graded
@@ -637,12 +628,12 @@ the criterion `unverified` with the reason and what would unblock it.
 
 ## Stage 7: review-output
 
-Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available; it cannot read your own notes, so give it the artifact and criteria as text.
+Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available; it cannot read mission state, so give it the artifact and criteria as text.
 
 Spawn that reviewer with `delegate_task` and tell it in the goal that it is a **reader, not the
-task owner**: it must not call `the runtime`/`the runtime`, must not advance or grade, and must
+mission owner**: it must not call `ctt_workflow`/`ctt_task`, must not advance or grade, and must
 return per-criterion verdicts with evidence only. A child inheriting this plugin otherwise answers
-with workflow status instead of a review. You — the task owner — stamp `met` yourself
+with workflow status instead of a review. You — the mission owner — stamp `done-review` yourself
 from its findings; the reviewer never writes the grade.
 
 Name the two files it is allowed to touch: the artifact path and the render you produced. Tell it
@@ -660,6 +651,16 @@ minutes. The reviewer was not slow at reviewing — it was searching for a way i
 If the render does not exist, say so in the goal and require
 `"refusal": {"missing_input": "a rendered image of <artifact>"}` rather than a verdict: a visual
 criterion cannot be judged from markup, and a reviewer that improvises one is guessing.
+
+**Give it the picture, not the path to the picture.** Attach the render to the `delegate_task` call
+itself (`images=[<png>]`), because a path written into the goal is a string, not an image. Measured
+both ways: a reviewer handed the path and told the file existed returned `unverified` on every
+visual criterion - "its vision tool could not access the provided image/path" - and the run then
+correctly refused to call the work done; ten reviewers given a goal that only described four PNGs
+answered "the rendered image is not available here" eight times, and one of the ten invented
+specific defects for images it had never seen, which is the worse failure. A reviewer handed the
+actual PNG returned verdicts in 45 seconds and caught three real defects the author's own notes had
+called verified.
 
 ## Inspect and gather evidence
 
@@ -708,23 +709,28 @@ If any Tier 1 criterion fails or is unverified, the review verdict is not `PASS`
 
 ## Stamp the grade — this is what closes the goal
 
-`met` is the checkpoint the task goal reads, and **this page's reviewer is the only one that may write it**. Record the loop above, then stamp it with one call:
+`done-review` is the checkpoint the task goal reads, and **this page's reviewer is the only one that may write it**. Record the loop above, then stamp it with one call:
 
 ```
-an independent review
+ctt_workflow(action="grade", reviewer="<which model or agent reviewed>",
+             criteria=[{"criterion_id": "c1", "verdict": "done-review",
+                        "source_tool_call_id": "<observation id the verdict rests on>",
+                        "evidence": "<what it saw, and where>"},
+                       {"criterion_id": "c2", "verdict": "unverified",
+                        "evidence": "<why it could not be shown>"}])
 ```
 
 Four rules the call enforces, and the reason each one exists:
 
 - **A named reviewer.** An unattributed grade is refused. Your own build checks are not a grade — they record what you ran, not what an independent reader concluded. A run certifying its own artifact is the failure this split exists to remove.
 - **Only agreed criteria.** A grade against an id the plan does not hold is refused. A criterion is added *before* the artifact exists; one invented while looking at it is `next_run`, and grading it towards this run would count progress that did not happen.
-- **`met`, `failed`, or `unverified` only.** Nothing else is a state. `failed` and `unverified` are real, they stay visible in the goal, and neither can be written down as met.
+- **`done-review`, `failed`, or `unverified` only.** Nothing else is a state. `failed` and `unverified` are real, they stay visible in the goal, and neither can be written down as met.
 - **Newest grade wins outright.** A later review replaces the earlier one rather than merging, so a criterion graded `failed` cannot stay counted after it is graded again.
 
-Then read the goal back — `the next stage` returns it:
+Then read the goal back — `ctt_workflow(action="page")` returns it:
 
 - `goal.tier1_met / goal.tier1` and `goal.tier1_open` — what still stands between you and a met goal.
-- `goal.goal_met` — every page opened **and** every Tier 1 criterion `met`.
+- `goal.goal_met` — every page opened **and** every Tier 1 criterion `done-review`.
 - `goal.trigger` — whether you may stop. On a met goal it says tier 1 is complete and invites tiers 2 and 3; on an unmet one it sends you back through the unread pages.
 
 Tier 2 never blocks the goal, and Tier 3 never does either: an unapproved Tier 3 item is not owed, and a Tier 2 criterion the artifact cannot honestly carry is graded `unverified` rather than deleted or claimed.
@@ -769,7 +775,12 @@ The presentation itself — what to list, in what order, with which handles — 
 
 Delivery is where a partial result gets called complete. Before you present anything:
 
-    record it in your notes
+    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="delivery",
+             payload={"plan": {"delivery": {
+                 "asked": ["<each outcome the user asked for, in their words>"],
+                 "present": ["<the file or fact that answers each one>"],
+                 "missing": ["<what has no answer yet, and why>"],
+                 "verdict": "complete|partial"}}})
 
 `asked` and `present` are two lists on purpose - walk them against each other. A `missing` entry left in
 a delivery declared `complete` is the one thing the output reviewer will catch, and it is cheaper to
@@ -796,7 +807,7 @@ each, but only after you looked.
 **Friction** — every point where you had to re-read a page, guess which of two instructions
 applied, or discover by trial that a rule did not match the runtime. Name the page and quote the
 line. "I had trouble with the review pages" is not a finding; "`review-input` line 11 told me to
-pass the task ID and line 22 told me the reviewer cannot reach the plan from the task ID, so
+pass the mission ID and line 22 told me the reviewer cannot reach the plan from the mission ID, so
 I spent one delegated call on an abstention" is.
 
 **Contradiction** — two pages, or two paragraphs of one page, that cannot both be obeyed. Quote
@@ -812,15 +823,15 @@ bought anything. If a page asked for work you judged unnecessary and skipped, sa
 
 ## How to write it
 
-Append to the task's `NOTES.md` under a `## Workflow audit` heading, using these four labels.
+Append to the mission's `NOTES.md` under a `## Workflow audit` heading, using these four labels.
 Machine-readable is better than prose — one bullet per finding, the page id first, then the claim,
 then the evidence:
 
 ```
 ## Workflow audit
-- friction: review-input — page said to pass the task ID, reviewer cannot read your own notes;
+- friction: review-input — page said to pass the mission ID, reviewer cannot read mission state;
   one delegated call returned an abstention. Evidence: delegate_task goal text, stdout line N.
-- contradiction: design-plan:46 vs review-input:22 — same-task reviewer required by one page,
+- contradiction: design-plan:46 vs review-input:22 — same-mission reviewer required by one page,
   declared unreachable by the other.
 - blocker: none
 - cost: design-plan consumed 3 of 7 turns re-deriving criteria the plan page already implies.
@@ -835,4 +846,3 @@ Not a place to grade your own artifact again — `review-output` does that, and 
 not make it truer. Not a place to propose fixes to the guide and then apply them without saying so.
 If you changed a node file during the run while following this page's own advice about a defect,
 that change is a finding and must be listed with the file path and what you changed.
-
