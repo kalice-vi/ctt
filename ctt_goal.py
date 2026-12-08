@@ -1,0 +1,226 @@
+"""The CTT internal goal: gates first, then a judge that is not the run being judged.
+
+Hermes has this shape in `hermes_cli/goals.py` and a plugin cannot arm it - `plugins_context.py`
+exposes no goal or gate registration, `hermes --help` has no goal flag, and the `goals:` config
+block holds only `max_turns`. So CTT carries its own, mirroring the mechanism rather than
+importing it:
+
+    gates (deterministic shell)  ->  a failing gate short-circuits the judge and its own output
+                                     becomes the continuation prompt
+    judge (a separate model call) -> one of done | blocked | continue | wait
+    judge error                   -> fail-open: continue, with the reason recorded
+
+Two properties matter and both are tested:
+
+**The gate list is text.** `load_gates()` reads a declaration out of a markdown file, so adding or
+changing a gate is an edit to markdown and never to this module. The module holds no gate string.
+
+**The run cannot grade itself.** `decide()` takes the judge's verdict as an argument produced by a
+different call; the run's own claim is recorded as evidence and can never be the deciding verdict.
+
+Nothing here talks to a model, a file system outside the workspace, or the network. The judge is
+injected, which is what makes the failure paths testable at all.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+VERDICTS = ("done", "blocked", "continue", "wait")
+DEFAULT_GATE_TIMEOUT = 300
+DEFAULT_MAX_CONSECUTIVE_FAILURES = 3
+GATE_BLOCK_RE = re.compile(r"^```\s*ctt-gates\s*$\n(.*?)^```\s*$", re.M | re.S)
+
+
+@dataclass
+class Gate:
+    """One deterministic check. `command` is a shell command; exit 0 means it passed."""
+
+    command: str
+    timeout_seconds: int = DEFAULT_GATE_TIMEOUT
+    name: str = ""
+
+    def to_dict(self) -> dict:
+        return {"name": self.name, "command": self.command, "timeout_seconds": self.timeout_seconds}
+
+
+def load_gates(path: str | Path) -> list[Gate]:
+    """Read the gate declarations out of a markdown file.
+
+    The declaration is a fenced block whose lines are `- <name>: <shell command>`; see
+    `ctt-goal.md` for the ones this repository declares. `{work}` is substituted with the workspace
+    at run time. A file with no block raises rather than
+    returning an empty list, because "no gates declared" and "the declaration was not found" must
+    not look the same to a caller deciding whether a goal is complete.
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    match = GATE_BLOCK_RE.search(text)
+    if not match:
+        raise ValueError(
+            "no ```ctt-gates block in %s: a goal with no declared gates would close on the judge's "
+            "word alone, which is the state the gates exist to prevent" % path)
+    gates: list[Gate] = []
+    for line in match.group(1).splitlines():
+        line = line.strip()
+        if not line.startswith("-"):
+            continue
+        body = line[1:].strip()
+        if not body:
+            continue
+        name, _, command = body.partition(":")
+        if not command.strip():
+            name, command = "", body
+        gates.append(Gate(name=name.strip(), command=command.strip()))
+    if not gates:
+        raise ValueError("the ```ctt-gates block in %s declares no gates" % path)
+    return gates
+
+
+def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run) -> tuple[bool, int, str]:
+    """Run one gate. Returns `(passed, exit_code, output_tail)`.
+
+    The tail is what a failing gate contributes to the continuation prompt, so it is bounded but
+    never empty when the command said something.
+    """
+    command = gate.command.replace("{work}", str(work))
+    try:
+        proc = run(command, shell=True, cwd=str(work), capture_output=True, text=True,
+                   timeout=gate.timeout_seconds)
+    except subprocess.TimeoutExpired:
+        return False, 124, "gate timed out after %ds: %s" % (gate.timeout_seconds, command)
+    except OSError as exc:                                   # a shell that will not start
+        return False, 127, "gate could not start: %s" % exc
+    output = ((proc.stdout or "") + (proc.stderr or "")).strip()
+    return proc.returncode == 0, proc.returncode, output[:3000]
+
+
+@dataclass
+class GoalState:
+    """Everything the goal knows, and everything a reader needs to audit a verdict."""
+
+    goal: str
+    work: str
+    criteria: list[dict] = field(default_factory=list)
+    gates: list[Gate] = field(default_factory=list)
+    max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES
+    verdict: Optional[str] = None
+    verdict_source: str = ""
+    judge_model: str = ""
+    consecutive_failures: int = 0
+    paused_reason: str = ""
+    history: list[dict] = field(default_factory=list)
+
+
+class Goal:
+    """Gates before the judge, and a verdict the run does not write."""
+
+    def __init__(self, state: GoalState):
+        self.state = state
+
+    # ---- gate phase ---------------------------------------------------------------------
+    def check_gates(self) -> Optional[dict]:
+        """Run every gate in order. Return a continuation decision on the first failure.
+
+        A failing gate short-circuits the judge: the judge is not called, and the gate's own output
+        is what the run is pushed with. That ordering is the whole point - a judge asked about a
+        red gate is a judge being asked to overrule a measurement.
+        """
+        for gate in self.state.gates:
+            passed, code, tail = run_gate(gate, self.state.work)
+            self.state.history.append({"phase": "gate", "gate": gate.name or gate.command,
+                                       "passed": passed, "exit_code": code, "at": time.time()})
+            if not passed:
+                return {"verdict": "continue", "reason": "gate %r failed" % (gate.name or gate.command),
+                        "continuation": tail or ("gate %r exited %d with no output"
+                                                 % (gate.name or gate.command, code)),
+                        "judge_called": False}
+        return None
+
+    # ---- judge phase --------------------------------------------------------------------
+    def decide(self, judge: Callable[[GoalState], dict]) -> dict:
+        """Gates, then the judge. Never raises because the judge failed.
+
+        `judge` is a separate call - a model other than the run. Its result must carry a `verdict`
+        from VERDICTS; anything else, an exception, or a timeout is a failure of the judge, not of
+        the work, and is handled by the configured consecutive-failure threshold.
+        """
+        blocked = self.check_gates()
+        if blocked is not None:
+            self.state.consecutive_failures = 0
+            return blocked
+
+        try:
+            result = judge(self.state) or {}
+            verdict = str(result.get("verdict", "")).lower()
+            if verdict not in VERDICTS:
+                raise ValueError("judge returned %r, not one of %s" % (result.get("verdict"), VERDICTS))
+        except Exception as exc:                                  # fail-open, with the reason kept
+            self.state.consecutive_failures += 1
+            self.state.history.append({"phase": "judge", "error": str(exc), "at": time.time()})
+            if self.state.consecutive_failures >= self.state.max_consecutive_failures:
+                self.state.paused_reason = (
+                    "judge unusable %d times in a row: %s. The goal is paused rather than stopped - "
+                    "set auxiliary.ctt_goal_judge in the config or fix the judge, then resume."
+                    % (self.state.consecutive_failures, exc))
+                return {"verdict": "blocked", "reason": self.state.paused_reason, "judge_called": True}
+            return {"verdict": "continue", "judge_called": True,
+                    "reason": "judge failed (%s); continuing, failure %d of %d"
+                              % (exc, self.state.consecutive_failures,
+                                 self.state.max_consecutive_failures),
+                    "continuation": "the judge could not be consulted; take the next concrete step "
+                                    "toward the goal and do not claim completion"}
+
+        self.state.consecutive_failures = 0
+        self.state.verdict = verdict
+        self.state.verdict_source = "judge"
+        self.state.judge_model = str(result.get("model", ""))
+        self.state.history.append({"phase": "judge", "verdict": verdict,
+                                   "reason": str(result.get("reason", ""))[:500], "at": time.time()})
+        return {"verdict": verdict, "reason": str(result.get("reason", "")), "judge_called": True,
+                "continuation": str(result.get("continuation", "")) if verdict == "continue" else ""}
+
+    # ---- what the run may and may not say ------------------------------------------------
+    def claim_complete(self, claimed_by: str) -> dict:
+        """Record the run's own claim. It is evidence and never the deciding verdict.
+
+        A goal that let this decide would be the author grading the paper, which is the defect the
+        whole mechanism exists to remove.
+        """
+        self.state.history.append({"phase": "claim", "claimed_by": claimed_by, "at": time.time()})
+        return {"recorded": True, "deciding": False,
+                "note": "the run's claim is evidence; only the judge's verdict decides completion"}
+
+    def to_dict(self) -> dict:
+        return {"goal": self.state.goal, "work": self.state.work,
+                "criteria_ids": [c.get("id") for c in self.state.criteria],
+                "gates": [g.to_dict() for g in self.state.gates],
+                "verdict": self.state.verdict, "verdict_source": self.state.verdict_source,
+                "judge_model": self.state.judge_model,
+                "consecutive_failures": self.state.consecutive_failures,
+                "paused_reason": self.state.paused_reason, "history": self.state.history}
+
+
+def arm(goal: str, work: str | Path, criteria: list[dict], declaration: str | Path,
+        max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES) -> Goal:
+    """Activate the goal at mission entry.
+
+    Called when a CTT mission starts - not by a command the user has to remember - which is what
+    "the internal goal activates while a mission runs" has to mean if it is to mean anything.
+    """
+    return Goal(GoalState(goal=goal, work=str(work), criteria=list(criteria),
+                          gates=load_gates(declaration),
+                          max_consecutive_failures=max_consecutive_failures))
+
+
+if __name__ == "__main__":                                    # a small, honest smoke test
+    import sys
+    work = sys.argv[1] if len(sys.argv) > 1 else "."
+    decl = sys.argv[2] if len(sys.argv) > 2 else "ctt-goal.md"
+    g = arm("smoke", work, [], decl)
+    print(json.dumps({"gates": [x.to_dict() for x in g.state.gates]}, indent=1))
