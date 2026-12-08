@@ -15,6 +15,7 @@ only the output reviewer decides whether they were met, and `done` waits for tha
 committing no criteria is unaffected - no commitment, nothing to enforce.
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -23,7 +24,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from ctt_runtime import Registry, _ungraded_commitments  # noqa: E402
+from ctt_runtime import (Registry, _approved_criteria, _input_criteria_review,  # noqa: E402
+                        _ungraded_commitments, _unruled_exam)
 
 
 def _state(criteria=None, graded=None):
@@ -108,3 +110,86 @@ class CloseRefusesSelfCertification(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# --------------------------------------------------------------------------------------------------
+# The exam cannot be set by the candidate. The plan's criteria are written by the run that will be
+# judged by them, so when a workflow places an input review before the build, that reviewer rules
+# on them - approve, amend, add or drop - and only its set is gradeable.
+# --------------------------------------------------------------------------------------------------
+
+def _reviewed(ids):
+    return {"plan": {"criteria": [{"id": i} for i in ids],
+                     "review_loops": {"input": {"loops": [
+                         {"n": 1, "criteria_review": {
+                             "reviewer": "sa-0-input",
+                             "criteria": [{"id": i} for i in ids]}}]}}}}
+
+
+class TheInputReviewerRuling(unittest.TestCase):
+    def test_no_ruling_is_none_not_an_empty_verdict(self):
+        state = {"plan": {"criteria": [{"id": "a"}]}}
+        self.assertIsNone(_input_criteria_review(state))
+        self.assertIsNone(_approved_criteria(state),
+                          "an absence of review must not read as 'approved nothing'")
+
+    def test_a_ruling_yields_the_approved_set(self):
+        self.assertEqual(_approved_criteria(_reviewed(["a", "b"])), {"a", "b"})
+
+    def test_a_dropped_criterion_stops_being_required(self):
+        # The arm committed two criteria; the input reviewer accepted one of them.
+        state = _reviewed(["a"])
+        state["plan"]["criteria"] = [{"id": "a"}, {"id": "b"}]
+        self.assertEqual(_approved_criteria(state), {"a"})
+        graded = {"pyramid": {"output_review": {"criteria": [
+            {"criterion_id": "a", "verdict": "done-review"}]}}}
+        state.update(graded)
+        self.assertEqual(_ungraded_commitments(state), set(),
+                         "a criterion the reviewer dropped must not keep the run open")
+
+    def test_an_added_criterion_starts_being_required(self):
+        # The reviewer demanded a criterion the arm had not written.
+        state = _reviewed(["a", "c"])
+        state["plan"]["criteria"] = [{"id": "a"}]
+        graded = {"pyramid": {"output_review": {"criteria": [
+            {"criterion_id": "a", "verdict": "done-review"}]}}}
+        state.update(graded)
+        self.assertEqual(_ungraded_commitments(state), {"c"},
+                         "a criterion the reviewer added must be met before done")
+
+    def test_the_loop_list_form_is_read_the_same_as_a_bare_record(self):
+        a = _reviewed(["a"])
+        b = {"plan": {"criteria": [{"id": "a"}],
+                      "review_loops": {"input": {"criteria_review":
+                          {"reviewer": "sa-0-input", "criteria": [{"id": "a"}]}}}}}
+        self.assertEqual(_approved_criteria(a), _approved_criteria(b))
+
+
+class TheExamMustBeAgreed(unittest.TestCase):
+    """The four cases `_unruled_exam` has to tell apart.
+
+    Kept as a unit test on the helper rather than an end-to-end close: a real selection is built by
+    the catalogue, and `get()` discards one written straight into the state file. Testing the
+    helper tests the decision; testing a fabricated selection would test the fixture.
+    """
+
+    @staticmethod
+    def _state(steps, criteria, ruling=None):
+        plan = {"criteria": [{"id": c} for c in criteria]}
+        if ruling is not None:
+            plan["review_loops"] = {"input": {"loops": [
+                {"criteria_review": {"reviewer": "sa-0", "criteria": [{"id": c} for c in ruling]}}]}}
+        return {"plan": plan, "pyramid": {"selection": {"steps": steps}}}
+
+    def test_criteria_with_an_input_page_and_no_ruling_are_unruled(self):
+        self.assertEqual(
+            _unruled_exam(self._state(["authority", "review-input"], ["a", "b"])), {"a", "b"})
+
+    def test_a_ruling_settles_it(self):
+        self.assertEqual(
+            _unruled_exam(self._state(["authority", "review-input"], ["a"], ruling=["a"])), set())
+
+    def test_a_workflow_with_no_input_page_owes_nothing(self):
+        self.assertEqual(_unruled_exam(self._state(["authority", "design-plan"], ["a"])), set())
+
+    def test_no_committed_criteria_owes_nothing(self):
+        self.assertEqual(_unruled_exam(self._state(["authority", "review-input"], [])), set())

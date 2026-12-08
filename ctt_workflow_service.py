@@ -2027,8 +2027,17 @@ class WorkflowService:
         }
         # Refuse to grade a criterion the plan does not contain: a grade against an invented id
         # would count towards nothing and read as progress.
-        planned = {str(c.get('id')) for c in ((state.get('plan') or {}).get('criteria') or [])
-                   if isinstance(c, dict) and c.get('id') is not None}
+        #
+        # When the input reviewer has ruled on the criteria, its set is the agreed one. Otherwise
+        # the plan's own ids stand. The difference is not cosmetic: an arm that drops a demanding
+        # criterion from its plan would otherwise be free to have it graded as well, so the set
+        # that can be graded has to be the one someone other than the arm settled.
+        approved = self.r.approved_criteria(state)
+        if approved is not None:
+            planned = set(approved)
+        else:
+            planned = {str(c.get('id')) for c in ((state.get('plan') or {}).get('criteria') or [])
+                       if isinstance(c, dict) and c.get('id') is not None}
         if planned:
             unknown = []
             for row in review['criteria']:

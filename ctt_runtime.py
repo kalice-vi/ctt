@@ -239,6 +239,65 @@ def _live_origins(state):
     return live
 
 
+def _input_criteria_review(state):
+    """The input reviewer's verdict on the plan's criteria, when one is recorded.
+
+    A plan's criteria are written by the arm that will be judged by them, so on their own they are
+    an exam the candidate set. The reviewer that reads the plan before the work is built is the
+    only actor placed to notice that the criteria are weaker than the task, and the only one who
+    may amend them - added, changed, or dropped. This reads that verdict back; it does not require
+    a shape the reviewer cannot produce, it looks for the one the input loop carries.
+
+    Returns the record, or None when no input review has ruled on the criteria.
+    """
+    loops = ((state.get('plan') or {}).get('review_loops') or {}).get('input')
+    loops = loops if isinstance(loops, dict) else {}
+    for loop in reversed(loops.get('loops') or []):
+        if not isinstance(loop, dict):
+            continue
+        review = loop.get('criteria_review')
+        if isinstance(review, dict) and review:
+            return review
+    # A single review recorded directly rather than as a list of loops is the same fact.
+    review = loops.get('criteria_review')
+    return review if isinstance(review, dict) and review else None
+
+
+def _approved_criteria(state):
+    """Ids the input reviewer approved, or None when it has not ruled.
+
+    None and an empty set mean different things and must not be conflated: None is 'nobody has
+    reviewed the exam', which is what the close gate refuses; {} would be 'the reviewer approved
+    nothing', which is a verdict, not an absence.
+    """
+    review = _input_criteria_review(state)
+    if review is None:
+        return None
+    rows = review.get('criteria')
+    if not isinstance(rows, list):
+        return None
+    return {str(r.get('id')).strip() for r in rows
+            if isinstance(r, dict) and str(r.get('id') or '').strip()}
+
+
+def _unruled_exam(state):
+    """Criteria a workflow proposes while the input review that should rule on them has not.
+
+    Returns the ids, or an empty set when nothing is owed. Three ways that is empty, and they are
+    different facts: the workflow places no input review (no page could have ruled), nothing is
+    committed (no exam to agree), or the reviewer has already ruled (its set governs instead).
+    Only the fourth case - criteria proposed, an input review in the workflow, no ruling - is a
+    shortfall, and it is the one that lets a run be graded against an exam it wrote itself.
+    """
+    steps = ((state.get("pyramid") or {}).get("selection") or {}).get("steps") or []
+    criteria = (state.get("plan") or {}).get("criteria") or []
+    if not criteria or "review-input" not in steps or _approved_criteria(state) is not None:
+        return set()
+    ids = {str(c.get('id')).strip() for c in criteria
+           if isinstance(c, dict) and str(c.get('id') or '').strip()}
+    return ids or {'<unnamed>'}
+
+
 def _ungraded_commitments(state):
     """Committed criteria the output reviewer has not graded met.
 
@@ -249,12 +308,19 @@ def _ungraded_commitments(state):
     work by recording a passing verification - the arm that emitted an ungraded artifact had
     exactly that shape: 11/11 pages, `verification.result` still 'pending', no grade recorded.
 
+    When the input reviewer has ruled on the criteria, its set is what must be met: it is the one
+    the arm did not write alone. Otherwise the plan's own committed ids apply.
+
     Returns the ids still lacking a done-review, so the refusal can name them. A plan with no
     committed criteria returns nothing and is unaffected: no commitment, nothing to enforce.
     """
-    criteria = (state.get('plan') or {}).get('criteria') or []
-    committed = {str(c.get('id')).strip() for c in criteria
-                 if isinstance(c, dict) and str(c.get('id') or '').strip()}
+    approved = _approved_criteria(state)
+    if approved is not None:
+        committed = set(approved)
+    else:
+        criteria = (state.get('plan') or {}).get('criteria') or []
+        committed = {str(c.get('id')).strip() for c in criteria
+                     if isinstance(c, dict) and str(c.get('id') or '').strip()}
     if not committed:
         return set()
     graded = {}
@@ -1676,6 +1742,17 @@ class Registry:
             # A plan that commits criteria is a plan that says how it will be judged. Then only
             # the output reviewer decides whether they were met, and done waits for that verdict.
             if status == "done":
+                unruled = _unruled_exam(current)
+                if unruled:
+                    raise ValueError(
+                        'refusing done: this workflow places an input review before the build, and '
+                        '%d committed criteria have not been ruled on by it (%s). The plan\'s '
+                        'criteria are written by the run being judged, so the input reviewer must '
+                        'approve, amend, add or drop them before they can be graded: record its '
+                        'verdict under plan.review_loops.input with a criteria_review listing the '
+                        'criteria it accepts. Until then there is no agreed exam, and a grade '
+                        'against an unagreed exam is the arm marking its own paper.'
+                        % (len(unruled), ', '.join(sorted(unruled)[:8])))
                 ungraded = _ungraded_commitments(current)
                 if ungraded:
                     raise ValueError(
@@ -2612,6 +2689,15 @@ class Registry:
     # The goal is module-level so it can be changed without a restart; the registry exposes it
     # because every caller already holds a registry and nothing else would find it.
     goal_progress = staticmethod(lambda state, page=None: goal_progress(state, page))
+
+    def approved_criteria(self, state):
+        """Ids the input reviewer approved, or None when it has not ruled on the criteria.
+
+        Exposed here so the workflow service and the close gate read the same set from one
+        definition: two implementations of "what was agreed" would eventually disagree, and the
+        disagreement would decide whether an artifact counts as done.
+        """
+        return _approved_criteria(state)
 
     def stamp_output_review(self, mission_id, payload):
         """The only writer of the output reviewer's grade.
