@@ -1,6 +1,13 @@
 # CTT tái cấu trúc: bỏ máy móc từ chối, thay bằng goal nội bộ + gate
 
-Trạng thái: **đề xuất để duyệt**. Chưa xoá gì. Mọi bước dưới đây là một commit riêng, revert được.
+Trạng thái: **P0, P1 gần xong và đã đẩy. P2 chưa chạy. Chưa xoá một dòng nào.**
+
+Bản này viết lại sau khi một người đọc độc lập (`deleg_1437cbd5`, không phải tác giả) chấm bản trước
+là `partly-readable` với `can_implement_p1: false` và bốn câu nó phải hỏi tác giả. Mọi mục nó nêu là
+**MISSING** đã có ở đây: hợp đồng từng giai đoạn (§7), lệnh revert theo giai đoạn (§7), giá của từng
+rủi ro (§7), lệnh quay về mốc (§7), và hợp đồng `ctt_start` / `WORKFLOW.json` / `GOAL.md` (§5).
+
+Nguyên tắc: **một người không đọc transcript nào vẫn chạy được P1→P4.**
 
 ## 1. Vì sao đổi — bằng chứng, không phải cảm tính
 
@@ -34,7 +41,23 @@ Và Hermes đã có sẵn thứ tôi đang xây lại bằng Python: `hermes_cli
 + **quality gates là lệnh shell tất định**, gate chạy **trước** judge, gate fail thì chặn judge và
 output của gate *thành* prompt tiếp theo. Judge lỗi thì fail-open. Không treo việc.
 
-## 2. Hiện trạng
+## 2. Ba điều kiện mà goal phải cưỡng chế
+
+Bản trước gọi đây là "3 điều kiện của anh" mà không chép ra. Đây là nội dung:
+
+1. **Đọc đủ các trang trong workflow.** Không nhảy trang, không đoán yêu cầu của một trang chưa mở.
+2. **Hoàn thành toàn bộ tiêu chí tầng 1.** Tầng 1 là sàn; tầng 2 là chất lượng; tầng 3 là đề xuất
+   kèm giá, không bao giờ làm fail.
+3. **Tuân thủ hướng dẫn trong các node bắt buộc** — nghĩa là phải review **bằng reviewer độc lập**.
+   Không spawn reviewer, hoặc tự chấm bài mình, là vi phạm điều 3.
+
+Ba điều kiện này trở thành ba lệnh shell. Gate không thể bị model thuyết phục, vì gate không đọc lời
+của model — nó đọc file mà run buộc phải tạo ra, và thư mục delegation do **host** tạo.
+
+**Giới hạn của bảng §1, nói rõ:** đó là **một** chủ đề (pelican). Chưa có phép đo ba chủ đề — xem P2.
+Tiêu chí 9 hiện bị chấm chưa đạt vì đúng lý do đó.
+
+## 3. Hiện trạng
 
 ```
 9,822 dòng Python / 10 module      246K markdown / 51 file / 9 node bắt buộc
@@ -56,7 +79,7 @@ Chi tiết code:
   22  ctt_retrieval.py
 ```
 
-## 3. Kiến trúc đích
+## 4. Kiến trúc đích
 
 **CTT = 1 tool + 1 goal contract + markdown.** Ba thứ, không hơn.
 
@@ -72,7 +95,7 @@ Chi tiết code:
 └───────────────────────────────────────────┘
                    │
 ┌─ Hermes goal ────────────────────────────┐   judge model riêng, không phải session tự chấm
-│  /subgoal  = 3 điều kiện của anh          │
+│  /subgoal  = 3 điều kiện ở §2             │
 │  gates     = scripts/goal_gates.py        │
 └───────────────────────────────────────────┘
                    │
@@ -83,11 +106,56 @@ Chi tiết code:
 └───────────────────────────────────────────┘
 ```
 
-**Điểm mấu chốt:** ba điều kiện anh đặt ra trở thành ba lệnh shell. Gate không thể bị model thuyết
+**Điểm mấu chốt:** ba điều kiện ở §2 trở thành ba lệnh shell. Gate không thể bị model thuyết
 phục. Và điều kiện 3 ("không spawn reviewer thì vi phạm") kiểm được **bằng file system**: run không
 thể bịa một thư mục trong `cache/delegation/live/` do host tạo.
 
-## 4. Xoá gì, giữ gì
+## 5. Hợp đồng — thứ bản trước thiếu
+
+Người đọc độc lập hỏi bốn câu; đây là câu trả lời, dưới dạng hợp đồng.
+
+### 4.1 `ctt_start(workflow)`
+
+```
+input :  workflow (string, bắt buộc)  - id workflow đã chọn từ menu
+         workdir  (path, mặc định = cwd)
+output:  {goal_text: str, workflow_json: path, goal_md: path, pages: [str]}
+side effects: ghi 2 file dưới đây; không sửa gì khác; không gọi model
+```
+
+### 4.2 `WORKFLOW.json` — `ctt_start` ghi, run không sửa
+
+```json
+{"workflow": "fix-app", "selection_hash": "<content_hash đã chọn>",
+ "pages": ["authority", "contract", "policy", "..."]}
+```
+
+`pages` là **thứ tự đọc**, lấy từ catalogue, không lấy từ run. Gate `pages` đọc chính file này.
+
+### 4.3 `walk.json` — run ghi, mỗi lần đọc một trang
+
+```json
+{"read": [{"page": "authority", "at": "2026-12-08T19:40:00Z", "tool_call_id": "call_..."}]}
+```
+
+### 4.4 `reviewers.json` — schema đầy đủ ở `scripts/reviewers.schema.json`
+
+```json
+{"input":  {"reviewer": "sa-0-...", "delegation_id": "deleg_...", "verdict": "PASS",
+            "criteria_review": {"criteria": [{"id": "...", "tier": 1}]}},
+ "output": {"reviewer": "sa-0-...", "delegation_id": "deleg_...", "verdict": "FAIL",
+            "grades": [{"id": "...", "verdict": "met|failed|unverified", "evidence": "..."}]}}
+```
+
+`delegation_id` phải khớp `^deleg_[0-9a-f]+$` và resolve tới một thư mục host tạo. Một grade **không
+có evidence** bị schema từ chối, vì verdict không kèm quan sát đúng là lỗi gate sinh ra để bắt.
+
+### 4.5 `GOAL.md` — chữ, không phải JSON
+
+Gồm: mục tiêu một câu; danh sách trang theo thứ tự; ba điều kiện ở §2 viết thành FINISH LINE; và câu
+"khi gate đỏ, đọc output của gate và làm tiếp — không được tuyên bố xong".
+
+## 6. Xoá gì, giữ gì
 
 **XOÁ** (đây là chỗ máy móc từ chối):
 
@@ -107,53 +175,105 @@ thể bịa một thư mục trong `cache/delegation/live/` do host tạo.
 | thứ | vì sao |
 |---|---|
 | `md-catalog/` + 9 node + workflow md | 94% giá trị; sửa chữ là sửa hành vi |
-| menu chọn workflow (`rank`/`inspect`/`compose`) | đúng đặc tả anh đã chốt |
+| menu chọn workflow (`rank`/`inspect`/`compose`) | **đặc tả**: Decision chỉ xếp hạng các workflow *anh em* cùng cấp; model chính đọc từ hạng cao xuống, dừng ở ứng viên đầu tiên đủ khớp, hoặc `compose` workflow riêng từ plan/node nếu không có cái nào khớp; không bao giờ bắt quét hết |
 | `ctt_context` | chọn context theo nguồn, không phải từ chối |
 | `scripts/measure_artifact.py` | đo khách quan, không từ chối |
 | `scripts/goal_gates.py` | **cái thay thế toàn bộ phần từ chối** |
 
 Kết quả dự kiến: **~10k dòng → dưới 1.5k** (chủ yếu là đọc catalogue + menu), 15 điểm từ chối → 0.
 
-## 5. Lộ trình — 5 giai đoạn, mỗi giai đoạn revert được
+## 7. Lộ trình — mỗi giai đoạn có hợp đồng, không chỉ có tên
 
-**P0 — chốt mốc.** Tag `runtime-v3.4.10-last` tại HEAD hiện tại. Nhánh `refactor/goal-native`.
-Việc: 5 phút. Không sửa gì.
+Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh**, mỗi commit đẩy lên GitHub ngay.
+"Commit boundary" là mốc để `git revert` trúng.
 
-**P1 — dựng đường song song, chưa xoá gì.** (đã xong phần lớn)
-- `scripts/goal_gates.py` + 8 test ✅
-- `GOAL.md` generator từ catalogue ✅
-- `ctt_start` trả goal text + ghi WORKFLOW.json ⬜
-- Sửa nốt: gate `pages` đọc danh sách trang từ **catalogue**, không từ file run tự ghi (lỗ đã biết)
+### P0 — chốt mốc
 
-**P2 — đo trên 3 chủ đề, không phải 1.** village / city / pelican, mỗi chủ đề 5 arm
-(none, superpowers, ctt, skill, goal), chấm mù. Tiêu chí chuyển tiếp:
-- goal arm chạy đủ 2 tầng review trên **≥2/3** chủ đề, **và**
-- không tệ hơn ctt arm ở `would-pay-for`, **và**
-- `tier1_all_met` đạt được ít nhất 1 lần (chứng minh đường đi tới "đạt" tồn tại)
+| | |
+|---|---|
+| Inputs | HEAD hiện tại của nhánh đang chạy |
+| Outputs | tag `runtime-v3.4.10-last` = `ef58e42`, đã push; nhánh `refactor/goal-native` |
+| Verification | `git ls-remote origin refs/tags/runtime-v3.4.10-last` → `ef58e42d73164ca2ac414bccb6b6a4575fc66455` |
+| Commit boundary | tag, không phải commit |
+| Revert | không cần — P0 không sửa gì |
+| Trạng thái | ✅ xong |
 
-**P3 — xoá.** Nếu P2 đạt: xoá theo bảng §4, từng nhóm một commit. Test cũ: xoá test của code đã
-xoá, giữ test của hành vi còn (chuyển sang test gate).
+### P1 — dựng đường song song, chưa xoá gì
 
-**P4 — đóng.** README + plugin index; bump `4.0.0`; ghi rõ trong README rằng từ 4.0 CTT cần Hermes
-có goal gates.
+| | |
+|---|---|
+| Inputs | P0 xong; `md-catalog/` hiện có |
+| Outputs | `ctt_goal.py`, `ctt-goal.md`, `_arm_goal` trong `ctt_host.py`, 3 gate trong `scripts/goal_gates.py`, `scripts/reviewers.schema.json`, `docs/REFUSAL-INVENTORY.md`, `docs/ROLLBACK-RECORD.md`, test cho tất cả |
+| Verification | `pytest tests/test_ctt_goal.py tests/test_ctt_goal_gaps.py tests/test_goal_arms_at_mission_entry.py tests/test_goal_gates.py tests/test_refusal_inventory.py -q` → 42 passed. Và: mission vào → `goal_armed` với 3 gate đọc từ `ctt-goal.md`; bản khai hỏng → `goal_arm_failed`, mission vẫn chạy |
+| Commit boundary | `e993158` (module + bản khai) → `569784c` (hai lỗi integration) → `1e72ef2` (nối mission entry) → `c15a9e3` (bịt lỗ gate `tier1`) |
+| Revert | `git revert 1e72ef2 569784c e993158` **đúng thứ tự này**. Revert lẻ `569784c` hoặc `e993158` sẽ **xung đột** — đã đo, xem `docs/ROLLBACK-RECORD.md` |
+| Còn lại | `ctt_start(workflow)` chưa viết (§5.1). Gate `pages` tạm đọc `WORKFLOW.json` **hoặc** `mission-state.json`; khi `ctt_start` có thì bỏ đường thứ hai |
+| Trạng thái | 🟡 phần lớn xong, `ctt_start` còn thiếu |
 
-**Rollback ở bất kỳ bước nào:** `git revert <commit>` của giai đoạn đó. P0 tag là mốc quay về
-nguyên trạng runtime.
+### P2 — đo trên 3 chủ đề, không phải 1
 
-## 6. Rủi ro — nói thẳng
+| | |
+|---|---|
+| Inputs | P1 xong; brief village/city/pelican; 5 arm: none, superpowers, ctt, skill, goal |
+| Outputs | `docs/P2-RESULT.md` + receipt từng lượt (JSON: arm, chủ đề, thời gian, byte, hash artifact, `tier1_all_met`) + bảng chấm mù |
+| Verification | Reviewer chấm **không biết tên arm**; mọi con số trong `P2-RESULT.md` trỏ được về một receipt |
+| Điều kiện sang P3 (đủ cả ba) | (a) arm `goal` chạy đủ 2 tầng review trên **≥2/3** chủ đề; (b) không tệ hơn arm `ctt` ở `would-pay-for`; (c) `tier1_all_met` đạt **ít nhất 1 lần** |
+| Ai ghi, ở đâu | agent chính ghi `docs/P2-RESULT.md` + receipt và commit cùng mẻ chạy. Kết quả P2 là một file trong repo, không phải "ai đó nhớ" |
+| Commit boundary | commit của mẻ chạy + commit `docs/P2-RESULT.md` |
+| Revert | `git revert <commit P2>` — chỉ revert tài liệu và receipt; P2 không sửa code |
+| Trạng thái | ⬜ **chưa chạy** — đây là lý do tiêu chí 9 bị chấm chưa đạt |
 
-1. **Gate 3 phụ thuộc `cache/delegation/live/`.** Đó là chi tiết của Hermes. Trên host khác phải có
-   handle tương đương (id subagent nào cũng được, miễn host ghi ra đĩa). Nếu không có, gate 3 yếu
-   đi và điều kiện 3 quay về là lời khai.
-2. **Goal gate là tính năng của Hermes** → CTT gắn với Hermes hơn. Đúng tinh thần "CTT là lớp
-   guidance", nhưng cần ghi rõ trong README.
-3. **Mất mission state** → resume qua session khác dựa vào file trong workspace. Chấp nhận được vì
-   file là thứ người đọc được, còn sqlite thì không.
-4. **P2 có thể fail.** Khi đó không xoá gì, và ta biết runtime đang mua thứ gì — bằng số.
+### P3 — xoá
 
-## 7. Việc làm ngay sau bản này
+| | |
+|---|---|
+| Inputs | P2 đạt **cả ba** điều kiện |
+| Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
+| Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash |
+| Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
+| Trạng thái | ⬜ chưa tới |
 
-1. P0 tag.
-2. Vá lỗ đã biết: gate `pages` đọc từ catalogue.
-3. Chạy P2 trên 3 chủ đề (chủ đề village/city cần arm `goal`).
-4. Chỉ xoá khi P2 đạt. Trước đó không xoá dòng nào.
+### P4 — đóng
+
+| | |
+|---|---|
+| Inputs | P3 xong |
+| Outputs | README nói rõ từ 4.0 CTT cần goal nội bộ + 3 gate; `plugin.yaml` bump `4.0.0`; entry plugin index |
+| Verification | `hermes plugins doctor .` sạch; README mô tả đúng ba gate |
+| Commit boundary | một commit |
+| Revert | `git revert <hash>` |
+| Trạng thái | ⬜ chưa tới |
+
+### Quay về mốc — lệnh cụ thể
+
+```bash
+# 1. xem đang cách mốc bao xa
+git log --oneline ef58e42..HEAD
+
+# 2. quay nguyên trạng runtime về mốc, giữ lịch sử (an toàn, đẩy được)
+git revert --no-commit e993158 569784c 1e72ef2 c15a9e3   # chỉ P1
+git commit -m "rollback: return to runtime-v3.4.10-last"
+
+# 3. hoặc nhánh sạch đúng bằng mốc (không giữ lịch sử)
+git checkout -B refactor/rollback ef58e42
+
+# 4. kiểm sau khi quay
+git diff --stat ef58e42 HEAD    # cách 3 phải rỗng
+```
+
+## 8. Rủi ro — kèm giá
+
+| # | rủi ro | giá nếu xảy ra | giảm thiểu |
+|---|---|---|---|
+| 1 | Gate 3 phụ thuộc `cache/delegation/live/`, một chi tiết của Hermes | Điều kiện 3 quay về là **lời khai**; cơ chế chống tự chấm mất giá trị trên host khác | Định nghĩa "handle" trừu tượng: id nào host ghi ra đĩa. Host không có thì gate 3 báo rõ "no delegation handle on this host" thay vì xanh giả |
+| 2 | Goal nội bộ là code plugin, phải tự bảo trì | ~300 dòng phải theo dõi khi Hermes đổi; nếu Hermes mở API goal thì thành nợ | Module nhỏ, một file, chỉ stdlib; ghi trong README |
+| 3 | Mất mission state (sqlite) | Resume qua session khác chỉ dựa vào file workspace; run dở dang không có lịch sử checkpoint | Chấp nhận: file người đọc được, sqlite thì không. `walk.json` ghi mỗi trang kèm `tool_call_id` nên vẫn truy được |
+| 4 | P2 fail | Không xoá gì; mất một mẻ đo — ước tính **3 chủ đề × 5 arm ≈ 6–8 giờ máy** | Đó là mục đích: biết runtime đang mua gì, bằng số, trước khi xoá |
+| 5 | Gate có lỗ như lỗi đã tìm thấy (`failed` bị tính là "có verdict") | Gate **chứng nhận** một artifact đã hỏng — tệ hơn không có gate | Mỗi nhánh của gate có test riêng; lỗ đó đã có regression test `test_a_failed_grade_keeps_the_gate_red` |
+
+## 9. Việc làm ngay sau bản này
+
+1. Viết `ctt_start(workflow)` theo §5.1 — thứ duy nhất P1 còn thiếu.
+2. Chạy P2 trên 3 chủ đề, ghi `docs/P2-RESULT.md` kèm receipt.
+3. Chỉ xoá khi P2 đạt cả ba điều kiện. Trước đó không xoá dòng nào.
