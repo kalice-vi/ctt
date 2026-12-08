@@ -117,3 +117,38 @@ budget and produce the record, or condition 1 cannot be claimed at any price.
 The reason the mess exists: a dry-run writes the manifest. Running a dry-run to check a command is
 therefore not free. That is recorded here rather than quietly deleted, because the rounds are the
 record of what was measured.
+
+
+## Why the plugin arm leaves no record: the diagnosis
+
+Six plugin-arm runs across three rounds produced no `walk.json` and no `reviewers.json`. The cause is
+not the budget, and it is not reporting: the pelican run finished in **140.55 s** of an 1800 s budget,
+returned `rc=0`, and still left nothing.
+
+The work happens in the plugin's own mission store, under the benchmark profile. One of those missions,
+from a harbour run:
+
+```
+mission m-2f16ede44c70   status=active   progress=16
+completed_pages 9 of 11    plan.criteria 7    plan.review_loops None
+```
+
+So the plugin arm reads nine pages and writes seven criteria - it does the walk - and then:
+
+- **`review_loops` is `None`.** The input and output reviews do not run. This is the same defect the
+  earlier benchmark rounds found on this arm, now reproduced under the refactored plugin.
+- **nothing is emitted beside the artifact.** The walk lives in the mission store; the ruler looks in
+  the work directory. An arm that does the work and files it somewhere else is, for measurement
+  purposes, an arm that did not do it.
+
+## What has to change, in the order that matters
+
+1. **The reviews have to run.** A delivery with `review_loops: null` is the thing condition 2 of the
+   standing goal forbids, and no amount of costing or formatting fixes it.
+2. **The record has to be emitted where it is read.** At delivery the plugin should write `walk.json`
+   (from `progress`, with each transition's `tool_call_id`) and `reviewers.json` (from the review
+   loops) into the work directory, in the shapes `scripts/goal_gates.py` already reads. The gates were
+   made arm-agnostic for exactly this reason; the arm has to meet them.
+
+Neither is a benchmark artefact: both are the plugin doing what the goal says it must do before it is
+allowed to call a task finished.
