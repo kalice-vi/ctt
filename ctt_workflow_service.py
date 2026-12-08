@@ -1411,6 +1411,31 @@ class WorkflowService:
                'next': NEXT_ADVANCE if following else NEXT_DONE, 'state': state}
         if note:
             out['note'] = note
+        # A review page advanced with no review recorded is the same failure as a page advanced with
+        # no tool call: the walk moves and nothing behind it did the page's work. Measured on three
+        # topics: the reviewer was spawned, abstained, and the arm advanced anyway - so the artifact
+        # was delivered having never been graded by anyone but its builder.
+        #
+        # Not refused, for the reason the auto-advance path gives: refusing halts authorized work to
+        # enforce a working style. Said instead, in the response the model reads, with the gate that
+        # will fail named - because the gate is what withholds completion, and it says the same thing.
+        loop_key = self.LOOP_PAGES.get(page['node_id'])
+        if loop_key:
+            loops = (state.get('plan') or {}).get('review_loops') or {}
+            if loop_key == '*':
+                recorded = [v for v in loops.values()
+                            if isinstance(v, dict) and isinstance(v.get('loops'), list) and v['loops']]
+            else:
+                value = loops.get(loop_key)
+                recorded = value.get('loops') if isinstance(value, dict) else None
+            if not recorded:
+                warning = ('This page records a %s review and none is recorded, so this advance '
+                           'moves the walk without doing the page: the completion gate fails on '
+                           'review_loops until an independent reviewer returns verdicts, and a '
+                           'delivery with none is an artifact graded only by its builder.'
+                           % ('input' if loop_key == 'input' else 'output' if loop_key == 'output'
+                              else 'process'))
+                out['note'] = (out.get('note') + ' ' + warning) if out.get('note') else warning
         # Deliver the following page's body in the same response. Measured reason: the model
         # read 1-2 pages of 7-15 and then acted or stopped, because every page cost a second
         # round-trip through page() after the advance. Collapsing advance+body into one
