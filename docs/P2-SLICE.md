@@ -302,3 +302,31 @@ mission's own criteria listed verbatim - and the model pastes a value instead of
 
 Round 80 runs that, frozen, with no edits while it runs. That last sentence is a rule I broke twice
 today, which is why it is written down.
+
+
+## Round 80: the first independent pass, and what is still missing
+
+`review_brief` was the change under test - the plugin writing the reviewer's goal instead of describing
+it. Under it, for the first time in this benchmark, an arm has an independent review on its record:
+
+```
+pelican  input : planned=1 ran=1  verdict PASS   reviewer "independent delegated input review"
+                 why_stopped: "One independent reviewer found no remaining fixes, redundancy..."
+         output: verdict PARTIAL, 2 findings
+harbour  input : UNAPPROVED - attempts did not return a criteria_review; recorded as self-review
+         output: UNVERIFIED
+village  criteria 0, no loops, run ended at 190 s with an artifact
+```
+
+The gate's own message moved, which is the sharper evidence: it used to say "reviewers.json carries no
+input reviewer's criteria_review, so there is no settled exam". It now says "4 of 4 Tier 1 criteria
+have no verdict". The input review ran, its criteria were accepted, and the exam exists. What is
+missing moved from the input side to the output side - and the gate said so without being told.
+
+So the remaining defect is narrow and named: the output review records `findings` (expected/saw) and
+the completion predicate wants per-criterion verdicts. Harbour and pelican both produced output-review
+records; neither carries a grade per criterion.
+
+Two of the three arms also failed the pages gate differently - harbour with 3 pages, pelican passing -
+so the walk and the reviews are now failing independently rather than together, which is what makes
+them separable defects instead of one lump called "the plugin arm is worse".
