@@ -210,3 +210,42 @@ def test_a_workspace_path_is_quoted_into_the_gate_command(tmp_path):
 
     assert passed is False or code == 0, tail
     assert "unexpected EOF" not in tail and "syntax error" not in tail, "the path was not quoted: %s" % tail
+
+
+def test_which_gates_run_is_the_declaration_not_the_module(tmp_path):
+    """`goal_gates.py` knows how to run three gates; the declaration decides which ones run.
+
+    A reviewer objected that `GATES` in goal_gates.py hard-codes gate names. It does - that is the
+    implementation of each gate, not the choice of which to run. The property that matters is this
+    one: a declaration listing a single gate produces a goal with a single gate, whatever the
+    module happens to implement.
+    """
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- only: exit 0\n```\n", encoding="utf-8")
+
+    goal = ctt_goal.arm("g", tmp_path, [], decl)
+
+    assert [g.name for g in goal.state.gates] == ["only"]
+
+
+def test_editing_a_node_changes_the_guidance_served(tmp_path):
+    """A node is markdown on disk; editing it must change what the catalog returns."""
+    import shutil, sys as _sys
+    src = Path(ctt_goal.__file__).resolve().parent / "md-catalog"
+    if not src.exists():
+        pytest.skip("no md-catalog in this checkout")
+    copy = tmp_path / "md-catalog"
+    shutil.copytree(src, copy)
+    node = next(copy.glob("nodes/required/*/guide.md"))
+    _sys.path.insert(0, str(Path(ctt_goal.__file__).resolve().parent))
+    import ctt_workflows_md
+
+    loader = ctt_workflows_md.MarkdownCatalog(copy)
+    node_id = node.parent.name
+    before = loader._node_text(node_id)
+
+    node.write_text(before + "\n\nEDITED BY THE TEST\n", encoding="utf-8")
+    after = loader._node_text(node_id)
+
+    assert "EDITED BY THE TEST" in after, "editing the markdown did not change the guidance served"
+    assert after != before
