@@ -10,11 +10,20 @@ First confirm the plan exists and has Tier 1 criteria, all tiers required by the
 
 Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention — one measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
 
-State in the delegated goal that the reviewer is a **reader, not the mission owner**: it must not
-call `ctt_workflow`/`ctt_task`, must not advance or grade anything, and must answer with the three
-finding categories only. A child that inherits this plugin will otherwise see the same walk
-notices you do and reply with workflow status instead of a review — that answer is a failed
-delegation, not a review, and it does not clear this page.
+State in the delegated goal what the reviewer is **for**, not only what it may not do. It is
+reviewing the criteria themselves — are they complete, correct, and free of duplication — and it
+answers with the three finding categories only. Put it that way: a goal that pastes the Tier 1
+list and then says "do not grade" is asking for two incompatible things, and a careful model
+refuses the contradiction instead of reviewing. One measured input reviewer spent 106 messages
+and 534 seconds returning the same sentence — it could not grade Tier 1 because its scope
+forbade grading — and returned no findings at all while its parent waited. The criteria are the
+object of this review, not a grading sheet, and the goal should say so.
+
+Say also that it must not call `ctt_workflow`/`ctt_task` and must not advance or begin a mission:
+it inherits this plugin, and without that boundary it sees the same walk notices you do and
+replies with workflow status instead of a review. That answer is a failed delegation, not a
+review. If a reviewer reports that its scope forbids what you asked, that is a defect in your
+prompt — fix the prompt and rerun rather than repeating the same contradictory instruction.
 
 Give the reviewer exactly, as pasted text:
 1. The user's request verbatim.

@@ -118,6 +118,7 @@ def test_work_observed_moves_the_cursor(service, page, tool, expected_next):
 @pytest.mark.parametrize("page,loop_key,expected_next", [
     ("review-input", "input", "build-write"),
     ("review-output", "output", "review-process"),
+    ("review-process", "*", "delivery"),
 ])
 def test_delegating_a_reviewer_does_not_clear_the_review_page(service, page, loop_key, expected_next):
     """Spawning the reviewer is the beginning of the page's work, not its evidence.
@@ -136,10 +137,12 @@ def test_delegating_a_reviewer_does_not_clear_the_review_page(service, page, loo
 @pytest.mark.parametrize("page,loop_key,expected_next", [
     ("review-input", "input", "build-write"),
     ("review-output", "output", "review-process"),
+    ("review-process", "*", "delivery"),
 ])
 def test_the_review_page_clears_once_its_loop_is_recorded(service, page, loop_key, expected_next):
     """With the loop written down, the same observed call moves the cursor."""
-    plan = {"review_loops": {loop_key: {
+    key = "process" if loop_key == "*" else loop_key
+    plan = {"review_loops": {key: {
         "planned": 1, "ran": 1, "why_stopped": "converged",
         "loops": [{"n": 1, "reviewer": "sa-0-test", "independent": True, "verdict": "FAIL"}]}}}
     advanced, runtime = observe(service, page, "delegate_task", plan=plan)

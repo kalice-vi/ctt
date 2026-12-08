@@ -619,8 +619,10 @@ class WorkflowService:
 
     # Pages whose product is a recorded review loop, and which loop key holds it. Listing them
     # here rather than special-casing one page id keeps the next review page from repeating the
-    # defect: `review-output` cleared on its own delegation one page after `review-input` did.
-    LOOP_PAGES = {'review-input': 'input', 'review-output': 'output'}
+    # defect: `review-output` cleared on its own delegation one page after `review-input` did,
+    # and `review-process` did it again a page later. '*' means any loop key counts, because the
+    # process review is the one whose example shape the guide leaves open.
+    LOOP_PAGES = {'review-input': 'input', 'review-output': 'output', 'review-process': '*'}
 
     def _live_page_ids(self, workflow_id):
         """Every page id of a workflow, in walk order, read from the catalogue as it is now."""
@@ -1506,9 +1508,15 @@ class WorkflowService:
         # ordinary walks that never record loops working.
         loop_key = self.LOOP_PAGES.get(node_id)
         if loop_key:
-            loops = ((state.get('plan') or {}).get('review_loops') or {}).get(loop_key)
-            recorded = loops.get('loops') if isinstance(loops, dict) else None
-            if not isinstance(recorded, list) or not recorded:
+            loops = (state.get('plan') or {}).get('review_loops') or {}
+            if loop_key == '*':
+                recorded = [value for value in loops.values()
+                                            if isinstance(value, dict) and isinstance(value.get('loops'), list)
+                                            and value['loops']]
+            else:
+                value = loops.get(loop_key)
+                recorded = value.get('loops') if isinstance(value, dict) else None
+            if not recorded:
                 return None
         # already recorded? advancing twice would skip a page.
         for done in flow.get('completed_pages') or []:
