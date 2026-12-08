@@ -257,6 +257,12 @@ def main():
         print(json.dumps(plan, indent=1))
         return
 
+    # Taken after the dry-run return: checking a command must stay free, and a dry run does not run an
+    # arm. Held until this process exits, including on an exception, so a crash does not wedge the
+    # profile for the next round.
+    import atexit
+    atexit.register(release_bench_lock, acquire_bench_lock(profile_dir, args.arm))
+
     env = dict(os.environ)
     # The profile directory IS the home: that is what selects its config, its plugins and its
     # .env. HERMES_PROFILE alone leaves HERMES_HOME pointing at the shared tree.
@@ -510,6 +516,85 @@ def freeze_or_check_manifest(path, plan):
         doc[topic] = have
         path.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
     return {k: have.get(k) for k in MANIFEST_KEYS}
+
+def _lock_path(profile_dir):
+    return profile_dir / 'plugin-data' / 'ctt' / 'bench-arm.lock'
+
+
+def _holder_pid(path):
+    """The pid recorded beside the lock, read through its own handle.
+
+    Byte 0 is the lock and byte 1 onwards is the note, because reading the byte you hold locked is
+    refused on Windows and the first version crashed instead of explaining who held the file.
+    """
+    try:
+        fd = os.open(str(path), os.O_RDONLY)
+    except OSError:
+        return ""
+    try:
+        os.lseek(fd, 1, os.SEEK_SET)
+        return os.read(fd, 64).decode("utf-8", "replace").strip()
+    except OSError:
+        return ""
+    finally:
+        os.close(fd)
+
+
+def acquire_bench_lock(profile_dir, arm):
+    """One arm at a time per profile, or refuse - with a lock the OS releases for us.
+
+    Measured: I launched round 78 while round 77 was still running, both on the same profile. Their
+    arms interleaved, the attribution window for r78/village held thirteen missions, and two runs were
+    writing one mission store. Nothing in either receipt said so - the numbers looked like numbers.
+
+    The first version checked liveness with `os.kill(pid, 0)`, which does not mean what it means on
+    POSIX: on Windows it raised, the test read that as "the holder is gone", and the second arm took a
+    lock that was held - the check failed open in the one direction that matters. So liveness is not
+    inferred: the holder keeps byte 0 locked and the OS drops that lock when the process dies. A stale
+    lock is then impossible rather than merely detected.
+    """
+    path = _lock_path(profile_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(path), os.O_CREAT | os.O_RDWR)
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        held = _holder_pid(path)
+        raise SystemExit(
+            "refusing to run %s: another bench arm holds %s%s. Two arms on one profile share its "
+            "plugin code, its catalog sync and its mission store, so they are not two experiments "
+            "and neither result can be attributed. Wait for it, or run the arms one at a time."
+            % (arm, path, (" (pid %s)" % held) if held else ""))
+    os.lseek(fd, 1, os.SEEK_SET)
+    os.ftruncate(fd, 1)
+    os.write(fd, str(os.getpid()).encode())
+    return fd
+
+
+def release_bench_lock(fd):
+    """Drop the lock: unlock then close. The OS releases it on a crash too."""
+    try:
+        os.lseek(fd, 0, os.SEEK_SET)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+
 
 def _attribute_mission(profile_dir, work, started):
     """Write work/mission.json naming the mission this run created, or write nothing.
