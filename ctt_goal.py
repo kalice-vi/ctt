@@ -178,18 +178,35 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     # workspace, the plugin and the standard library, and refuses every route to the network or
     # another process. Refusing a shell was not containment; this is, as far as an in-process
     # boundary can be, and the file says where that boundary stops.
-    sandbox = repo_root / "scripts" / "sandboxed_gate.py"
-    argv = [argv[0], str(sandbox)] + argv[1:]
+    # Containment, strongest first. The AppContainer is enforced by Windows: no network without a
+    # capability, and file access only to the directories granted, which are the workspace and the
+    # plugin. If the host cannot create one, the in-process audit hook is the fallback and the tail
+    # says so, because a weaker boundary that is not admitted to is worse than a stated one.
+    mode = os.environ.get("CTT_GATE_CONTAINMENT", "appcontainer").lower()
     env = dict(os.environ)
     env["CTT_GATE_WORK"] = str(work)
+    env["CTT_GATE_OUT"] = str(Path(work) / ".ctt-gate-out.txt")
+    runner = repo_root / "scripts" / ("sandboxed_gate.py" if mode == "audit" else "appcontainer_gate.py")
+    attempt = [argv[0], str(runner)] + argv[1:]
     try:
-        proc = run(argv, shell=False, cwd=str(work), capture_output=True, text=True,
+        proc = run(attempt, shell=False, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds, env=env)
+        combined = ((proc.stdout or "") + (proc.stderr or "")).strip()
+        if mode != "audit" and proc.returncode == 126 and "could not create or derive" in combined:
+            attempt = [argv[0], str(repo_root / "scripts" / "sandboxed_gate.py")] + argv[1:]
+            proc = run(attempt, shell=False, cwd=str(work), capture_output=True, text=True,
+                       timeout=gate.timeout_seconds, env=env)
+            _downgraded = True
+        else:
+            _downgraded = False
     except subprocess.TimeoutExpired:
         return False, 124, "gate timed out after %ds: %s" % (gate.timeout_seconds, command)
     except OSError as exc:                                   # a shell that will not start
         return False, 127, "gate could not start: %s" % exc
     output = ((proc.stdout or "") + (proc.stderr or "")).strip()
+    if _downgraded:
+        output = ("containment: the AppContainer was unavailable, so this gate ran under the weaker "
+                  "in-process hook. " + output).strip()
     return proc.returncode == 0, proc.returncode, output[:3000]
 
 
