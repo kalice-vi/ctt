@@ -48,6 +48,10 @@ after it.
 
 ## Where this page ends
 
-This is the last page. There is no page after it: when the handover is written, the walk is over.
+This is not the last page. The page after it is **`workflow-audit`**, and it is not optional
+bookkeeping: it walks the pages this run actually opened and asks what each one produced. Name it
+in the `next` call rather than treating the handover as the end of the walk, because a walk that
+stops at the handover leaves the last page unread and the audit unscored.
+
 If a requested output is still missing, say `partial` and name it — do not call this page complete
 on the strength of the pages you did finish.
