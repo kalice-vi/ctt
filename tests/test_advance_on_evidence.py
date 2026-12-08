@@ -65,11 +65,12 @@ class RecordingRuntime:
                                 current_page=payload.get("next_page"))}
 
 
-def state_on(service, page_id, completed=None):
+def state_on(service, page_id, completed=None, plan=None):
     cat = service.catalog
     pages = [s["page_id"] for s in cat._workflow(WORKFLOW)["steps"]]
     return {
         "mission_id": "m-auto-advance-test",
+        "plan": dict(plan or {}),
         "pyramid": {
             "required": True,
             "version": 1,
@@ -82,9 +83,9 @@ def state_on(service, page_id, completed=None):
     }
 
 
-def observe(service, page_id, tool, completed=None):
+def observe(service, page_id, tool, completed=None, plan=None):
     runtime = RecordingRuntime()
-    state = state_on(service, page_id, completed)
+    state = state_on(service, page_id, completed, plan)
     runtime.base = state
     service.r = runtime
     return service.observe_evidence(state, tool, "call-under-test"), runtime
@@ -93,7 +94,6 @@ def observe(service, page_id, tool, completed=None):
 @pytest.mark.parametrize("page,tool,expected_next", [
     ("research", "web_search", "design-plan"),
     ("design-plan", "write_file", "design-visual"),
-    ("review-input", "delegate_task", "build-write"),
     ("build-write", "write_file", "build-verify"),
     # review-visual sits immediately before review-output: its capture is the first input to
     # the artifact review, so it must not run after it.
@@ -113,6 +113,29 @@ def test_work_observed_moves_the_cursor(service, page, tool, expected_next):
     assert record["auto"] == "evidence"
     assert record["source_tool_call_ids"] == ["call-under-test"], (
         "the advance must cite the call that earned it, or it is just an assertion")
+
+
+def test_delegating_a_reviewer_does_not_clear_review_input(service):
+    """Spawning the reviewer is the beginning of the page's work, not its evidence.
+
+    `delegate_task` used to discharge this page outright, so the review the page exists to
+    obtain was never written down and the walk moved on. Mission m-55ab63fa1e69 shows it live:
+    review-input sits in completed_pages with plan.review_loops null, and bench round 56
+    reached delivery-emit with only `output` recorded.
+    """
+    advanced, runtime = observe(service, "review-input", "delegate_task")
+    assert advanced is None, "the page cleared on the spawn, with no review recorded"
+    assert runtime.calls == []
+
+
+def test_review_input_clears_once_the_loop_is_recorded(service):
+    """With the loop written down, the same observed call moves the cursor."""
+    plan = {"review_loops": {"input": {"planned": 1, "ran": 1, "why_stopped": "converged",
+                                       "loops": [{"n": 1, "reviewer": "sa-0-test",
+                                                  "independent": True, "verdict": "FAIL"}]}}}
+    advanced, runtime = observe(service, "review-input", "delegate_task", plan=plan)
+    assert advanced is not None, "a recorded review still did not clear the page"
+    assert advanced["pyramid"]["current_page"] == "build-write"
 
 
 @pytest.mark.parametrize("page,tool", [

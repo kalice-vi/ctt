@@ -1489,6 +1489,19 @@ class WorkflowService:
             return None
         if tool_name not in wanted:
             return None
+        # A page whose product is a record must not clear on the call that merely starts the
+        # work. `review-input` was discharged by `delegate_task` itself, so the independent
+        # review the page exists to obtain was never written down and the walk moved on:
+        # mission m-55ab63fa1e69 lists review-input in completed_pages with plan.review_loops
+        # null, and bench round 56 reached delivery-emit with only `output` recorded. Spawning
+        # a reviewer is the beginning of this page's work, not its evidence. This withholds
+        # only the auto-advance - an explicit `next` is still the model's call, which is what
+        # keeps ordinary walks that never record loops working.
+        if node_id == 'review-input':
+            loops = ((state.get('plan') or {}).get('review_loops') or {}).get('input')
+            recorded = loops.get('loops') if isinstance(loops, dict) else None
+            if not isinstance(recorded, list) or not recorded:
+                return None
         # already recorded? advancing twice would skip a page.
         for done in flow.get('completed_pages') or []:
             if done.get('page_id') == current:
