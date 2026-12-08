@@ -24,6 +24,16 @@ If the render does not exist, say so in the goal and require
 `"refusal": {"missing_input": "a rendered image of <artifact>"}` rather than a verdict: a visual
 criterion cannot be judged from markup, and a reviewer that improvises one is guessing.
 
+**Give it the picture, not the path to the picture.** Attach the render to the `delegate_task` call
+itself (`images=[<png>]`), because a path written into the goal is a string, not an image. Measured
+both ways: a reviewer handed the path and told the file existed returned `unverified` on every
+visual criterion - "its vision tool could not access the provided image/path" - and the run then
+correctly refused to call the work done; ten reviewers given a goal that only described four PNGs
+answered "the rendered image is not available here" eight times, and one of the ten invented
+specific defects for images it had never seen, which is the worse failure. A reviewer handed the
+actual PNG returned verdicts in 45 seconds and caught three real defects the author's own notes had
+called verified.
+
 ## Inspect and gather evidence
 
 Open or run the exact artifact and record the path/handle plus the inspection tool call as observed evidence. For visual work, inspect a captured render at its real display size; reading source alone cannot establish what is visible. For other work, inspect the actual file, running behavior, or command output. Each verdict must cite observed evidence and a location: frame/region, file and line, row, or measured value. If the artifact or check could not be opened/run, mark the affected criterion `unverified`, give the reason and the condition needed to verify it. Never convert unverified to pass.
