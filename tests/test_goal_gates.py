@@ -39,7 +39,7 @@ def _gate(which: str, work: Path) -> tuple[int, str]:
 def _reviewers(delegation_in: str, delegation_out: str, grades=None) -> dict:
     return {
         "input": {"delegation_id": delegation_in, "reviewer": "sa-0-b293995a",
-                  "criteria_review": {"criteria": CRITERIA}},
+                  "criteria_review": {"reviewer": "independent-input-reviewer", "criteria": CRITERIA}},
         "output": {"delegation_id": delegation_out, "reviewer": "sa-0-ffa9251e",
                    "grades": grades if grades is not None else [
                        {"id": "pelican-anatomy", "verdict": "met",
@@ -54,7 +54,7 @@ def work(tmp_path: Path) -> Path:
     (tmp_path / "WORKFLOW.json").write_text(
         json.dumps({"pages": ["authority", "policy", "design-plan"]}), encoding="utf-8")
     (tmp_path / "walk.json").write_text(
-        json.dumps({"read": ["authority", "policy", "design-plan"]}), encoding="utf-8")
+        json.dumps({"read": [{"page": "authority", "tool_call_ids": ["call_x"]}, {"page": "policy", "tool_call_ids": ["call_x"]}, {"page": "design-plan", "tool_call_ids": ["call_x"]}]}), encoding="utf-8")
     return tmp_path
 
 
@@ -83,7 +83,7 @@ def test_a_workflow_with_no_pages_written_down_is_refused(work: Path):
 
 
 def test_an_unread_page_is_named(work: Path):
-    (work / "walk.json").write_text(json.dumps({"read": ["authority", "policy"]}), encoding="utf-8")
+    (work / "walk.json").write_text(json.dumps({"read": [{"page": "authority", "tool_call_ids": ["call_x"]}, {"page": "policy", "tool_call_ids": ["call_x"]}]}), encoding="utf-8")
 
     rc, message = _gate("pages", work)
 
@@ -167,3 +167,49 @@ def test_a_failed_grade_keeps_the_gate_red(work: Path, live_delegation: str):
 
     assert rc == 1, "a gate passed an artifact whose Tier 1 criteria were graded failed"
     assert "graded failed" in message
+
+
+def test_a_page_name_without_a_tool_call_is_not_evidence(work: Path):
+    """The reviewer's finding: the gate reduced walk.json to a set of names, so the per-transition
+    evidence the criterion asks for was never read."""
+    (work / "WORKFLOW.json").write_text(json.dumps({"pages": ["authority", "policy"]}), encoding="utf-8")
+    (work / "walk.json").write_text(json.dumps({"read": ["authority", "policy"]}), encoding="utf-8")
+
+    rc, message = _gate("pages", work)
+
+    assert rc == 1, "a bare list of page names passed as evidence of reading them"
+    assert "carry no tool_call_id" in message
+
+
+def test_the_record_passes_when_each_transition_names_its_call(work: Path):
+    (work / "WORKFLOW.json").write_text(json.dumps({"pages": ["authority", "policy"]}), encoding="utf-8")
+    (work / "walk.json").write_text(json.dumps({"read": [
+        {"page": "authority", "tool_call_ids": ["call_1"]},
+        {"page": "policy", "tool_call_ids": ["call_2"]}]}), encoding="utf-8")
+
+    rc, message = _gate("pages", work)
+
+    assert rc == 0, message
+
+
+def test_the_schema_file_is_what_validates(tmp_path, work: Path, live_delegation: str):
+    """The earlier validator was hand-written and the schema beside it was decoration.
+
+    This proves the file is load-bearing: break the schema, and the same record stops validating.
+    """
+    (work / "reviewers.json").write_text(
+        json.dumps(_reviewers(live_delegation, live_delegation)), encoding="utf-8")
+    rc, _ = _gate("reviewers", work)
+    assert rc == 0
+
+    schema = SCRIPT.parent / "reviewers.schema.json"
+    original = schema.read_text(encoding="utf-8")
+    try:
+        broken = json.loads(original)
+        broken["required"] = broken.get("required", []) + ["a_key_nobody_writes"]
+        schema.write_text(json.dumps(broken), encoding="utf-8")
+        rc, message = _gate("reviewers", work)
+        assert rc == 1, "changing the schema did not change the verdict: the schema is not loaded"
+        assert "a_key_nobody_writes" in message
+    finally:
+        schema.write_text(original, encoding="utf-8")

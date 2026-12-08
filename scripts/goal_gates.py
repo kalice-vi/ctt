@@ -50,7 +50,17 @@ def gate_pages(work: Path) -> tuple[bool, str]:
     """Every page the workflow lists has been read."""
     workflow = _load(work / "WORKFLOW.json")
     pages = [str(p) for p in (workflow.get("pages") or [])]
-    read = {str(p) for p in (_load(work / "walk.json").get("read") or [])}
+    raw = _load(work / "walk.json").get("read") or []
+    read, unevidenced = set(), []
+    for entry in raw:
+        if isinstance(entry, str):                     # a bare page name carries no evidence
+            read.add(entry); unevidenced.append(entry); continue
+        page = str(entry.get("page") or entry.get("stage") or "")
+        ids = entry.get("tool_call_ids") or ([entry["tool_call_id"]] if entry.get("tool_call_id") else [])
+        if page and ids:
+            read.add(page)
+        elif page:
+            read.add(page); unevidenced.append(page)
     if not pages:
         # The declared shape is WORKFLOW.json + walk.json; a live mission keeps the same facts in
         # mission-state.json. Reading only the declared shape made this gate red for the wrong
@@ -66,6 +76,12 @@ def gate_pages(work: Path) -> tuple[bool, str]:
                        "Write it first - the pages you will read, by name - because a walk that is "
                        "not written down cannot be checked.")
     missing = [p for p in pages if p not in read]
+    if unevidenced:
+        # A page name with no tool call is a claim that it was read, not a record of reading it.
+        return False, (
+            "%d transitions carry no tool_call_id: %s. Record the call that read each page - a list "
+            "of page names is an assertion, and this gate reads evidence."
+            % (len(unevidenced), ", ".join(sorted(unevidenced))))
     if missing:
         return False, (
             "%d of %d pages unread: %s. Read them and record each in walk.json as you go - a "
@@ -131,48 +147,67 @@ def _delegation_exists(delegation_id: str, work: Path) -> bool:
 SCHEMA_PATH = Path(__file__).resolve().parent / "reviewers.schema.json"
 
 
-def validate_reviewers(record: dict) -> list[str]:
-    """Check reviewers.json against its schema, without a jsonschema dependency.
+def _schema() -> dict:
+    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
-    The schema is the contract; this function is the part that is executed. It is deliberately
-    narrow - it checks what the gate needs to trust, and it does not pretend to be a general
-    validator, because a half-implemented general validator is worse than a documented narrow one.
+
+def validate_reviewers(record: dict) -> list[str]:
+    """Validate reviewers.json against scripts/reviewers.schema.json.
+
+    The first version of this function was hand-written and the schema file beside it was never
+    read - a reader pointed out that the schema was decoration. This walks the schema instead, so
+    the file is the contract and the code only applies it. It supports the subset the schema uses:
+    object/array/string, `required`, `enum`, `pattern`, `minItems`, `minLength`, and `$ref` to
+    `#/definitions/...`.
     """
+    schema = _schema()
     problems: list[str] = []
-    if not isinstance(record, dict):
-        return ["reviewers.json is not an object"]
-    for slot in ("input", "output"):
-        block = record.get(slot)
-        if not isinstance(block, dict):
-            problems.append("%s: missing" % slot)
-            continue
-        extra = set(block) - {"reviewer", "delegation_id", "criteria_review", "grades", "verdict"}
-        if extra:
-            problems.append("%s: unexpected keys %s" % (slot, sorted(extra)))
-        if not str(block.get("reviewer") or "").strip():
-            problems.append("%s.reviewer: empty" % slot)
-        if not re.fullmatch(r"deleg_[0-9a-f]+", str(block.get("delegation_id") or "")):
-            problems.append("%s.delegation_id: not a delegation id" % slot)
-        if slot == "input":
-            crit = block.get("criteria_review")
-            if not isinstance(crit, dict) or not crit.get("criteria"):
-                problems.append("input.criteria_review.criteria: missing or empty")
-        else:
-            grades = block.get("grades")
-            if not isinstance(grades, list) or not grades:
-                problems.append("output.grades: missing or empty")
-                continue
-            for i, grade in enumerate(grades):
-                if not isinstance(grade, dict):
-                    problems.append("output.grades[%d]: not an object" % i)
-                    continue
-                if not str(grade.get("id") or "").strip():
-                    problems.append("output.grades[%d].id: empty" % i)
-                if grade.get("verdict") not in ("met", "failed", "unverified"):
-                    problems.append("output.grades[%d].verdict: %r is not a verdict"
-                                    % (i, grade.get("verdict")))
-                if not str(grade.get("evidence") or "").strip():
-                    problems.append("output.grades[%d].evidence: empty" % i)
+
+    def resolve(node: dict) -> dict:
+        if "$ref" in node:
+            ref = node["$ref"].split("/")[-1]
+            merged = dict(schema["definitions"][ref])
+            merged.update({k: v for k, v in node.items() if k != "$ref"})
+            return merged
+        return node
+
+    def walk(value, node: dict, path: str) -> None:
+        node = resolve(node)
+        kind = node.get("type")
+        if kind == "object" or "properties" in node:
+            if not isinstance(value, dict):
+                problems.append("%s: expected an object" % path); return
+            for key in node.get("required", []):
+                if key not in value:
+                    problems.append("%s.%s: required" % (path, key))
+            props = node.get("properties", {})
+            for key, sub in props.items():
+                if key in value:
+                    walk(value[key], sub, "%s.%s" % (path, key))
+            if node.get("additionalProperties") is False:
+                for key in value:
+                    if key not in props:
+                        problems.append("%s.%s: unexpected" % (path, key))
+        elif kind == "array":
+            if not isinstance(value, list):
+                problems.append("%s: expected an array" % path); return
+            if len(value) < int(node.get("minItems", 0)):
+                problems.append("%s: fewer than %s items" % (path, node["minItems"]))
+            items = node.get("items")
+            if isinstance(items, dict):
+                for i, item in enumerate(value):
+                    walk(item, items, "%s[%d]" % (path, i))
+        elif kind == "string":
+            if not isinstance(value, str):
+                problems.append("%s: expected a string" % path); return
+            if len(value) < int(node.get("minLength", 0)):
+                problems.append("%s: shorter than %s" % (path, node["minLength"]))
+            if "enum" in node and value not in node["enum"]:
+                problems.append("%s: %r is not one of %s" % (path, value, node["enum"]))
+            if "pattern" in node and not re.fullmatch(node["pattern"], value):
+                problems.append("%s: %r does not match %s" % (path, value, node["pattern"]))
+
+    walk(record, schema, "reviewers.json")
     return problems
 
 
