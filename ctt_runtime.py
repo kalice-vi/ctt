@@ -2947,22 +2947,26 @@ def goal_progress(state, page=None):
         # read is the same defect as a page count that never says what is owed: the instruction
         # stops matching the state, so the run stops trusting it.
         unruled = _unruled_exam(state)
-        if unruled:
+        if missing_pages:
+            owed = ('%d of %d pages unread - read them before anything else, because a skipped '
+                    'page means guessing the requirement it states'
+                    % (missing_pages, total_pages))
+        elif unruled:
+            # Pages first, then the exam: a review cannot rule on criteria until the pages that
+            # state the requirements have been read. A test that asserts the unread-pages wording
+            # caught this ordering when the branch sat above the page count - the notice is read
+            # as a sequence, so its sequence has to be the real one.
+            #
             # The walk can pass review-input without recording what that review decided, and the
             # close gate then refuses - correctly, but only at the end, when the budget that would
             # have paid for the review is already spent. Measured: round 67's first arm reached
             # build-write with five pages done and plan.review_loops empty, and round 61's arm
-            # finished its walk with no input review recorded at all. Say it while it can still be
-            # paid for, and say which door it opens.
+            # finished its walk with no input review recorded at all.
             owed = ('the input review has not ruled on the %d committed criteria, so the plan is '
                     'still the run marking its own paper: record its criteria_review under '
                     'plan.review_loops.input - the criteria it accepts, and what it dropped or '
                     'added - because close refuses until it does'
                     % len(unruled))
-        elif missing_pages:
-            owed = ('%d of %d pages unread - read them before anything else, because a skipped '
-                    'page means guessing the requirement it states'
-                    % (missing_pages, total_pages))
         elif out['tier1_open']:
             owed = ('every page is read, so what remains is the grading: tier-1 still ungraded: '
                     + ', '.join(out['tier1_open']))

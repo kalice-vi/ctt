@@ -201,31 +201,43 @@ class TheNoticeNamesTheUnruledExam(unittest.TestCase):
     Measured: round 67's first arm reached build-write with five pages done and plan.review_loops
     empty, and round 61's arm finished its walk with no input review at all. A refusal at close is
     correct and too late - the budget that would have bought the review is already spent.
+
+    Order matters, and a test caught it: unread pages come first. A review cannot rule on criteria
+    until the pages that state the requirements have been read, and a notice that names the exam to
+    a run which has not read its own requirements sends it further off course.
     """
 
     @staticmethod
-    def _state(steps, criteria, ruling=None):
+    def _state(steps, criteria, ruling=None, read=False):
         plan = {"criteria": [{"id": c} for c in criteria]}
         if ruling is not None:
             plan["review_loops"] = {"input": {"loops": [
                 {"criteria_review": {"reviewer": "sa-0",
                                      "criteria": [{"id": c} for c in ruling]}}]}}
+        pyramid = {"selection": {"steps": steps, "first_page": steps[0]}}
+        if read:
+            pyramid["completed_pages"] = list(steps)
         return {"goal": "g", "status": "active", "checkpoint_version": 1, "plan": plan,
-                "pyramid": {"selection": {"steps": steps, "first_page": steps[0]}},
-                "progress": [], "evidence": [],
+                "pyramid": pyramid, "progress": [], "evidence": [],
                 "verification": {"checks": [], "result": "pending"}}
 
-    def test_an_unruled_exam_is_named_before_the_pages(self):
+    def test_unread_pages_come_before_the_exam(self):
         out = goal_progress(self._state(["authority", "review-input"], ["a", "b"]))
+
+        assert "pages unread" in out["trigger"]
+        assert "input review has not ruled" not in out["trigger"]
+
+    def test_with_the_pages_read_the_unruled_exam_is_named(self):
+        out = goal_progress(self._state(["authority", "review-input"], ["a", "b"], read=True))
 
         assert "input review has not ruled on the 2 committed criteria" in out["trigger"]
 
     def test_a_ruling_returns_the_notice_to_what_else_is_owed(self):
-        out = goal_progress(self._state(["authority", "review-input"], ["a"], ruling=["a"]))
+        out = goal_progress(self._state(["authority", "review-input"], ["a"], ruling=["a"], read=True))
 
         assert "input review has not ruled" not in out["trigger"]
 
     def test_a_workflow_without_an_input_page_is_unchanged(self):
-        out = goal_progress(self._state(["authority", "design-plan"], ["a"]))
+        out = goal_progress(self._state(["authority", "design-plan"], ["a"], read=True))
 
         assert "input review has not ruled" not in out["trigger"]
