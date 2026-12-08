@@ -149,3 +149,37 @@ def test_the_judge_is_handed_no_private_bytes(tmp_path):
 
     assert "ctt_goal" not in seen["payload"] or "path" in seen["payload"].lower()
     assert len(seen["payload"]) < 8000, "the judge was handed a payload large enough to be content"
+
+# ---- #2 continued: prompts and nodes, not only gates ---------------------------------------
+def test_the_goal_prompt_is_text_the_caller_supplies(tmp_path):
+    """A prompt compiled into Python is a prompt only a programmer can change."""
+    prompt = "Finish the pelican poster: bill, pouch, webbed feet, wheel contact."
+
+    goal = ctt_goal.arm(prompt, tmp_path, [], _decl(tmp_path))
+
+    assert goal.state.goal == prompt
+    assert goal.to_dict()["goal"] == prompt
+
+
+def test_a_node_is_markdown_and_only_markdown():
+    """The guidance a run is pushed with lives in md-catalog, not in a Python string somewhere.
+
+    This is the part of "improve by text" that a gate test cannot reach: gates are commands,
+    guidance is prose, and prose that exists in two places drifts.
+    """
+    repo = Path(ctt_goal.__file__).resolve().parent
+    catalog = repo / "md-catalog"
+    if not catalog.exists():
+        pytest.skip("no md-catalog in this checkout")
+
+    guides = sorted(catalog.glob("nodes/required/*/guide.md"))
+    assert guides, "no required node guides found"
+
+    sources = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
+                        for p in repo.glob("*.py"))
+    sample = guides[0].read_text(encoding="utf-8")
+    sentence = next((ln.strip() for ln in sample.splitlines()
+                     if len(ln.strip()) > 60 and not ln.strip().startswith("#")), "")
+    assert sentence, "the first guide has no substantial sentence to check"
+    assert sentence not in sources, \
+        "a node's guidance is also compiled into Python, so editing the markdown is not enough"

@@ -100,3 +100,36 @@ def test_the_plugin_does_not_register_a_hermes_goal():
     # `_arm_goal` is this plugin's own function; the substring check above must not confuse the
     # two, which the first version of this test did - it failed on its own helper's name.
     assert "def _arm_goal(" in source
+
+def test_the_declaration_is_not_workspace_controlled(tmp_path, monkeypatch):
+    """A gate is a shell command. If the run could choose the declaration, it could choose the gate.
+
+    `run_gate` executes with `shell=True`, so the only thing standing between the goal and a gate
+    that pipes the workspace somewhere is where the declaration comes from. It comes from the
+    plugin's own directory, and this test is what keeps it there.
+    """
+    seen = {}
+
+    class Recorder:
+        @staticmethod
+        def arm(**kwargs):
+            seen.update(kwargs)
+
+            class _State:
+                gates = []
+                max_consecutive_failures = 3
+
+            return type("G", (), {"state": _State()})()
+
+    monkeypatch.setattr(ctt_host, "load_hot", lambda name: Recorder)
+    monkeypatch.setattr(ctt_host, "registry", lambda: type("R", (), {
+        "checkpoint": lambda self, *a, **k: {"ok": True}})())
+    monkeypatch.setattr(ctt_host, "root", lambda: tmp_path)
+
+    ctt_host._arm_goal({"mission_id": "m-9", "goal": "g", "plan": {}})
+
+    declaration = Path(seen["declaration"]).resolve()
+    assert declaration.parent == Path(ctt_host.__file__).resolve().parent, \
+        "the gate declaration is not the plugin's own file"
+    assert str(tmp_path.resolve()) not in str(declaration), \
+        "the gate declaration can be supplied by the run's workspace"

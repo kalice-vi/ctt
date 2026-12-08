@@ -89,3 +89,15 @@ measured above. Reverting a middle commit alone is not supported and is not clai
   CI, so a future commit could break the order without anyone noticing. That is the honest gap. A
   `tests/test_rollback_order.py` that shells out to `git revert --no-commit` would close it, and
   running git from a unit test is a decision worth making deliberately rather than by accident.
+## Parent hashes
+
+Every phase's parent, so a reader can see the chain without running git:
+
+| phase commit | parent | subject |
+|---|---|---|
+| `c15a9e3` | `3358363` | fix: the tier1 gate certified an artifact its reviewer had g |
+| `1e72ef2` | `569784c` | feat: the goal arms because the mission entered, not because |
+| `569784c` | `e993158` | fix: two defects the integration check found that thirteen u |
+
+The chain is linear: each phase's parent is the commit before it, so reverting newest-first
+walks back along the parents and no phase has to be applied out of order.
