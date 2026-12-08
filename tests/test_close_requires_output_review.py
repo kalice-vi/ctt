@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ctt_runtime import (Registry, _approved_criteria, _input_criteria_review,  # noqa: E402
-                        _ungraded_commitments, _unruled_exam)
+                        _ungraded_commitments, _unruled_exam, goal_progress)
 
 
 def _state(criteria=None, graded=None):
@@ -193,3 +193,39 @@ class TheExamMustBeAgreed(unittest.TestCase):
 
     def test_no_committed_criteria_owes_nothing(self):
         self.assertEqual(_unruled_exam(self._state(["authority", "review-input"], [])), set())
+
+
+class TheNoticeNamesTheUnruledExam(unittest.TestCase):
+    """The gate is at close, but the notice must arrive while the review can still be paid for.
+
+    Measured: round 67's first arm reached build-write with five pages done and plan.review_loops
+    empty, and round 61's arm finished its walk with no input review at all. A refusal at close is
+    correct and too late - the budget that would have bought the review is already spent.
+    """
+
+    @staticmethod
+    def _state(steps, criteria, ruling=None):
+        plan = {"criteria": [{"id": c} for c in criteria]}
+        if ruling is not None:
+            plan["review_loops"] = {"input": {"loops": [
+                {"criteria_review": {"reviewer": "sa-0",
+                                     "criteria": [{"id": c} for c in ruling]}}]}}
+        return {"goal": "g", "status": "active", "checkpoint_version": 1, "plan": plan,
+                "pyramid": {"selection": {"steps": steps, "first_page": steps[0]}},
+                "progress": [], "evidence": [],
+                "verification": {"checks": [], "result": "pending"}}
+
+    def test_an_unruled_exam_is_named_before_the_pages(self):
+        out = goal_progress(self._state(["authority", "review-input"], ["a", "b"]))
+
+        assert "input review has not ruled on the 2 committed criteria" in out["trigger"]
+
+    def test_a_ruling_returns_the_notice_to_what_else_is_owed(self):
+        out = goal_progress(self._state(["authority", "review-input"], ["a"], ruling=["a"]))
+
+        assert "input review has not ruled" not in out["trigger"]
+
+    def test_a_workflow_without_an_input_page_is_unchanged(self):
+        out = goal_progress(self._state(["authority", "design-plan"], ["a"]))
+
+        assert "input review has not ruled" not in out["trigger"]
