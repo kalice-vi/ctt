@@ -25,15 +25,22 @@ import ctt_goal  # noqa: E402
 DECL = """# a goal
 
 ```ctt-gates
-- first: exit {first}
-- second: exit {second}
+- first: {first}
+- second: {second}
 ```
 """
 
+PASSES = "python -c pass"
+FAILS = "python {repo}/scripts/does_not_exist.py"   # a real program that exits non-zero
+
 
 def _decl(tmp_path: Path, first: int = 0, second: int = 0) -> Path:
+    """`exit 0` was the fixture's gate for a long time, which hid a real problem: `exit` is a
+    shell builtin, so it only ever worked because the runner used a shell. With shell=False the
+    fixture has to name a real program."""
     p = tmp_path / "ctt-goal.md"
-    p.write_text(DECL.format(first=first, second=second), encoding="utf-8")
+    gate = PASSES if first == 0 else FAILS
+    p.write_text(DECL.format(first=gate, second=PASSES if not second else FAILS), encoding="utf-8")
     return p
 
 

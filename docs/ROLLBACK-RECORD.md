@@ -129,7 +129,30 @@ Everything P1 introduced disappears and every file it edited returns to its P0 c
 single middle commit still conflicts - that is why the range is the documented form and single-commit
 reverts are not offered as a general instruction.
 
-## Current as of tip `3e970ad` (measured, not carried forward)
+## The evidence is a command, not this block
+
+A stored measurement goes stale the moment the fix is committed - the fourth reader rejected the
+record for exactly that, and the record had predicted it in its own text. So:
+
+```
+python scripts/check_rollback.py
+```
+
+It re-measures on a clean throwaway worktree and exits 1 with the reason if anything is off:
+local HEAD against the remote tip, every phase commit reachable from it, and `git revert` of the whole
+range applying cleanly. A reviewer runs that, rather than reading a number that was true once.
+
+Last observed run, for orientation only - re-run it instead of trusting this line:
+
+```
+local HEAD : f84b8d6ca63a
+remote tip : f84b8d6ca63a
+phase commits: 20, unpublished: none
+range revert: rc=0, 28 files changed
+rollback intact: HEAD published, every phase commit reachable, range reverts clean
+```
+
+## Historical: as of tip `3e970ad`
 
 The third output review rejected criterion 4 because the remote and revert evidence was recorded for
 an older tip. Re-measured on the tip of the moment, on a clean tree:

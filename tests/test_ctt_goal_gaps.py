@@ -25,7 +25,7 @@ import ctt_goal  # noqa: E402
 DECL = """# a goal
 
 ```ctt-gates
-- first: exit {first}
+- first: python -c pass
 ```
 
 ```ctt-goal-settings
@@ -221,7 +221,7 @@ def test_which_gates_run_is_the_declaration_not_the_module(tmp_path):
     module happens to implement.
     """
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text("```ctt-gates\n- only: exit 0\n```\n", encoding="utf-8")
+    decl.write_text("```ctt-gates\n- only: python -c pass\n```\n", encoding="utf-8")
 
     goal = ctt_goal.arm("g", tmp_path, [], decl)
 

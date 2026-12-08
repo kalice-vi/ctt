@@ -118,20 +118,6 @@ def load_settings(path: str | Path) -> dict:
     return settings
 
 
-def _quote_path(value: str) -> str:
-    """Quote a path for the shell that will actually run the gate.
-
-    `shlex.quote` is POSIX: it emits `'C:/a b'`, and `shell=True` on Windows runs `cmd.exe`, which
-    passes the single quotes through and the command fails with "invalid argument". The first
-    attempt at this fix used shlex.quote and broke every gate on Windows; the regression test for
-    a workspace outside the repo caught it. On Windows, quote only when the path needs it and use
-    the double quotes cmd.exe understands.
-    """
-    if os.name == "nt":
-        return '"%s"' % value if any(c in value for c in " \t&|<>^") else value
-    return shlex.quote(value)
-
-
 def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run) -> tuple[bool, int, str]:
     """Run one gate. Returns `(passed, exit_code, output_tail)`.
 
@@ -143,10 +129,26 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     # the workspace - so it fails with "can't open file" and looks like a broken check rather than
     # a broken declaration. Found by running the real declaration against a real mission.
     repo_root = Path(__file__).resolve().parent
-    command = gate.command.replace("{work}", _quote_path(str(work))) \
-                          .replace("{repo}", _quote_path(str(repo_root)))
+    # Running the declaration through a shell was the whole class of hole: a substituted value could
+    # become a second command, a pipe or a redirect, and quoting only narrowed it.
+    #
+    # The declaration is split into an argv list FIRST, and only then are {work} and {repo}
+    # substituted into it. Splitting after substitution is wrong on Windows: shlex treats the
+    # backslash as an escape, so `C:\Users\...\a b` lost its separators and split into five
+    # arguments. Parsing first means the path becomes exactly one argument on both platforms.
+    argv = shlex.split(gate.command, posix=True)
+    if not argv:
+        return False, 127, "gate command %r is empty" % gate.command
+    for operator in ("|", "||", "&&", ";", ">", ">>", "<", "`"):
+        if operator in argv:
+            return False, 126, (
+                "gate command %r contains the shell operator %r as its own argument. Gates run as an "
+                "argv list so a substituted path cannot become a second command."
+                % (gate.command, operator))
+    argv = [part.replace("{work}", str(work)).replace("{repo}", str(repo_root)) for part in argv]
+    command = " ".join(argv)
     try:
-        proc = run(command, shell=True, cwd=str(work), capture_output=True, text=True,
+        proc = run(argv, shell=False, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds)
     except subprocess.TimeoutExpired:
         return False, 124, "gate timed out after %ds: %s" % (gate.timeout_seconds, command)
