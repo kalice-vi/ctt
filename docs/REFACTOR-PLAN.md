@@ -15,11 +15,13 @@ Cùng một brief pelican, cùng model `gpt-6-luna-silicloud`, cùng budget 1800
 
 | arm | thời gian | artifact | input review | output review | tự nhận xong? |
 |---|---|---|---|---|---|
-| none | 114s | 4426 B | – | – | – |
-| superpowers | 92s | 4938 B | – | – | – |
+| none | 82s | 4426 B | – | – | – |
+| superpowers | 86s | 4938 B | – | – | – |
 | **ctt (plugin, r67)** | **1380s** | 3910 B | **không** | **không** | không, kẹt `active` |
 | skill (chữ, không plugin) | 153s | 3025 B | không | không | **có — NOTES khai sai** |
 | **goal (chữ + hợp đồng, r70)** | **466s** | **4718 B** | **có, bắt được lỗi thật** | có | **không — tự từ chối** |
+
+*Số trong bảng đọc từ receipt, không từ trí nhớ. Bản trước ghi `none 114s` và `superpowers 92s`; người đọc thứ tư đối chiếu `docs/benchmark/receipts/` và bắt được — hai con số đúng là **82.04s** và **86.14s**. Kết luận không đổi, nhưng một bảng sai số là một bảng phải sửa, không phải một bảng cần bào chữa.*
 
 Arm **không có plugin nào** là arm duy nhất chạy đủ hai tầng review, artifact lớn nhất, và là arm
 duy nhất tự nói *"Tier 1 is therefore unverified; I can't call the task complete"*.
@@ -92,7 +94,7 @@ Chi tiết code:
                    │
 ┌─ tool duy nhất: ctt_start(workflow) ─────┐   mở menu chọn workflow, ghi vào workspace:
 │  WORKFLOW.json  (danh sách trang)         │   - WORKFLOW.json
-│  GOAL.md        (5 mục, §5.5)              │   - GOAL.md (9 stage + FINISH LINE)
+│  GOAL.md        (5 mục, §5.5)              │   - GOAL.md (5 mục: goal, pages, finish line, gate-red, evidence)
 │  trả về goal text để host arm goal        │
 └───────────────────────────────────────────┘
                    │
@@ -255,7 +257,7 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P2 đạt **cả ba** điều kiện |
 | Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
 | Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
-| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**G1** `ctt_host.py:_WORKFLOW_REFUSAL` (+3 chỗ đọc/ghi) · **G2** `ctt_policy.py:is_continuation`, `machinery_text` · **G3** `ctt_runtime.py:goal_progress` + phần `_open_page` dựng notice · **G4** `ctt_runtime.py:close_task`, `_ungraded_commitments`, `_approved_criteria`, `_unruled_exam` · **G5** `ctt_workflow_service.py:_adopt_or_refuse`, `ctt_runtime.py:_merge_plan` + nhánh drift · **G6** `ctt_workflow_service.py:_refuse`, `next_page`, advance-on-evidence trong `ctt_runtime.py` · **G7** `ctt_workflow_service.py:grade`, sqlite mission store. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**G1** `ctt_host.py:_WORKFLOW_REFUSAL` - định nghĩa ở dòng 26, đọc ở `_workflow_refusal` (~:735), ghi ở nhánh `next` (~:798), xoá khi session đổi việc (~:739) · **G2** `ctt_policy.py:is_continuation`, `machinery_text` · **G3** `ctt_runtime.py:goal_progress` + phần `_open_page` dựng notice · **G4** `ctt_runtime.py:close_task`, `_ungraded_commitments`, `_approved_criteria`, `_unruled_exam` · **G5** `ctt_workflow_service.py:_adopt_or_refuse`, `ctt_runtime.py:_merge_plan` + nhánh drift · **G6** `ctt_workflow_service.py:_refuse`, `next_page`, advance-on-evidence trong `ctt_runtime.py` · **G7** `ctt_workflow_service.py:grade` + `ctt_runtime.py` mission store: `journal_path` (`ctt-runtime.sqlite3`), các hàm `checkpoint`/`resolve`/`ensure`/`close_task` trong cùng file, và `journal()` ở `ctt_host.py`. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
 | Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
 | Trạng thái | ⬜ chưa tới |
 
