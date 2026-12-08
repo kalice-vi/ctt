@@ -3,10 +3,13 @@
 Read this after the artifact exists and its build checks are complete. Review the artifact itself, not the build log or the author's confidence. Use a reviewer independent of the builder where available; it cannot read mission state, so give it the artifact and criteria as text.
 
 Spawn that reviewer with `delegate_task` and tell it in the goal that it is a **reader, not the
-mission owner**: it must not call `ctt_workflow`/`ctt_task`, must not advance or grade, and must
-return per-criterion verdicts with evidence only. A child inheriting this plugin otherwise answers
-with workflow status instead of a review. You — the mission owner — stamp `done-review` yourself
-from its findings; the reviewer never writes the grade.
+mission owner**: it must not call `ctt_workflow`/`ctt_task`, and it must not advance the mission or
+write a grade into the plan. It **must** return a verdict for every criterion, as JSON, in its reply.
+Those are different things and the wording matters: a brief saying "must not grade" has been answered
+with *"I can't mark Tier 1 done-review: the original task explicitly prohibits grading an artifact"*,
+which is a reader obeying the sentence it was given. A child inheriting this plugin otherwise answers
+with workflow status instead of a review. You - the mission owner - stamp `done-review` yourself from
+its findings; the reviewer never writes the grade.
 
 Name the two files it is allowed to touch: the artifact path and the render you produced. Tell it
 that those two — with the criteria and brief pasted in the goal — are the whole of its input: it
