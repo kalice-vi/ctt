@@ -194,3 +194,26 @@ the criteria as text and it returns verdicts.
    `tool_call_id`, and `reviewers.json` from the review loops, in the shapes `goal_gates.py` reads.
 
 Until 1 lands, 2 would only file an abstention in a machine-readable shape.
+
+
+## The catalog the benchmark was reading was not the catalog being edited
+
+Found while syncing the review-output fix: **three node guides differed between the repository and the
+installed plugin**, and the installed copy was older.
+
+| file | repo | installed |
+|---|---|---|
+| `nodes/required/design-plan/guide.md` | 6,230 B, 17:28 | 4,710 B, 16:22 |
+| `nodes/required/review-input/guide.md` | 9,613 B, 16:45 | 7,963 B, 16:22 |
+
+The plugin loads its pages from `.hermes-plugin/md-catalog`, not from this repository. So every
+benchmark run so far - rounds 73 through 76 - read the stale pages, and the `design-plan` guidance that
+was written at 17:28 never reached any arm.
+
+Both trees now agree, verified file by file, and the next run has to be a new round because
+`catalog_sha256` is frozen per round. That is the manifest working as intended: changing the guidance
+is changing the conditions.
+
+The lesson is worth its own line, because it silently invalidates measurements: **editing the repository
+does not change what runs.** The install step is part of the change, and a benchmark round run between
+the edit and the install measures neither the old thing nor the new one.

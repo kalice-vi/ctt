@@ -14,6 +14,29 @@ may call `read_file` on the artifact and `vision_analyze` on the render, and not
 `tool_search`, no `tool_describe`, no `terminal`, no listing a directory, and no looking for the
 plugin's tools.
 
+**A grade is text, and needs no interface.** A delegated reader has no CTT tool, and is not supposed
+to: it writes its verdicts in its own reply. Say this in the goal in those words, because a reviewer
+told only "you must not grade" has answered *"no output-reviewer interface available to issue reviewer
+grades"* and abstained - three times, on three topics, while the artifact and criteria were in front of
+it. The distinction to state is: you do not write the grade into the plan; you do return a verdict per
+criterion, as JSON, in your final message.
+
+Paste this into the reviewer's goal, filled in, and nothing else is needed from you:
+
+```
+You are a reader, not the mission owner. You have no CTT tools and need none. Do not call any tool
+except read_file on <artifact path> and vision_analyze on the attached render.
+
+Return only this JSON, with one entry per criterion below:
+{"grades":[{"id":"<criterion id>","verdict":"met|failed|unverified",
+            "evidence":"what you saw, and where on the artifact"}],
+ "notes":"anything that does not fit a criterion"}
+
+Criteria (verbatim): <paste the criteria as text>
+
+Brief (verbatim): <paste the request>
+```
+
 Measured, and it is the difference between a review and a stall. An output reviewer spent 285
 seconds in `tool_search` and 7 seconds in `vision_analyze`; another spent 134 seconds searching and
 91 looking. Across two rounds the delegated reviewers took 61% and 75% of the arm's entire wall
