@@ -34,6 +34,7 @@ PROFILES = {
     'none': 'bmnonesol',
     'superpowers': 'bmspowersol',
     'ctt': 'bmcttsol',
+    'skill': 'bmskillsol',
 }
 PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
@@ -265,6 +266,12 @@ def main():
     env.pop('HERMES_YOLO_MODE', None)
 
     prompt = (work / 'BRIEF.md').read_text(encoding='utf-8')
+    if treatment == 'skill':
+        # The arm carries the nine stages as a skill and nothing else - no plugin, no runtime.
+        # The prompt has to name it, because a skill is offered by name and description and the
+        # agent chooses whether to load it; a test that hopes it gets chosen measures luck.
+        prompt += ("\n\nUse the `task-pipeline` skill: call skill_view(name='task-pipeline') "
+                   "before you start, and follow its nine stages in order.")
     cmd = [str(HERMES), '-z', prompt, '--yolo', '--in', str(work),
            '-m', 'gpt-6-luna-silicloud', '--provider', 'vilao']
 
