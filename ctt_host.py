@@ -165,7 +165,7 @@ def task_view(state):
     """Fixed compact state view; full journal is a file, not repeated context."""
     keys = ('mission_id', 'session_id', 'state_path', 'status', 'current_step_file',
             'checkpoint_version', 'workflow', 'tracking', 'verification',
-            'unfinished_actions', 'next_action')
+            'unfinished_actions', 'next_action', 'delegate_reader')
     view = {key: state.get(key) for key in keys}
     view['goal'] = str(state.get('goal', ''))[:320]
     view['journal_path'] = str(root() / 'ctt-runtime.sqlite3')
@@ -489,6 +489,22 @@ def register(ctx):
             # that failed three pelican input reviews. Return the boundary explicitly so the
             # child cannot mistake silence for permission to begin a mission of its own.
             return {'context':'CTT: this session was spawned as an independent reader. Do not call ctt_workflow or ctt_task, do not advance or grade anything, and do not begin a mission. Answer only with what the delegating request asked you to return.'}
+        _reader_state=registry().resolve(session_id=str(session_id),host_task_id=task_id or '')
+        if _reader_state and (_reader_state.get('delegate_reader') or {}).get('reader'):
+            # The child runs in its own process, so the in-process `readers` set above is empty
+            # there. The durable flag is what actually reaches it; without this branch a spawned
+            # reviewer re-ran selection and held a page of its own instead of reviewing.
+            readers.add(str(session_id))
+            return {'context':'CTT: this session was spawned as an independent reader. Do not call ctt_workflow or ctt_task, do not advance or grade anything, and do not begin a mission. Answer only with what the delegating request asked you to return.'}
+        if _reader_state and str(_reader_state.get('parent_session_id') or '').strip():
+            # The delegacy marker that is already durable: `ensure` records parent_session_id
+            # for every spawned child, so a mission that has one is a delegate by construction.
+            # The delegate_reader event above needs the child hook to have written it, and that
+            # write is not guaranteed to have landed; this is. Round 55's plan reviewer held
+            # creative-asset's full 11-page walk from `authority` to `workflow-audit` while the
+            # mission that spawned it waited, which is the failure this branch removes.
+            readers.add(str(session_id))
+            return {'context':'CTT: this session was spawned as an independent reader. Do not call ctt_workflow or ctt_task, do not advance or grade anything, and do not begin a mission. Answer only with what the delegating request asked you to return.'}
         # Free handles a completion notice names. This must happen before any branch can
         # return: the notice arrives either as a process_notification origin, or with no
         # origin at all (this host reports turn_origin unavailable), and an early return in
@@ -571,6 +587,13 @@ def register(ctx):
             state=registry().ensure(str(child_session_id),goal_text(child_goal),'child:'+str(child_subagent_id or child_session_id),parent_session_id=parent_session_id or '')
             registry().record_intake(state['mission_id'],child_goal)
             registry().enable_pyramid(state['mission_id'])
+            # Durable, not just the in-process set: a child is a separate process with its own
+            # plugin instance, so `readers` in the parent is invisible to it and it went on to
+            # choose() a workflow of its own - round 53's reviewer held creative-asset's 11-page
+            # walk at `contract`. The flag has to live where the child reads it.
+            registry().checkpoint(state['mission_id'],'delegate_reader',
+                                  {'reader':True,'parent_session_id':str(parent_session_id or '')},
+                                  event_key='delegate-reader-v1')
             readers.add(str(child_session_id))
     def intent(session_id=None,task_id=None,tool_name=None,args=None,tool_call_id=None,**kw):
         # Recheck at execution: accepted human steering clears a machinery origin.

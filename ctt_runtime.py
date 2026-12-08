@@ -88,6 +88,7 @@ EVENT_KINDS = frozenset([
     "workflow_advance", "workflow_reflection", "workflow_candidate", "workflow_review",
     "workflow_progress_review", "workflow_output_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
+    "delegate_reader",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
 
@@ -1241,6 +1242,14 @@ class Registry:
         if kind == "workflow_route":
             state.setdefault("workflow",{}).update(payload["workflow"])
             state["current_step_file"]="references/09-router.md"
+            return state
+
+        if kind == "delegate_reader":
+            # Durable across processes: a spawned child's own plugin instance must be able to
+            # read this. Without the projection branch the event was journalled and dropped, so
+            # `pre` and `select` in the child saw an ordinary owner and re-ran selection.
+            state["delegate_reader"] = {"reader": bool(payload.get("reader")),
+                                        "parent_session_id": str(payload.get("parent_session_id") or "")}
             return state
 
         if kind == "pyramid_enable":

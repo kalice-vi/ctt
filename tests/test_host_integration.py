@@ -36,6 +36,15 @@ class HostIntegration(unittest.TestCase):
         self.run_hook();self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Build a stopwatch',child_subagent_id='child-a')
         paths=list((pathlib.Path(self.tmp.name)/'plugin-data/ctt/missions').glob('*/mission-state.json'));self.assertEqual(len(paths),2)
         states=[json.loads(p.read_text()) for p in paths];self.assertEqual({s['session_id'] for s in states},{'s','child'})
+    def test_delegate_reader_flag_survives_a_fresh_registry_read(self):
+        # The child is a separate process: only the journal reaches it. A flag held in the
+        # parent's memory is invisible there, so a spawned reviewer re-ran selection and held a
+        # page of its own instead of answering.
+        self.run_hook()
+        self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Review this plan',child_subagent_id='child-a')
+        raw=self.ctx.tools['ctt_task']({'action':'status'},session_id='child',task_id='host-child')
+        state=(json.loads(raw) if isinstance(raw,str) else raw)['state']
+        self.assertTrue((state.get('delegate_reader') or {}).get('reader'))
     def test_delegated_child_is_told_its_boundary_not_the_parents_page(self):
         # A reviewer spawned with delegate_task inherits this plugin. If it is handed the parent's
         # open page it answers with workflow status instead of a review - the abstention that

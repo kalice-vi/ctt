@@ -825,6 +825,19 @@ class WorkflowService:
     def select(self, state, args=None):
         args = args or {}
         current = self.r.get(state['mission_id'])
+        if (current.get('delegate_reader') or {}).get('reader') or \
+                str(current.get('parent_session_id') or '').strip():
+            # A spawned child is a reader, not a mission owner. A child inherits the plugin and
+            # runs in its own process, so it re-ran selection and walked a workflow of its own
+            # (round 55's plan reviewer advanced creative-asset from `authority` all the way to
+            # `workflow-audit` while the mission that spawned it waited for findings). The
+            # notice alone does not stop that; this does. `parent_session_id` is the marker
+            # that is already durable - `ensure` records it for every spawned child, and the
+            # host leaves it empty for a top-level session.
+            raise ValueError(
+                'This session was spawned as an independent reader. Do not select or advance a '
+                'workflow; answer the delegating request from the material you were given. '
+                'If you need your own mission, the delegating agent must begin one explicitly.')
         if args.get('choice_id') is None:
             # Bare select is advisory: it can suggest, never freeze a winner.
             return self._legacy_select(current, {**args, 'advisory': True})
