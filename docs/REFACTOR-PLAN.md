@@ -257,7 +257,24 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P2 đạt **cả ba** điều kiện |
 | Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
 | Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
-| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**G1** `ctt_host.py:_WORKFLOW_REFUSAL` - định nghĩa ở dòng 26, đọc ở `_workflow_refusal` (~:735), ghi ở nhánh `next` (~:798), xoá khi session đổi việc (~:739) · **G2** `ctt_policy.py:is_continuation`, `machinery_text` · **G3** `ctt_runtime.py:goal_progress` + phần `_open_page` dựng notice · **G4** guard đề, đo ở `ctt_runtime.py`: `_approved_criteria:266`, `_unruled_exam:283`, `_ungraded_commitments:301`, cộng ba chỗ gọi trong notice `:1745`, `:1756`, `:2949`. **`close_task` không thuộc nhóm này** — đo được: nó chỉ 8 dòng (`2640-2647`), không gọi guard nào, và comment của chính nó ghi *"checkpoint('close') owns the done gate"*. Guard được **áp bên trong** `checkpoint:1692`, nên G4 cũng xoá nhánh guard trong `checkpoint` — và đó chính là chỗ biên G4/G7 từng mơ hồ. **G5** `ctt_workflow_service.py:_adopt_or_refuse`, `ctt_runtime.py:_merge_plan` + nhánh drift. **G6** `ctt_workflow_service.py:_refuse`, `next_page`, advance-on-evidence trong `ctt_runtime.py`. **G7** store: `ctt_runtime.py:close_task:2640`, `journal:2679`, `journal_count:2671`, và method của class store `ensure:1538`, `resolve:1648`, `checkpoint:1692`. Mỗi hàm thuộc **đúng một** nhóm; `close_task` chỉ ở G7, và G4 xoá guard nên G7 mới xoá được hàm đã hết việc. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**Quy tắc biên, để không mơ hồ lần nữa:** mỗi hàm **thuộc đúng một nhóm để XOÁ**. Một nhóm được phép
+**SỬA** một hàm mà nhóm sau mới xoá - và khi đó ghi rõ là sửa, không phải xoá. Đây chính là chỗ vòng
+đọc thứ 5 và thứ 6 bắt được: `close_task` rồi tới `checkpoint` bị ghi ở hai nhóm vì tài liệu lẫn
+"xoá hàm" với "xoá nhánh trong hàm".
+
+| nhóm | xoá (DELETE) | sửa (EDIT, hàm thuộc nhóm sau) |
+|---|---|---|
+| G1 | `ctt_host.py:_WORKFLOW_REFUSAL` (đn :26; đọc ~:735; ghi ~:798; xoá ở ~:739) | – |
+| G2 | `ctt_policy.py:is_continuation`, `ctt_policy.py:machinery_text` | – |
+| G3 | `ctt_runtime.py:goal_progress` | `_open_page`: bỏ phần dựng notice |
+| G4 | `ctt_runtime.py:_approved_criteria:266`, `_unruled_exam:283`, `_ungraded_commitments:301` | `checkpoint:1692` - xoá **hai lời gọi guard** ở `:1745` và `:1756`. `checkpoint` **thuộc G7**, G4 chỉ sửa nó |
+| G5 | `ctt_workflow_service.py:_adopt_or_refuse`, `ctt_runtime.py:_merge_plan` | nhánh drift trong `checkpoint` |
+| G6 | `ctt_workflow_service.py:_refuse`, `ctt_workflow_service.py:next_page` | advance-on-evidence trong `ctt_runtime.py` |
+| G7 | `ctt_runtime.py:close_task:2640`, `checkpoint:1692`, `journal:2679`, `journal_count:2671`, `ensure:1538`, `resolve:1648` | – |
+
+Vì G3, G4, G5 đều chỉ **sửa** các hàm G7 sở hữu, thứ tự xoá G7→G1 là bắt buộc: xoá `checkpoint` trước
+khi G4 rút guard khỏi nó là xoá một hàm còn việc. `scripts/check_plan_groups.py` đọc chính bảng này
+và fail nếu một hàm xuất hiện ở hai cột xoá. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
 | Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
 | Trạng thái | ⬜ chưa tới |
 
