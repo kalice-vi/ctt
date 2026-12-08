@@ -306,7 +306,13 @@ def main():
     hint = ARTIFACT_HINT[topic]
     artifact = next((a for a in artifacts if a['name'] == hint), None)
 
-    plan['repo_commit'] = _repo_commit()
+    state = _repo_state()
+    plan['repo_commit'] = state['repo_commit']
+    # A commit sha names a revision; it does not say the bytes on disk were that revision. Record
+    # the difference where there is one, so "which code produced this artifact" has an answer that
+    # survives an edited working tree.
+    plan['repo_dirty'] = state['repo_dirty']
+    plan['repo_dirty_paths'] = state['repo_dirty_paths']
     receipt = dict(plan)
     receipt.update({
         'session_id': _session_id(out),
@@ -345,6 +351,28 @@ def main():
     print(json.dumps(receipt, indent=2))
 
 
+def _repo_state():
+    """The repository revision, and whether that revision is the whole story.
+
+    `git rev-parse HEAD` answers "what is HEAD" - not "what bytes did the arm run". An independent
+    process review listed the gap as a candidate: receipts record the commit but not whether the
+    working tree was dirty, so a commit sha can name a revision whose plugin modules were edited
+    on disk. Recording the dirty flag and the paths that differ lets a reader decide whether the
+    commit alone identifies the run. Never fabricated: an unreadable tree yields an unknown state,
+    not a clean one.
+    """
+    cwd = str(Path(__file__).resolve().parents[1])
+    try:
+        commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=cwd,
+                                capture_output=True, text=True, timeout=20).stdout.strip()
+        porcelain = subprocess.run(['git', 'status', '--porcelain'], cwd=cwd,
+                                   capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {'repo_commit': '', 'repo_dirty': None, 'repo_dirty_paths': []}
+    paths = sorted(line[3:].strip() for line in porcelain.splitlines() if line.strip())
+    return {'repo_commit': commit, 'repo_dirty': bool(paths), 'repo_dirty_paths': paths}
+
+
 def _repo_commit():
     """The repository revision the arm ran against.
 
@@ -353,12 +381,7 @@ def _repo_commit():
     exactly what `fix-before-bench` asks. Empty when the tree is not a git checkout, never a
     fabricated value.
     """
-    try:
-        return subprocess.run(['git', 'rev-parse', 'HEAD'],
-                              cwd=str(Path(__file__).resolve().parents[1]),
-                              capture_output=True, text=True, timeout=20).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return ''
+    return _repo_state()['repo_commit']
 
 
 def _absent_reason(text):
