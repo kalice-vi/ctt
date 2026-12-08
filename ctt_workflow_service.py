@@ -72,7 +72,10 @@ def page_advance_hint(page_id, following, step=None, total=None):
                 % (where.lower().replace(' this is step', ' - step') if where else '', page_id))
     return ('NEXT: do this page with real tools, then call '
             'ctt_workflow(action="next", page_id=%r, source_tool_call_ids=[observed ids]).%s '
-            'source_tool_call_ids is optional. Observed ids live in '
+            'source_tool_call_ids is optional to the tool and required to count: an advance '
+            'without them is recorded as a page passed through, not a page done, and the '
+            'completion gate counts it unread - measured, six of eight pages on one run. '
+            'Observed ids live in '
             'ctt_task(action="status").state.observations.items (not terminal SQL). The ids '
             'must come from tool calls you make AFTER reading this page: an id from before '
             'this read is refused as stale, and an id already used by an earlier page is '
