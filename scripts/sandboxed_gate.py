@@ -45,7 +45,13 @@ DENIED_PREFIXES = (
 )
 
 
-def _allowed_roots(work: Path) -> list[Path]:
+def _reading_roots(work: Path) -> list[Path]:
+    """Where a gate may actually read bytes: the workspace, the plugin, the interpreter's own code.
+
+    The seventh reader pointed out that the first version also allowed the whole profiles tree, so
+    the restriction on private files was not comprehensive. Reading is now limited to these; the
+    delegation caches are reachable for an existence check only, and reading inside them is refused.
+    """
     roots = [work, Path(__file__).resolve().parent, Path(__file__).resolve().parent.parent]
     for name in ("prefix", "base_prefix", "exec_prefix"):
         value = getattr(sys, name, None)
@@ -55,9 +61,17 @@ def _allowed_roots(work: Path) -> list[Path]:
         roots += [Path(p) for p in site.getsitepackages()]
     except Exception:
         pass
-    # The gate legitimately resolves delegation ids, which the host writes outside the workspace.
+    return [r.resolve() for r in roots if r]
+
+
+def _scan_roots(work: Path) -> list[Path]:
+    """Directories a gate may stat or list, which is how a delegation id is resolved.
+
+    A directory listing reveals names, not contents, and resolving a delegation id means asking
+    whether a directory exists. Reading a file inside these is still refused.
+    """
     home = Path.home()
-    roots += [
+    roots = _reading_roots(work) + [
         home / "AppData" / "Local" / "hermes" / "cache" / "delegation",
         home / ".hermes" / "cache" / "delegation",
         home / "AppData" / "Local" / "hermes" / "profiles",
@@ -82,7 +96,7 @@ def main(argv: list[str]) -> int:
         print("usage: sandboxed_gate.py <script.py> [args...]", file=sys.stderr)
         return 127
     work = Path(os.environ.get("CTT_GATE_WORK") or os.getcwd())
-    roots = _allowed_roots(work)
+    reading, scanning = _reading_roots(work), _scan_roots(work)
     script = Path(argv[1])
 
     def hook(event: str, args: tuple) -> None:
@@ -90,10 +104,19 @@ def main(argv: list[str]) -> int:
             path = args[0]
             if isinstance(path, (str, bytes, os.PathLike)):
                 text = os.fsdecode(path if not isinstance(path, bytes) else path)
-                if not _inside(text, roots):
+                if not _inside(text, reading):
                     raise PermissionError(
                         "sandbox: the gate tried to open %r, outside the workspace, the plugin and the "
                         "standard library. A gate reads the artifact it checks, not the machine." % text)
+            return
+        if event in ("os.scandir", "os.listdir", "os.stat"):
+            target = args[0] if args else None
+            if isinstance(target, (str, bytes, os.PathLike)):
+                text = os.fsdecode(target if not isinstance(target, bytes) else target)
+                if text and not _inside(text, scanning):
+                    raise PermissionError(
+                        "sandbox: the gate tried to inspect %r, outside the workspace and the "
+                        "delegation cache." % text)
             return
         for prefix in DENIED_PREFIXES:
             if event.startswith(prefix):
