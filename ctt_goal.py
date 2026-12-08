@@ -182,10 +182,15 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     # capability, and file access only to the directories granted, which are the workspace and the
     # plugin. If the host cannot create one, the in-process audit hook is the fallback and the tail
     # says so, because a weaker boundary that is not admitted to is worse than a stated one.
-    # Default is the in-process hook: it is deterministic and it costs milliseconds. The AppContainer
-    # is stronger and is what `scripts/check_containment.py` proves, but granting its ACLs takes a
-    # second or two per gate call and fails outright in some temp paths, so it is opt-in rather than
-    # the default. Stated here because a reader should not have to infer which boundary ran.
+    # The AppContainer is available and provable, and it is NOT the default - because it is not
+    # reliable. Measured: `check_containment.py` passes, then fails on the very next run with the
+    # control probe unable to read its own workspace, and back again. A boundary that runs most of the
+    # time is not a boundary; making it the default would trade a security property for an
+    # intermittent one and take every gate in a mission down with it.
+    #
+    # So the default stays the in-process hook, which is deterministic, and the strong mode is one
+    # environment variable away for anyone who wants it and can watch it. Criterion 11 stays `failed`
+    # until a sandbox here is reliable, and that is recorded rather than papered over.
     mode = os.environ.get("CTT_GATE_CONTAINMENT", "audit").lower()
     env = dict(os.environ)
     env["CTT_GATE_WORK"] = str(work)
@@ -196,13 +201,7 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
         proc = run(attempt, shell=False, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds, env=env)
         combined = ((proc.stdout or "") + (proc.stderr or "")).strip()
-        if mode != "audit" and proc.returncode == 126 and "could not create or derive" in combined:
-            attempt = [argv[0], str(repo_root / "scripts" / "sandboxed_gate.py")] + argv[1:]
-            proc = run(attempt, shell=False, cwd=str(work), capture_output=True, text=True,
-                       timeout=gate.timeout_seconds, env=env)
-            _downgraded = True
-        else:
-            _downgraded = False
+        _downgraded = False
     except subprocess.TimeoutExpired:
         return False, 124, "gate timed out after %ds: %s" % (gate.timeout_seconds, command)
     except OSError as exc:                                   # a shell that will not start

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.wintypes as w
+import json
 import os
 import subprocess
 import sys
@@ -99,6 +100,24 @@ def sid_string(sid: ctypes.c_void_p) -> str:
     advapi32.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(w.LPWSTR)]
     advapi32.ConvertSidToStringSidW(sid, ctypes.byref(out))
     return out.value or ""
+
+
+_SENTINEL = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "hermes" / "cache" / "ctt-container-grant.json"
+
+
+def _sentinel_read() -> dict:
+    try:
+        return json.loads(_SENTINEL.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _sentinel_write(data: dict) -> None:
+    try:
+        _SENTINEL.parent.mkdir(parents=True, exist_ok=True)
+        _SENTINEL.write_text(json.dumps(data), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def grant(directory: Path, sid: ctypes.c_void_p) -> bool:
@@ -184,10 +203,31 @@ def main(argv: list[str]) -> int:
         home / "AppData" / "Local" / "hermes" / "cache" / "delegation",
         home / ".hermes" / "cache" / "delegation",
     ]
-    for directory in [work, Path(__file__).resolve().parent.parent,
-                      Path(sys.base_prefix), Path(interpreter).parent,
-                      *delegation_roots, *allows]:
-        grant(directory, sid)
+    # Granting is idempotent but expensive - an icacls walk of the interpreter tree takes one to two
+    # seconds. Doing it on every gate call made the runner slow enough that a container-per-gate was
+    # abandoned once already, and slow-plus-flaky is how a security boundary gets switched off. The
+    # static roots are granted once and remembered; the workspace is granted every run because it is
+    # new every run.
+    static_roots = [Path(__file__).resolve().parent.parent, Path(sys.base_prefix), Path(interpreter).parent,
+                    *delegation_roots, *allows]
+    sentinel = _sentinel_read()
+    for directory in static_roots:
+        if sentinel.get(str(directory)):
+            continue
+        if not directory.exists():
+            # Nothing to grant. Absence is not a failure: this host has one delegation cache, not two.
+            sentinel[str(directory)] = True
+            continue
+        if grant(directory, sid):
+            sentinel[str(directory)] = True
+        else:
+            print("container: could not grant %s to the container. A gate that cannot read its own "
+                  "script must not run; failing instead of falling back." % directory, file=sys.stderr)
+            return 126
+    _sentinel_write(sentinel)
+    if not grant(work, sid):
+        print("container: could not grant the workspace %s to the container." % work, file=sys.stderr)
+        return 126
     out_path = Path(os.environ.get("CTT_GATE_OUT") or (Path(os.environ.get("TEMP", ".")) / "ctt-gate-out.txt"))
     code, err = run([interpreter, *rest], work, out_path, sid)
     text = out_path.read_text(encoding="utf-8", errors="ignore") if out_path.exists() else ""
