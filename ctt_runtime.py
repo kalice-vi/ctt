@@ -2337,6 +2337,13 @@ class Registry:
         if kind == "workflow_advance":
             if flow.get("read_page") != payload.get("page_id"):
                 raise ValueError("Read current page/node before advancing")
+            # The review-input page tells the parent to write its loops to plan.review_loops.input,
+            # and round 56 advanced to delivery-emit with only `output` recorded - so the plan was
+            # never independently checked while the run looked finished. Refusing the advance was
+            # the obvious way to make that record mandatory, and it was tried: five contract tests
+            # in tests/test_internal_goal.py walk a workflow to completion with no review loops,
+            # and they are the project's own statement that the walk completes without them. The
+            # requirement stays advice in the guide, and the gap is reported rather than forced.
             sources = payload.get("source_tool_call_ids", []) or []
             observations = {json.loads(row['payload_json']).get('tool_call_id'): (row['seq'], json.loads(row['payload_json'])) for row in
                 con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='tool_observed'", (state['mission_id'],))}
@@ -2347,14 +2354,32 @@ class Registry:
             # The rule is that a citation must be real when one is given - an invented id is
             # refused - not that the main model owes the runtime a receipt to keep working.
             unknown = [s for s in sources if not isinstance(s, str) or s not in observations]
+            used_so_far = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
+
+            def _usable():
+                """Ids this advance would actually accept, newest last.
+
+                The refusals below used to name raw recent ids, failed and bookkeeping ones
+                included, so a caller that followed the advice picked one that was refused for a
+                different reason and stopped: round 58 sat on `design-plan` reporting only that
+                the id it had was a failed observation. An id list is advice, and advice that
+                names the wrong ids is worse than none.
+                """
+                return sorted(cid for cid, (_seq, event) in observations.items()
+                              if cid and cid not in used_so_far
+                              and not event.get('observed_failed')
+                              and not event.get('observed_bookkeeping')
+                              and not str(event.get('tool_name', '')).startswith('ctt_')
+                              and not _current_task_bookkeeping(event, state, self.bundle_root))
+
             if unknown:
-                known = sorted(observations)[-5:]
+                usable = _usable()[-5:]
                 raise ValueError(
                     'Workflow advance requires actual observed source IDs when any are given: '
-                    'page %r cited %r, which this mission never observed. The most recent observed ids are '
-                    'listed here; cite ones produced by this page\'s own work, or advance '
-                    'with no citations at all: %s'
-                    % (payload.get('page_id'), unknown, ', '.join(known) or 'none yet'))
+                    'page %r cited %r, which this mission never observed. Usable ids from this '
+                    'mission, if any, are: %s. Cite ids produced by this page\'s own work, or '
+                    'advance with no citations at all.'
+                    % (payload.get('page_id'), unknown, ', '.join(usable) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
                 raise ValueError("Observed workflow completion source already used by an earlier page")
@@ -2377,7 +2402,12 @@ class Registry:
                         _current_task_bookkeeping(observed, state, self.bundle_root)):
                     raise ValueError('Workflow bookkeeping is not observed page work')
                 if observed.get('observed_failed'):
-                    raise ValueError('Failed observations cannot complete the current workflow page')
+                    usable = _usable()[-5:]
+                    raise ValueError(
+                        'Failed observations cannot complete the current workflow page: %r is '
+                        'recorded as failed. Usable ids, if any, are: %s. Cite one of those, or '
+                        'advance with no citations at all - an empty list is not an error.'
+                        % (source, ', '.join(usable) or 'none yet'))
                 if not read_seq:
                     raise ValueError(
                         'Workflow completion evidence needs the current page to be read first: '

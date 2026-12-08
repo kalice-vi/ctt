@@ -49,12 +49,16 @@ class HostIntegration(unittest.TestCase):
         # A reviewer spawned with delegate_task inherits this plugin. If it is handed the parent's
         # open page it answers with workflow status instead of a review - the abstention that
         # failed three pelican input reviews. It must also still get a mission of its own.
+        # The wording asks for the review text and forbids only writing it into CTT state: an
+        # earlier version said "do not grade anything", and round 56's reviewer abstained on
+        # exactly that, leaving the parent to grade its own artifact.
         self.run_hook()
         self.ctx.hooks['subagent_start'](parent_session_id='s',child_session_id='child',child_goal='Review this plan',child_subagent_id='child-a')
         out=self.ctx.hooks['pre_llm_call'](session_id='child',user_message='Review the plan',conversation_history=[],is_first_turn=True,turn_id='t2',task_id='host-child')
         text=out['context']
         self.assertIn('independent reader',text)
-        self.assertIn('Do not call ctt_workflow',text)
+        self.assertIn('ctt_workflow',text)
+        self.assertIn('Return the review itself',text)
         self.assertNotIn('is open at page',text)
         self.assertNotIn('Still to read',text)
     def test_post_tool_observer_checkpoints_automatically(self):

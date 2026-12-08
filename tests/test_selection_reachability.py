@@ -106,7 +106,10 @@ class AdvanceRefusalIsActionable(unittest.TestCase):
         i = source.find('Workflow advance requires actual observed source IDs')
         self.assertGreater(i, 0)
         window = source[i:i + 600]
-        self.assertIn('most recent observed ids', window)
+        # The refusal must name ids the caller can actually use. It used to list raw recent ids,
+        # failed and bookkeeping ones included, and round 58 stopped on `design-plan` reporting
+        # that the id it had been handed was a failed observation.
+        self.assertIn('Usable ids', window)
 
 
 class AdvanceHintStatesFreshness(unittest.TestCase):
