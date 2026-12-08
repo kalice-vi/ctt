@@ -60,3 +60,26 @@ your own reading.
 
 Next: **review-input**. Hand the plan to an independent reviewer before you build anything.
 Call `ctt_workflow(action="next")` and the review-input guide arrives with the response.
+
+## A criterion about the subject is not a criterion about the drawing
+
+Ten blind reviewers graded four artifacts of the same brief, and the treatment that won five of the
+ten lost the one question a client asks. It won subject recognition, the bird-operating-the-machine
+relation, use of the frame, the pedalling pose, and the smallest worst-defect - and it came last on
+drawing craft and on "which would you pay for", both for the same reason: the wheels were oval, the
+spokes did not meet the hubs, and the leg met the crank in a tangle.
+
+Every criterion that plan had committed was about what the picture *showed* - a pelican, a bicycle,
+contact, motion - and none was about whether the shapes were *built correctly*. A plan can be fully
+satisfied and still hand over an illustration nobody accepts, because "there are two wheels" is true
+of two ovals.
+
+So commit a criterion for mechanical integrity, separately from the ones about subject and
+relation: wheels are closed and round rather than elliptical, spokes converge on a hub rather than
+floating near one, joints meet the parts they join, and no limb or frame member passes through
+another. These are checkable from a render by a reviewer who is told to look, and they are the
+defects that decide acceptance.
+
+The same shape of gap appears in any domain: the criteria describe the content and skip the
+construction. A chart can name the right series and have unreadable axis labels; a report can cover
+every required section with sentences that do not parse.
