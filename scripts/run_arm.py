@@ -35,6 +35,7 @@ PROFILES = {
     'superpowers': 'bmspowersol',
     'ctt': 'bmcttsol',
     'skill': 'bmskillsol',
+    'goal': 'bmgoalsol',
 }
 PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
@@ -266,6 +267,12 @@ def main():
     env.pop('HERMES_YOLO_MODE', None)
 
     prompt = (work / 'BRIEF.md').read_text(encoding='utf-8')
+    if treatment == 'goal':
+        # The same guidance block as the skill arm, but carried in the goal text with the
+        # completion contract stated: this tests whether a stated goal can enforce what the
+        # plugin's refusals enforce, without any plugin or skill file present.
+        prompt += '\n\n' + (Path(__file__).resolve().parents[1] / 'skill-pipeline'
+                            / 'GOAL.md').read_text(encoding='utf-8')
     if treatment == 'skill':
         # The arm carries the nine stages as a skill and nothing else - no plugin, no runtime.
         # The prompt has to name it, because a skill is offered by name and description and the
