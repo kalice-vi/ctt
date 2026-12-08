@@ -239,6 +239,31 @@ def _live_origins(state):
     return live
 
 
+def _ungraded_commitments(state):
+    """Committed criteria the output reviewer has not graded met.
+
+    A plan that commits criteria has already said how it wants to be judged, so the run may not
+    decide the verdict itself. `verification.result` is written by the run under test;
+    `pyramid.output_review` is written only by the reviewer slot. Keeping them apart is the point,
+    and until this guard existed only the first one gated `done`, so a run could certify its own
+    work by recording a passing verification - the arm that emitted an ungraded artifact had
+    exactly that shape: 11/11 pages, `verification.result` still 'pending', no grade recorded.
+
+    Returns the ids still lacking a done-review, so the refusal can name them. A plan with no
+    committed criteria returns nothing and is unaffected: no commitment, nothing to enforce.
+    """
+    criteria = (state.get('plan') or {}).get('criteria') or []
+    committed = {str(c.get('id')).strip() for c in criteria
+                 if isinstance(c, dict) and str(c.get('id') or '').strip()}
+    if not committed:
+        return set()
+    graded = {}
+    for row in ((state.get('pyramid') or {}).get('output_review') or {}).get('criteria') or []:
+        if isinstance(row, dict) and str(row.get('criterion_id') or '').strip():
+            graded[str(row['criterion_id']).strip()] = str(row.get('verdict') or '').strip()
+    return {cid for cid in committed if graded.get(cid) != DONE_REVIEW}
+
+
 def _unresolved_actions(state):
     """Pending call ids that still have a live handle, in their recorded order."""
     pending = state.get("unfinished_actions")
@@ -1641,6 +1666,27 @@ class Registry:
             if status == "done" and result != "pass":
                 raise ValueError(
                     f"refusing done: verification.result is {result!r}, requires 'pass'")
+            # `verification.result` is written by the run itself, so on its own it lets a run
+            # certify its own work - the exact self-assessment the reviewer slot exists to stop.
+            # Measured: the pelican arm reached 11/11 pages, emitted an artifact and never once
+            # recorded a grade (verification.result 'pending', checks []), while its NOTES.md
+            # said "Structural checks confirmed ..." about work it had done itself. The artifact
+            # was therefore judged by nobody, and only the close path would have noticed.
+            #
+            # A plan that commits criteria is a plan that says how it will be judged. Then only
+            # the output reviewer decides whether they were met, and done waits for that verdict.
+            if status == "done":
+                ungraded = _ungraded_commitments(current)
+                if ungraded:
+                    raise ValueError(
+                        'refusing done: %d committed criteria have no done-review from the output '
+                        'reviewer (%s). A passing verification recorded by the run is its own '
+                        'assessment, not a grade. Have the reviewer grade them with '
+                        'ctt_workflow(action="grade", payload={"reviewer": ..., "criteria": '
+                        '[{"criterion_id": ..., "verdict": "met|failed|unverified", '
+                        '"source_tool_call_id": ...}]}), then close. Until every one is met, the '
+                        'work is not done and the next step is more work, not a close.'
+                        % (len(ungraded), ', '.join(sorted(ungraded)[:8])))
             # Only ids with a live handle are actually still running. An intent whose
             # observation was lost to a restart or a compaction has nothing left to
             # resolve it, so it must not keep the mission open for good.
