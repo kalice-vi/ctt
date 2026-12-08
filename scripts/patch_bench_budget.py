@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 PROFILES = ("bmnonesol", "bmspowersol", "bmcttsol")
-WANT = {"run_budget_seconds": 900, "max_turns": 120}
+WANT = {"run_budget_seconds": 1800, "max_turns": 200}
 DELEGATION = {"max_concurrent_children": 4}
 
 

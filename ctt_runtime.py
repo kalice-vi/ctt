@@ -2382,7 +2382,12 @@ class Registry:
                     % (payload.get('page_id'), unknown, ', '.join(usable) or 'none yet'))
             used = {s for page in flow.get("completed_pages", []) for s in page.get("source_tool_call_ids", [])}
             if any(s in used for s in sources):
-                raise ValueError("Observed workflow completion source already used by an earlier page")
+                usable = _usable()[-5:]
+                raise ValueError(
+                    'Observed workflow completion source already used by an earlier page: %s. '
+                    'One observation clears one page, so cite a different id from this page\'s own '
+                    'work - usable ids, if any, are: %s - or advance with no citations at all.'
+                    % (', '.join(s for s in sources if s in used), ', '.join(usable) or 'none yet'))
             last_advance = con.execute("SELECT COALESCE(MAX(seq),0) FROM events WHERE mission_id=? AND kind='workflow_advance'", (state['mission_id'],)).fetchone()[0]
             reads = [row['seq'] for row in con.execute("SELECT seq,payload_json FROM events WHERE mission_id=? AND kind='workflow_page_read' AND seq>?", (state['mission_id'], last_advance))
                      if json.loads(row['payload_json']).get('page_id') == payload.get('page_id')]
