@@ -24,6 +24,7 @@ injected, which is what makes the failure paths testable at all.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -80,7 +81,14 @@ def load_gates(path: str | Path) -> list[Gate]:
                 "the ```ctt-gates line %r is not `- <name>: <shell command>`. A line without a "
                 "name and a command cannot be reported on, and silently running it hides the error."
                 % body)
-        gates.append(Gate(name=name.strip(), command=command.strip()))
+        # `timeout_seconds=60` may follow the command. ctt-goal.md claimed this was possible while
+        # no parser read it, which a reviewer caught: a documented option that does not exist is
+        # worse than no option, because it is read as true.
+        timeout = DEFAULT_GATE_TIMEOUT
+        if " | timeout_seconds=" in command:
+            command, _, tail = command.partition(" | timeout_seconds=")
+            timeout = int(tail.strip())
+        gates.append(Gate(name=name.strip(), command=command.strip(), timeout_seconds=timeout))
     if not gates:
         raise ValueError("the ```ctt-gates block in %s declares no gates" % path)
     return gates
@@ -110,6 +118,20 @@ def load_settings(path: str | Path) -> dict:
     return settings
 
 
+def _quote_path(value: str) -> str:
+    """Quote a path for the shell that will actually run the gate.
+
+    `shlex.quote` is POSIX: it emits `'C:/a b'`, and `shell=True` on Windows runs `cmd.exe`, which
+    passes the single quotes through and the command fails with "invalid argument". The first
+    attempt at this fix used shlex.quote and broke every gate on Windows; the regression test for
+    a workspace outside the repo caught it. On Windows, quote only when the path needs it and use
+    the double quotes cmd.exe understands.
+    """
+    if os.name == "nt":
+        return '"%s"' % value if any(c in value for c in " \t&|<>^") else value
+    return shlex.quote(value)
+
+
 def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run) -> tuple[bool, int, str]:
     """Run one gate. Returns `(passed, exit_code, output_tail)`.
 
@@ -121,7 +143,8 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     # the workspace - so it fails with "can't open file" and looks like a broken check rather than
     # a broken declaration. Found by running the real declaration against a real mission.
     repo_root = Path(__file__).resolve().parent
-    command = gate.command.replace("{work}", str(work)).replace("{repo}", str(repo_root))
+    command = gate.command.replace("{work}", _quote_path(str(work))) \
+                          .replace("{repo}", _quote_path(str(repo_root)))
     try:
         proc = run(command, shell=True, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds)

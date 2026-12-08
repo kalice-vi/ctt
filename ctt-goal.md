@@ -42,7 +42,7 @@ max_consecutive_failures = 3
 
 ## Numbers a reader can change here rather than in code
 
-- a gate's timeout: add `timeout_seconds` to the declaration runner, default 300.
+- a gate's timeout: append ` | timeout_seconds=60` to its line in the block above; default 300.
 - how many judge failures in a row before the goal pauses rather than continues: **3**.
 
 Nothing in this file is a gate on *starting* work. A red gate withholds a claim of completion; it

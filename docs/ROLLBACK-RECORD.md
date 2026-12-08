@@ -128,3 +128,19 @@ Measured on tip `0ee78ff`, eight commits, result:
 Everything P1 introduced disappears and every file it edited returns to its P0 content. Reverting a
 single middle commit still conflicts - that is why the range is the documented form and single-commit
 reverts are not offered as a general instruction.
+
+## Current as of tip `3e970ad` (measured, not carried forward)
+
+The third output review rejected criterion 4 because the remote and revert evidence was recorded for
+an older tip. Re-measured on the tip of the moment, on a clean tree:
+
+```
+local HEAD   3e970ad9158d
+remote tip   3e970ad9158d   -> IDENTICAL
+every P1 commit in 1534295..HEAD: ON REMOTE   (18 commits, each proven an ancestor of the remote tip)
+git revert --no-commit 1534295..HEAD   -> clean, 28 files changed
+```
+
+A rule for the next reader: **this section goes stale the moment a commit lands.** Re-run the three
+commands above rather than trusting this block, and re-date it. The earlier measurement is kept
+below because it is what was observed at the time, not because it is still true.

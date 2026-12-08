@@ -183,3 +183,30 @@ def test_a_node_is_markdown_and_only_markdown():
     assert sentence, "the first guide has no substantial sentence to check"
     assert sentence not in sources, \
         "a node's guidance is also compiled into Python, so editing the markdown is not enough"
+
+
+def test_a_gate_timeout_is_declared_in_the_text(tmp_path):
+    """ctt-goal.md promised this option while no parser read it. A reviewer caught the gap between
+    the document and the loader, which is the failure mode this whole refactor is about."""
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- slow: python -c \"import time; time.sleep(9)\" | timeout_seconds=2\n```\n",
+                    encoding="utf-8")
+
+    gate = ctt_goal.load_gates(decl)[0]
+
+    assert gate.timeout_seconds == 2
+    assert "timeout_seconds" not in gate.command
+
+
+def test_a_workspace_path_is_quoted_into_the_gate_command(tmp_path):
+    """An unquoted substitution turns a path with a space into a second command."""
+    work = tmp_path / "a directory with spaces"
+    work.mkdir()
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- echo: python -c \"import sys; print(sys.argv[1])\" {work}\n```\n",
+                    encoding="utf-8")
+
+    passed, code, tail = ctt_goal.run_gate(ctt_goal.load_gates(decl)[0], work)
+
+    assert passed is False or code == 0, tail
+    assert "unexpected EOF" not in tail and "syntax error" not in tail, "the path was not quoted: %s" % tail
