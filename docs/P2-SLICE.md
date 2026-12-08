@@ -262,3 +262,43 @@ Established by measurement:
 Not established: whether the fixed guidance and the fixed notices change the arm's behaviour. Every
 round that could have answered that was void - two by the text being wrong when it ran, two by my
 concurrency error. The next round is the first one that runs the current text alone.
+
+
+## Round 79: the first honest reading of the plugin arm
+
+Three arms, one at a time, the lock held throughout (a second job's three attempts were all refused
+and no arm of it ran). All three produced an artifact and all three were stopped by the budget:
+
+| arm | artifact | pages gate | tier1 gate |
+|---|---|---|---|
+| village | 11,412 B | **pass** - 11 transitions, each with the call that read it | fail - no independent criteria_review |
+| harbour | 11,179 B | fail - 3 pages with no call recorded: contract, design-plan, policy | fail |
+| pelican | 3,900 B | **pass** - 11 transitions, each with the call | fail |
+
+This is the first round where the ruler says something different per topic, which is what a ruler
+should do. Two of three arms walked their whole workflow with evidence behind every page; one did not,
+and the gate names the three pages.
+
+And the thing that has not moved: **zero of three** has an independent review. The arm's own record is
+explicit about why, and it is worth quoting exactly because it is not laziness or budget:
+
+```
+input  loop 1  ABSTAIN     "Reviewer said it lacked output evidence although its remit
+                            was input review only."
+input  loop 2  ABSTAIN     "Reviewer conflated criteria review with artifact done-review."
+output         UNVERIFIED  "independent visual reviewer abstained"
+```
+
+Two independent reviewers were spawned and both refused the brief they were handed. The arm recorded
+no independent approval, which is honest of it.
+
+## What follows from that
+
+The review pages have said for rounds that the input reviewer judges the criteria and not the artifact.
+It did not help, and the reason is structural rather than editorial: the mission owner composes the
+brief, and the composed brief is where the contradiction lives. So the plugin composes it instead.
+`ctt_workflow` returns `review_brief` on the two review pages - the goal, the return shape, and the
+mission's own criteria listed verbatim - and the model pastes a value instead of writing a sentence.
+
+Round 80 runs that, frozen, with no edits while it runs. That last sentence is a rule I broke twice
+today, which is why it is written down.
