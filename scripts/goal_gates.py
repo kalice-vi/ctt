@@ -96,11 +96,22 @@ def gate_tier1(work: Path) -> tuple[bool, str]:
     missing = [str(c.get("id")) for c in tier1 if str(c.get("id")) not in grades]
     unverified = [i for i in (str(c.get("id")) for c in tier1)
                   if i in grades and str(grades[i].get("verdict")).lower() == "unverified"]
+    failed = [i for i in (str(c.get("id")) for c in tier1)
+              if i in grades and str(grades[i].get("verdict")).lower() == "failed"]
     if missing:
         return False, (
             "%d of %d Tier 1 criteria have no verdict: %s. A criterion you believe passes but no "
             "separate agent has graded is NOT met."
             % (len(missing), len(tier1), ", ".join(missing)))
+    if failed:
+        # The hole this branch closes: `failed` counted as a verdict, so six failures beside one
+        # unverified were reported as "1 unverified" and the gate would have turned green the
+        # moment the last criterion got any verdict at all. A gate that certifies an artifact a
+        # reviewer marked failed is worse than no gate.
+        return False, (
+            "%d Tier 1 criteria were graded failed: %s. Repair the work and run another review "
+            "loop; a failed criterion is not met, and no verdict is not a pass."
+            % (len(failed), ", ".join(failed)))
     if unverified:
         return False, (
             "%d Tier 1 criteria are unverified rather than met: %s. Supply the missing input or "
@@ -135,7 +146,7 @@ def validate_reviewers(record: dict) -> list[str]:
         if not isinstance(block, dict):
             problems.append("%s: missing" % slot)
             continue
-        extra = set(block) - {"reviewer", "delegation_id", "criteria_review", "grades"}
+        extra = set(block) - {"reviewer", "delegation_id", "criteria_review", "grades", "verdict"}
         if extra:
             problems.append("%s: unexpected keys %s" % (slot, sorted(extra)))
         if not str(block.get("reviewer") or "").strip():

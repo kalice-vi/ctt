@@ -98,6 +98,13 @@
               }
             }
           }
+        },
+        "verdict": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNVERIFIED"
+          ]
         }
       }
     }

@@ -154,3 +154,16 @@ def test_tier_two_alone_does_not_satisfy_the_floor(work: Path, live_delegation: 
 
     assert rc == 1
     assert "no Tier 1 entries" in message
+
+def test_a_failed_grade_keeps_the_gate_red(work: Path, live_delegation: str):
+    """The hole this test was written for: every criterion had *a* verdict, six of them `failed`,
+    and the gate reported "1 unverified" and would have gone green once the last one was graded."""
+    grades = [{"id": c["id"], "verdict": "failed", "evidence": "reviewed and found wanting"}
+              for c in CRITERIA if int(c.get("tier") or 1) == 1]
+    (work / "reviewers.json").write_text(
+        json.dumps(_reviewers(live_delegation, live_delegation, grades)), encoding="utf-8")
+
+    rc, message = _gate("tier1", work)
+
+    assert rc == 1, "a gate passed an artifact whose Tier 1 criteria were graded failed"
+    assert "graded failed" in message
