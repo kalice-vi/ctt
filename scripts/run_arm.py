@@ -240,6 +240,17 @@ def main():
         'work': str(work),
     }
 
+    # A round is a set of conditions, and it stops being one the moment an arm runs under
+    # different ones. Measured: round 64 recorded three repo commits and two plugin digests across
+    # its nine arms, so "round 64" was never one revision and the comparison silently spanned
+    # revisions. The manifest is written by the first arm and checked by every later one; a
+    # difference that changes what the arm is answering refuses the run instead of producing a
+    # result nobody can compare.
+    manifest = freeze_or_check_manifest(
+        COHORT / ('round%d' % args.round) / 'MANIFEST.json', plan)
+    plan['manifest_sha256'] = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True).encode('utf-8')).hexdigest()
+
     if args.dry_run:
         print(json.dumps(plan, indent=1))
         return
@@ -400,6 +411,51 @@ def verify_receipt(receipt, root):
                 problems.append({'file': name, 'problem': 'sha256',
                                  'recorded': row['sha256'], 'on_disk': digest})
     return problems
+
+
+# What every arm of a round must share for its result to mean anything beside the others. The
+# catalogue hash and the plugin digest are deliberately absent: a comparator does not load the
+# plugin (round 64's comparators ran catalog='json' with no digest while the CTT arms ran markdown
+# with one), so freezing those would refuse the very pairs a round exists to compare.
+MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
+
+
+def freeze_or_check_manifest(path, plan):
+    """Freeze the conditions of a round at its first arm, and refuse any arm that differs.
+
+    A round is a set of conditions. Round 64 recorded three repository commits and two plugin
+    digests across nine arms, so its comparison spanned revisions while reading as one experiment;
+    nothing in the receipt said so, because nothing compared the arms to each other.
+
+    The first arm writes the manifest; every later arm is checked against it. A difference in a
+    condition the arm is answering - the brief, the model, the provider, the turn cap, the time
+    budget - refuses the run and names both values, because a result produced under other
+    conditions is not a result for this round. Revision spread is recorded rather than refused:
+    the arms list keeps every commit and digest that took part, so a reader sees it.
+    """
+    want = {k: plan.get(k) for k in MANIFEST_KEYS}
+    if path.is_file():
+        have = json.loads(path.read_text(encoding='utf-8'))
+        differing = {k: {'frozen': have.get(k), 'this_arm': want[k]}
+                     for k in MANIFEST_KEYS if have.get(k) != want[k]}
+        if differing:
+            raise SystemExit(
+                'refusing to run %s: it would run under conditions that differ from the round '
+                'manifest, so its result could not be compared with the other arms - %s. Run it '
+                'with the frozen conditions, or use a new round number: a round is one set of '
+                'conditions, and mixing them is how a comparison stops meaning anything.'
+                % (plan.get('arm'), json.dumps(differing, sort_keys=True)))
+        arms = have.setdefault('arms', [])
+        entry = {k: plan.get(k) for k in ('arm', 'repo_commit', 'plugin_source_sha256')}
+        if entry not in arms:
+            arms.append(entry)
+            path.write_text(json.dumps(have, indent=2, sort_keys=True), encoding='utf-8')
+        return {k: have.get(k) for k in MANIFEST_KEYS}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    manifest = dict(want)
+    manifest['arms'] = [{k: plan.get(k) for k in ('arm', 'repo_commit', 'plugin_source_sha256')}]
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding='utf-8')
+    return want
 
 
 def _repo_state():
