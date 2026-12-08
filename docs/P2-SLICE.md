@@ -229,11 +229,20 @@ is where an arm's plugin code, its catalog sync and its mission store all live. 
 | 77 | village | 1800.18 s, budget exhausted, artifact written, no records |
 | 77 | harbour | 1800 s, budget exhausted |
 | 77 | pelican | 1800 s, budget exhausted |
-| 78 | village | **1800.12 s, no artifact at all - only BRIEF.md** |
+| 78 | village | 1800.12 s, budget exhausted, artifact 10,078 B written |
 
 The attribution marker for r78/village recorded thirteen missions in its window and set
 `"ambiguous": true`. That flag is the only reason the contamination is visible; without it the receipts
 would read as four ordinary results.
+
+A correction to my own reading, and how it was caught. I said r78/village produced no artifact, because
+its work directory held nothing but BRIEF.md. The receipt says otherwise: 10,078 B, and so does r78's
+harbour at 9,553 B and pelican at 4,820 B. The files were real; round 79's three refused attempts
+deleted them, because the work-directory clear ran before the lock was taken. So the record that
+survived was the one written outside the directory the run was about to wipe - which is worth knowing
+about receipts in general: a receipt in a sibling path is evidence that outlives the thing it
+describes, and that is the only reason this paragraph is accurate instead of a claim that a run
+produced nothing.
 
 Two arms on one profile are not two experiments. `run_arm.py` now refuses the second one: byte 0 of
 `bench-arm.lock` is held with an OS lock that the OS drops when the process dies, so a stale lock is
