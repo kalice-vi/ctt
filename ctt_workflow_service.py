@@ -617,6 +617,60 @@ class WorkflowService:
             if contract.get('revision') != selection.get('revision') or contract.get('workflow_id') != selection.get('workflow_id'):
                 raise ValueError('Receipt is bound to a stale workflow selection')
 
+    def _live_page_ids(self, workflow_id):
+        """Every page id of a workflow, in walk order, read from the catalogue as it is now."""
+        ids, page_id = [], None
+        for _ in range(128):
+            page = self.catalog.page(workflow_id, page_id)
+            ids.append(page['page_id'])
+            if page.get('terminal') or not page.get('next'):
+                break
+            page_id = page['next'][0]
+        return ids
+
+    def _adopt_or_refuse(self, state, selection, page, current):
+        """Adopt a catalogue revision that moved under this mission, or leave it refused.
+
+        The selection hash covers the workflow's page ids, so any catalogue change to that list
+        strands every mission already walking it: the advance is refused on every page, forever,
+        and the runtime keeps telling the agent to advance. That is a deadlock, not a guard - the
+        guard exists so page *requirements* cannot shift mid-flight, and it was being used to
+        freeze a mission that could never move again after `workflow-audit` was added to
+        `fix-app`.
+
+        Adoption is allowed only when the mission is still standing on a page that exists and
+        its first page still exists, so the mission's position stays meaningful. Everything is
+        recorded with both hashes and the added/removed page ids, so expanding the scope is
+        auditable rather than silent. When the current page is gone there is nothing to stand
+        on, and the refusal stays - now naming what changed and what to do.
+        """
+        workflow_id = selection.get('workflow_id')
+        if not workflow_id:
+            return state, selection, page
+        try:
+            live = self._live_page_ids(workflow_id)
+            refreshed = self.catalog.page(workflow_id, current)
+        except (ValueError, KeyError) as error:
+            raise ValueError(
+                'Selected workflow %r no longer offers page %r, so this mission cannot continue '
+                'on it: %s. Compose a task-local procedure with ctt_workflow(action="compose"), '
+                'or start a new mission whose selection matches the current catalogue.'
+                % (workflow_id, current, error))
+        before = list(selection.get('steps') or [])
+        state = self.r.checkpoint(state['mission_id'], 'workflow_revision_adopt', {
+            'workflow_id': workflow_id,
+            'from_content_hash': selection.get('content_hash'),
+            'content_hash': refreshed['content_hash'],
+            'steps': live,
+            'revision': refreshed.get('revision') or selection.get('revision'),
+            'added_pages': [p for p in live if p not in before],
+            'removed_pages': [p for p in before if p not in live],
+            'adopted_at_page': current,
+        }, event_key='catalog-adopt:%s' % refreshed['content_hash'])
+        selection = dict(state['pyramid']['selection'])
+        page = self._selected_page(state, current)
+        return state, selection, page
+
     def _selection_steps(self, engine):
         """The page ids the goal counts, live from the catalogue when it can answer.
 
@@ -1118,7 +1172,10 @@ class WorkflowService:
         requested = args.get('page_id')
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
-            raise ValueError('Selected workflow content changed; selection is frozen')
+            state, selection, page = self._adopt_or_refuse(state, selection, page, current)
+            flow = state['pyramid']  # adoption rewrites the selection, so re-read it
+            if page['content_hash'] != selection.get('content_hash'):
+                raise ValueError('Selected workflow content changed; selection is frozen')
         node = self._selected_node(state, page['node_id'])
         state = self.r.checkpoint(state['mission_id'], 'workflow_page_read', {
             'page_id': current, 'node_id': node['node_id'],
@@ -1282,7 +1339,10 @@ class WorkflowService:
                                          'it, act, then advance again. Nothing was refused.'))
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
-            raise ValueError('Selected workflow content changed; selection is frozen')
+            state, selection, page = self._adopt_or_refuse(state, selection, page, current)
+            flow = state['pyramid']  # adoption rewrites the selection, so re-read it
+            if page['content_hash'] != selection.get('content_hash'):
+                raise ValueError('Selected workflow content changed; selection is frozen')
         allowed = list(page['next'])
         note = None
         if args.get('next_page') and args['next_page'] not in allowed:
@@ -1610,6 +1670,10 @@ class WorkflowService:
             raise ValueError('Current passing verification evidence required for reflection')
         selected_page = self.catalog.page(selection['workflow_id'], selection['first_page'])
         if selected_page['content_hash'] != selection.get('content_hash'):
+            # Reflection is deliberately NOT a place that adopts a catalogue revision: it asks
+            # whether the selected workflow still fits, and content that moved under the mission
+            # is exactly the signal it exists to raise. tests/test_workflow_service_concurrency.py
+            # pins that refusal.
             raise ValueError('Selected workflow content changed; selection is frozen')
         metrics = self._metrics(state, selection)
         fit_evidence = {

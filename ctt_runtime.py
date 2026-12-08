@@ -88,7 +88,7 @@ EVENT_KINDS = frozenset([
     "workflow_advance", "workflow_reflection", "workflow_candidate", "workflow_review",
     "workflow_progress_review", "workflow_output_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
-    "delegate_reader",
+    "delegate_reader", "workflow_revision_adopt",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
 
@@ -1276,6 +1276,23 @@ class Registry:
         if kind == 'workflow_inspection':
             state['pyramid'].setdefault('inspected', []).append(dict(payload))
             return state
+        if kind == "workflow_revision_adopt":
+            # A catalogue revision that adds or drops pages must not strand a mission that is
+            # already walking the workflow. The selection hash is over the workflow's page ids,
+            # so adding `workflow-audit` changed it and every frozen mission was refused with
+            # 'Selected workflow content changed; selection is frozen' - on every page, forever,
+            # with nothing the agent could do about it. Adoption is recorded with both hashes and
+            # the exact page delta, so the scope change is auditable rather than silent.
+            flow = state["pyramid"]
+            selection = dict(flow.get("selection") or {})
+            for key in ("content_hash", "revision", "catalog_menu_fingerprint", "menu_fingerprint"):
+                if payload.get(key):
+                    selection[key] = payload[key]
+            if payload.get("steps"):
+                selection["steps"] = list(payload["steps"])
+            flow["selection"] = selection
+            return state
+
         if kind == "workflow_choice":
             flow = state["pyramid"]
             flow["gate_history"].append(dict(payload))
