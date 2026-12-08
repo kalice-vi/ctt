@@ -212,6 +212,14 @@ def main():
     if not profile_dir.exists():
         sys.exit('profile missing: %s' % profile_dir)
 
+    # The lock is taken here, before anything on disk is touched, because the run that follows begins
+    # by clearing its work directory. Measured: round 79's three attempts were refused by this lock at
+    # 00:25 and still wiped round 78's stdout.log and stderr.log on the way out - a refused run
+    # destroying the evidence of the run before it is worse than the collision it guards against.
+    # Held until this process exits, including on an exception, so a crash does not wedge the profile.
+    import atexit
+    atexit.register(release_bench_lock, acquire_bench_lock(profile_dir, args.arm))
+
     brief = find_brief(topic, args.round)
     if brief is None:
         sys.exit('no BRIEF.md in the cohort matches %s against sha %s'
@@ -257,11 +265,6 @@ def main():
         print(json.dumps(plan, indent=1))
         return
 
-    # Taken after the dry-run return: checking a command must stay free, and a dry run does not run an
-    # arm. Held until this process exits, including on an exception, so a crash does not wedge the
-    # profile for the next round.
-    import atexit
-    atexit.register(release_bench_lock, acquire_bench_lock(profile_dir, args.arm))
 
     env = dict(os.environ)
     # The profile directory IS the home: that is what selects its config, its plugins and its
