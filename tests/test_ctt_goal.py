@@ -30,8 +30,8 @@ DECL = """# a goal
 ```
 """
 
-PASSES = "python -c pass"
-FAILS = "python {repo}/scripts/does_not_exist.py"   # a real program that exits non-zero
+PASSES = "python {repo}/scripts/gate_probe.py 0"
+FAILS = "python {repo}/scripts/gate_probe.py 1"   # a shipped script that exits non-zero
 
 
 def _decl(tmp_path: Path, first: int = 0, second: int = 0) -> Path:

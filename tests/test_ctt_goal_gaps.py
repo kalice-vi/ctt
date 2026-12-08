@@ -25,7 +25,7 @@ import ctt_goal  # noqa: E402
 DECL = """# a goal
 
 ```ctt-gates
-- first: python -c pass
+- first: {first}
 ```
 
 ```ctt-goal-settings
@@ -35,8 +35,15 @@ max_consecutive_failures = {threshold}
 
 
 def _decl(tmp_path: Path, first: int = 0, threshold: int = 3) -> Path:
+    """`first` is the exit code the one gate should produce.
+
+    The runner only permits a python interpreter running a script this plugin ships, so the fixture
+    names a probe instead of inline code. That restriction is the fix for the containment finding,
+    and a fixture that went around it would be testing something else.
+    """
     p = tmp_path / "ctt-goal.md"
-    p.write_text(DECL.format(first=first, threshold=threshold), encoding="utf-8")
+    gate = "python {repo}/scripts/gate_probe.py %d" % first
+    p.write_text(DECL.format(first=gate, threshold=threshold), encoding="utf-8")
     return p
 
 
@@ -114,7 +121,7 @@ def test_the_pause_leaves_a_receipt_on_disk(tmp_path):
 def test_a_gate_that_hangs_is_a_failed_gate(tmp_path):
     """A gate that never returns must not become a run that never continues."""
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text("```ctt-gates\n- slow: python -c \"import time; time.sleep(30)\"\n```\n",
+    decl.write_text("```ctt-gates\n- slow: python {repo}/scripts/sleep_probe.py 30\n```\n",
                     encoding="utf-8")
     goal = ctt_goal.arm("g", tmp_path, [], decl)
     goal.state.gates[0].timeout_seconds = 1
@@ -189,7 +196,7 @@ def test_a_gate_timeout_is_declared_in_the_text(tmp_path):
     """ctt-goal.md promised this option while no parser read it. A reviewer caught the gap between
     the document and the loader, which is the failure mode this whole refactor is about."""
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text("```ctt-gates\n- slow: python -c \"import time; time.sleep(9)\" | timeout_seconds=2\n```\n",
+    decl.write_text("```ctt-gates\n- slow: python {repo}/scripts/sleep_probe.py 9 | timeout_seconds=2\n```\n",
                     encoding="utf-8")
 
     gate = ctt_goal.load_gates(decl)[0]
@@ -221,7 +228,7 @@ def test_which_gates_run_is_the_declaration_not_the_module(tmp_path):
     module happens to implement.
     """
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text("```ctt-gates\n- only: python -c pass\n```\n", encoding="utf-8")
+    decl.write_text("```ctt-gates\n- only: python {repo}/scripts/gate_probe.py 0\n```\n", encoding="utf-8")
 
     goal = ctt_goal.arm("g", tmp_path, [], decl)
 

@@ -42,7 +42,7 @@ def test_a_workspace_path_with_spaces_is_one_argument(tmp_path):
     work = tmp_path / "a directory with spaces"
     work.mkdir()
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text('```ctt-gates\n- echo: python -c "import sys; print(sys.argv[1])" {work}\n```\n',
+    decl.write_text('```ctt-gates\n- echo: python {repo}/scripts/echo_arg.py {work}\n```\n',
                     encoding="utf-8")
 
     passed, code, tail = ctt_goal.run_gate(ctt_goal.load_gates(decl)[0], work)
@@ -54,3 +54,34 @@ def test_a_workspace_path_with_spaces_is_one_argument(tmp_path):
 def test_no_shell_is_used_anywhere_in_the_runner():
     source = Path(ctt_goal.__file__).read_text(encoding="utf-8")
     assert "shell=True" not in source
+
+
+@pytest.mark.parametrize("command,reason", [
+    ('python -c "print(1)"', "inline code"),
+    ('curl http://example.invalid', "starts with"),
+    ('python C:/Windows/System32/drivers/etc/hosts', "outside the plugin directory"),
+])
+def test_the_declaration_is_a_configuration_not_a_program(tmp_path, command, reason):
+    """The fifth reader kept the containment finding open, and was right: refusing a shell is not
+    containment. What can be enforced is that a declaration cannot supply code at all.
+
+    It may choose which of the plugin's own scripts runs, and with what arguments. It may not bring
+    an executable, pass inline code, or point at a script the plugin does not ship.
+    """
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- g: %s\n```\n" % command, encoding="utf-8")
+
+    passed, code, tail = ctt_goal.run_gate(ctt_goal.load_gates(decl)[0], tmp_path)
+
+    assert passed is False and code == 126, tail
+    assert reason in tail
+
+
+def test_a_shipped_script_still_runs(tmp_path):
+    """The restriction must not break the three gates the plugin actually declares."""
+    decl = tmp_path / "ctt-goal.md"
+    decl.write_text("```ctt-gates\n- ok: python {repo}/scripts/gate_probe.py 0\n```\n", encoding="utf-8")
+
+    passed, code, tail = ctt_goal.run_gate(ctt_goal.load_gates(decl)[0], tmp_path)
+
+    assert passed is True and code == 0, tail

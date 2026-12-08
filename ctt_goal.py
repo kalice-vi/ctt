@@ -147,6 +147,33 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
                 % (gate.command, operator))
     argv = [part.replace("{work}", str(work)).replace("{repo}", str(repo_root)) for part in argv]
     command = " ".join(argv)
+
+    # A gate may only run one of the plugin's own shipped scripts, through the interpreter that runs
+    # this module. The fifth reader kept #11 failed and was right: refusing a shell is not
+    # containment, because a trusted declaration could still name a process that reads ~/.ssh or
+    # posts it somewhere. What IS enforceable here, and testable, is that the declaration cannot
+    # supply code at all - no `-c`, no interpreter from outside the plugin, no executable other than
+    # python, and no script outside this plugin's directory. The declaration then configures gates
+    # instead of authoring them, which is the point of the refactor.
+    interpreter = Path(argv[0]).name.lower()
+    if interpreter not in {"python", "python3", "py", "python.exe", "python3.exe", "py.exe"}:
+        return False, 126, (
+            "gate command %r starts with %r. A gate may only run through the python interpreter, so "
+            "that a declaration configures a gate instead of authoring a process." % (gate.command, argv[0]))
+    if any(part in {"-c", "-m"} for part in argv[1:]):
+        return False, 126, (
+            "gate command %r passes inline code to the interpreter. A gate must name a script file "
+            "inside this plugin, so the code it runs is reviewable." % gate.command)
+    script = Path(argv[1]) if len(argv) > 1 else None
+    if script is None or not script.is_file():
+        return False, 126, (
+            "gate command %r does not name an existing script file as its first argument." % gate.command)
+    try:
+        script.resolve().relative_to(repo_root.resolve())
+    except ValueError:
+        return False, 126, (
+            "gate script %s is outside the plugin directory %s. A declaration cannot point a gate at "
+            "code the plugin does not ship." % (script, repo_root))
     try:
         proc = run(argv, shell=False, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds)
