@@ -257,10 +257,13 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | Inputs | P2 đạt **cả ba** điều kiện |
 | Outputs | các nhóm ở §6 bị xoá, mỗi nhóm một commit; test của code đã xoá bị xoá, test hành vi còn chuyển sang test gate |
 | Verification | `docs/REFUSAL-INVENTORY.md` cập nhật cột "Done?" = yes từng dòng; `tests/test_refusal_inventory.py` xanh (nó fail nếu bảng và code lệch); toàn bộ suite xanh |
-| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**Quy tắc biên, để không mơ hồ lần nữa:** mỗi hàm **thuộc đúng một nhóm để XOÁ**. Một nhóm được phép
-**SỬA** một hàm mà nhóm sau mới xoá - và khi đó ghi rõ là sửa, không phải xoá. Đây chính là chỗ vòng
-đọc thứ 5 và thứ 6 bắt được: `close_task` rồi tới `checkpoint` bị ghi ở hai nhóm vì tài liệu lẫn
-"xoá hàm" với "xoá nhánh trong hàm".
+| Commit boundary | một commit mỗi nhóm — **chưa tồn tại**, nên chưa có hash. Thành viên từng nhóm, theo `file:function` để không phải đoán:\n\n**Quy tắc biên, để không mơ hồ lần nữa.** Mỗi hàm **thuộc đúng một nhóm để XOÁ**. Bất kỳ nhóm nào
+cũng được **SỬA** một hàm, kể cả hàm không xoá. Ràng buộc thứ tự chỉ phát sinh khi hàm bị sửa **cũng**
+bị xoá ở nhóm khác: khi đó nhóm **sửa** phải land trước nhóm **xoá** (thứ tự triển khai G1→G7).
+
+Bản trước tôi viết "chỉ được sửa hàm mà nhóm sau xoá" - **sai**, và vòng đọc thứ 7 bắt được: G3 sửa
+`_open_page`, hàm này **được giữ** (chỉ bỏ phần dựng notice), nên không nhóm nào xoá nó và không có
+ràng buộc thứ tự nào. Luật đúng là cái ngay trên, không phải câu tôi viết trước đó.
 
 | nhóm | xoá (DELETE) | sửa (EDIT, hàm thuộc nhóm sau) |
 |---|---|---|
@@ -272,7 +275,7 @@ Mỗi giai đoạn là **một hoặc vài commit liền nhau trên cùng nhánh
 | G6 | `ctt_workflow_service.py:_refuse`, `ctt_workflow_service.py:next_page` | advance-on-evidence trong `ctt_runtime.py` |
 | G7 | `ctt_runtime.py:close_task:2640`, `checkpoint:1692`, `journal:2679`, `journal_count:2671`, `ensure:1538`, `resolve:1648` | – |
 
-Vì G3, G4, G5 đều chỉ **sửa** các hàm G7 sở hữu, thứ tự xoá G7→G1 là bắt buộc: xoá `checkpoint` trước
+Vì G4 và G5 **sửa** `checkpoint` - hàm G7 sẽ xoá - nên chúng phải land trước G7; còn G3 sửa `_open_page` (được giữ) nên không ràng buộc gì. Thứ tự xoá G7→G1 là bắt buộc: xoá `checkpoint` trước
 khi G4 rút guard khỏi nó là xoá một hàm còn việc. `scripts/check_plan_groups.py` đọc chính bảng này
 và fail nếu một hàm xuất hiện ở hai cột xoá. Revert ngược **G7→G1**; hai nhóm chồng file thì revert nhóm sau trước |
 | Revert | `git revert <hash nhóm đó>`; nhiều nhóm chồng file thì revert ngược thứ tự như P1 |
