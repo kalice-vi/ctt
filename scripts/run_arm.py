@@ -108,6 +108,39 @@ def sync_catalog(profile_dir, mode):
     return h.hexdigest()
 
 
+def sync_plugin_code(profile_dir):
+    """Make the profile load the plugin code this repo has, and record which bytes those are.
+
+    `sync_catalog` fixed the guides but not the behaviour modules, so an arm could run
+    <profile>/plugins/ctt/.hermes-plugin/ctt_*.py while the receipt named a repository commit -
+    two different programs under one version string. An independent process review found exactly
+    that: the bmcttsol copy and the repository both say 3.4.10, while their ctt_host.py,
+    ctt_runtime.py and ctt_workflow_service.py differ. A commit sha alone therefore does not say
+    what the arm ran; this digest does.
+
+    Returns a digest over (relative path, sha256) of every synced module, or None when this repo
+    is not the source the profile should be reading.
+    """
+    if not PLUGIN.is_dir():
+        return None
+    dst = profile_dir / 'plugins/ctt/.hermes-plugin'
+    if not dst.is_dir():
+        return None
+    synced = []
+    for src in sorted(PLUGIN.glob('ctt_*.py')) + [PLUGIN / 'catalog_contract.py',
+                                                  PLUGIN / 'plugin.yaml']:
+        if not src.is_file():
+            continue
+        target = dst / src.name
+        shutil.copy2(src, target)
+        synced.append(target)
+    h = hashlib.sha256()
+    for p in synced:
+        h.update(p.name.encode())
+        h.update(p.read_bytes())
+    return h.hexdigest() if synced else None
+
+
 def plugin_version(profile_dir):
     """The version of the plugin that arm will actually load.
 
@@ -181,9 +214,11 @@ def main():
     version = plugin_version(profile_dir)
     catalog, catalog_source = catalog_mode(profile_dir)
     catalog_sha = sync_catalog(profile_dir, catalog)
+    plugin_source_sha = sync_plugin_code(profile_dir)
     plan = {
         'arm': args.arm, 'topic': topic, 'treatment': treatment, 'round': args.round,
         'profile': profile, 'plugin_version': version,
+        'plugin_source_sha256': plugin_source_sha,
         'catalog': catalog, 'catalog_source': catalog_source,
         'catalog_sha256': catalog_sha,
         'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
