@@ -60,6 +60,28 @@ Give the reviewer exactly, as pasted text:
 
 Do not include private reasoning, confidence, drafts, artifact, or a summary that could bias the review.
 
+## The answer comes from this prompt, not from your machine
+
+Say this in the delegated goal, in these terms: **everything you need is pasted below; do not go
+looking for it.** Do not call `tool_search`, `tool_describe`, or `terminal`; do not list a
+directory; do not open the artifact; do not parse it. An input review judges the criteria as
+written, and the criteria are in the prompt.
+
+Measured, because this is not a stylistic preference. A reviewer delegated to review criteria spent
+its budget discovering the environment instead: it listed the run directory, read the brief, the
+notes and the artifact, parsed the SVG for XML validity, and then searched for the plugin's own
+grading tools - 470 seconds on that one search - while its goal said not to touch those tools.
+It returned no findings. Across one round the delegated reviewers consumed 61% of the arm's wall
+clock (village: 1827s of 3006s in six calls) and 75% in the next (city: 1618s of 2150s), which is
+what put the arms against the 1800-second ceiling. The reviewers were not slow at reviewing; they
+were busy doing something else.
+
+If the material pasted below is genuinely not enough to judge the criteria, do not explore for it
+and do not return an empty finding list: return
+`"refusal": {"missing_input": "<the exact thing you needed>"}` and say which of the request, the
+criteria, or the policy was absent or unreadable. A refusal that names its missing input is an
+answer; an empty finding list after a minute of searching is not.
+
 Ask it to compare every mandatory request with the criteria and return the following three categories, keyed by criterion ID where applicable:
 
 - **`fix`** — incorrect, vague, unmeasurable, or unfalsifiable criterion. Quote it, explain the defect, and propose a correction.

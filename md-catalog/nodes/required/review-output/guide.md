@@ -8,6 +8,22 @@ return per-criterion verdicts with evidence only. A child inheriting this plugin
 with workflow status instead of a review. You — the mission owner — stamp `done-review` yourself
 from its findings; the reviewer never writes the grade.
 
+Name the two files it is allowed to touch: the artifact path and the render you produced. Tell it
+that those two — with the criteria and brief pasted in the goal — are the whole of its input: it
+may call `read_file` on the artifact and `vision_analyze` on the render, and nothing else. No
+`tool_search`, no `tool_describe`, no `terminal`, no listing a directory, and no looking for the
+plugin's tools.
+
+Measured, and it is the difference between a review and a stall. An output reviewer spent 285
+seconds in `tool_search` and 7 seconds in `vision_analyze`; another spent 134 seconds searching and
+91 looking. Across two rounds the delegated reviewers took 61% and 75% of the arm's entire wall
+clock, which is what drove the arms into the 1800-second ceiling while the artifact work itself was
+minutes. The reviewer was not slow at reviewing — it was searching for a way in.
+
+If the render does not exist, say so in the goal and require
+`"refusal": {"missing_input": "a rendered image of <artifact>"}` rather than a verdict: a visual
+criterion cannot be judged from markup, and a reviewer that improvises one is guessing.
+
 ## Inspect and gather evidence
 
 Open or run the exact artifact and record the path/handle plus the inspection tool call as observed evidence. For visual work, inspect a captured render at its real display size; reading source alone cannot establish what is visible. For other work, inspect the actual file, running behavior, or command output. Each verdict must cite observed evidence and a location: frame/region, file and line, row, or measured value. If the artifact or check could not be opened/run, mark the affected criterion `unverified`, give the reason and the condition needed to verify it. Never convert unverified to pass.
