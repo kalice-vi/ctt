@@ -49,10 +49,21 @@ def gate_pages(work: Path) -> tuple[bool, str]:
     """Every page the workflow lists has been read."""
     workflow = _load(work / "WORKFLOW.json")
     pages = [str(p) for p in (workflow.get("pages") or [])]
-    if not pages:
-        return False, ("WORKFLOW.json lists no pages. Write it first - the pages you will read, "
-                       "by name - because a walk that is not written down cannot be checked.")
     read = {str(p) for p in (_load(work / "walk.json").get("read") or [])}
+    if not pages:
+        # The declared shape is WORKFLOW.json + walk.json; a live mission keeps the same facts in
+        # mission-state.json. Reading only the declared shape made this gate red for the wrong
+        # reason: it reported "no pages" on a mission that had read nine of sixteen, which is how a
+        # gate teaches a run to ignore it.
+        state = _load(work / "mission-state.json")
+        pyramid = state.get("pyramid") or {}
+        pages = [str(p) for p in (pyramid.get("steps")
+                                 or (pyramid.get("selection") or {}).get("steps") or [])]
+        read |= {str(c.get("page_id")) for c in (pyramid.get("completed_pages") or [])}
+    if not pages:
+        return False, ("no pages found: neither WORKFLOW.json nor mission-state.json lists the walk. "
+                       "Write it first - the pages you will read, by name - because a walk that is "
+                       "not written down cannot be checked.")
     missing = [p for p in pages if p not in read]
     if missing:
         return False, (

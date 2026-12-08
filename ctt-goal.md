@@ -17,9 +17,9 @@ A judge can only answer that if the evidence is on disk, which is why the gates 
 ## The gates
 
 ```ctt-gates
-- pages: python scripts/goal_gates.py pages {work}
-- tier1: python scripts/goal_gates.py tier1 {work}
-- reviewers: python scripts/goal_gates.py reviewers {work}
+- pages: python {repo}/scripts/goal_gates.py pages {work}
+- tier1: python {repo}/scripts/goal_gates.py tier1 {work}
+- reviewers: python {repo}/scripts/goal_gates.py reviewers {work}
 ```
 
 Order matters and is deliberate: `pages` before `tier1` before `reviewers`. A run that has not read

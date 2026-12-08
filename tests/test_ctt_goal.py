@@ -13,6 +13,7 @@ guarantee here is downstream of that one.
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -173,3 +174,37 @@ def test_arm_activates_the_goal_from_the_declaration(tmp_path):
     assert goal.state.goal == "the mission goal"
     assert [c["id"] for c in goal.state.criteria] == ["c1"]
     assert len(goal.state.gates) == 2
+
+
+def test_the_declared_gates_can_run_from_a_workspace_that_is_not_the_repo(tmp_path):
+    """The regression that the first unit tests missed.
+
+    Every unit test above uses `exit 0`, so none of them noticed that `run_gate` runs with
+    `cwd=work`: a declaration naming `scripts/goal_gates.py` relative to the repository resolves
+    against the workspace instead, and every gate fails with "can't open file". The real
+    declaration is run here against a workspace that is not the repository.
+    """
+    decl = Path(ctt_goal.__file__).resolve().parent / "ctt-goal.md"
+    goal = ctt_goal.arm("g", tmp_path, [], decl)
+
+    _passed, _code, tail = ctt_goal.run_gate(goal.state.gates[0], tmp_path)
+
+    assert "can't open file" not in tail, "the declaration names the gate script relative to the repo"
+    assert "No such file" not in tail
+
+
+def test_the_pages_gate_reads_a_live_mission_when_no_workflow_json_exists(tmp_path):
+    """A gate that is red for the wrong reason teaches a run to ignore it."""
+    (tmp_path / "mission-state.json").write_text(
+        json.dumps({"pyramid": {"steps": ["authority", "contract", "policy"],
+                                "completed_pages": [{"page_id": "authority"},
+                                                    {"page_id": "contract"}]}}),
+        encoding="utf-8")
+    gate = [x for x in ctt_goal.load_gates(Path(ctt_goal.__file__).resolve().parent / "ctt-goal.md")
+            if x.name == "pages"][0]
+
+    passed, _code, tail = ctt_goal.run_gate(gate, tmp_path)
+
+    assert passed is False
+    assert "1 of 3 pages unread" in tail, tail
+    assert "policy" in tail

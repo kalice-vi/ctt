@@ -88,7 +88,12 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     The tail is what a failing gate contributes to the continuation prompt, so it is bounded but
     never empty when the command said something.
     """
-    command = gate.command.replace("{work}", str(work))
+    # {repo} is the plugin root, which is where the gate scripts live. Without it a declaration has
+    # to hard-code an absolute path, and a gate that names a script relatively is resolved against
+    # the workspace - so it fails with "can't open file" and looks like a broken check rather than
+    # a broken declaration. Found by running the real declaration against a real mission.
+    repo_root = Path(__file__).resolve().parent
+    command = gate.command.replace("{work}", str(work)).replace("{repo}", str(repo_root))
     try:
         proc = run(command, shell=True, cwd=str(work), capture_output=True, text=True,
                    timeout=gate.timeout_seconds)
