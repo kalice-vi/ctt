@@ -179,9 +179,23 @@ def admission(value):
   return {'admit':False,'reason':'self_contained_text','policy_version':VERSION}
  return {'admit':True,'reason':'uncertain','policy_version':VERSION}
 
+def strip_sender(value):
+ """A chat delivery prefixes the sender: '[Kianii.tr] Tiep tuc'. Detection that anchors at the
+ start of the text then misses, so the prefix made every continuation read as new work. Measured
+ on this session: 253 missions for one conversation, 247 of them single chat messages, because
+ 'tiep tuc' matched the continuation pattern and '[kianii.tr] tiep tuc' did not.
+
+ `machinery_text` already strips one leading label for the same reason (a channel-prefixed
+ notice was admitted 171 times). This uses that exact pattern so the two cannot drift, and
+ strips only the leading label - the goal the user reads keeps their own words.
+ """
+ t=text_of(value)
+ return re.sub(r'^\s*\[[^\[\]{}]{1,60}\]\s*','',t,count=1)
+
+
 def is_continuation(value):
- t=norm(text_of(value))
- return bool(re.match(r'^(continue|resume|finish (?:it|this)|tiep tuc|lam tiep|hoan thanh tiep)\b',t))
+ t=norm(strip_sender(value))
+ return bool(re.match(r'^(continue|resume|finish (?:it|this)|tiep tuc|lam tiep|hoan thanh tiep|tiep|lam not|xong chua|da xong chua|xong roi|ok|oke|duyet|dong y|chay tiep|lam di)\b',t))
 
 def intent_text(value):
  """Remove local paths and complete, unquoted safety-only sentences.
