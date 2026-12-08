@@ -1,0 +1,102 @@
+"""The goal arms because the mission entered, not because someone remembered.
+
+Criterion `10-hermes-boundary-and-auto-activation` says two things: the plugin activates its goal
+at mission entry, and it does not reach into a Hermes goal facility to do it. The first is checked
+here; the second is checked by reading what this module is allowed to import.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+import ctt_host  # noqa: E402
+
+
+class RecordingRegistry:
+    def __init__(self):
+        self.calls: list[dict] = []
+
+    def checkpoint(self, mission_id, event_key, payload, evidence=""):
+        self.calls.append({"mission_id": mission_id, "event_key": event_key, "payload": payload})
+        return {"mission_id": mission_id, "checkpoint_version": len(self.calls)}
+
+
+@pytest.fixture()
+def registry(monkeypatch, tmp_path):
+    recording = RecordingRegistry()
+    monkeypatch.setattr(ctt_host, "registry", lambda: recording)
+    monkeypatch.setattr(ctt_host, "root", lambda: tmp_path)
+    return recording
+
+
+def test_entering_a_mission_arms_the_goal(registry):
+    """The live path: no opt-in, no action name, no flag - entering is enough."""
+    ctt_host._arm_goal({"mission_id": "m-1", "goal": "a goal", "plan": {"criteria": [{"id": "c1"}]}})
+
+    assert registry.calls, "a mission entry recorded no goal"
+    arm = registry.calls[-1]
+    assert arm["event_key"] == "goal_armed"
+    goal = arm["payload"]["plan"]["internal_goal"]
+    assert goal["armed"] is True
+    assert goal["declaration"] == "ctt-goal.md"
+    assert goal["gates"] == ["pages", "tier1", "reviewers"]
+
+
+def test_the_gates_come_from_the_declaration_not_from_code(registry):
+    """If this list were compiled into the host, criterion 2 would be false in the host instead."""
+    ctt_host._arm_goal({"mission_id": "m-2", "goal": "g", "plan": {}})
+    armed = registry.calls[-1]["payload"]["plan"]["internal_goal"]["gates"]
+
+    declared = (REPO / "ctt-goal.md").read_text(encoding="utf-8")
+    for name in armed:
+        assert ("- %s:" % name) in declared
+
+
+def test_a_goal_that_cannot_arm_is_recorded_and_the_mission_continues(monkeypatch, registry):
+    """Silently continuing with no goal is the state the whole mechanism exists to remove."""
+
+    class Broken:
+        @staticmethod
+        def arm(**kwargs):
+            raise ValueError("no ```ctt-gates block in ctt-goal.md")
+
+    monkeypatch.setattr(ctt_host, "load_hot", lambda name: Broken)
+
+    out = ctt_host._arm_goal({"mission_id": "m-3", "goal": "g", "plan": {}})
+
+    assert out is not None, "a failed arm stopped the mission"
+    failed = registry.calls[-1]
+    assert failed["event_key"] == "goal_arm_failed"
+    goal = failed["payload"]["plan"]["internal_goal"]
+    assert goal["armed"] is False
+    assert "no ```ctt-gates block" in goal["error"]
+
+
+def test_the_goal_is_armed_at_the_pyramid_enable_site():
+    """Static, and it is the part a live test cannot pin: where the call sits.
+
+    A goal armed by a tool the model must remember to call is a goal skipped on exactly the runs
+    that needed it, so the call has to be on the entry path itself.
+    """
+    source = (REPO / "ctt_host.py").read_text(encoding="utf-8")
+    enable = source.index("enable_pyramid(state['mission_id'])")
+
+    assert "_arm_goal(state)" in source[enable:enable + 200]
+
+
+def test_the_plugin_does_not_register_a_hermes_goal():
+    """The boundary the user drew: mirror the mechanism, do not use Hermes's goal directly."""
+    source = (REPO / "ctt_host.py").read_text(encoding="utf-8") + \
+             (REPO / "ctt_goal.py").read_text(encoding="utf-8")
+
+    for forbidden in ("hermes_cli.goals", "from hermes_cli import goals", "register_goal",
+                      "goal_command", "import goals"):
+        assert forbidden not in source, "the plugin reaches into a Hermes goal facility: %s" % forbidden
+    # `_arm_goal` is this plugin's own function; the substring check above must not confuse the
+    # two, which the first version of this test did - it failed on its own helper's name.
+    assert "def _arm_goal(" in source

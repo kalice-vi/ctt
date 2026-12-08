@@ -237,6 +237,36 @@ def observation_view(state, runtime, limit=12):
             'last_possible_mutation_seq': last_edit,
             'next': 'Use these actual tool_call_id values for page next or Verify. If a check is stale, rerun the artifact check; do not inspect SQLite through terminal after it.'}
 
+def _arm_goal(state):
+    """Activate the internal goal when a mission enters.
+
+    Called from the one place a mission begins. Not a tool the model has to remember to call: a
+    goal that has to be remembered is a goal that is skipped exactly on the runs that needed it,
+    which is why this sits on the entry path rather than behind an action.
+
+    A failure to arm is recorded on the mission, not swallowed - a mission that runs with no goal
+    and no trace of one is the state this whole mechanism exists to remove.
+    """
+    try:
+        declaration = Path(__file__).resolve().parent / 'ctt-goal.md'
+        armed = load_hot('ctt_goal').arm(
+            goal=str(state.get('goal') or ''),
+            work=str(root() / 'missions' / str(state['mission_id'])),
+            criteria=list((state.get('plan') or {}).get('criteria') or []),
+            declaration=str(declaration))
+        return registry().checkpoint(state['mission_id'], 'goal_armed', {'plan': {'internal_goal': {
+            'armed': True,
+            'declaration': declaration.name,
+            'gates': [g.name for g in armed.state.gates],
+            'max_consecutive_failures': armed.state.max_consecutive_failures}}})
+    except Exception as exc:  # noqa: BLE001 - the mission must continue; the failure must be visible
+        try:
+            return registry().checkpoint(state['mission_id'], 'goal_arm_failed', {'plan': {
+                'internal_goal': {'armed': False, 'error': '%s: %s' % (type(exc).__name__, exc)}}})
+        except Exception:      # a registry that cannot record is already broken elsewhere
+            return state
+
+
 def bootstrap():
     return f'''CTT (Complete The Tasks) — ctt.workflow-bootstrap.v6
 Ordinary conversation and self-contained general questions needing no research, live/local state or action bypass CTT: answer directly, no CTT state or Decision calls. This does not waive other skills/tools/safety. Mixed/unknown requests, artifacts, research, continuation or risk: call ctt_workflow(action="menu") FIRST to open the current gate, then read the node pages it returns one at a time. skill_view("ctt:ctt") is for the operator detail, not the entry point. Children use the same conditional gate.
@@ -568,7 +598,9 @@ def register(ctx):
         fresh=bool(current and current.get('goal')!=goal and not features.is_continuation(user_message) and not (is_first_turn and current.get('parent_session_id') and not current.get('decisions')))
         state=registry().ensure(str(session_id),goal,str(turn_id or hashlib.sha256(goal.encode()).hexdigest()),parent_session_id=parent_session_id or '',host_task_id=task_id or '',force_new=fresh)
         state=registry().record_intake(state['mission_id'],user_message)
-        if not current or fresh:state=registry().enable_pyramid(state['mission_id'])
+        if not current or fresh:
+            state=registry().enable_pyramid(state['mission_id'])
+            state=_arm_goal(state)
         extra=''
         if setting('context.skill_prefilter',True):
             outcome=select(state,goal,load_hot('ctt_retrieval').shortlist(goal,skill_candidates(),12),'skill',bool(setting('context.public_task',False)),'shadow')

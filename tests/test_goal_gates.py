@@ -77,7 +77,7 @@ def test_a_workflow_with_no_pages_written_down_is_refused(work: Path):
     rc, message = _gate("pages", work)
 
     assert rc == 1
-    assert "lists no pages" in message
+    assert "no pages found" in message and "WORKFLOW.json" in message
 
 
 def test_an_unread_page_is_named(work: Path):
