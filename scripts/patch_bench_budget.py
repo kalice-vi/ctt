@@ -23,7 +23,15 @@ import yaml
 
 PROFILES = ("bmnonesol", "bmspowersol", "bmcttsol")
 WANT = {"run_budget_seconds": 1800, "max_turns": 200}
-DELEGATION = {"max_concurrent_children": 4}
+# The whole delegation block must be stated, not just the key I came here to change, because
+# assigning the section replaces it. Round 64 proved the cost: all three CTT arms reached
+# `review-output` and could not obtain an independent reviewer, because this assignment left the
+# profile with only `max_concurrent_children` and dropped `oneshot_max_children`, which then fell
+# back to a default of two. The runtime's own words, from the pelican arm: "Delegation budget for
+# this one-shot run is exhausted (2/2 subagents used; delegation.oneshot_max_children)". The two
+# children had gone to the input review, both abstaining, so the output review was unreachable and
+# the arm refused - correctly - to grade itself. The limit that stranded it was set here.
+DELEGATION = {"max_concurrent_children": 4, "oneshot_max_children": 50}
 
 
 def main(argv: list[str]) -> int:
@@ -43,7 +51,12 @@ def main(argv: list[str]) -> int:
         backup = cfg.with_suffix(f".yaml.bak-budget-{time.strftime('%Y%m%d%H%M%S')}")
         shutil.copy2(cfg, backup)
         agent.update(WANT)
-        doc["delegation"] = DELEGATION
+        # Merge rather than replace: this assignment is how `oneshot_max_children` disappeared
+        # from three profiles in the first place. A key that lives here and is not named above
+        # must survive a run of this script.
+        section = doc.get("delegation") if isinstance(doc.get("delegation"), dict) else {}
+        section.update(DELEGATION)
+        doc["delegation"] = section
         cfg.write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True), encoding="utf-8")
         # Read back through a fresh load: a dump that loses a section is exactly the failure
         # this file exists to prevent, and only a re-parse can see it.
