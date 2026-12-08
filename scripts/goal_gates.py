@@ -46,6 +46,112 @@ def _load(path: Path) -> dict:
         return {}
 
 
+# --- where the record actually lives --------------------------------------------------------------
+#
+# A run that uses the plugin keeps its walk and its reviews in the plugin's mission store, under the
+# profile it ran in - not in the work directory. Failing the gate because the work directory is empty
+# therefore accuses the arm of not doing the work when it did: six measured runs read nine to eleven
+# pages each and left no walk.json, and the gate called that unread.
+#
+# So the gates read the truth from whichever surface holds it, and say which one they read. That is the
+# difference between a gate that measures and a gate that measures where it expected the file to be.
+
+def _mission_stores() -> list[Path]:
+    """Every mission store this host has, under any profile."""
+    roots = []
+    home = Path.home()
+    roots.append(home / "AppData" / "Local" / "hermes" / "plugin-data" / "ctt" / "missions")
+    roots.append(home / ".hermes" / "plugin-data" / "ctt" / "missions")
+    profiles = home / "AppData" / "Local" / "hermes" / "profiles"
+    if profiles.is_dir():
+        for p in profiles.iterdir():
+            roots.append(p / "plugin-data" / "ctt" / "missions")
+    return [r for r in roots if r.is_dir()]
+
+
+def _mission_for(work: Path) -> tuple[dict, Path] | tuple[None, None]:
+    """The mission this work directory belongs to, named by the run itself.
+
+    Recency was the first idea and it is wrong: the newest mission on the host is usually the agent's
+    own session, not the arm under measurement. Guessing would have made this gate report another
+    run's walk with full confidence, so attribution is explicit instead: the harness writes
+    `mission.json` with the id of the mission its run produced, and the gate reads exactly that one.
+    No marker means no attribution, and the gate then reports the work directory.
+    """
+    marker = _load(work / "mission.json")
+    mid = str(marker.get("mission_id") or "").strip()
+    if not mid:
+        return None, None
+    for store in _mission_stores():
+        state_path = store / mid / "mission-state.json"
+        if state_path.exists():
+            state = _load(state_path)
+            if state:
+                return state, state_path
+    return None, None
+
+
+def _name_of(entry) -> str:
+    if isinstance(entry, str):
+        return entry
+    if isinstance(entry, dict):
+        return str(entry.get("page") or entry.get("page_id") or entry.get("id") or entry.get("name") or "")
+    return ""
+
+
+def _walk_from_mission(state: dict, where: Path) -> dict:
+    """The walk as the plugin recorded it, with the calls that read each page.
+
+    `completed_pages` holds one entry per page, each naming the page and the `source_tool_call_ids`
+    that advanced it - the same evidence walk.json wants, in a different shape. So this is a
+    translation, not an inference: no pairing by order, no counting pages against loose calls.
+    """
+    pyramid = state.get("pyramid") or {}
+    steps = ((pyramid.get("selection") or {}).get("steps") or [])
+    read = []
+    for entry in (pyramid.get("completed_pages") or []):
+        if not isinstance(entry, dict):
+            continue
+        page = _name_of(entry)
+        ids = entry.get("source_tool_call_ids") or []
+        if page:
+            read.append({"page": page, "tool_call_ids": list(ids)})
+    return {"read": read,
+            "expected": [n for n in (_name_of(e) for e in steps) if n],
+            "source": "mission %s" % where.parent.name}
+
+
+def _reviewers_from_mission(state: dict, where: Path) -> dict:
+    loops = (state.get("plan") or {}).get("review_loops") or {}
+    out: dict = {"source": "mission %s" % where.parent.name}
+    for slot in ("input", "output"):
+        block = loops.get(slot) or {}
+        entry = {"delegation_id": block.get("delegation_id"),
+                 "reviewer": block.get("reviewer"),
+                 "verdict": block.get("verdict")}
+        if slot == "input":
+            loop = (block.get("loops") or [{}])[0] if isinstance(block.get("loops"), list) else {}
+            entry["delegation_id"] = entry["delegation_id"] or loop.get("delegation_id")
+            entry["reviewer"] = entry["reviewer"] or loop.get("reviewer")
+            entry["verdict"] = entry["verdict"] or loop.get("verdict")
+            entry["criteria_review"] = loop.get("criteria_review") or block.get("criteria_review") or []
+        else:
+            entry["findings"] = block.get("findings") or []
+        out[slot] = entry
+    return out
+
+
+def _records(work: Path) -> tuple[dict, dict, str]:
+    """(walk, reviewers, source). The work directory wins if it has both; otherwise the mission store."""
+    walk_path, rev_path = work / "walk.json", work / "reviewers.json"
+    if walk_path.exists() and rev_path.exists():
+        return _load(walk_path), _load(rev_path), "work directory"
+    state, where = _mission_for(work)
+    if state is None:
+        return _load(walk_path), _load(rev_path), "work directory"
+    return _walk_from_mission(state, where), _reviewers_from_mission(state, where), "mission %s" % where.parent.name
+
+
 def gate_pages(work: Path) -> tuple[bool, str]:
     """Every page the record claims was read must carry the tool call that read it.
 
@@ -81,9 +187,17 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             "no pages found: neither WORKFLOW.json nor mission-state.json lists the walk. Write it "
             "first - the pages you will read, before you read them.")
 
-    if not walk.exists():
-        return False, "no walk.json: the record of which pages were read is missing"
-    record = _load(walk)
+    source = "work directory"
+    if walk.exists():
+        record = _load(walk)
+    else:
+        # The plugin's own arm keeps its walk in the mission store. Reading it there is not leniency:
+        # a gate that only recognises its own file shape measures the filing, not the walk.
+        record, _unused, source = _records(work)
+        if not (record.get("read") or record.get("transitions")):
+            return False, ("no walk record: neither walk.json in the work directory nor the mission "
+                           "named by mission.json holds the pages that were read (looked at %s)"
+                           % source)
     # Two writers, two names for the same thing: the plugin's own code appends `transitions`, and
     # the goal text asks for `read`. Accepting both is the whole point of a shared ruler.
     entries = record.get("read") or record.get("transitions") or []
@@ -115,7 +229,8 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             % (len(missing), len(declared), ", ".join(missing)))
     if declared:
         return True, "all %d pages read, each carrying the tool call that read it" % len(declared)
-    return True, "%d transitions, each carrying the tool call that read it" % len(read)
+    return True, ("%d transitions, each carrying the tool call that read it (read from %s)"
+                  % (len(read), source))
 
 
 def _accepted(block: dict) -> list[dict]:
@@ -125,7 +240,7 @@ def _accepted(block: dict) -> list[dict]:
 
 def gate_tier1(work: Path) -> tuple[bool, str]:
     """Every Tier 1 criterion carries a verdict from an output reviewer."""
-    reviewers = _load(work / "reviewers.json")
+    _walk, reviewers, _rev_source = _records(work)
     accepted = _accepted(reviewers.get("input") or {})
     if not accepted:
         return False, (
@@ -258,7 +373,7 @@ def validate_reviewers(record: dict) -> list[str]:
 
 def gate_reviewers(work: Path) -> tuple[bool, str]:
     """The verdicts were produced by separate agents, and there were two of them."""
-    reviewers = _load(work / "reviewers.json")
+    _walk, reviewers, _rev_source = _records(work)
     problems = validate_reviewers(reviewers)
     if problems:
         return False, ("reviewers.json does not match scripts/reviewers.schema.json: "

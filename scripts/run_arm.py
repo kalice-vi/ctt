@@ -329,6 +329,14 @@ def main():
     (work / 'stdout.log').write_text(out or '', encoding='utf-8', errors='replace')
     (work / 'stderr.log').write_text(err or '', encoding='utf-8', errors='replace')
 
+    # Attribute the run to the mission it created, now, while the time window is known.
+    #
+    # The gate could find the mission store but not the mission: mission state records no work path,
+    # and the newest mission on the host is usually the agent's own session, not the arm. Recency
+    # read from the gate would have reported somebody else's walk with full confidence. The window
+    # is only knowable here, so the harness that ran the arm writes the id and the gate reads it.
+    _attribute_mission(profile_dir, work, started)
+
     artifacts = []
     for path in sorted(work.iterdir()):
         if path.is_file() and path.suffix.lower() in ('.svg', '.md', '.html', '.py', '.json') \
@@ -502,6 +510,35 @@ def freeze_or_check_manifest(path, plan):
         doc[topic] = have
         path.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
     return {k: have.get(k) for k in MANIFEST_KEYS}
+
+def _attribute_mission(profile_dir, work, started):
+    """Write work/mission.json naming the mission this run created, or write nothing.
+
+    Attribution by time window is only available here, at the end of the run, and only for the
+    profile this arm used. If several missions appeared in the window the newest is taken and the
+    count is recorded, so a reader can see the link was not unique rather than trusting it.
+
+    Writes nothing when the window holds no mission - the goal and skill arms create none - and the
+    gate then reports the work directory rather than some other run's walk.
+    """
+    store = profile_dir / 'plugin-data/ctt/missions'
+    if not store.is_dir():
+        return
+    found = []
+    for state_path in store.glob('*/mission-state.json'):
+        try:
+            if state_path.stat().st_mtime >= started - 5:
+                found.append((state_path.stat().st_mtime, state_path.parent.name))
+        except OSError:
+            continue
+    if not found:
+        return
+    found.sort()
+    marker = {'mission_id': found[-1][1], 'missions_in_window': [name for _, name in found]}
+    if len(found) > 1:
+        marker['ambiguous'] = True
+    (work / 'mission.json').write_text(json.dumps(marker, indent=2), encoding='utf-8')
+
 
 def _repo_state():
     """The repository revision, and whether that revision is the whole story.

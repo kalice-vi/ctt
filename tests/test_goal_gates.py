@@ -213,3 +213,79 @@ def test_the_schema_file_is_what_validates(tmp_path, work: Path, live_delegation
         assert "a_key_nobody_writes" in message
     finally:
         schema.write_text(original, encoding="utf-8")
+
+
+# --- the plugin's own arm keeps its record somewhere else -------------------------------------------
+
+def _mission_store(tmp_path, completed, monkeypatch):
+    """A mission store shaped like the plugin's, and HOME pointed at it."""
+    store = tmp_path / "AppData/Local/hermes/plugin-data/ctt/missions/m-test"
+    store.mkdir(parents=True)
+    (store / "mission-state.json").write_text(json.dumps({
+        "status": "active",
+        "pyramid": {"selection": {"steps": ["authority", "policy", "contract"]},
+                    "completed_pages": completed},
+    }), encoding="utf-8")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    return store
+
+
+def _work_with_marker(tmp_path, mission_id):
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "mission.json").write_text(json.dumps({"mission_id": mission_id}), encoding="utf-8")
+    return work
+
+
+def test_the_walk_is_read_from_the_mission_store_when_the_work_dir_has_none(tmp_path, monkeypatch):
+    """Measured: six plugin-arm runs read 9 to 11 pages and left no walk.json.
+
+    The gate called that unread, which was the gate measuring where it expected the file to be rather
+    than what happened. The plugin records the same evidence - page plus the calls that advanced it -
+    so the gate reads it and says where it read it.
+    """
+    _mission_store(tmp_path, [
+        {"page_id": "authority", "source_tool_call_ids": ["call_a"]},
+        {"page_id": "policy", "source_tool_call_ids": ["call_b"]},
+    ], monkeypatch)
+    work = _work_with_marker(tmp_path, "m-test")
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "mission m-test" in r.stdout
+
+
+def test_a_page_read_without_a_call_is_still_refused_in_the_mission_store(tmp_path, monkeypatch):
+    """The leniency stops where the evidence does.
+
+    A completed page with no `source_tool_call_ids` is the same assertion as a bare page name in
+    walk.json: the plugin advanced it and did not record what it ran. Reading the store must not turn
+    that into a pass, or the gate would be weaker for the arm it was built for.
+    """
+    _mission_store(tmp_path, [
+        {"page_id": "authority", "source_tool_call_ids": ["call_a"]},
+        {"page_id": "policy", "source_tool_call_ids": []},
+        {"page_id": "contract"},                       # no key at all
+    ], monkeypatch)
+    work = _work_with_marker(tmp_path, "m-test")
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0
+    assert "policy" in r.stdout and "contract" in r.stdout
+    assert "authority" not in r.stdout.split(":")[-1]
+
+
+def test_no_marker_means_no_attribution(tmp_path, monkeypatch):
+    """Without mission.json the gate does not guess.
+
+    Recency was the tempting answer and it is wrong: the newest mission on this host is the agent's
+    own session, not the arm. A gate that reports another run's walk with full confidence is worse
+    than one that reports a missing record.
+    """
+    _mission_store(tmp_path, [{"page_id": "authority", "source_tool_call_ids": ["call_a"]}], monkeypatch)
+    work = tmp_path / "work"; work.mkdir()
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0
+    assert "work directory" in r.stdout
