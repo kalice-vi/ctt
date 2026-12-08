@@ -268,11 +268,19 @@ def main():
 
     prompt = (work / 'BRIEF.md').read_text(encoding='utf-8')
     if treatment == 'goal':
-        # The same guidance block as the skill arm, but carried in the goal text with the
-        # completion contract stated: this tests whether a stated goal can enforce what the
-        # plugin's refusals enforce, without any plugin or skill file present.
-        prompt += '\n\n' + (Path(__file__).resolve().parents[1] / 'skill-pipeline'
-                            / 'GOAL.md').read_text(encoding='utf-8')
+        # The same guidance block as the skill arm, but carried as the goal the run works to,
+        # with the completion contract stated. It cannot go on the command line: Windows caps a
+        # process argument list at 32,767 characters and this block is 50KB, so the first attempt
+        # died with WinError 206 before the agent started. The file is written into the working
+        # directory and the prompt names it as the goal. That is an approximation of a real
+        # /goal session - an interactive goal holds the text itself - and should be reported as
+        # one: a run can skip a file it was told to read, and cannot skip text it was given.
+        goal_src = (Path(__file__).resolve().parents[1] / 'skill-pipeline' / 'GOAL.md')
+        (work / 'GOAL.md').write_text(goal_src.read_text(encoding='utf-8'), encoding='utf-8')
+        prompt += ('\n\nYour goal is written in GOAL.md in this directory. Read it first with '
+                   'read_file, then work to it: it defines the nine mandatory stages and states '
+                   'exactly what must be true before this task may be called complete. Do not '
+                   'declare the task finished while any line of its FINISH LINE is unmet.')
     if treatment == 'skill':
         # The arm carries the nine stages as a skill and nothing else - no plugin, no runtime.
         # The prompt has to name it, because a skill is offered by name and description and the
