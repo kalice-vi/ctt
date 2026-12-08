@@ -950,8 +950,20 @@ class Registry:
             raise ValueError('plan must be an object')
         old = previous if isinstance(previous, dict) else {}
         prior = {k: v for k, v in old.items() if k not in ('revision', 'history')}
-        clean = {**prior, **{k: v for k, v in supplied.items()
-                             if k not in ('revision', 'history')}}
+        clean = {k: v for k, v in supplied.items()
+                 if k not in ('revision', 'history')}
+        for k, v in prior.items():
+            if k not in clean:
+                clean[k] = v
+            elif isinstance(v, dict) and isinstance(clean[k], dict) and clean[k]:
+                # A plan fact that lives one level down - review_loops.input, review_loops.output -
+                # was being destroyed by a later checkpoint writing a sibling key. Supplying
+                # {'review_loops': {'process': ...}} replaced the whole mapping and silently
+                # dropped the two review loops the delivery page requires the plan to carry. The
+                # loss is invisible: the run looks like it reviewed once because the record says
+                # so. Non-empty mappings now merge; an explicit {} still clears, so replacing a
+                # whole mapping stays possible when that is what is meant.
+                clean[k] = {**v, **clean[k]}
         clean.setdefault('relations', [])
         for key in ('steps', 'hitl', 'criteria', 'frame', 'relations'):
             if key in clean and not isinstance(clean[key], list):
