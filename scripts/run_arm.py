@@ -443,42 +443,65 @@ MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
 
 
 def freeze_or_check_manifest(path, plan):
-    """Freeze the conditions of a round at its first arm, and refuse any arm that differs.
+    """Freeze the conditions of a round per topic, and refuse any arm that differs.
 
     A round is a set of conditions. Round 64 recorded three repository commits and two plugin
     digests across nine arms, so its comparison spanned revisions while reading as one experiment;
     nothing in the receipt said so, because nothing compared the arms to each other.
 
-    The first arm writes the manifest; every later arm is checked against it. A difference in a
-    condition the arm is answering - the brief, the model, the provider, the turn cap, the time
-    budget - refuses the run and names both values, because a result produced under other
-    conditions is not a result for this round. Revision spread is recorded rather than refused:
-    the arms list keeps every commit and digest that took part, so a reader sees it.
-    """
-    want = {k: plan.get(k) for k in MANIFEST_KEYS}
-    if path.is_file():
-        have = json.loads(path.read_text(encoding='utf-8'))
-        differing = {k: {'frozen': have.get(k), 'this_arm': want[k]}
-                     for k in MANIFEST_KEYS if have.get(k) != want[k]}
-        if differing:
-            raise SystemExit(
-                'refusing to run %s: it would run under conditions that differ from the round '
-                'manifest, so its result could not be compared with the other arms - %s. Run it '
-                'with the frozen conditions, or use a new round number: a round is one set of '
-                'conditions, and mixing them is how a comparison stops meaning anything.'
-                % (plan.get('arm'), json.dumps(differing, sort_keys=True)))
-        arms = have.setdefault('arms', [])
-        entry = {k: plan.get(k) for k in ('arm', 'repo_commit', 'plugin_source_sha256')}
-        if entry not in arms:
-            arms.append(entry)
-            path.write_text(json.dumps(have, indent=2, sort_keys=True), encoding='utf-8')
-        return {k: have.get(k) for k in MANIFEST_KEYS}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    manifest = dict(want)
-    manifest['arms'] = [{k: plan.get(k) for k in ('arm', 'repo_commit', 'plugin_source_sha256')}]
-    path.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding='utf-8')
-    return want
+    The conditions are frozen per topic, because a round runs several topics and each topic has
+    its own brief. Freezing one brief for the whole round was wrong in the direction that stops the
+    work: round 67's first two arms ran, and `city-ctt` was refused for having a different brief -
+    which is what a different topic necessarily has. A round compares arms within a topic, so the
+    manifest holds one slice per topic and an arm is checked against its own.
 
+    Revision spread is recorded rather than refused: the arms list keeps every commit and digest
+    that took part, so a reader sees it.
+    """
+    topic = str(plan.get("topic") or "default")
+    want = {k: plan.get(k) for k in MANIFEST_KEYS}
+    entry = {k: plan.get(k) for k in ("arm", "repo_commit", "plugin_source_sha256")}
+
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        have = dict(want)
+        have["topic"] = topic
+        have["arms"] = [entry]
+        path.write_text(json.dumps({topic: have}, indent=2, sort_keys=True), encoding="utf-8")
+        return want
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if "brief_sha256" in doc and topic not in doc:
+        # Written before the manifest was per-topic. Kept under its own key rather than read as
+        # this topic's conditions: it cannot be attributed to a topic, and comparing across topics
+        # is not a comparison at all.
+        doc = {doc.get("topic") or "legacy": doc}
+
+    have = doc.get(topic)
+    if have is None:
+        have = dict(want)
+        have["topic"] = topic
+        have["arms"] = [entry]
+        doc[topic] = have
+        path.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
+        return want
+
+    differing = {k: {"frozen": have.get(k), "this_arm": want[k]}
+                 for k in MANIFEST_KEYS if have.get(k) != want[k]}
+    if differing:
+        raise SystemExit(
+            "refusing to run %s: it would run under conditions that differ from the round manifest "
+            "for topic %r, so its result could not be compared with the other arms on that topic - "
+            "%s. Run it with the frozen conditions, or use a new round number: a round is one set of "
+            "conditions per topic, and mixing them is how a comparison stops meaning anything."
+            % (plan.get("arm"), topic, json.dumps(differing, sort_keys=True)))
+
+    arms = have.setdefault("arms", [])
+    if entry not in arms:
+        arms.append(entry)
+        doc[topic] = have
+        path.write_text(json.dumps(doc, indent=2, sort_keys=True), encoding="utf-8")
+    return {k: have.get(k) for k in MANIFEST_KEYS}
 
 def _repo_state():
     """The repository revision, and whether that revision is the whole story.

@@ -12,6 +12,8 @@ legitimately runs different code from a treatment - what must match is the quest
 
 import importlib.util
 import json
+import tempfile
+import unittest
 import pathlib
 import sys
 
@@ -35,7 +37,7 @@ def _mod():
 
 
 def _plan(arm="pelican-ctt", **over):
-    plan = {"arm": arm, "brief_sha256": "b" * 64, "model": "gpt-6-luna-silicloud",
+    plan = {"arm": arm, "topic": "pelican", "brief_sha256": "b" * 64, "model": "gpt-6-luna-silicloud",
             "provider": "vilao", "max_turns": 200, "run_budget": 1800,
             "repo_commit": "c" * 40, "plugin_source_sha256": "d" * 64}
     plan.update(over)
@@ -50,7 +52,7 @@ def test_the_first_arm_freezes_the_round(tmp_path):
 
     assert path.is_file()
     assert manifest["run_budget"] == 1800
-    assert [a["arm"] for a in json.loads(path.read_text())["arms"]] == ["pelican-ctt"]
+    assert [a["arm"] for a in json.loads(path.read_text())["pelican"]["arms"]] == ["pelican-ctt"]
 
 
 def test_a_matching_arm_joins_and_is_recorded(tmp_path):
@@ -61,7 +63,7 @@ def test_a_matching_arm_joins_and_is_recorded(tmp_path):
     m.freeze_or_check_manifest(path, _plan("pelican-none", plugin_source_sha256=None,
                                            repo_commit="e" * 40))
 
-    arms = json.loads(path.read_text())["arms"]
+    arms = json.loads(path.read_text())["pelican"]["arms"]
     assert [a["arm"] for a in arms] == ["pelican-ctt", "pelican-none"]
     # The comparator ran different code; that is recorded, not refused.
     assert arms[1]["plugin_source_sha256"] is None
@@ -107,3 +109,54 @@ def test_the_catalogue_and_plugin_digest_are_not_frozen_conditions(tmp_path):
     # Must not raise: the comparators' absent catalogue and digest are expected.
     m.freeze_or_check_manifest(path, _plan("pelican-none", catalog_sha256=None,
                                            plugin_source_sha256=None))
+
+class ARoundFreezesConditionsPerTopic(unittest.TestCase):
+    """A round compares arms within a topic, and each topic has its own brief.
+
+    Round 67 froze one brief for the whole round, so its third arm - a different topic - was
+    refused for having a different brief, which is what a different topic necessarily has. The
+    guard was right about what it protects and wrong about its scope: it stopped the measurement
+    P2 depends on.
+    """
+
+    def setUp(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import run_arm
+        self.ra = run_arm
+        self.tmp = Path(tempfile.mkdtemp()) / "MANIFEST.json"
+        self.base = {"model": "m", "provider": "p", "max_turns": 200, "run_budget": 1800,
+                     "repo_commit": "abc", "plugin_source_sha256": None}
+
+    def _run(self, topic, arm, brief, **over):
+        plan = dict(self.base, topic=topic, arm=arm, brief_sha256=brief)
+        plan.update(over)
+        return self.ra.freeze_or_check_manifest(self.tmp, plan)
+
+    def test_three_topics_in_one_round_are_all_accepted(self):
+        for topic, brief in (("pelican", "AAA"), ("village", "BBB"), ("city", "CCC")):
+            self._run(topic, topic + "-ctt", brief)
+
+        self.assertEqual(sorted(json.loads(self.tmp.read_text())), ["city", "pelican", "village"])
+
+    def test_the_same_topic_with_a_different_budget_is_refused(self):
+        self._run("pelican", "pelican-ctt", "AAA")
+
+        with self.assertRaises(SystemExit) as caught:
+            self._run("pelican", "pelican-none", "AAA", run_budget=900)
+
+        self.assertIn("topic 'pelican'", str(caught.exception))
+
+    def test_the_same_topic_with_a_different_brief_is_refused(self):
+        self._run("pelican", "pelican-ctt", "AAA")
+
+        with self.assertRaises(SystemExit):
+            self._run("pelican", "pelican-skill", "ZZZ")
+
+    def test_arms_on_one_topic_are_recorded_together(self):
+        self._run("pelican", "pelican-ctt", "AAA")
+        self._run("pelican", "pelican-none", "AAA")
+
+        doc = json.loads(self.tmp.read_text())
+        self.assertEqual(len(doc["pelican"]["arms"]), 2)
