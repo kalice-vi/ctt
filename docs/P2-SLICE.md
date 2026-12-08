@@ -152,3 +152,45 @@ So the plugin arm reads nine pages and writes seven criteria - it does the walk 
 
 Neither is a benchmark artefact: both are the plugin doing what the goal says it must do before it is
 allowed to call a task finished.
+
+
+## The diagnosis, corrected twice
+
+I said the plugin arm does not finish. Wrong - pelican finished in 140.55 s of 1800 s, `rc=0`.
+I said the reviews do not run. Wrong too. They run, and the reviewer refuses.
+
+From the mission stores of the round-76 harbour and pelican runs, verbatim:
+
+```
+input review   verdict ABSTAIN
+  note: "Subagent response: no output-reviewer interface available to issue reviewer grades;
+         it declined to mark Tier 1 done-review. No findings supplied."
+input review   verdict UNAPPROVED
+  why_stopped: "Independent input review was attempted three times; each returned no
+                criteria_review. Recorded as self-assessed and unapproved per guidance,
+                not an independent pass."
+output review  verdict UNVERIFIED
+  reviewer: "self + vision tool; independent reviewer abstained"
+```
+
+So the sequence is: the arm reads all 11 pages, writes 7 criteria, spawns an independent reviewer -
+and the reviewer answers that it has no interface for issuing grades, abstains, and the arm falls back
+to assessing itself. The arm then records, honestly, that the fallback is not an independent pass.
+
+The pages are all read. The criteria are all written. The work is done. **The contract handed to the
+reviewer is what fails**: a spawned reader is told to produce `criteria_review`, and answers that it
+has no output-reviewer interface - which means it was told, or inferred, that it needs a tool it does
+not have. Per the review-output page, the reviewer needs no interface at all: give it the artifact and
+the criteria as text and it returns verdicts.
+
+## The two fixes, in order
+
+1. **The reviewer contract has to be self-contained.** The spawn text must state the exact shape it
+   returns, in the goal itself, and say that no CTT tool is available or needed. A reader that
+   abstains because it was pointed at an interface is a reader that was briefed wrong. This one change
+   turns three abstentions into three reviews, and it is a text edit - which is what the whole refactor
+   was for.
+2. **Then emit the record beside the artifact.** `walk.json` from `progress` with each transition's
+   `tool_call_id`, and `reviewers.json` from the review loops, in the shapes `goal_gates.py` reads.
+
+Until 1 lands, 2 would only file an abstention in a machine-readable shape.
