@@ -126,18 +126,30 @@ def sync_plugin_code(profile_dir):
     dst = profile_dir / 'plugins/ctt/.hermes-plugin'
     if not dst.is_dir():
         return None
+    # Source from the repository, not from the shared install. Round 64 produced two arms in one
+    # round that recorded the same repo_commit (6b3e108) while running different code: village-ctt
+    # started before that revision was synced, and its digest 6399c172... matches neither tree
+    # afterwards, while city-ctt's 54be1baf... matches both. `git rev-parse HEAD` answers "what is
+    # HEAD now", which is not the question a receipt has to answer. Copying from the repo makes
+    # the code and the named revision agree by construction.
+    repo = Path(__file__).resolve().parents[1]
+    source = repo if list(repo.glob('ctt_*.py')) else PLUGIN
     synced = []
-    for src in sorted(PLUGIN.glob('ctt_*.py')) + [PLUGIN / 'catalog_contract.py',
-                                                  PLUGIN / 'plugin.yaml']:
+    for src in sorted(source.glob('ctt_*.py')) + [source / 'catalog_contract.py',
+                                                  source / 'plugin.yaml']:
         if not src.is_file():
             continue
         target = dst / src.name
         shutil.copy2(src, target)
         synced.append(target)
+    # Digest with line endings normalised: the repository holds CRLF where the synced copies hold
+    # LF, so raw bytes differ between two copies of the same program and the field would fail at
+    # the one comparison it exists for - which copy is running.
     h = hashlib.sha256()
-    for p in synced:
+    for p in sorted(synced, key=lambda q: q.name):
         h.update(p.name.encode())
-        h.update(p.read_bytes())
+        text = p.read_text(encoding='utf-8', errors='replace')
+        h.update(text.replace(chr(13) + chr(10), chr(10)).encode('utf-8'))
     return h.hexdigest() if synced else None
 
 
