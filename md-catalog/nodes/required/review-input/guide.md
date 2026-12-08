@@ -25,6 +25,34 @@ replies with workflow status instead of a review. That answer is a failed delega
 review. If a reviewer reports that its scope forbids what you asked, that is a defect in your
 prompt — fix the prompt and rerun rather than repeating the same contradictory instruction.
 
+## It rules on the exam, and it may rewrite it
+
+The reviewer is not advising you on your criteria; it is settling them. Say this plainly in its
+goal: you wrote these criteria and you will be judged by them, so it may **approve** a criterion,
+**drop** one, or **add** one you did not think of, and its set is the one that will be graded.
+
+This is the difference between a review and a formality. Measured: one run committed five
+criteria of its own invention and none of the task's stricter relations, so every check it ran was
+one it could pass — the reviewer was asked to comment on them and returned no findings, and the
+run closed against its own weaker exam. A criterion an arm chose for itself is not a requirement;
+it is a preference that happens to be satisfiable.
+
+Require the reviewer to return `criteria_review` alongside its findings — the criteria it accepts
+after its amendments, not a commentary on yours:
+
+```json
+"criteria_review": {"reviewer": "<same sub-agent>",
+                    "criteria": [{"id": "<id>", "tier": 1, "statement": "...", "observable": "...",
+                                  "relation_and_falsifier": "...", "evidence": "..."}],
+                    "dropped": ["<ids you claimed that it refused to accept>"],
+                    "added": ["<ids it required that you had omitted>"]}
+```
+
+The rule that reads it refuses to proceed without one: a workflow that places this page before the
+build will not close while the plan commits criteria this review has not ruled on, and the output
+reviewer may only grade the accepted set. Your plan's `criteria` must become that set before you
+build, so write the amendments back rather than pasting them into the notes and hope.
+
 Give the reviewer exactly, as pasted text:
 1. The user's request verbatim.
 2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
@@ -60,6 +88,13 @@ Write every loop to `plan.review_loops.input`; an answer only in the conversatio
           "fix": ["<criterion ids and corrections>"],
           "redundant": ["<criterion ids>"],
           "missing": ["<requirements and rationale>"],
+          "criteria_review": {
+            "reviewer": "<the same sub-agent>",
+            "criteria": [{"id": "<id>", "tier": 1, "statement": "...", "observable": "...",
+                          "relation_and_falsifier": "...", "evidence": "..."}],
+            "dropped": ["<ids it refused>"],
+            "added": ["<ids it required>"]
+          },
           "note": "<what changed before the next loop>"
         }
       ]
@@ -69,6 +104,13 @@ Write every loop to `plan.review_loops.input`; an answer only in the conversatio
 ```
 
 Checkpoint the record on the mission that owns the criteria, in the main agent - the reviewer never writes it. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
+
+Then write the amendments back into `plan.criteria`: the accepted set, with the dropped ones gone
+and the added ones present, each carrying the canonical fields. Two things read that set and
+neither reads your intent — the output reviewer may only grade a criterion the input review
+accepted, and `close(status="done")` refuses while the plan commits criteria this review has not
+ruled on. A `criteria_review` that stays in the notes while `plan.criteria` keeps your original
+weaker list is the one state that looks finished and cannot be graded.
 
 ## Where this page sits
 
