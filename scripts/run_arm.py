@@ -258,6 +258,7 @@ def main():
     hint = ARTIFACT_HINT[topic]
     artifact = next((a for a in artifacts if a['name'] == hint), None)
 
+    plan['repo_commit'] = _repo_commit()
     receipt = dict(plan)
     receipt.update({
         'session_id': _session_id(out),
@@ -269,7 +270,42 @@ def main():
     out_path = COHORT / ('round%d' % args.round) / ('%s.json' % args.arm)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+
+    # A receipt that does not describe the file it names is worse than no receipt: round 61's
+    # pelican-ctt receipt recorded 5813 bytes and sha 54c14024 while the file on disk was 5959
+    # bytes with sha e2aa9e85, and an independent reviewer caught it. On a timeout the killed
+    # arm can still finish a write after the kill returns, so the hash is taken, the receipt
+    # written, and then the artifact re-read: if it moved, the receipt is rewritten with the
+    # settled hash and says so. Cheap, and it removes a whole class of false evidence.
+    time.sleep(1.0)
+    settled = []
+    for path in sorted(work.iterdir()):
+        if path.is_file() and path.suffix.lower() in ('.svg', '.md', '.html', '.py', '.json') \
+                and path.name != 'BRIEF.md':
+            settled.append({'name': path.name, 'size': path.stat().st_size,
+                            'sha256': sha256(path)})
+    if settled != artifacts:
+        receipt['artifact'] = next((a for a in settled if a['name'] == hint), None)
+        receipt['files'] = settled
+        receipt['artifact_settled_after_receipt'] = True
+        out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
     print(json.dumps(receipt, indent=2))
+
+
+def _repo_commit():
+    """The repository revision the arm ran against.
+
+    Receipts recorded the catalogue hash but not the commit, so an independent reviewer could
+    not tell whether a benchmark run predated the fixes it was meant to measure - which is
+    exactly what `fix-before-bench` asks. Empty when the tree is not a git checkout, never a
+    fabricated value.
+    """
+    try:
+        return subprocess.run(['git', 'rev-parse', 'HEAD'],
+                              cwd=str(Path(__file__).resolve().parents[1]),
+                              capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ''
 
 
 def _session_id(text):
