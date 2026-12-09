@@ -432,6 +432,14 @@ def main():
     # caught all of them at once, so it runs on every receipt and records what it found instead of
     # trusting the write that just happened.
     problems = verify_receipt(receipt, work)
+    brief_hash_after = (hashlib.sha256(brief_path.read_bytes()).hexdigest()
+                        if brief_path.is_file() else None)
+    if brief_hash_before and brief_hash_after != brief_hash_before:
+        problems.append('BRIEF.md was modified during the run (%s -> %s): the arm was graded against '
+                        'a request it wrote' % ((brief_hash_before or '')[:12],
+                                                (brief_hash_after or 'absent')[:12]))
+    receipt['request_intact'] = {'before': brief_hash_before, 'after': brief_hash_after,
+                                 'intact': brief_hash_after == brief_hash_before}
     receipt['integrity'] = {'ok': not problems, 'mismatches': problems}
     # Written either way. It used to be persisted only when there were problems, so a clean run's
     # file on disk lacked the field the printed JSON carried - two receipts for one run.

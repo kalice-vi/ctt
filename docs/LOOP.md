@@ -199,3 +199,43 @@ Two arm-level observations, neither a gate defect:
 Round 84 reruns the six arms with the references in step. The prediction: `pages` turns green on the
 arms that write records, leaving `tier1` - which is now a real question about the artifact rather than
 about the recording of it.
+
+
+### Loop 4 - the arms were graded against a request they wrote
+
+Round 84 was worse than round 83 on every arm, and one of them explains why:
+
+> I haven't created the illustration. The requested directory contains an existing `BRIEF.md`, but the
+> CTT pipeline requires writing `brief.md` before proceeding; on this Windows directory, that name
+> collides with `BRIEF.md`, and the write was refused... Please confirm whether I may replace or rename
+> the existing `BRIEF.md`.
+
+The skill's own authority page told it to write `brief.md` into the mission folder. The bench had put
+its request there as `BRIEF.md`. The filesystem is case-insensitive, so the two names are one name, and
+`write_file` - seeing a file it had not read - refused. That arm then stopped and asked permission it
+could never receive.
+
+Then I checked the others, and found something worse: **three arms had already replaced their own
+`BRIEF.md`.**
+
+```
+r83 harbour-cttskill   4,122 B   canonical 3,517 B   paraphrased, constraints added
+r83 pelican-cttskill   1,841 B   canonical 1,421 B   paraphrased
+r84 village-cttskill     614 B   canonical 1,353 B   shortened to one line
+```
+
+So for two rounds a subset of the arms were being graded against a paper they wrote. Every bench number
+from r83 and r84 involving those arms measures the arm's paraphrase as much as its work - which is not
+an artifact defect, it is the measurement losing its control.
+
+Two fixes, at two levels, because one of them alone would not have caught it:
+
+- `authority/guide.md` now says write to `mission/brief.md`, a subdirectory, and says plainly that an
+  existing `BRIEF.md` **is the request** and must not be replaced, with the reason (case-insensitive
+  filesystem) and the measurement behind it. Then it says what to do instead.
+- `run_arm.py` hashes `BRIEF.md` before the run and compares after. A change is recorded as a
+  receipt mismatch and `request_intact` carries both digests. The arm's own word is not the evidence.
+
+The lesson generalises: a gate that only reads what the arm writes can be satisfied by an arm that
+writes a different world. The bench has to control the inputs it hands over, not just collect the
+outputs it gets back.

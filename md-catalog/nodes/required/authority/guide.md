@@ -5,8 +5,16 @@ Read this once at the start of any substantial task.
 ## First action: write the brief
 
 Write the brief before you open any other page, in every workflow, however small the request.
-Write it to the mission folder as `brief.md` with your `write_file` tool — an ordinary file write,
-not a shell task (a heredoc or `python -c` may be refused as dangerous script execution).
+Write it with your `write_file` tool to `mission/brief.md` — a subdirectory, not the working
+directory — as an ordinary file write, not a shell task (a heredoc or `python -c` may be refused as
+dangerous script execution).
+
+**A `BRIEF.md` that already exists is the request, and you must not replace it.** On Windows and
+macOS the filesystem is case-insensitive, so writing `brief.md` beside an existing `BRIEF.md` either
+collides or silently overwrites it, and a request you overwrite is a request nobody can check you
+against. Measured: three arms replaced their own `BRIEF.md` with a paraphrase; one was refused,
+could not tell the collision from a real block, and delivered nothing at all. Read the existing file
+first if you need it, and write yours under `mission/`.
 
 - **Deliverables** - every output the request names or needs, one line each, with the form it
   takes: file, count, format. "A landing page" is not a requirement; "one self-contained
