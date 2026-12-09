@@ -73,3 +73,22 @@ grounds that the artifact already exists. A page that was read but not acted on 
 
 Call `ctt_workflow(action="next", page_id="build-verify")` and the next page arrives with
 the response.
+
+## Three questions before you call a drawing finished
+
+A blind panel named the same three defects in a delivered map, in its own words. They are not taste and
+they are not specific to maps: each is a question you can answer in ten seconds against a render, and
+each was visible to a reader at delivered size.
+
+1. **Does anything overlap what it names?** "The herbalist sign and central label are difficult to
+   read." A label sitting on the geometry it labels is worse than no label - the reader spends attention
+   decoding it. If it cannot be placed without overlap, move the feature or drop the label.
+2. **Does every connector arrive somewhere?** "Several paths end abruptly." A path whose end does not
+   meet a door, a plaza or a marked exit is decoration, and decoration makes the picture lie about where
+   it is possible to go. Every line has two ends and both of them land.
+3. **Is there one projection?** "The buildings' front-facing style weakens the top-down consistency."
+   Facades in a top-down plan are two coordinate systems in one frame, and the reader has to translate
+   between them. Whatever the brief fixes - top-down, side-on, isometric - the whole artifact uses it.
+
+Answering these costs one render and one careful look. Not answering them costs the delivery, because a
+reader sees all three immediately and concludes the artifact was not looked at before it was sent.

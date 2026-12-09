@@ -249,6 +249,7 @@ def main():
     catalog, catalog_source = catalog_mode(profile_dir)
     catalog_sha = sync_catalog(profile_dir, catalog)
     plugin_source_sha = sync_plugin_code(profile_dir)
+    skill_sha = sync_skill(profile_dir) if 'cttskill' in name else ''
     version = plugin_version(profile_dir)
     # The repository state as it was when the code was copied, not after the run. Freezing the
     # manifest before this existed is why every manifest arm entry recorded `repo_commit: null` while
@@ -265,6 +266,7 @@ def main():
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),
         'work': str(work),
+        'skill_sha256': skill_sha,
         'repo_commit': repo_state['repo_commit'],
         'repo_dirty': repo_state['repo_dirty'],
         'repo_dirty_paths': repo_state['repo_dirty_paths'],
@@ -497,7 +499,8 @@ def verify_receipt(receipt, root):
 # catalogue hash and the plugin digest are deliberately absent: a comparator does not load the
 # plugin (round 64's comparators ran catalog='json' with no digest while the CTT arms ran markdown
 # with one), so freezing those would refuse the very pairs a round exists to compare.
-MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
+MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget',
+                 'skill_sha256')
 
 
 def freeze_or_check_manifest(path, plan):
@@ -582,6 +585,40 @@ def _holder_pid(path):
         return ""
     finally:
         os.close(fd)
+
+
+
+def skill_digest(root: Path) -> str:
+    """A digest of the skill tree that the arm will actually read.
+
+    The plugin arm has had `sync_plugin_code` and a recorded source digest for a while; the skill arm
+    had neither, and on round 87 the profile's SKILL.md was 7,513 bytes against the repository's 8,918
+    and did not contain the repair loop the round was supposed to be testing. Every skill-arm
+    measurement before this one is a measurement of an unknown revision, which is the same defect the
+    plugin arm was fixed for.
+    """
+    import hashlib
+    h = hashlib.sha256()
+    for path in sorted(root.rglob('*')):
+        if path.is_file():
+            h.update(path.relative_to(root).as_posix().encode('utf-8'))
+            h.update(b'\0')
+            h.update(path.read_bytes().replace(b'\r\n', b'\n'))
+            h.update(b'\0')
+    return h.hexdigest()
+
+
+def sync_skill(profile_dir: Path) -> str:
+    """Copy the skill from the repository into the profile, and return what was copied."""
+    src = Path(__file__).resolve().parents[1] / 'skill-pipeline' / 'ctt-pipeline'
+    if not src.is_dir():
+        sys.exit('the skill treatment was asked for but %s does not exist' % src)
+    dst = profile_dir / 'skills' / 'ctt-pipeline'
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dst)
+    return skill_digest(dst)
 
 
 def acquire_bench_lock(profile_dir, arm):
