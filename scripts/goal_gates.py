@@ -313,8 +313,19 @@ def _digests_that_do_not_match(entries, work: Path) -> list:
 
 
 def _accepted(block: dict) -> list[dict]:
+    """The criteria the input reviewer settled on.
+
+    Two names for one thing, because I introduced the second one and shipped it in the pasted
+    briefs before noticing the gate and the schema both said `criteria`. Round 86's arms wrote
+    `accepted`, the gate read `criteria`, and it told three arms that had done the review that they
+    had not done it. `criteria` is canonical; `accepted` is the alias that is already in the wild.
+    """
     review = (block or {}).get("criteria_review") or {}
-    return [c for c in (review.get("criteria") or []) if isinstance(c, dict)]
+    for key in ("criteria", "accepted"):
+        found = [c for c in (review.get(key) or []) if isinstance(c, dict)]
+        if found:
+            return found
+    return []
 
 
 def gate_tier1(work: Path) -> tuple[bool, str]:

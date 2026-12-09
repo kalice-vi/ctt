@@ -443,3 +443,21 @@ def test_a_digest_of_a_crlf_file_is_accepted(tmp_path):
         r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
                            capture_output=True, text=True)
         assert r.returncode == 0, "%s was refused: %s" % (tag, r.stdout)
+
+
+def test_the_settled_set_may_be_called_criteria_or_accepted(tmp_path, live_delegation: str, two_live_delegations: tuple):
+    """One thing, two names, and I shipped the second one before checking the first.
+
+    Round 86's arms wrote `accepted` because the pasted brief said so, and the gate read `criteria`
+    and told three arms that had done the criteria review that they had not. `criteria` is canonical,
+    `accepted` is the alias already in the wild, and both have to be read.
+    """
+    first, second = two_live_delegations
+    for key in ("criteria", "accepted"):
+        work = tmp_path / key
+        work.mkdir()
+        record = _reviewers(first, second)
+        record["input"]["criteria_review"][key] = record["input"]["criteria_review"].pop("criteria")
+        (work / "reviewers.json").write_text(json.dumps(record), encoding="utf-8")
+        rc, message = _gate("tier1", work)
+        assert "no input reviewer's criteria_review" not in message, (key, message)

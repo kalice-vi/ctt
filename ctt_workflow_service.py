@@ -1372,7 +1372,7 @@ class WorkflowService:
                 "are accepted** - that decision is what the build gets judged against, so returning an "
                 "empty set is a refusal to do the review.\n\n"
                 "Return only this JSON:\n"
-                '{"criteria_review":{"accepted":[{"id":"<id>","tier":1,"statement":"<as accepted>"}],'
+                '{"criteria_review":{"criteria":[{"id":"<id>","tier":1,"statement":"<as accepted>"}],'
                 '"dropped":["<ids you refuse, with the reason in fix>"],'
                 '"added":[{"id":"<new id>","tier":1,"statement":"<criterion you require>"}],'
                 '"fix":[{"id":"<id>","why":"<what is wrong>"}],'
