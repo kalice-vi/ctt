@@ -121,6 +121,29 @@ If a reviewer answers with workflow status, a refusal to grade, or an interface 
 is a bad prompt and not a bad reviewer: fix the brief and run it again. Do not record it as a pass and
 do not grade your own work.
 
+## Repair until the reviewer says `met`, or say why it cannot
+
+The output review is not the end of the task; it is the list of what is wrong with it. A verdict that is
+not `met` is a defect with a location, and stopping there delivers a known-broken artifact.
+
+Measured on round 86: all three arms ran the whole architecture, recorded honest verdicts - 1 criterion
+not met, 3 failed, 8 unverified - and then stopped. The records were correct and the artifacts were
+unfinished, because nothing in this skill asked for the second pass.
+
+So, after the output review:
+
+1. Take every verdict that is not `met`. Each one names something and where it is.
+2. Fix what can be fixed. For an `unverified`, the fix is usually to supply what the reviewer could not
+   see - a missing label, a missing animation, a detail too small to read.
+3. Run the output review again, as a new delegation, against the repaired artifact.
+4. Stop when every Tier 1 criterion is `met`, or when a criterion cannot be met - and then say which
+   one, why, and what you tried. An unreachable criterion reported is a result; one silently failed is
+   a lie.
+
+Three loops is enough for a task of this size; if a criterion is still not `met` after three, report it
+rather than looping forever. What you must not do is deliver the first draft and record that it is
+unfinished: the recording is honest, and the delivery is still unfinished.
+
 ## What "done" means
 
 Every one of the eleven nodes has an entry in `walk.json` **with evidence it was read**, `reviewers.json`

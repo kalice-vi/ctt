@@ -277,3 +277,43 @@ before the review runs:
 Ten independent reviewers, each seeing all six packages, no arm names anywhere in what they were given.
 `tally_blind.py` applies the rule from the mapping file, so it cannot be adjusted to fit the answers;
 it was tested against a synthetic 5-of-10 result and refused it, which is the behaviour that matters.
+
+
+### The blind panel, first result: condition 1 is NOT met
+
+Ten reviewers, six packages rendered by one renderer, the rule declared before they ran.
+
+```
+topic     CTT firsts   CTT requirements   rival   lead    verdict
+village     7 / 10          4.10           4.00   +0.10   not established
+harbour     4 / 10          3.80           3.80   +0.00   not established
+pelican     8 / 10          3.20           2.60   +0.60   not established
+```
+
+CTT wins the plurality on two topics and loses one outright, and nowhere does it lead by the margin the
+rule requires. **Condition 1 is not met, and the honest statement is that CTT's artifacts are preferred
+a little more often and are not notably better.**
+
+Two things the panel itself got wrong, both my design:
+
+1. I gave it stills and told it to judge the picture, on a brief that asks for animation. Two reviewers
+   then reported that an artifact had no animation when it does animate, and one of those claims
+   decided a ranking. A still cannot answer a brief about motion.
+2. Worse, the reverse: `harbour-none` defines five `@keyframes` and **nothing moves** - three stills at
+   0.1 s, 1.5 s and 3 s are byte-identical. A reviewer that read the source believed the animation and
+   one that looked at the picture did not; the picture was right. Presence of a keyframe block is not
+   animation.
+
+`blind_review.py` now captures three stills at advancing virtual time, so the next panel can see what
+moves, and the goal tells the reviewer to compare them rather than to guess.
+
+### The real defect round 86 exposed
+
+All three arms ran the entire architecture and then **stopped after one review**. Their verdicts were
+honest - 1 not met, 3 failed, 8 unverified - and the artifacts were the first draft. The skill had no
+repair loop: it asked for a review and a record, not for the second pass the review implies.
+
+That is the difference between a system that reports quality and a system that produces it, and it is
+now written into the skill as a numbered loop: take every verdict that is not `met`, fix what it names,
+re-run the output review as a new delegation, stop at all-`met` or when a criterion is unreachable and
+say which, up to three loops.

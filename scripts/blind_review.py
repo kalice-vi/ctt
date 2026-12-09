@@ -49,14 +49,25 @@ DECISION_RULE = {
 }
 
 
-def render(svg, png, width=1200, height=800):
-    """One renderer, one size, every artifact - the only way a render is fair."""
+FRAME_MS = (100, 1500, 3000)
+
+
+def render(svg, png, width=1200, height=800, virtual_ms=None):
+    """One renderer, one size, every artifact - the only way a render is fair.
+
+    `virtual_ms` advances the page's clock before the screenshot, which is how a still can show what a
+    loop looks like at a moment. Measured on round 86: the panel judged stills only, two reviewers then
+    claimed an artifact had no animation that does animate, and one of those claims decided a ranking.
+    A still cannot answer a brief that asks for motion.
+    """
     if not CHROME.is_file():
         return False
-    r = subprocess.run([str(CHROME), '--headless=new', '--disable-gpu', '--hide-scrollbars',
-                        '--force-device-scale-factor=1', '--window-size=%d,%d' % (width, height),
-                        '--screenshot=%s' % png, Path(svg).resolve().as_uri()],
-                       capture_output=True, text=True, timeout=180)
+    args = [str(CHROME), '--headless=new', '--disable-gpu', '--hide-scrollbars',
+            '--force-device-scale-factor=1', '--window-size=%d,%d' % (width, height)]
+    if virtual_ms is not None:
+        args.append('--virtual-time-budget=%d' % virtual_ms)
+    args += ['--screenshot=%s' % png, Path(svg).resolve().as_uri()]
+    r = subprocess.run(args, capture_output=True, text=True, timeout=180)
     return r.returncode == 0 and Path(png).is_file()
 
 
@@ -91,16 +102,25 @@ def main(argv=None):
     rng.shuffle(letters)
     mapping = {}
     rendered = 0
+    stills = []
     for letter, (topic, arm, svg) in zip(letters, found):
         key = '%s-%s' % (topic, arm)
         mapping[key] = letter
         dest = out / ('%s-%s' % (topic, letter))
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(svg, dest / ('artifact-%s.svg' % letter))
-        if render(dest / ('artifact-%s.svg' % letter), dest / ('artifact-%s.png' % letter)):
+        frames_ok = 0
+        for i, ms in enumerate(FRAME_MS, start=1):
+            if render(dest / ('artifact-%s.svg' % letter),
+                      dest / ('frame-%d-%s.png' % (i, letter)), virtual_ms=ms):
+                frames_ok += 1
+        if frames_ok == len(FRAME_MS):
             rendered += 1
+            stills.append((letter, [dest / ('frame-%d-%s.png' % (i, letter))
+                                    for i in range(1, len(FRAME_MS) + 1)]))
         else:
-            print('  could not render %s - that package has no preview' % key)
+            print('  could not render %s fully (%d of %d frames)'
+                  % (key, frames_ok, len(FRAME_MS)))
         print('  %s -> %s  (%s, %d B)' % (key, letter, svg.name, svg.stat().st_size))
 
     (private / 'MAPPING.json').write_text(json.dumps(
@@ -124,9 +144,11 @@ def main(argv=None):
             "",
         ]
         if use_render:
-            body += ["Each artifact is given twice: the SVG source and a PNG rendered from it with the",
-                     "same renderer at the same size. Judge the picture; the SVG is there so you can",
-                     "check a detail if you need to.", ""]
+            body += ["Each artifact comes as its SVG source and three stills taken from the same",
+                     "renderer at 0.1 s, 1.5 s and 3 s of its own timeline. Compare the three stills:",
+                     "where they differ, something moves; where they are identical, nothing does. Judge",
+                     "what moves and whether the motion is the one the brief asked for, not just how",
+                     "the picture looks frozen. The SVG is there so you can check a detail.", ""]
         else:
             body += ["Each artifact is an SVG and there is no render: judge the source.", ""]
         for topic in args.topics:
@@ -143,7 +165,8 @@ def main(argv=None):
                 d = out / ('%s-%s' % (topic, letter))
                 entry = "- %s: %s" % (letter, d / ('artifact-%s.svg' % letter))
                 if use_render:
-                    entry += " (render: %s)" % (d / ('artifact-%s.png' % letter))
+                    entry += " (frames at 0.1 s, 1.5 s, 3 s: %s)" % ", ".join(
+                        str(d / ('frame-%d-%s.png' % (i, letter))) for i in range(1, 4))
                 body.append(entry)
             body.append("")
         body += [
