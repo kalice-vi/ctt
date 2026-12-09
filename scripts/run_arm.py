@@ -238,10 +238,17 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy2(brief, work / 'BRIEF.md')
 
-    version = plugin_version(profile_dir)
+    # Sync first, then describe: an independent reviewer found the receipt naming the version that
+    # was in the profile *before* the copy, so it could describe a plugin the run never loaded.
     catalog, catalog_source = catalog_mode(profile_dir)
     catalog_sha = sync_catalog(profile_dir, catalog)
     plugin_source_sha = sync_plugin_code(profile_dir)
+    version = plugin_version(profile_dir)
+    # The repository state as it was when the code was copied, not after the run. Freezing the
+    # manifest before this existed is why every manifest arm entry recorded `repo_commit: null` while
+    # the receipt beside it carried a commit - the manifest could not show revision spread because it
+    # never had the revision.
+    repo_state = _repo_state()
     plan = {
         'arm': args.arm, 'topic': topic, 'treatment': treatment, 'round': args.round,
         'profile': profile, 'plugin_version': version,
@@ -252,6 +259,9 @@ def main():
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),
         'work': str(work),
+        'repo_commit': repo_state['repo_commit'],
+        'repo_dirty': repo_state['repo_dirty'],
+        'repo_dirty_paths': repo_state['repo_dirty_paths'],
     }
 
     # A round is a set of conditions, and it stops being one the moment an arm runs under
@@ -367,7 +377,13 @@ def main():
     artifact = next((a for a in artifacts if a['name'] == hint), None)
 
     state = _repo_state()
-    plan['repo_commit'] = state['repo_commit']
+    # The run's code was copied from the tree as it was at launch. If the tree moved during the run,
+    # that is worth recording - but it does not change what the arm ran, so the launch value stands
+    # and the drift is named beside it.
+    if state['repo_commit'] != plan.get('repo_commit'):
+        plan['repo_commit_moved_during_run'] = {'from': plan.get('repo_commit'),
+                                                'to': state['repo_commit']}
+    plan['repo_commit_after_run'] = state['repo_commit']
     # A commit sha names a revision; it does not say the bytes on disk were that revision. Record
     # the difference where there is one, so "which code produced this artifact" has an answer that
     # survives an edited working tree.
@@ -417,8 +433,9 @@ def main():
     # trusting the write that just happened.
     problems = verify_receipt(receipt, work)
     receipt['integrity'] = {'ok': not problems, 'mismatches': problems}
-    if problems:
-        out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
+    # Written either way. It used to be persisted only when there were problems, so a clean run's
+    # file on disk lacked the field the printed JSON carried - two receipts for one run.
+    out_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
     print(json.dumps(receipt, indent=2))
 
 
@@ -658,15 +675,31 @@ def _attribute_mission(profile_dir, work, started, until=None):
     if not candidates:
         return
     ours = [c for c in candidates if c['matched_brief'] and not c['reviewer']]
+    chosen_because = 'brief match'
     if not ours:
-        ours = [c for c in candidates if not c['reviewer']]
-    if not ours:
-        ours = candidates
+        # A fallback with no link to the brief is a guess, and an independent reviewer found it: an
+        # unrelated interactive mission created during the window would be attributed to the arm and
+        # its walk read as this run's. One candidate is a reasonable inference; several is not, and
+        # the honest output then is a marker with no mission id, which leaves the gate reporting the
+        # work directory instead of another run's record.
+        fallback = [c for c in candidates if not c['reviewer']]
+        if len(fallback) != 1:
+            marker = {'mission_id': None, 'ambiguous': True,
+                      'reason': ('%d missions in the window and none carries the brief; refusing to '
+                                 'guess which one this run is' % len(candidates)),
+                      'missions_in_window': [c['mission_id'] for c in sorted(candidates,
+                                                                             key=lambda c: c['mtime'])],
+                      'reviewer_missions': [c['mission_id'] for c in candidates if c['reviewer']],
+                      'window': [started, until]}
+            (work / 'mission.json').write_text(json.dumps(marker, indent=2), encoding='utf-8')
+            return
+        ours, chosen_because = fallback, 'the only non-reviewer mission in the window'
     ours.sort(key=lambda c: c['mtime'])
-    marker = {'mission_id': ours[-1]['mission_id'],
-              'chosen_because': ('brief match' if ours[-1]['matched_brief'] else 'not a reviewer'),
-              'missions_in_window': [c['mission_id'] for c in sorted(candidates, key=lambda c: c['mtime'])],
-              'reviewer_missions': [c['mission_id'] for c in candidates if c['reviewer']]}
+    marker = {'mission_id': ours[-1]['mission_id'], 'chosen_because': chosen_because,
+              'missions_in_window': [c['mission_id'] for c in sorted(candidates,
+                                                                     key=lambda c: c['mtime'])],
+              'reviewer_missions': [c['mission_id'] for c in candidates if c['reviewer']],
+              'window': [started, until]}
     if len(ours) > 1:
         marker['other_candidates'] = [c['mission_id'] for c in ours[:-1]]
     (work / 'mission.json').write_text(json.dumps(marker, indent=2), encoding='utf-8')

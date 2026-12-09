@@ -32,6 +32,19 @@ ARTIFACT = {'village': 'village.svg', 'city': 'district.svg', 'harbour': 'harbou
             'pelican': 'pelican.svg'}
 LETTERS = 'ABCDEFGH'
 
+# Declared before any review runs, because a threshold chosen after seeing the numbers is not a
+# threshold. An independent reader's point: the goal claims the CTT artifacts are *notably* better,
+# and a within-topic ranking does not settle a threshold claim.
+DECISION_RULE = {
+    'rule': 'notably better',
+    'means': ('on a topic, the CTT arm is ranked first by at least 7 of the 10 reviewers and its mean '
+              '"requirements" score leads the next best arm by at least 1.0'),
+    'fails_if': ('ranked first by fewer than 7, or a mean lead under 1.0, or another arm ranked first '
+                 'by 4 or more reviewers'),
+    'why_both': ('a plurality can be luck with ten reviewers and a margin can be one generous '
+                 'reviewer; requiring both makes the claim hard to reach by accident'),
+}
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
@@ -55,29 +68,30 @@ def main(argv=None):
             if not svg.is_file():
                 print('skip %s-%s: no %s' % (topic, arm, ARTIFACT[topic]))
                 continue
-            packages.append((topic, arm, work, svg))
+            packages.append((topic, arm, svg))
 
     letters = list(LETTERS[:len(packages)])
     rng.shuffle(letters)
-    for letter, (topic, arm, work, svg) in zip(letters, packages):
+    for letter, (topic, arm, svg) in zip(letters, packages):
         key = '%s-%s' % (topic, arm)
         mapping[key] = letter
         dest = out / ('%s-%s' % (topic, letter))
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(svg, dest / ('artifact-%s.svg' % letter))
-        for extra in ('NOTES.md',):
-            if (work / extra).is_file():
-                shutil.copy2(work / extra, dest / extra)
-        for png in sorted(work.glob('*.png')):
-            shutil.copy2(png, dest / png.name)
-        # A package carries the artifact and whatever render the arm produced, and nothing that says
-        # which arm it was. A NOTES.md is the arm's own words and is kept: the brief asked for it, and
-        # a reviewer grading the artifact may read its author's claims and decide what they are worth.
+        # One file and nothing else. An independent reader found the first version copying NOTES.md
+        # and any PNG an arm happened to produce: notes are the arm's own account of itself, and some
+        # arms emit renders while others do not - so the packages differed by arm in exactly the ways
+        # a blind review must not allow. Every artifact is one SVG now, presented the same way.
         print('  %s -> %s  (%s, %d B)' % (key, letter, svg.name, svg.stat().st_size))
 
-    (out / 'MAPPING.json').write_text(json.dumps(
+    # The mapping goes to a sibling directory, not beside the packages it identifies. It used to sit
+    # in the same tree a reviewer reads, which is a lock with the key taped to it.
+    private = COHORT / ('round%d' % args.round) / 'blind-review-mapping'
+    private.mkdir(parents=True, exist_ok=True)
+    (private / 'MAPPING.json').write_text(json.dumps(
         {'round': args.round, 'seed': args.seed, 'arm_to_letter': mapping,
-         'note': 'private: keep out of every reviewer prompt'}, indent=2), encoding='utf-8')
+         'decision_rule': DECISION_RULE,
+         'note': 'private: never readable from the reviewer packages'}, indent=2), encoding='utf-8')
 
     brief = COHORT / ('round%d' % args.round) / 'runs' / ('%s-%s' % (packages[0][0], packages[0][1])) \
         / 'BRIEF.md'
@@ -99,7 +113,10 @@ def main(argv=None):
             body = (
                 "You are an independent reviewer, not the mission owner. Read the artifact files "
                 "named below and judge them against the brief. Do not call any tool that changes "
-                "anything; do not look for other files.\n\n"
+                "anything; do not look for other files. Every artifact is an SVG and nothing else: no "
+                "renders, no notes, no author's account, which is deliberate - you are judging the "
+                "artifact and every artifact arrives the same way. You do not know and must not guess "
+                "which run produced which; do not name any arm, tool or method in your answer.\n\n"
                 "Rank them from best to worst on the brief's own requirements, and give each a score "
                 "from 1 to 5 for: how well it meets the brief's requirements, how it reads as a "
                 "piece of visual work, and whether it would survive a careful reader's inspection. "
@@ -113,10 +130,10 @@ def main(argv=None):
                             for l in letters_here)
                 + "\n\nBrief (verbatim):\n" + criteria[topic])
             goals.append({'topic': topic, 'reviewer': n, 'goal': body})
-    (out / 'REVIEWER-GOALS.json').write_text(json.dumps(goals, indent=2), encoding='utf-8')
+    (private / 'REVIEWER-GOALS.json').write_text(json.dumps(goals, indent=2), encoding='utf-8')
 
     print('\nmapping (private): %s' % json.dumps(mapping, indent=2))
-    print('%d reviewer goals written to %s' % (len(goals), out / 'REVIEWER-GOALS.json'))
+    print('%d reviewer goals written to %s' % (len(goals), private / 'REVIEWER-GOALS.json'))
     return 0
 
 

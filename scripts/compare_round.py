@@ -62,8 +62,12 @@ def _attribute(work, arm, elapsed=None):
         if not profile_dir.is_dir():
             profile_dir = Path.home() / 'AppData/Local/hermes/profiles' / profile
         started = (work / 'BRIEF.md').stat().st_mtime - 3
-        until = (started + elapsed + 120) if elapsed else None
-        module._attribute_mission(profile_dir, work, started, until=until)
+        # No elapsed time means no upper bound, and an unbounded window can admit a later round's
+        # mission into an older round's attribution - the defect an independent reviewer named. With
+        # no end, the marker is left alone rather than guessed at.
+        if not elapsed:
+            return
+        module._attribute_mission(profile_dir, work, started, until=started + elapsed + 120)
     except Exception:
         return
 
