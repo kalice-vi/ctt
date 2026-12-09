@@ -2154,6 +2154,20 @@ class Registry:
                         encoding='utf-8')
             except OSError:
                 pass
+        else:
+            # What this process can actually see, kept beside the mission rather than inferred:
+            # three attribution channels failed on assumptions about argv, cwd and env, and a
+            # fourth guess is how a harness ends up grading the wrong run.
+            try:
+                import sys as _sys
+                (self.missions_dir / mission_id / '.argv.json').write_text(json.dumps({
+                    'argv': list(getattr(_sys, 'argv', []) or [])[:12],
+                    'cwd': os.getcwd(),
+                    'ctt_arm_work': os.environ.get('CTT_ARM_WORK'),
+                    'hermes_home': os.environ.get('HERMES_HOME'),
+                }, ensure_ascii=False), encoding='utf-8')
+            except Exception:
+                pass
         return state
 
     @staticmethod

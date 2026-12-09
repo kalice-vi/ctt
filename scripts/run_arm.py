@@ -836,6 +836,56 @@ def _attribute_mission(profile_dir, work, started, until=None):
     topic - and the comparison table then reported r79/village as failing a gate it had passed. A
     window that keeps growing is not a window.
     """
+    # The arm runs inside the gateway process, so `--in` never appears in the plugin's argv and
+    # its cwd is the Hermes home: measured on round 124, where every `enable_pyramid` came from a
+    # process whose argv was `hermes_cli/main.py gateway run`. What every session does leave is one
+    # line in the profile's agent.log when its plugin prompt is built, timestamped, with the
+    # session id. That line is the arm's own name, and the mission records the same id.
+    try:
+        import datetime as _dt, re as _re
+        log_path = profile_dir / 'logs' / 'agent.log'
+        if log_path.is_file():
+            local_start = _dt.datetime.fromtimestamp(started)
+            local_end = _dt.datetime.fromtimestamp(until if until is not None else started + 3600)
+            session_id = None
+            for line in log_path.read_text(encoding='utf-8', errors='replace').splitlines():
+                if 'Session plugin prompt section: id=ctt' not in line:
+                    continue
+                head = _re.match(r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}),\d+ \w+ \[([^\]]+)\]', line)
+                if not head:
+                    continue
+                try:
+                    when = _dt.datetime.strptime(head.group(1), '%Y-%m-%d %H:%M:%S')
+                except ValueError:
+                    continue
+                if when < local_start - _dt.timedelta(seconds=10) or when > local_end:
+                    continue
+                candidate_id = head.group(2)
+                if candidate_id.startswith('local-'):
+                    continue  # an interactive session is not this run
+                session_id = candidate_id
+            if session_id:
+                import sqlite3 as _sqlite3
+                db = profile_dir / 'plugin-data/ctt/ctt-runtime.sqlite3'
+                if db.is_file():
+                    con = _sqlite3.connect(str(db))
+                    try:
+                        rows = con.execute(
+                            'SELECT mission_id FROM missions WHERE session_id=? ORDER BY rowid DESC',
+                            (session_id,)).fetchall()
+                    finally:
+                        con.close()
+                    for (mid,) in rows:
+                        if mid:
+                            (work / 'mission.json').write_text(json.dumps(
+                                {'mission_id': mid,
+                                 'chosen_because': 'the mission of the session id this run logged '
+                                                   'when its plugin prompt was built',
+                                 'session_id': session_id, 'window': [started, until]},
+                                indent=2, ensure_ascii=False), encoding='utf-8')
+                            return
+    except Exception:
+        pass
     # The plugin writes this from its own mission id, into the directory its process was told to
     # work in (`--in`). Identity, not resemblance.
     try:
