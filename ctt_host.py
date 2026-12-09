@@ -714,6 +714,13 @@ def register(ctx):
         state=registry().record_intake(state['mission_id'],user_message)
         if not current or fresh:
             state=registry().enable_pyramid(state['mission_id'])
+        # Arming must not depend on WHO created the mission. This used to sit inside the branch
+        # above, so it ran only when `pre` itself created the mission: a mission begun by the tool
+        # (`ctt_task(action="begin")`), or already existing from an earlier turn, kept `current`
+        # truthy and was never armed. Measured: 566 live missions in an arm's database and zero
+        # `goal_armed` events - the goal existed, was tested in isolation, and never ran once. The
+        # condition is the recorded state, not the creation path, and arming once is enough.
+        if not (state.get('plan') or {}).get('internal_goal'):
             state=_arm_goal(state)
         extra=''
         if setting('context.skill_prefilter',True):

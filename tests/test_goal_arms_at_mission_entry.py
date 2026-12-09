@@ -81,12 +81,79 @@ def test_the_goal_is_armed_at_the_pyramid_enable_site():
     """Static, and it is the part a live test cannot pin: where the call sits.
 
     A goal armed by a tool the model must remember to call is a goal skipped on exactly the runs
-    that needed it, so the call has to be on the entry path itself.
+    that needed it, so the call has to be on the entry path itself. It also must not sit inside the
+    branch that CREATES the mission - that version armed only missions `pre` made itself, and the
+    two behavioural tests below are what caught it.
     """
     source = (REPO / "ctt_host.py").read_text(encoding="utf-8")
     enable = source.index("enable_pyramid(state['mission_id'])")
+    window = source[enable:enable + 1200]
 
-    assert "_arm_goal(state)" in source[enable:enable + 200]
+    assert "_arm_goal(state)" in window
+    # Gated on what the mission has recorded, not on which path created it.
+    assert "if not (state.get('plan') or {}).get('internal_goal'):" in window
+
+
+def test_arming_does_not_depend_on_which_path_created_the_mission():
+    """The measured failure, with the real registry: a mission begun by the tool - or carried over
+    from an earlier turn - reached `pre` with `current` truthy, so the arm call inside the creation
+    branch never ran. 566 live missions in an arm's database, zero `goal_armed` events."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            registry = ctt_host.registry()
+            # Exactly what ctt_task(action="begin") does: create, record intake, enable pyramid.
+            state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-begin')
+            registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
+            registry.enable_pyramid(state['mission_id'])
+            assert (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal') is None
+
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            ctx.hooks['pre_llm_call'](session_id='s', user_message='draw a pelican on a bicycle',
+                                      conversation_history=[], is_first_turn=False,
+                                      turn_id='t2', task_id='host-s')
+
+            after = registry.get(state['mission_id'])
+            goal = (after.get('plan') or {}).get('internal_goal') or {}
+            assert goal.get('armed') is True, 'the goal still depends on who created the mission'
+            assert 'tier1' in (goal.get('gates') or [])
+            assert 'goal_armed' in [e['kind'] for e in registry.journal(state['mission_id'])]
+    finally:
+        tmp.cleanup()
+
+
+def test_arming_happens_once_not_on_every_turn():
+    """A goal that re-armed each turn would rewrite its own record forever, and each write is an
+    event a reader has to wade through."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            for turn in ('t1', 't2', 't3'):
+                ctx.hooks['pre_llm_call'](session_id='s', user_message='draw a pelican on a bicycle',
+                                          conversation_history=[], is_first_turn=(turn == 't1'),
+                                          turn_id=turn, task_id='host-s')
+            mid = ctt_host.registry().resolve(session_id='s')['mission_id']
+            armed = [e for e in ctt_host.registry().journal(mid) if e['kind'] == 'goal_armed']
+            assert len(armed) == 1, 'the goal armed %d times over three turns' % len(armed)
+    finally:
+        tmp.cleanup()
 
 
 def test_the_plugin_does_not_register_a_hermes_goal():
