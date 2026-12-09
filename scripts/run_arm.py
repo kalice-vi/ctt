@@ -352,7 +352,9 @@ def main():
     # and the newest mission on the host is usually the agent's own session, not the arm. Recency
     # read from the gate would have reported somebody else's walk with full confidence. The window
     # is only knowable here, so the harness that ran the arm writes the id and the gate reads it.
-    _attribute_mission(profile_dir, work, started)
+    # Attributed now, with both ends of the window known: the run began at `started` and ended
+    # `elapsed` later, so a mission outside that span belongs to another run.
+    _attribute_mission(profile_dir, work, started, until=started + elapsed + 120)
 
     artifacts = []
     for path in sorted(work.iterdir()):
@@ -607,7 +609,7 @@ def release_bench_lock(fd):
         pass
 
 
-def _attribute_mission(profile_dir, work, started):
+def _attribute_mission(profile_dir, work, started, until=None):
     """Name the mission this run created, in work/mission.json, or write nothing.
 
     The first version took the newest mission in the window and it named the wrong one every time:
@@ -620,6 +622,11 @@ def _attribute_mission(profile_dir, work, started):
     So the choice is by content, not by time: the arm's mission carries the brief's first line as its
     goal, and a reviewer's carries a sentence beginning "You are". Both are checked, and the window
     and every candidate are recorded so a reader can audit the pick.
+
+    The window is two-sided, which it was not at first. With only a lower bound, attributing an old
+    round picked the newest brief-matching mission on the host - a later round's run of the same
+    topic - and the comparison table then reported r79/village as failing a gate it had passed. A
+    window that keeps growing is not a window.
     """
     store = profile_dir / 'plugin-data/ctt/missions'
     if not store.is_dir():
@@ -636,14 +643,15 @@ def _attribute_mission(profile_dir, work, started):
     candidates = []
     for state_path in store.glob('*/mission-state.json'):
         try:
-            if state_path.stat().st_mtime < started - 5:
+            mtime = state_path.stat().st_mtime
+            if mtime < started - 5 or (until is not None and mtime > until):
                 continue
             state = json.loads(state_path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             continue
         goal = str(state.get('goal') or '').strip()
         candidates.append({'mission_id': state_path.parent.name, 'goal': goal,
-                           'mtime': state_path.stat().st_mtime,
+                           'mtime': mtime,
                            'reviewer': goal.startswith('You are') or goal.startswith('Independently'
                                                                                     ' review'),
                            'matched_brief': bool(brief) and brief[:60] in goal})
