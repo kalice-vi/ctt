@@ -238,6 +238,9 @@ def observation_view(state, runtime, limit=12):
 
 _GOALS = {}
 _GOAL_SEEN = {}
+# One arm-check line per session: a live run then says whether the hook that arms ever saw a
+# mission, which is the difference between "the check failed" and "the hook never looked".
+_ARM_LOGGED = set()
 
 
 def _note_goal_state(state, decision):
@@ -788,6 +791,11 @@ def register(ctx):
         # The check is a recorded field, so this is idempotent and costs one state read.
         try:
             arm_me=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if str(session_id) not in _ARM_LOGGED:
+                _ARM_LOGGED.add(str(session_id))
+                _log_gate_line('%s post arm-check resolved=%s keys=%s' % (
+                    str(session_id)[:16], bool(arm_me),
+                    ','.join(sorted(arm_me)[:6]) if isinstance(arm_me,dict) else '-'))
             if (isinstance(arm_me,dict) and not (arm_me.get('delegate_reader') or {}).get('reader')
                     and not (arm_me.get('plan') or {}).get('internal_goal')):
                 _arm_goal(arm_me)
