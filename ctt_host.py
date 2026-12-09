@@ -492,6 +492,22 @@ def candidates(raw,kind):
     return out
 
 def register(ctx):
+    # Which copy of this plugin is running, in which process, asked from the code itself.
+    #
+    # Four rounds have gone to inferring it from the outside: a marker file that never appeared, an
+    # environment variable that never arrived, `os.getcwd()` that is the Hermes home, and a probe
+    # inside a branch that never ran. This line is written before any branch, once per process, so
+    # the answer comes from the code that is loaded rather than from a guess about it.
+    try:
+        import datetime as _dt, os as _os, sys as _sys
+        _dir = root()
+        _dir.mkdir(parents=True, exist_ok=True)
+        with (_dir / 'register.log').open('a', encoding='utf-8') as _fh:
+            _fh.write('[%s] pid=%s cwd=%s module=%s argv=%s\n' % (
+                _dt.datetime.now().isoformat(timespec='seconds'), _os.getpid(), _os.getcwd(),
+                __file__, ' '.join((_sys.argv or [])[:3])))
+    except Exception:
+        pass
     skill=HERE/'skills/ctt/SKILL.md';text=skill.read_text(encoding='utf-8-sig');match=re.search(r'^description:\s*(.*)$',text,re.M)
     ctx.register_skill('ctt',skill,description=match.group(1).strip().strip('"\'') if match else 'Use before non-trivial work.')
     content=bootstrap()
