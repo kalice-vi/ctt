@@ -141,6 +141,13 @@ def sync_plugin_code(profile_dir):
     # the code and the named revision agree by construction.
     repo = Path(__file__).resolve().parents[1]
     source = repo if list(repo.glob('ctt_*.py')) else PLUGIN
+    # The shared install is a second place Hermes may load the plugin from, and it was stale by
+    # two hours of edits: the profile copy held the arming code and the arms still produced zero
+    # `goal_armed` rows, because the code that ran came from here. Sync it too, drop its bytecode
+    # cache, and then verify all three trees agree - a copy nobody checks is how an arm records a
+    # commit it never ran.
+    global_dst = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
+    targets = [dst] + ([global_dst] if global_dst.is_dir() else [])
     synced = []
     for src in sorted(source.glob('ctt_*.py')) + [source / 'catalog_contract.py',
                                                   source / 'plugin.yaml',
@@ -151,9 +158,27 @@ def sync_plugin_code(profile_dir):
                                                   source / 'ctt-goal.md']:
         if not src.is_file():
             continue
-        target = dst / src.name
-        shutil.copy2(src, target)
-        synced.append(target)
+        for target_dir in targets:
+            target = target_dir / src.name
+            shutil.copy2(src, target)
+            # The receipt digest covers the profile copy only, so it stays comparable with the
+            # digests earlier rounds recorded.
+            if target_dir == dst:
+                synced.append(target)
+    for target_dir in targets:
+        shutil.rmtree(target_dir / '__pycache__', ignore_errors=True)
+    # Fail loudly rather than run a different program: every copy must carry the same bytes as
+    # the repository, normalised for line endings.
+    def _norm(p):
+        return hashlib.sha256(p.read_text(encoding='utf-8', errors='replace')
+                              .replace(chr(13) + chr(10), chr(10)).encode('utf-8')).hexdigest()
+    for src in sorted(source.glob('ctt_*.py')):
+        want = _norm(src)
+        for target_dir in targets:
+            got = _norm(target_dir / src.name)
+            if got != want:
+                raise RuntimeError('%s differs between the repository and %s (%s != %s)'
+                                   % (src.name, target_dir, got[:12], want[:12]))
     # Digest with line endings normalised: the repository holds CRLF where the synced copies hold
     # LF, so raw bytes differ between two copies of the same program and the field would fail at
     # the one comparison it exists for - which copy is running.
