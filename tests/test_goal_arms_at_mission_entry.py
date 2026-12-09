@@ -222,6 +222,38 @@ def test_a_reader_session_does_not_arm_a_goal():
         tmp.cleanup()
 
 
+def test_the_workflow_tool_arms_the_goal_with_no_hook_involved():
+    """The arm that actually runs in a benchmark arm: the tool. Hooks are unreliable in oneshot
+    sessions (`pre_llm_call` measured at zero calls), but `ctt_workflow` is called by the model,
+    so arming there needs no hook to fire at all."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            registry = ctt_host.registry()
+            state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-tool')
+            registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
+            registry.enable_pyramid(state['mission_id'])
+            assert not (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal')
+
+            # No pre_llm_call, no tool hooks: just the tool the model calls, with the session the
+            # mission belongs to (the host passes it the same way).
+            ctx.tools['ctt_workflow']({}, session_id='s')
+            goal = (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal') or {}
+            assert goal.get('armed') is True, 'the workflow tool did not arm the goal'
+            assert 'goal_armed' in [e['kind'] for e in registry.journal(state['mission_id'])]
+    finally:
+        tmp.cleanup()
+
+
 def test_the_plugin_does_not_register_a_hermes_goal():
     """The boundary the user drew: mirror the mechanism, do not use Hermes's goal directly."""
     source = (REPO / "ctt_host.py").read_text(encoding="utf-8") + \

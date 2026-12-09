@@ -957,6 +957,15 @@ def register(ctx):
             elif action!='status':raise ValueError('Unknown task action')
             view = task_view(state)
             if action == 'status':view['observations'] = observation_view(state, r)
+            # Same reason as the workflow tool: arm from the call the model already makes.
+            try:
+                fresh = r.get(state['mission_id']) or state
+                if (not (fresh.get('delegate_reader') or {}).get('reader')
+                        and not (fresh.get('plan') or {}).get('internal_goal')):
+                    fresh = _arm_goal(fresh)
+                    if action == 'status':view = task_view(fresh);view['observations'] = observation_view(fresh, r)
+            except Exception as arm_exc:
+                _log_gate_line('%s arm from task tool failed: %r' % (str(session_id), arm_exc))
             return dump({'ok':True,'state':view,'capabilities':capabilities()})
         except Exception as e:return dump({'ok':False,'error':str(e)[:500]})
     def context(args,session_id=None,task_id=None,**kw):
@@ -976,6 +985,15 @@ def register(ctx):
                 raise ValueError('No current task')
             if session_id and state.get('session_id') != session_id:
                 raise ValueError('Mission belongs to another session')
+            # Arm here: this tool demonstrably runs (workflow_choice/page_read rows are on disk),
+            # while the hooks that were supposed to arm are not called or do not reach the log in
+            # this session type. Arming from the work path needs no hook to fire at all.
+            try:
+                if (not (state.get('delegate_reader') or {}).get('reader')
+                        and not (state.get('plan') or {}).get('internal_goal')):
+                    state = _arm_goal(r.get(state['mission_id']) or state)
+            except Exception as arm_exc:
+                _log_gate_line('%s arm from workflow tool failed: %r' % (str(session_id), arm_exc))
             action = args.get('action', 'menu')
             if action == 'status':
                 return dump({'ok': True, 'mission_id': state['mission_id'],
