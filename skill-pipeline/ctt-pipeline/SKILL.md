@@ -98,12 +98,35 @@ against artwork nobody had seen.
 A criterion about what the work looks like needs pixels. Make them yourself, before the review:
 
 ```bash
-CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"
+# find the browser; on Windows it is installed, not on PATH
+CHROME=""
+for c in "/c/Program Files/Google/Chrome/Application/chrome.exe" \
+         "/c/Program Files (x86)/Google/Chrome/Application/chrome.exe" \
+         "/c/Program Files/Microsoft/Edge/Application/msedge.exe"; do
+  [ -x "$c" ] && CHROME="$c" && break
+done
+[ -z "$CHROME" ] && CHROME="$(command -v chrome || command -v chromium || command -v msedge)"
+echo "browser: $CHROME"
 for MS in 150 1500 3000; do
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1200,800 \
     --virtual-time-budget=$MS --screenshot="$PWD/ARTIFACT-frame-$MS.png" "$PWD/ARTIFACT.svg"
 done
 ```
+
+**"Chrome is not on PATH" is not a reason to stop.** Measured on round 90: an arm wrote a good artifact,
+could not find a browser by name, said so, and abandoned the entire review - no walk, no reviewers, 112
+seconds of a 1,800-second budget. The browser is installed at a known absolute path on this machine; the
+loop above finds it there, and Edge renders the same file if Chrome is missing.
+
+Record what the check found, in `reviewers.json`, beside the reviews:
+
+```json
+"motion": {"frames_ms": [150, 1500, 3000], "sha256": ["<h1>", "<h2>", "<h3>"], "distinct": 3}
+```
+
+`distinct: 1` means the artifact is static. The gate reads that field: a motion criterion graded `met`
+while the record itself says the three frames are identical is refused by name, because a record that
+contradicts its own measurement is not a record.
 
 `--virtual-time-budget` runs the animation forward by that many milliseconds before the shot lands, which
 is what makes an animated artifact show movement instead of three copies of its first frame. Three

@@ -313,6 +313,8 @@ def _digests_that_do_not_match(entries, work: Path) -> list:
 
 
 VALID_VERDICTS = {"met", "failed", "unverified"}
+MOTION_WORDS = ("motion", "moving", "move", "animat", "loop", "frame", "wheel", "spin", "turn")
+MOTION_WORDS = ("motion", "moving", "move", "animat", "loop", "frame", "wheel", "spin", "turn")
 
 
 def _grades_by_id(reviewers: dict, verdict_only: bool = False):
@@ -393,6 +395,20 @@ def gate_tier1(work: Path) -> tuple[bool, str]:
             not_met.append("%s (%s)" % (cid, verdict))
         else:
             unreadable.append("%s (%r)" % (cid, verdict))
+    # A record that measured its own artifact static cannot grade a motion criterion met. Measured on
+    # round 90: an arm wrote "rendered frames were identical ... motion is not claimed verified", then
+    # graded a criterion called `genuine-animation` as met, and this gate was green about it because the
+    # two criteria had different ids.
+    motion = reviewers.get("motion") or {}
+    if isinstance(motion, dict) and motion.get("distinct") == 1:
+        wrong = [str(c.get("id")) for c in tier1
+                 if str(grades.get(str(c.get("id")), {}).get("verdict") or "").strip().lower() in met
+                 and any(w in (str(c.get("id")) + " " + str(c.get("statement") or "")).lower()
+                         for w in MOTION_WORDS)]
+        if wrong:
+            return False, ("this record measures its own frames as identical at every instant and then "
+                           "grades these motion criteria met: %s. The measurement and the grade are in "
+                           "the same file and they disagree." % ", ".join(wrong))
     if missing:
         return False, (
             "%d of %d Tier 1 criteria have no verdict: %s. A criterion you believe passes but no "

@@ -503,3 +503,28 @@ def test_all_three_tiers_must_exist_and_be_graded(tmp_path, two_live_delegations
     rc, message = _gate("tiers", work3)
     assert rc == 1, message
     assert "carry no verdict" in message
+
+
+def test_a_record_that_measured_itself_static_cannot_grade_motion_met(tmp_path):
+    """Round 90's real shape: the arm rendered three frames, found them identical, wrote that down - and
+    graded a criterion called `genuine-animation` met anyway. Two ids, so nothing caught it."""
+    w = tmp_path / "p"
+    w.mkdir()
+    accepted = [{"id": "birdbike", "tier": 1, "statement": "a pelican riding a bicycle"},
+                {"id": "genuine-animation", "tier": 1, "statement": "the wheels and crank actually turn"}]
+    grades = [{"id": "birdbike", "verdict": "met", "evidence": "visible"},
+              {"id": "genuine-animation", "verdict": "met", "evidence": "the source declares it"}]
+
+    def record(distinct):
+        return {"motion": {"frames_ms": [150, 1500, 3000], "sha256": ["h"] * 3, "distinct": distinct},
+                "input": {"delegation_id": "deleg_in", "criteria_review": {"criteria": accepted}},
+                "output": {"delegation_id": "deleg_out", "grades": grades}}
+
+    (w / "reviewers.json").write_text(json.dumps(record(1)), encoding="utf-8")
+    rc, out = _gate("tier1", w)
+    assert rc != 0, "a met motion criterion beside a static measurement must not pass"
+    assert "identical at every instant" in out and "genuine-animation" in out
+
+    (w / "reviewers.json").write_text(json.dumps(record(3)), encoding="utf-8")
+    rc, out = _gate("tier1", w)
+    assert rc == 0, out
