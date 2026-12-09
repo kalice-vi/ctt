@@ -158,3 +158,44 @@ because the evidence they were failing to produce is now something they can prod
 
 If it does, the remaining gap to condition 2 is the output review's shape - a verdict per Tier 1
 criterion costed against the criteria the input review accepted.
+
+
+### Loop 3 - the digest rule works, and I broke two pages myself
+
+```
+r83 harbour-cttskill  293.6 s   6,102 B   walk 11/11 with evidence   reviewers PASS
+r83 pelican-cttskill  263.4 s   4,155 B   walk 11/11 with evidence   reviewers PASS
+r83 village-cttskill  154.0 s  10,305 B   no records written at all
+r83 *-none            59.9-157.4 s        no records, as expected
+```
+
+**`reviewers` passed on a skill arm for the first time.** Two arms wrote eleven walk entries, every one
+carrying evidence, and two reviewers with distinct resolvable delegations - the shape the gate asks
+for, produced by text alone.
+
+`pages` failed on three to four pages, and the reason was mine, not theirs. Twenty-one of the
+twenty-three pages were byte-identical between the skill's copies and the catalogue, and the arms'
+digests matched those. Exactly two - `review-output` and `delivery-emit` - differed: I had edited them
+in `md-catalog` while this round was running and had not updated `skill-pipeline/ctt-pipeline/
+references`. The arms hashed the bytes they had; the gate hashed the bytes it has; both were honest
+and they disagreed.
+
+That is the "change the guidance, open a new round" rule broken by the person who keeps quoting it.
+Fixed at the root rather than by hand: `scripts/sync_skill_references.py` now derives the skill's
+copies from the catalogue in one direction and refuses to run if a reference has no page to come from,
+so the two cannot drift without it being a deliberate act. Twenty-two of twenty-two identical after it
+ran; it exits non-zero when they are not.
+
+Two arm-level observations, neither a gate defect:
+
+- `village-cttskill` wrote no records at all while its two siblings did. Same brief, same skill, same
+  model - so this is variance in the arm, and it is the third time an individual arm has simply not
+  produced the record. It is worth watching, not worth a fix yet.
+- `pelican-cttskill` accepted 96 criteria and `harbour-cttskill` accepted none. The input brief now
+  asks for the accepted set; the arms are not yet using it well. That is the next thing to look at.
+
+### Loop 4 - running
+
+Round 84 reruns the six arms with the references in step. The prediction: `pages` turns green on the
+arms that write records, leaving `tier1` - which is now a real question about the artifact rather than
+about the recording of it.

@@ -107,7 +107,13 @@ If any Tier 1 criterion fails or is unverified, the review verdict is not `PASS`
 
 ## Stamp the grade — this is what closes the goal
 
-`done-review` is the checkpoint the task goal reads, and **this page's reviewer is the only one that may write it**. Record the loop above, then stamp it with one call:
+`done-review` is the checkpoint the task goal reads, and **you - the mission owner - write it**. Not
+the delegated reviewer: it returns verdicts as text in its reply, and you copy them here with the
+evidence they cited. An earlier wording of this heading called it "this page's reviewer", which a
+reader reasonably took to mean the sub-agent, and one arm then tried to have the reviewer call the
+tool. The reviewer's boundary is that it reads and answers; writing into the plan is yours.
+
+Record the loop above, then stamp it with one call:
 
 ```
 ctt_workflow(action="grade", reviewer="<which model or agent reviewed>",
