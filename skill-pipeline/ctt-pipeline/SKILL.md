@@ -78,15 +78,25 @@ one. A composed brief is where this fails: measured on three topics, reviewers w
 that fused criteria review with grading the artifact, and they refused the contradiction - one for
 lacking output evidence on an input review, one for conflating the two. Both were right to refuse.
 
+**Two different delegation ids.** One delegation called twice is one reviewer, and the record is
+refused for exactly that reason: an arm on round 85 spawned a single reviewer and put its id in both
+slots, and `reviewers` answered `one delegation is one reviewer, and the criteria review and the
+artifact review are not the same reading`. Spawn the criteria reviewer, take its answer, then spawn
+the artifact reviewer as a separate delegation with its own id.
+
 Before the build, for the criteria:
 
 ```
 You are a reader, not the mission owner. There is no artifact yet and none is expected: do not ask
 for one and do not review one. Do not call any tool - everything you need is below.
 Your subject is the criteria and nothing else: are they complete, correct, free of duplication, and
-do they measure what the brief asks for? You are not grading them.
+do they measure what the brief asks for? You decide which of them are accepted - that decision is what
+the build gets judged against, so returning an empty set is a refusal to do the review.
 Return only this JSON:
-{"criteria_review":{"fix":[{"id":"<id>","why":"<what is wrong>"}],
+{"criteria_review":{"accepted":[{"id":"<id>","tier":1,"statement":"<as accepted>"}],
+                    "dropped":["<ids you refuse, with the reason in fix>"],
+                    "added":[{"id":"<new id>","tier":1,"statement":"<criterion you require>"}],
+                    "fix":[{"id":"<id>","why":"<what is wrong>"}],
                     "redundant":[{"id":"<id>","with":"<other id>"}],
                     "missing":[{"what":"<missing criterion>","why":"<why>"}],"notes":"<anything>"}}
 Criteria (verbatim): <paste>
@@ -98,6 +108,8 @@ After the artifact exists, for the grades:
 ```
 You are a reader, not the mission owner. Read only the artifact path named below. Do not change
 anything. For each criterion give a verdict and say where on the artifact you saw it.
+The word `met` means met and nothing else does: if you cannot point at it, the verdict is `failed` or
+`unverified`, never a synonym for either, and never a generous yes.
 Return only this JSON:
 {"grades":[{"id":"<id>","verdict":"met|failed|unverified","evidence":"<what you saw, and where>"}],
  "notes":"<anything that does not fit>"}
@@ -111,7 +123,7 @@ do not grade your own work.
 
 ## What "done" means
 
-Every one of the eleven nodes has an entry in `walk.json` **with the call that read it**, `reviewers.json`
+Every one of the eleven nodes has an entry in `walk.json` **with evidence it was read**, `reviewers.json`
 holds an independent criteria review and an independent grade for every Tier 1 criterion, and the
 artifact is the thing the brief asked for. A delivery missing either file is not a delivery with a
 smaller record; it is an artifact graded by nobody but its builder.
