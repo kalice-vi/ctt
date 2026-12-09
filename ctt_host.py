@@ -758,6 +758,17 @@ def register(ctx):
                                   event_key='delegate-reader-v1')
             readers.add(str(child_session_id))
     def intent(session_id=None,task_id=None,tool_name=None,args=None,tool_call_id=None,**kw):
+        # Arm here first. Measured: `pre_llm_call` never fires under `hermes -z` (a first-line
+        # trace produced zero lines over a 240 s arm), and `post_tool_call` left no evidence of
+        # running either - but `tool_intent` events are on disk, so this hook does run. The check
+        # is a recorded field, so arming from every tool call is idempotent.
+        try:
+            arm_me=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if (isinstance(arm_me,dict) and not (arm_me.get('delegate_reader') or {}).get('reader')
+                    and not (arm_me.get('plan') or {}).get('internal_goal')):
+                _arm_goal(arm_me)
+        except Exception as arm_exc:
+            _log_gate_line('%s arm from intent failed: %r' % (str(session_id), arm_exc))
         # Recheck at execution: accepted human steering clears a machinery origin.
         origin, available = public_origin()
         if origin in ('process_notification', 'delegation_result'):
@@ -783,6 +794,9 @@ def register(ctx):
                 registry().checkpoint(state['mission_id'],'tool_intent',{'tool_call_id':tool_call_id,'tool_name':tool_name},'intent:'+str(tool_call_id))
         return None
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
+        # First line, before every branch: whether this hook runs at all is still open, and
+        # `tool_observed` rows that look like its output can come from the tool path instead.
+        _log_gate_line('post_tool_call session=%s tool=%s' % (str(session_id or '-')[:16], tool_name))
         # Arm before the early returns, and independently of `record_tool`'s result. Measured: the
         # benchmark runs `hermes -z` (oneshot), where `pre_llm_call` never fires - an unconditional
         # first-line trace produced zero lines across a 240 s arm while tools ran normally. The
