@@ -33,11 +33,20 @@ directory, and the completion gate reads them. Write them as you go, not at the 
 **`walk.json`** - one entry per node, appended the moment the node is done:
 
 ```json
-{"read": [{"page": "authority", "tool_call_ids": ["<the id of the tool call that read the guide>"]}]}
+{"read": [
+  {"page": "authority",  "tool_call_ids": ["call_a1b2c3"]},
+  {"page": "policy",     "tool_call_ids": ["call_d4e5f6"]}
+]}
 ```
 
-The `tool_call_id` is what separates a page read from a page named. If you read a guide with
-`read_file`, its call id is the evidence. A node whose entry carries no id does not count as read.
+The `tool_call_id` is not decoration and the gate does not take your word for the page. Measured on a
+real run: an arm wrote all eleven page names and no ids, and the gate answered
+`11 transitions carry no tool_call_id`. So when you read a guide with `read_file`, take that call's id
+and put it in the entry. An entry that carries no id does not count as read, and eleven of them count
+as zero.
+
+If your tool results do not show you a call id, say so in `NOTES.md` and record the page with an empty
+list - an honest gap is readable, a fabricated id is not.
 
 **`reviewers.json`** - the two reviews, with the delegation that produced each:
 
@@ -93,7 +102,23 @@ do not grade your own work.
 
 ## What "done" means
 
-Every one of the eleven nodes has an entry in `walk.json` with the call that read it, `reviewers.json`
+Every one of the eleven nodes has an entry in `walk.json` **with the call that read it**, `reviewers.json`
 holds an independent criteria review and an independent grade for every Tier 1 criterion, and the
 artifact is the thing the brief asked for. A delivery missing either file is not a delivery with a
 smaller record; it is an artifact graded by nobody but its builder.
+
+### Check the two files before you stop
+
+Read them back and answer these four, out loud in `NOTES.md`:
+
+1. Does every entry in `walk.json.read` carry at least one `tool_call_id`? An entry with an empty list
+   is a page you named, not a page you read.
+2. Does `reviewers.json.input.criteria_review` list the criteria that were accepted? An empty review is
+   the same as no review: measured on two of three topics, an arm spawned the criteria reviewer and
+   recorded nothing it said.
+3. Does `reviewers.json.output.grades` have one entry per Tier 1 criterion, each reading exactly `met`
+   or exactly `not met`? A gate accepts the word `met` and refuses everything else, including
+   `looks fine` and `not met` spelled differently - and it refuses a `not met` verdict on a Tier 1
+   criterion, because that is a failure you are reporting, not a pass.
+4. Do both `delegation_id`s resolve? The gate looks for a directory the host created for that id; an id
+   you made up is worse evidence than no id at all.

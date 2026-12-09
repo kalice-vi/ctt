@@ -166,7 +166,7 @@ def test_a_failed_grade_keeps_the_gate_red(work: Path, live_delegation: str):
     rc, message = _gate("tier1", work)
 
     assert rc == 1, "a gate passed an artifact whose Tier 1 criteria were graded failed"
-    assert "graded failed" in message
+    assert "graded not met" in message
 
 
 def test_a_page_name_without_a_tool_call_is_not_evidence(work: Path):
@@ -289,3 +289,51 @@ def test_no_marker_means_no_attribution(tmp_path, monkeypatch):
                        capture_output=True, text=True)
     assert r.returncode != 0
     assert "work directory" in r.stdout
+
+
+def test_the_word_not_met_is_not_a_pass(tmp_path):
+    """The false pass this gate reported on a real arm.
+
+    Measured on round81/harbour-cttskill: reviewers.json carried five grades, two of them reading
+    "not met", and the gate answered `all 5 Tier 1 criteria carry a met verdict` - it looked for the
+    literal string "failed" and every other word went through. A gate that certifies an artifact its
+    own reviewer marked not met is worse than no gate.
+    """
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "walk.json").write_text(json.dumps(
+        {"read": [{"page": "p%d" % i, "tool_call_ids": ["call_%d" % i]} for i in range(1, 3)]}),
+        encoding="utf-8")
+    (work / "reviewers.json").write_text(json.dumps({
+        "input": {"reviewer": "sub-agent", "delegation_id": "deleg_x",
+                  "criteria_review": {"criteria": [
+                      {"id": "T1-1", "tier": 1, "statement": "one"},
+                      {"id": "T1-2", "tier": 1, "statement": "two"}]}},
+        "output": {"reviewer": "sub-agent", "delegation_id": "deleg_y", "grades": [
+            {"id": "T1-1", "verdict": "met"},
+            {"id": "T1-2", "verdict": "not met"}]},
+    }), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "tier1", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0, r.stdout
+    assert "not met" in r.stdout
+
+
+def test_an_unrecognised_verdict_is_a_finding_not_a_pass(tmp_path):
+    """A reviewer writing a word this gate does not know must not reach the pass branch.
+
+    The vocabulary cannot be guessed, so the gate names the one word that passes and refuses the
+    rest instead of letting an unknown word through by default.
+    """
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "reviewers.json").write_text(json.dumps({
+        "input": {"reviewer": "sub-agent", "delegation_id": "deleg_x",
+                  "criteria_review": {"criteria": [{"id": "T1-1", "tier": 1, "statement": "one"}]}},
+        "output": {"reviewer": "sub-agent", "delegation_id": "deleg_y",
+                   "grades": [{"id": "T1-1", "verdict": "looks fine to me"}]},
+    }), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "tier1", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0, r.stdout
+    assert "does not accept" in r.stdout

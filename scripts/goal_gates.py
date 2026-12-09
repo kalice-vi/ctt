@@ -252,29 +252,53 @@ def gate_tier1(work: Path) -> tuple[bool, str]:
         return False, "the accepted criteria contain no Tier 1 entries; Tier 1 is the floor."
     grades = {str(g.get("id")): g for g in ((reviewers.get("output") or {}).get("grades") or [])
               if isinstance(g, dict)}
+    # Only "met" is met, and every other word is not.
+    #
+    # The first version looked for the literal string "failed", and a skill-arm reviewer that wrote
+    # "not met" sailed straight through: the gate reported `all 5 Tier 1 criteria carry a met verdict`
+    # while two of the five said "not met" in the same file. A verdict vocabulary is not something a
+    # reviewer can be relied on to guess, so the gate accepts one word as a pass and refuses the rest
+    # by name - which also makes an unrecognised word a finding instead of a silent pass.
+    met = {"met", "pass", "passed", "meets", "ok", "true", "yes"}
     missing = [str(c.get("id")) for c in tier1 if str(c.get("id")) not in grades]
-    unverified = [i for i in (str(c.get("id")) for c in tier1)
-                  if i in grades and str(grades[i].get("verdict")).lower() == "unverified"]
-    failed = [i for i in (str(c.get("id")) for c in tier1)
-              if i in grades and str(grades[i].get("verdict")).lower() == "failed"]
+    not_met, unverified, unreadable = [], [], []
+    for c in tier1:
+        cid = str(c.get("id"))
+        if cid not in grades:
+            continue
+        verdict = str(grades[cid].get("verdict") or "").strip().lower()
+        if verdict in met:
+            continue
+        if verdict in ("unverified", "unknown", "inconclusive", ""):
+            unverified.append("%s (%s)" % (cid, verdict or "empty"))
+        elif verdict in ("failed", "fail", "not met", "unmet", "no", "false", "notmet"):
+            not_met.append("%s (%s)" % (cid, verdict))
+        else:
+            unreadable.append("%s (%r)" % (cid, verdict))
     if missing:
         return False, (
             "%d of %d Tier 1 criteria have no verdict: %s. A criterion you believe passes but no "
             "separate agent has graded is NOT met."
             % (len(missing), len(tier1), ", ".join(missing)))
-    if failed:
+    if not_met:
         # The hole this branch closes: `failed` counted as a verdict, so six failures beside one
         # unverified were reported as "1 unverified" and the gate would have turned green the
         # moment the last criterion got any verdict at all. A gate that certifies an artifact a
-        # reviewer marked failed is worse than no gate.
+        # reviewer marked failed is worse than no gate. It closed half the hole: "not met" is the
+        # same finding in different words, and it passed.
         return False, (
-            "%d Tier 1 criteria were graded failed: %s. Repair the work and run another review "
-            "loop; a failed criterion is not met, and no verdict is not a pass."
-            % (len(failed), ", ".join(failed)))
+            "%d Tier 1 criteria were graded not met: %s. Repair the work and run another review "
+            "loop; only the word 'met' is met, and no verdict is not a pass."
+            % (len(not_met), ", ".join(not_met)))
     if unverified:
         return False, (
             "%d Tier 1 criteria are unverified rather than met: %s. Supply the missing input or "
             "fix the work; unverified is not a pass." % (len(unverified), ", ".join(unverified)))
+    if unreadable:
+        return False, (
+            "%d Tier 1 verdicts use words this gate does not accept: %s. A verdict is 'met', "
+            "'not met' or 'unverified' - an unreadable verdict is not a pass."
+            % (len(unreadable), ", ".join(unreadable)))
     return True, "all %d Tier 1 criteria carry a met verdict" % len(tier1)
 
 
