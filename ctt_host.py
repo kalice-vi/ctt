@@ -696,6 +696,17 @@ def register(ctx):
             return {'context':bypass}
         suppressed.discard(str(session_id))
         current=registry().resolve(session_id=str(session_id),host_task_id=task_id or '')
+        # Arm before the early returns, not after them. Measured: every arm writes the
+        # "open_page no-selection" line from THIS branch - `current and not available` - and
+        # returned there, so the arming that sat forty lines below never ran in any arm while the
+        # same code armed when called directly. The goal has to be armed where the hook actually
+        # goes, and a turn with an unreadable origin is still a turn on this mission.
+        try:
+            if (isinstance(current,dict) and not (current.get('delegate_reader') or {}).get('reader')
+                    and not (current.get('plan') or {}).get('internal_goal')):
+                current=_arm_goal(registry().get(current['mission_id']) or current)
+        except Exception as arm_exc:
+            _log_gate_line('%s arm from pre failed: %r' % (str(session_id), arm_exc))
         if current and not available:
             # The old host cannot distinguish human work from machinery text.
             # Keep exact ownership; explicit begin is the new-task boundary.
