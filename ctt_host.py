@@ -624,6 +624,12 @@ def register(ctx):
                     'with one call, then continue.' % (workflow, page))
 
     def pre(session_id=None,user_message=None,is_first_turn=None,parent_session_id=None,task_id=None,turn_id=None,**kw):
+        # First line, before every branch: whether this hook runs at all is the question a live
+        # round could not answer. A hook never called and a hook that returns early look identical
+        # from the outside - both leave no mission and no goal - and the difference decides where
+        # to look. One line, cheap enough to keep.
+        _log_gate_line('pre_llm_call session=%s first_turn=%s msg=%s' % (
+            str(session_id or '-')[:16], bool(is_first_turn), str(user_message or '')[:40]))
         origin, available = public_origin()
         if not session_id:return None
         if str(session_id) in readers:
