@@ -499,8 +499,12 @@ def verify_receipt(receipt, root):
 # catalogue hash and the plugin digest are deliberately absent: a comparator does not load the
 # plugin (round 64's comparators ran catalog='json' with no digest while the CTT arms ran markdown
 # with one), so freezing those would refuse the very pairs a round exists to compare.
-MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget',
-                 'skill_sha256')
+MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
+# Frozen per treatment rather than per round: two arms of different treatments are *supposed* to
+# differ in the guidance they run, and freezing the digest across the round made a round
+# impossible to run at all - round 88's three `none` arms froze `skill_sha256: ""` and its three
+# skill arms were then refused for having one.
+TREATMENT_KEYS = ('skill_sha256', 'plugin_source_sha256')
 
 
 def freeze_or_check_manifest(path, plan):
@@ -521,7 +525,8 @@ def freeze_or_check_manifest(path, plan):
     """
     topic = str(plan.get("topic") or "default")
     want = {k: plan.get(k) for k in MANIFEST_KEYS}
-    entry = {k: plan.get(k) for k in ("arm", "repo_commit", "plugin_source_sha256")}
+    entry = {k: plan.get(k) for k in ("arm", "repo_commit", "treatment", "plugin_source_sha256",
+                                      "skill_sha256")}
 
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -558,6 +563,22 @@ def freeze_or_check_manifest(path, plan):
             % (plan.get("arm"), topic, json.dumps(differing, sort_keys=True)))
 
     arms = have.setdefault("arms", [])
+    # Same treatment, same guidance. Measured: without this, two skill arms of one round could run two
+    # different skills and every gate would still be green, which is exactly what happened before the
+    # skill was pinned at all.
+    for other in have.get("arms") or []:
+        if not isinstance(other, dict) or other.get("treatment") != entry.get("treatment"):
+            continue
+        for key in TREATMENT_KEYS:
+            if key not in ("skill_sha256",) or not other.get(key) or not entry.get(key):
+                continue
+            if other.get(key) != entry.get(key):
+                sys.exit("refusing to run %s: it shares the treatment %r with %s but not its %s "
+                         "(%s vs %s). Two arms of one treatment must run the same guidance, or the "
+                         "comparison between them is not a comparison."
+                         % (args.arm, entry.get("treatment"), other.get("arm"), key,
+                            str(other.get(key))[:12], str(entry.get(key))[:12]))
+
     if entry not in arms:
         arms.append(entry)
         doc[topic] = have
