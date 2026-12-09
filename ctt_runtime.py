@@ -1191,6 +1191,21 @@ class Registry:
                         state[field] = value[:MAX_LIST]
             return state
 
+        if kind in ("goal_armed", "goal_arm_failed"):
+            # The goal events carry `plan.internal_goal`, and this projection used to drop it:
+            # the arming was journalled and the state still read `internal_goal: null`, so the
+            # goal never existed for anything that reads state - a live arm wrote goal_armed and
+            # the mission it belonged to stayed goal-less.
+            #
+            # Only this one key is written. `_plan_state` drops any plan key it was not given
+            # on purpose (that rule is what makes "met" comparable), so routing these events
+            # through it wiped `criteria` and broke every grading test - the projection has to
+            # add a field, not revise a plan.
+            plan = payload.get("plan")
+            if isinstance(plan, dict) and isinstance(plan.get("internal_goal"), dict):
+                state.setdefault("plan", {})["internal_goal"] = plan["internal_goal"]
+            return state
+
         if kind == "tool_intent":
             call_id = str(payload.get("tool_call_id") or "")
             pending = state.setdefault("unfinished_actions", [])
