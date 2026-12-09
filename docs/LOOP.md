@@ -70,11 +70,36 @@ That is a text defect, not an architecture defect, and it is the exact shape of 
 to make: the SKILL.md already says to record the id and to paste the criteria review, and the arm
 recorded page names and an empty review. Vague-followed instructions are the defect.
 
-### Loop 1 - in progress
+### Loop 1 - closed, two fixes
 
-- bench: round 81, running (`proc_e23e95fafac5`). Contrast arms finished in ~166 s each; the three
-  `cttskill` arms are the test, since the plugin arm cannot finish inside 1800 s and the skill arm can.
-- the ten reviews: dispatched against the current state, read-only, each with a distinct scope. The
-  scopes are stable while round 81 runs, so the hunt does not depend on its result and is not wasted by
-  a moving target.
-- fixes: none yet.
+Round 81, six arms, same round:
+
+| arm | secs | artifact | pages | tier1 | reviewers |
+|---|---|---|---|---|---|
+| village-cttskill | 277.39 | 10,712 B | fail | fail | **PASS** |
+| harbour-cttskill | 288.72 | 9,897 B | fail | fail | **PASS** |
+| pelican-cttskill | 267.85 | 3,860 B | fail | fail | fail |
+| village-none | 166.25 | 11,564 B | fail | fail | fail |
+| harbour-none | 160.85 | 8,252 B | fail | fail | fail |
+| pelican-none | 60.28 | 4,224 B | fail | fail | fail |
+
+Two fixes, both of them defects found by measuring rather than by reading:
+
+1. **A false pass in my own `tier1` gate.** It looked for the literal string "failed", and
+   harbour-cttskill's reviewer wrote "not met" - so the gate reported `all 5 Tier 1 criteria carry a
+   met verdict` while two of the five said "not met" in the same file. It certified an artifact its own
+   reviewer had marked not met. Now only one word passes and every other word is refused by name,
+   including unrecognised ones, with two tests pinning it. This is the single most serious defect found
+   so far and it was in the instrument, not in the arms.
+
+2. **The skill's record rules were vague and were obeyed vaguely.** All eleven pages were written
+   without call ids (eleven entries, zero ids), and two of three arms left `criteria_review` empty
+   after spawning the criteria reviewer. SKILL.md now carries an example with a real id, says that
+   eleven entries without ids count as zero, and ends with four questions to answer before stopping.
+
+### Loop 2 - running
+
+Round 82 (`proc_17bf5dcba5a8`) reruns the same six arms with the tightened skill. The prediction to
+test: `pages` should turn green on the skill arms if the defect really was the instruction rather than
+the architecture. If it does not, the next loop's question is different - whether a text instruction can
+produce a call id at all in that harness.
