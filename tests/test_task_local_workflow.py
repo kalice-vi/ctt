@@ -55,15 +55,13 @@ class TaskLocalComposition(unittest.TestCase):
         page = svc.page(registry.get(self.mid))
         self.assertEqual(page['node']['guide'], 'Compare every requested output with its actual evidence. Repair omissions.')
         self.assertFalse(page['node']['executable'])
-        # The close gate is deleted, so this assertion moves to the mechanism that replaced it:
-        # the goal withholds the CLAIM of completion rather than blocking a close. Same invariant,
-        # stated where it now lives.
-        from ctt_goal import Goal, GoalState
-        goal = Goal(GoalState(goal='review', work='.'))
-        goal.state.gates = []
-        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'ungraded'})
-        self.assertNotEqual(decision['status'], 'done')
-        self.assertTrue(decision['should_continue'])
+        state = registry.get(self.mid)
+        self.assertEqual(state['verification']['result'], 'pending')
+        self.assertEqual(state['status'], 'active')
+        progress = registry.goal_progress(state, state['pyramid']['current_page'])
+        self.assertFalse(progress['goal_met'])
+        self.assertEqual(progress['tier1_met'], 0)
+        self.assertEqual(state['pyramid'].get('output_review', {}), {})
 
     def test_task_local_composition_never_executes_or_promotes_source(self):
         self.assertTrue(callable(getattr(self.svc, 'compose', None)), 'No task-local composition API')

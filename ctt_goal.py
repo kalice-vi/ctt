@@ -325,6 +325,55 @@ class GoalState:
         out.write_text(json.dumps(self.to_dict(), indent=1, default=str), encoding="utf-8")
         return out
 
+    # ---- surviving the process -----------------------------------------------------------
+    #
+    # Hermes keeps GoalState per session (`load_goal`/`save_goal`) so a restart resumes the same
+    # goal rather than a fresh one. CTT held it in a module dict, which meant every restart reset
+    # the turn budget to zero and erased `paused` - a goal paused on its budget came back willing
+    # to spend twenty more turns, and nothing in the record showed that it had ever paused. These
+    # two methods are the CTT equivalent of that pair.
+    def snapshot(self) -> dict:
+        """The fields that must survive a restart. A projection of it lands in mission state."""
+        return {"status": self.status, "turns_used": self.turns_used, "max_turns": self.max_turns,
+                "last_verdict": self.last_verdict, "last_reason": self.last_reason,
+                "paused_reason": self.paused_reason, "verdict": self.verdict,
+                "verdict_source": self.verdict_source, "judge_model": self.judge_model,
+                "consecutive_failures": self.consecutive_failures,
+                "consecutive_parse_failures": self.consecutive_parse_failures,
+                "consecutive_transport_failures": self.consecutive_transport_failures,
+                "waiting": self.waiting_dict()}
+
+    def restore(self, saved: dict | None) -> bool:
+        """Take back a snapshot. Returns False when there is nothing usable to restore.
+
+        The gates and criteria are NOT restored from here: they come from the declaration and the
+        plan, which are on disk and may have changed. What is restored is the lifecycle - what the
+        goal had already spent, what it had already decided, and what it was waiting for.
+        """
+        if not isinstance(saved, dict) or not saved:
+            return False
+        if str(saved.get("status") or "") not in STATUSES:
+            return False
+        self.status = str(saved["status"])
+        for field_name in ("turns_used", "max_turns", "consecutive_failures",
+                           "consecutive_parse_failures", "consecutive_transport_failures"):
+            value = saved.get(field_name)
+            if isinstance(value, int) and value >= 0:
+                setattr(self, field_name, value)
+        for field_name in ("last_verdict", "last_reason", "paused_reason", "verdict",
+                           "verdict_source", "judge_model"):
+            if isinstance(saved.get(field_name), str):
+                setattr(self, field_name, saved[field_name])
+        barrier = saved.get("waiting") if isinstance(saved.get("waiting"), dict) else {}
+        self.waiting_on_pid = barrier.get("on_pid") if isinstance(barrier.get("on_pid"), int) else None
+        self.waiting_on_session = str(barrier.get("on_session") or "")
+        self.waiting_until = float(barrier.get("until") or 0.0)
+        self.waiting_on_delegations = int(barrier.get("on_delegations") or 0)
+        self.waiting_on_handles = int(barrier.get("on_handles") or 0)
+        self.waiting_reason = str(barrier.get("reason") or "")
+        self.waiting_since = float(barrier.get("since") or 0.0)
+        return True
+
 
 
 
@@ -416,7 +465,6 @@ class Goal:
     def is_waiting(self, *, background: list | None = None, active_delegations: int = 0,
                    active_handles: int | None = None) -> bool:
         """True while a barrier is set and unsatisfied. Satisfied barriers are cleared here.
-
         Lazy auto-clear, like Hermes: the barrier is dropped the moment the thing it named is gone,
         so nothing has to run a timer to notice. A delegation barrier lifts as soon as the batch
         count drops - the batch returning IS the event, and waiting for a clock to agree wastes

@@ -190,15 +190,24 @@ class PlanCheckpoint(unittest.TestCase):
         self.registry.checkpoint(self.mid, 'verification',
                                  {'result': 'pass', 'checks': [{'id': 'result', 'verdict': 'pass',
                                                               'source_tool_call_id': 'plan-check'}], 'gaps': []})
-        # The close gate is gone; the protection it carried is not. A passing verification with
-        # the walk unread and Tier 1 ungraded must not be reported as a finished goal, so the
-        # assertion moves to the goal - which decides completion now.
-        from ctt_goal import Goal, GoalState
-        goal = Goal(GoalState(goal='plan', work=str(self.temp.name)))
-        goal.state.gates = []
-        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'walk unread'})
-        self.assertNotEqual(decision['status'], 'done')
+        # A passing artifact check does not fabricate a workflow walk. Run the actual pages
+        # gate, and assert a hypothetical done judge cannot overrule its missing evidence.
+        from ctt_goal import Gate, Goal, GoalState
+        state = self.registry.get(self.mid)
+        self.assertEqual(state['verification']['result'], 'pass')
+        goal = Goal(GoalState(goal=state['goal'], work=self.temp.name,
+                             criteria=state['plan'].get('criteria', []),
+                             gates=[Gate(name='pages', command='python {repo}/scripts/goal_gates.py pages {work}')]))
+        called = []
+        def judge_done(_state):
+            called.append(True)
+            return {'verdict': 'done'}
+        decision = goal.evaluate_after_turn(judge_done)
+        self.assertEqual(called, [])
+        self.assertFalse(decision['judge_called'])
+        self.assertEqual(decision['status'], 'active')
         self.assertTrue(decision['should_continue'])
+        self.assertIn('pages', decision['reason'])
 
 
 if __name__ == '__main__':

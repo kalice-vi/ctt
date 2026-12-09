@@ -1,5 +1,5 @@
 """Offline journal-bound retry regressions; fixtures are not live inference.
-An unchanged rejected packet is not retried, but main-owned work can continue.
+Explicit advisory retries are allowed; none silently selects a workflow or grants authority.
 """
 import copy
 import hashlib
@@ -35,37 +35,52 @@ class RejectedWorkflowRetry(unittest.TestCase):
         return {'ok':True,'decision':receipt['result']['decision'],'needs_review':True,
                 'native_decisions':True,'test_mode':False,'input_fingerprint':fp,'receipt':receipt}
 
-    def test_repeat_and_preferred_labels_return_continuation_without_new_call(self):
-        stale=self.c.state_now()
-        with patch.object(self.helper,'choose_options',self.rejected):
-            first=self.svc.select(stale)
+    def test_explicit_retry_is_advice_and_main_choice_requires_no_new_inference(self):
+        stale = self.c.state_now()
+        with patch.object(self.helper, 'choose_options', self.rejected):
+            first = self.svc.select(stale)
             self.assertTrue(first['needs_review'])
-            journal_before=self.c.r.journal(self.c.mid)
-            for choice in (None, 'build-app'):
-                with self.subTest(choice=choice):
-                    if choice is None:
-                        out=self.svc.select(stale)
-                        self.assertFalse(out.get('selected',False))
-                    else:
-                        with self.assertRaisesRegex(ValueError,'eligible'):
-                            self.svc.select(stale,{'choice_id':choice,
-                                                   'rationale':'Use the current menu only.'})
-            self.assertEqual(len(self.calls),1)
-            self.assertEqual(self.c.r.journal(self.c.mid),journal_before)
-            selected=self.svc.select(stale,{'choice_id':'app-development',
-                                            'rationale':'Main chooses the relevant eligible family.'})
-            self.assertEqual(selected['selection_source'],'main')
-            self.assertFalse(self.c.state_now()['pyramid']['selection'])
+            retried = self.svc.select(stale)
+            self.assertTrue(retried['needs_review'])
+            self.assertFalse(retried.get('selected', False))
+            self.assertEqual(len(self.calls), 2)
+            self.assertEqual(self.calls[0]['input_fingerprint'], self.calls[1]['input_fingerprint'])
+            self.assertIn('do not repeat unchanged inference', retried['next'])
+            # The removed retry veto does not silently accept an ineligible preferred label.
+            journal = self.c.r.journal(self.c.mid)
+            with self.assertRaisesRegex(ValueError, 'eligible'):
+                self.svc.select(stale, {'choice_id': 'build-app',
+                                      'rationale': 'Use the current menu only.'})
+            self.assertEqual(self.c.r.journal(self.c.mid), journal)
+            self.assertEqual(len(self.calls), 2)
+            selected = self.svc.select(stale, {'choice_id': 'app-development',
+                'rationale': 'Main chooses the relevant eligible family.'})
+        self.assertEqual(selected['selection_source'], 'main')
+        self.assertEqual(len(self.calls), 2)  # main's reasoned choice did not call transport
+        self.assertEqual(self.c.state_now()['pyramid']['gate_id'], 'app-development')
+        self.assertFalse(self.c.state_now()['pyramid']['selection'])
+        stored = self.c.state_now()['decisions']
+        for attempted in self.calls:
+            actual = next(row for row in stored if row['request_id'] == attempted['request_id'])
+            self.assertTrue(actual['result']['needs_review'])
 
-    def test_new_service_and_registry_still_observe_durable_refusal(self):
-        with patch.object(self.helper,'choose_options',self.rejected):
-            first=self.svc.select(self.c.state_now())
+    def test_fresh_service_preserves_rejected_advice_without_a_retry_veto(self):
+        with patch.object(self.helper, 'choose_options', self.rejected):
+            first = self.svc.select(self.c.state_now())
             self.assertTrue(first['needs_review'])
-            registry=type(self.c.r)(self.c.host.root(),bundle_root=self.c.bundle)
-            other=integration.WS(self.c.bundle,self.c.host.root(),registry,self.helper)
-            out=other.select(self.c.state_now())
+            registry = type(self.c.r)(self.c.host.root(), bundle_root=self.c.bundle)
+            other = integration.WS(self.c.bundle, self.c.host.root(), registry, self.helper)
+            out = other.select(self.c.state_now())
             self.assertTrue(out['needs_review'])
-        self.assertEqual(len(self.calls),1)
+            self.assertFalse(out.get('selected', False))
+        self.assertEqual(len(self.calls), 2)
+        stored = registry.get(self.c.mid)
+        self.assertEqual(stored['pyramid']['gate_id'], 'root')
+        self.assertFalse(stored['pyramid']['selection'])
+        self.assertEqual(self.calls[0]['input_fingerprint'], self.calls[1]['input_fingerprint'])
+        for attempted in self.calls:
+            actual = next(row for row in stored['decisions'] if row['request_id'] == attempted['request_id'])
+            self.assertTrue(actual['result']['needs_review'])
 
     def test_changed_intake_has_fresh_packet_but_stale_passed_state_is_not_authority(self):
         stale=self.c.state_now()

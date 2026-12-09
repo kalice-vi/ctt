@@ -29,8 +29,18 @@ class PendingBackgroundOperation(unittest.TestCase):
                 reg.record_tool('s','','terminal',{'command':'tail -f artifact.txt','background':True},ack,'launch')
                 self.assertIsNone(proc.poll())
                 self.assertIn('launch',reg.get(mid)['unfinished_actions'])
-                with self.assertRaisesRegex(ValueError,'unfinished|resolved'):
-                    reg.finish(mid,'done')
+                # The deleted close refusal is replaced by the actual goal wait transition.
+                from ctt_goal import Goal, GoalState
+                goal = Goal(GoalState(goal=reg.get(mid)['goal'], work=home))
+                host = module('ctt_host')
+                goal.park('live subprocess', handles=host._live_handles(reg.get(mid)))
+                def must_not_judge(_state):
+                    self.fail('live work must park before completion can be judged')
+                decision = goal.evaluate_after_turn(must_not_judge,
+                    active_handles=host._live_handles(reg.get(mid)))
+                self.assertEqual(decision['verdict'], 'waiting')
+                self.assertFalse(decision['should_continue'])
+                self.assertEqual(goal.state.turns_used, 0)
                 # A foreign process completion cannot resolve this launch.
                 reg.record_tool('s','','process_manage',{'action':'poll','session_id':'other'},
                                 {'status':'exited','exit_code':0,'session_id':'other'},'foreign-poll')
@@ -43,6 +53,7 @@ class PendingBackgroundOperation(unittest.TestCase):
                 reg.record_tool('s','','process_manage',{'action':'poll','session_id':'proc-fixture'},
                     {'status':'exited','exit_code':proc.returncode,'session_id':'proc-fixture'},'exit-poll')
                 self.assertNotIn('launch',reg.get(mid)['unfinished_actions'])
+                self.assertFalse(goal.is_waiting(active_handles=host._live_handles(reg.get(mid))))
             finally:
                 if proc.poll() is None:
                     proc.kill();proc.wait(timeout=5)
@@ -95,9 +106,17 @@ class InsufficientFitClosure(unittest.TestCase):
         with patch.object(case.helper,'choose_options',fake_choice('insufficient_evidence','fit-insufficient')):
             out=case.service.reflect(state)
         self.assertNotIn('status="done"',out['next'])
-        with self.assertRaisesRegex(ValueError,'insufficient|affirmative'):
-            case.r.finish(case.mid,'done')
-        self.assertNotEqual(case.r.get(case.mid)['status'],'done')
+        self.assertEqual(out['action'], 'insufficient_evidence')
+        stored = case.r.get(case.mid)
+        reflection = stored['pyramid']['reflection']
+        self.assertEqual(reflection['action'], 'insufficient_evidence')
+        # `current` means the receipt matches today's source/check cycle, not that it approves.
+        self.assertTrue(reflection['current'])
+        self.assertNotEqual(stored['status'], 'done')
+        self.assertIn('do not claim done', out['next'])
+        # Candidate promotion still needs affirmative fit evidence, not a close-time veto.
+        with self.assertRaisesRegex(ValueError, 'current|fit|assessment'):
+            case.service.propose(stored)
         state=case.r.finish(case.mid,'partial')
         self.assertEqual(state['status'],'partial')
 

@@ -21,15 +21,9 @@ class Review(unittest.TestCase):
         state = self.r.checkpoint(self.s['mission_id'], 'state_update',
                                   {'verification': {'result': 'pass'}, 'status': 'done'})
         self.assertEqual(state['status'], 'active')
-        # The close gate is deleted, so this assertion moves to the mechanism that replaced it:
-        # the goal withholds the CLAIM of completion rather than blocking a close. Same invariant,
-        # stated where it now lives.
-        from ctt_goal import Goal, GoalState
-        goal = Goal(GoalState(goal='review', work='.'))
-        goal.state.gates = []
-        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'ungraded'})
-        self.assertNotEqual(decision['status'], 'done')
-        self.assertTrue(decision['should_continue'])
+        self.assertEqual(state['verification']['result'], 'pending')
+        self.assertEqual(self.r.goal_progress(state)['tier1_met'], 0)
+        self.assertFalse(self.r.goal_progress(state)['goal_met'])
     def test_imported_or_generic_changed_checks_invalidate_certified_pass(self):
         for kind in ('adopt', 'generic'):
             self.r.record_tool('a', '', 'terminal', {}, {'exit_code': 0}, 'check-'+kind)
@@ -37,15 +31,9 @@ class Review(unittest.TestCase):
             update={'verification':{'checks':[{'id':'x','verdict':'fail'}],'gaps':[{'id':'missing','blocking':True}]}}
             state = self.r.adopt_state(self.s['mission_id'], update) if kind=='adopt' else self.r.checkpoint(self.s['mission_id'], 'state_update', update)
             self.assertEqual(state['verification']['result'], 'pending')
-        # The close gate is deleted, so this assertion moves to the mechanism that replaced it:
-        # the goal withholds the CLAIM of completion rather than blocking a close. Same invariant,
-        # stated where it now lives.
-        from ctt_goal import Goal, GoalState
-        goal = Goal(GoalState(goal='review', work='.'))
-        goal.state.gates = []
-        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'ungraded'})
-        self.assertNotEqual(decision['status'], 'done')
-        self.assertTrue(decision['should_continue'])
+        self.assertEqual(state['verification']['result'], 'pending')
+        self.assertEqual(self.r.goal_progress(state)['tier1_met'], 0)
+        self.assertFalse(self.r.goal_progress(state)['goal_met'])
 
     def test_verification_pass_requires_actual_observation_references(self):
         with self.assertRaises(ValueError):self.r.checkpoint(self.s['mission_id'],'verification',{'result':'pass','checks':[{'id':'fake','verdict':'pass','source_tool_call_id':'never_observed'}]})

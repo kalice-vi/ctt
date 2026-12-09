@@ -241,23 +241,30 @@ _GOAL_SEEN = {}
 
 
 def _note_goal_state(state, decision):
-    """Journal a goal state transition - once per change, because a state that did not move is not
-    an event. A journal that records the same status every turn is a journal nobody reads."""
+    """Persist the goal's lifecycle, and journal the state transitions.
+
+    Two different jobs, deliberately split: the SNAPSHOT is written whenever the lifecycle moved
+    (a turn spent, a barricade set or lifted), because that is what lets a restarted process resume
+    the same goal instead of a fresh one; the JOURNAL EVENT is written only on a transition, because
+    a status that did not move is not an event and a journal nobody reads is not evidence.
+    """
     mid = str(state.get('mission_id') or '')
     status = str(decision.get('status') or '')
-    if not mid or _GOAL_SEEN.get(mid) == status:
+    if not mid or not status:
         return
-    _GOAL_SEEN[mid] = status
     goal = _GOALS.get(mid)
     st = getattr(goal, 'state', None)
-    try:
-        registry().checkpoint(mid, 'goal_state', {
-            'status': status, 'verdict': decision.get('verdict'),
-            'reason': str(decision.get('reason') or '')[:400],
-            'turns_used': getattr(st, 'turns_used', None), 'max_turns': getattr(st, 'max_turns', None),
-            'waiting': st.waiting_dict() if hasattr(st, 'waiting_dict') else {}})
-    except Exception as exc:
-        _trace(state, 'goal_state checkpoint failed: %r' % (exc,))
+    snapshot = st.snapshot() if hasattr(st, 'snapshot') else {}
+    marker = (status, snapshot.get('turns_used'), bool(snapshot.get('waiting', {}).get('on_handles')),
+              snapshot.get('paused_reason'))
+    if _GOAL_SEEN.get(mid) != marker:
+        _GOAL_SEEN[mid] = marker
+        try:
+            registry().checkpoint(mid, 'goal_state', {'lifecycle': snapshot, 'status': status,
+                                                      'verdict': decision.get('verdict'),
+                                                      'reason': str(decision.get('reason') or '')[:400]})
+        except Exception as exc:
+            _trace(state, 'goal_state checkpoint failed: %r' % (exc,))
     if status == 'done':
         # The goal finished, so the mission does. This is the only place a mission is closed now:
         # not a tool the run calls, and with no gate in front of it - the goal already decided, and
@@ -286,6 +293,11 @@ def _goal_for(state):
             goal=str(state.get('goal') or ''), work=str(root() / 'missions' / mid),
             criteria=list((state.get('plan') or {}).get('criteria') or []),
             declaration=str(declaration))
+        # Take back the lifecycle before the goal decides anything. The gates and criteria come from
+        # the declaration and the plan - the files that may have changed - but what the goal has
+        # already spent, decided and waited for is not in those files, and a fresh `active, 0 turns`
+        # on every restart is a goal that can never run out of budget.
+        goal.state.restore(state.get('goal_lifecycle'))
         _GOALS[mid] = goal
     return goal
 

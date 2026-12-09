@@ -132,13 +132,16 @@ class PageBookkeepingEvidence(unittest.TestCase):
         res=self.service.next(self.reg.get(self.mid),{'source_tool_call_ids':['work']})
         self.assertEqual(res['state']['pyramid']['completed_pages'][-1]['source_tool_call_ids'],['work'])
 
-    def test_ctt_tool_name_guard_and_close_exemption_remain(self):
+    def test_ctt_tool_guard_survives_but_deleted_close_cli_is_not_exempt(self):
         self.reg.record_tool('s','','ctt_task',{'action':'checkpoint'},{'exit_code':0},'bookkeeping')
         with self.assertRaisesRegex(ValueError,'bookkeeping'):
             self.service.next(self.reg.get(self.mid),{'source_tool_call_ids':['bookkeeping']})
         cmd='python3 "%s" close --mission-id "%s" --status partial' % (BUNDLE/'skills/ctt/scripts/task_cli.py',self.mid)
-        self.assertFalse(self.runtime.tool_observation_may_mutate(
+        self.assertTrue(self.runtime.tool_observation_may_mutate(
             {'tool_name':'terminal','args':{'command':cmd},'summary':'{"exit_code":0}'},self.reg.get(self.mid),BUNDLE))
+        self.reg.record_tool('s', '', 'terminal', {'command': cmd},
+                            {'exit_code': 0}, 'obsolete-close-cli')
+        self.assertFalse(json.loads(self.reg.journal(self.mid)[-1]['payload_json']).get('observed_bookkeeping'))
 
 
 if __name__=='__main__':unittest.main()

@@ -11,14 +11,16 @@ from ctt_workflow_service import page_advance_hint
 
 
 class PageAdvanceHint(unittest.TestCase):
-    def test_non_terminal_page_names_the_successor_and_the_refusal(self):
+    def test_non_terminal_page_names_successor_and_evidence_rule(self):
         hint = page_advance_hint('01-contract', ['02-design'])
         self.assertIn("page_id='01-contract'", hint)
         self.assertIn('ctt_workflow(action="next"', hint)
         self.assertIn('source_tool_call_ids', hint)
         self.assertIn('02-design', hint)
         self.assertIn('not the last', hint)
-        self.assertIn('refused', hint)
+        self.assertNotIn('refused', hint)
+        self.assertIn('not evidence for this page', hint)
+        self.assertIn('one page', hint)
         self.assertIn('observations.items', hint)
 
     def test_terminal_page_says_it_is_the_final_page(self):

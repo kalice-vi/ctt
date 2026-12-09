@@ -1476,6 +1476,16 @@ class Registry:
                 state["next_action"] = str(payload["next_action"])
             return state
 
+        if kind == "goal_state":
+            # The goal's lifecycle, projected so it survives the process that holds it. Without this
+            # the goal lived in a module dict: a restart reset the turn budget and erased `paused`,
+            # so a goal that had stopped on purpose came back with twenty fresh turns and no record
+            # that it had ever stopped. Hermes keeps GoalState per session for the same reason.
+            projection = payload.get("lifecycle") if isinstance(payload.get("lifecycle"), dict) else payload
+            if isinstance(projection, dict):
+                state["goal_lifecycle"] = dict(projection)
+            return state
+
         if kind == "close":
             status = payload.get("status", state.get("status"))
             if status not in CLOSE_STATUSES:

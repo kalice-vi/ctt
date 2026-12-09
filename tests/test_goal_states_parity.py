@@ -131,6 +131,48 @@ def test_continue_increments_turns_and_carries_a_continuation():
     assert "1/20" in d["message"]
 
 
+def test_a_paused_goal_survives_a_restart_with_its_budget_spent():
+    """The audit that found this: CTT held the goal in a module dict, so every restart reset the
+    turn budget and erased `paused`. A goal that had stopped on purpose came back with twenty fresh
+    turns and no record that it had ever stopped - which is the one state a budget exists to make
+    final."""
+    first = _goal()
+    first.state.max_turns = 2
+    first.evaluate_after_turn(lambda s: {"verdict": "continue", "reason": "more to do"})
+    decision = first.evaluate_after_turn(lambda s: {"verdict": "continue", "reason": "more to do"})
+    assert decision["status"] == "paused" and first.state.turns_used == 2
+
+    # A new process builds a fresh goal from the declaration, then takes its own record back.
+    second = _goal()
+    assert second.state.status == "active" and second.state.turns_used == 0
+    assert second.state.restore(first.state.snapshot()) is True
+    assert second.state.status == "paused", "a restart must not quietly un-pause a paused goal"
+    assert second.state.turns_used == 2
+    assert "budget" in second.state.paused_reason
+    # and it stays paused: the next evaluation decides nothing rather than spending a turn
+    third = second.evaluate_after_turn(lambda s: {"verdict": "continue"})
+    assert third["status"] == "paused" and second.state.turns_used == 2
+
+
+def test_restore_refuses_a_snapshot_that_is_not_a_goal_state():
+    g = _goal()
+    for junk in (None, {}, {"status": "invented"}, {"status": None}, [], "paused"):
+        assert g.state.restore(junk) is False
+    assert g.state.status == "active" and g.state.turns_used == 0
+
+
+def test_a_parked_barrier_survives_a_restart_and_still_lifts_itself():
+    g = _goal()
+    g.park("waiting on 2 live handle(s)", handles=2)
+    snapshot = g.state.snapshot()
+    restarted = _goal()
+    assert restarted.state.restore(snapshot) is True
+    decision = restarted.evaluate_after_turn(lambda s: {"verdict": "continue"}, active_handles=2)
+    assert decision["verdict"] == "waiting" and restarted.state.turns_used == 0
+    lifted = restarted.evaluate_after_turn(lambda s: {"verdict": "continue"}, active_handles=0)
+    assert lifted["should_continue"] is True and restarted.state.turns_used == 1
+
+
 def test_serialized_state_carries_every_state_a_reader_needs():
     g = _goal()
     g.park("waiting on pid 42", pid=42)

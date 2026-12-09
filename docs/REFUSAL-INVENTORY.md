@@ -41,7 +41,7 @@ on `1e72ef2`.
 | 11 | `machinery_text` | `ctt_policy.py:71` | Detects gateway machinery text so it is not treated as user work | **retain** — it prevents a whole class of misintake | n/a |
 | 12 | `is_continuation` | `ctt_policy.py:196` | Decides whether a message continues the current goal or starts a new mission | **retain** — the goal does not do this job | n/a |
 
-Twelve facilities: **5 deleted, 1 moved to stop time, 2 kept as measurement, 4 retained**. The refactor's claim is
+Twelve facilities: **5 deleted, 1 moved to stop time, 1 kept as measurement, 5 retained**. The refactor's claim is
 not that CTT has no refusals — it is that the *continuation* decision moves from page counting and
 per-turn text into three deterministic gates plus a judge that is not the run.
 

@@ -1,20 +1,15 @@
-"""An intent whose observation was lost must not keep a mission open for good.
+"""Lost intents remain history; only live handles park the continuation goal.
 
-A tool intent records its call id in `unfinished_actions`; the matching observation clears
-it, and a deferred call additionally registers its handle in `background_operations`. That
-pairing is reliable inside one live turn, but a restart, a compaction boundary or a stop
-between intent and observation leaves the id behind with nothing able to resolve it.
-
-`background_operations` is therefore the only authority on what is still running. These
-tests pin the decision the close gate now makes: refuse for a live handle, ignore an
-orphan - without rewriting persisted state, which would have needed a wider
-`state_update` field whitelist.
+The close-refusal helper was deleted. The surviving production readers are
+_live_origins (actual origin ids) and _live_handles (the count used by pre_verify).
+The goal's real wait transition replaces a refusal, without rewriting old intents.
 """
 import os
 from pathlib import Path
 import tempfile
 import unittest
 from test_adaptive_gate_router import module
+from ctt_goal import Goal, GoalState
 
 
 class UnresolvedActions(unittest.TestCase):
@@ -22,52 +17,73 @@ class UnresolvedActions(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
         self.addCleanup(self.tmp.cleanup)
         self.runtime = module('ctt_runtime')
+        self.host = module('ctt_host')
         self.reg = self.runtime.Registry(Path(self.tmp.name))
         self.mid = self.reg.ensure('s', 'Verify artifact', 'one')['mission_id']
 
-    def test_orphans_are_not_unresolved(self):
+    def test_orphans_are_not_live_origins(self):
         state = {'unfinished_actions': ['orphan-a', 'orphan-b'],
                  'background_operations': {}}
-        self.assertEqual(self.runtime._unresolved_actions(state), [])
+        self.assertEqual(self.runtime._live_origins(state), set())
+        self.assertEqual(self.host._live_handles(state), 0)
 
-    def test_live_handle_stays_unresolved(self):
+    def test_live_handle_stays_live_without_crediting_an_orphan(self):
         state = {'unfinished_actions': ['orphan', 'live'],
                  'background_operations': {'proc-1': ['live']}}
-        self.assertEqual(self.runtime._unresolved_actions(state), ['live'])
+        self.assertEqual(self.runtime._live_origins(state), {'live'})
+        self.assertEqual(self.host._live_handles(state), 1)
 
-    def test_multiple_origins_of_one_handle(self):
+    def test_multiple_origins_of_one_handle_count_as_one_barrier(self):
         state = {'unfinished_actions': ['a', 'b', 'c'],
                  'background_operations': {'proc-1': ['a', 'c']}}
-        self.assertEqual(sorted(self.runtime._unresolved_actions(state)), ['a', 'c'])
+        self.assertEqual(self.runtime._live_origins(state), {'a', 'c'})
+        self.assertEqual(self.host._live_handles(state), 1)
 
-    def test_missing_or_empty_lists(self):
-        self.assertEqual(self.runtime._unresolved_actions({}), [])
-        self.assertEqual(
-            self.runtime._unresolved_actions({'unfinished_actions': []}), [])
+    def test_missing_or_empty_lists_are_not_live_work(self):
+        for state in ({}, {'unfinished_actions': []}):
+            self.assertEqual(self.runtime._live_origins(state), set())
+            self.assertEqual(self.host._live_handles(state), 0)
 
-    def test_orphan_no_longer_blocks_done(self):
-        # Reach a real closing attempt with an intent nothing can resolve. Verification
-        # is still pending, so close refuses - but it must refuse for verification, not
-        # for an action the runtime itself lost track of.
+    def test_orphan_remains_history_without_parking_goal_or_certifying_checks(self):
         self.reg.checkpoint(self.mid, 'tool_intent',
                             {'tool_call_id': 'call-lost', 'tool_name': 'terminal'})
+        state = self.reg.get(self.mid)
+        self.assertIn('call-lost', state['unfinished_actions'])
+        self.assertEqual(state['verification']['result'], 'pending')
+        self.assertEqual(self.host._live_handles(state), 0)
+        goal = Goal(GoalState(goal=state['goal'], work=self.tmp.name))
+        # Set then reconcile a previous barrier, exactly as a returned job is reconciled.
+        goal.park('previous live handle', handles=1)
+        self.assertFalse(goal.is_waiting(active_handles=self.host._live_handles(state)))
+        self.assertEqual(goal.state.turns_used, 0)
         self.assertIn('call-lost', self.reg.get(self.mid)['unfinished_actions'])
-        with self.assertRaises(ValueError) as caught:
-            self.reg.finish(self.mid, 'done')
-        message = str(caught.exception)
-        self.assertIn('verification', message)
-        self.assertNotIn('unfinished external actions', message)
 
-    def test_live_handle_is_still_reported_by_the_gate(self):
+    def test_observed_live_handle_parks_then_bound_exit_releases_goal(self):
         self.reg.checkpoint(self.mid, 'tool_intent',
                             {'tool_call_id': 'launch', 'tool_name': 'terminal'})
         self.reg.record_tool('s', '', 'terminal',
                              {'command': 'tail -f x', 'background': True},
                              {'output': 'Background process started',
-                              'session_id': 'proc-live', 'exit_code': 0, 'pid': 1},
-                             'launch')
-        self.assertEqual(
-            self.runtime._unresolved_actions(self.reg.get(self.mid)), ['launch'])
+                              'session_id': 'proc-live', 'exit_code': 0, 'pid': 1}, 'launch')
+        state = self.reg.get(self.mid)
+        self.assertEqual(self.runtime._live_origins(state), {'launch'})
+        goal = Goal(GoalState(goal=state['goal'], work=self.tmp.name))
+        goal.park('waiting on launch', handles=self.host._live_handles(state))
+        def must_not_judge(_state):
+            self.fail('a live barrier must park before calling any judge')
+        decision = goal.evaluate_after_turn(must_not_judge,
+                                            active_handles=self.host._live_handles(state))
+        self.assertEqual(decision['verdict'], 'waiting')
+        self.assertFalse(decision['should_continue'])
+        self.assertEqual(goal.state.turns_used, 0)
+        self.reg.record_tool('s', '', 'process_manage',
+                            {'action': 'poll', 'session_id': 'proc-live'},
+                            {'status': 'exited', 'session_id': 'proc-live', 'exit_code': 0},
+                            'exit-launch')
+        finished = self.reg.get(self.mid)
+        self.assertNotIn('launch', finished['unfinished_actions'])
+        self.assertEqual(self.runtime._live_origins(finished), set())
+        self.assertFalse(goal.is_waiting(active_handles=self.host._live_handles(finished)))
 
 
 if __name__ == '__main__':
