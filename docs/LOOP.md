@@ -348,3 +348,39 @@ So condition 1 stands at two of three topics:
   a 0.10 lead is not a difference worth claiming.
 
 That is the honest state, and one topic short of the condition.
+
+
+### Village, measured properly: CTT loses it
+
+The first village panel said 7 of 10 firsts with a +0.10 lead. That number was produced by a panel shown
+one still each and a tally that applied its own thresholds. Re-run with three frames per artifact and the
+strict tally:
+
+```
+village   CTT 2/10 firsts   requirements 4.00 vs 4.30   (-0.30)   baseline wins 8-2
+```
+
+The baseline artifact - a single model pass with no process at all - is the one reviewers prefer, and the
+reason is consistent across all ten: the CTT map's **labels overlap the artwork**, its **routes to
+destinations are less explicit**, and its detail crowds the places it is meant to make legible. The
+baseline's is plainer and easier to read.
+
+That is an uncomfortable result and it is the true one. The earlier +0.10 is struck from the record: it
+was measured with an instrument that could not see motion and a tally that did not check its own rule,
+and the moment both were fixed the same artifacts lost by a wide margin.
+
+Condition 1 therefore stands at **two of three topics**:
+
+| topic   | CTT firsts | requirements | rival | lead   | verdict |
+|---------|-----------|--------------|-------|--------|---------|
+| harbour | 7/10      | 3.20         | 1.90  | +1.30  | notably better |
+| pelican | 10/10     | 3.40         | 1.90  | +1.50  | notably better |
+| village | 2/10      | 4.00         | 4.30  | -0.30  | baseline better |
+
+What the two wins have in common is animation: on both, the baseline declared animation it never ran and
+the CTT artifact actually moved. What village lacks is animation entirely, so it is a pure drawing
+contest, and there the process is currently costing legibility rather than buying it.
+
+Round 88 is the first attempt at that: the repair loop is live, and `build-verify` now ends with three
+questions aimed exactly at what the panel named - nothing overlaps what it names, every connector
+arrives, one projection.
