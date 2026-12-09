@@ -417,10 +417,12 @@ def main():
     # child, so communicate() then blocks forever on a pipe the grandchild still holds - the arm
     # overruns its budget and the runner itself hangs after the model process is already dead.
     # Start it in its own process group and kill the whole tree on expiry.
+    launched_pid = None
     proc = subprocess.Popen(cmd, cwd=str(work), env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, encoding='utf-8',
                             errors='replace', start_new_session=(os.name != 'nt'),
                             creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0))
+    launched_pid = proc.pid
     try:
         out, err = proc.communicate(timeout=args.budget)
         rc = proc.returncode
@@ -457,7 +459,8 @@ def main():
     # is only knowable here, so the harness that ran the arm writes the id and the gate reads it.
     # Attributed now, with both ends of the window known: the run began at `started` and ended
     # `elapsed` later, so a mission outside that span belongs to another run.
-    _attribute_mission(profile_dir, work, started, until=started + elapsed + 120)
+    _attribute_mission(profile_dir, work, started, until=started + elapsed + 120,
+                        child_pid=launched_pid)
 
     artifacts = []
     for path in sorted(work.iterdir()):
@@ -829,7 +832,7 @@ def release_bench_lock(fd):
         pass
 
 
-def _attribute_mission(profile_dir, work, started, until=None):
+def _attribute_mission(profile_dir, work, started, until=None, child_pid=None):
     """Name the mission this run created, in work/mission.json, or write nothing.
 
     The first version took the newest mission in the window and it named the wrong one every time:
@@ -848,6 +851,24 @@ def _attribute_mission(profile_dir, work, started, until=None):
     topic - and the comparison table then reported r79/village as failing a gate it had passed. A
     window that keeps growing is not a window.
     """
+    # The pid this runner launched is the arm, if the plugin wrote it down. Nothing to infer: the
+    # process that creates the mission records its own pid beside it, and the runner knows which
+    # pid it started.
+    if child_pid:
+        store = profile_dir / 'plugin-data/ctt/missions'
+        for state_path in store.glob('*/mission-state.json') if store.is_dir() else []:
+            for name in ('.ctt-mission', '.argv.json'):
+                try:
+                    dumped = json.loads((state_path.parent / name).read_text(encoding='utf-8'))
+                except (OSError, ValueError):
+                    continue
+                if int(dumped.get('pid') or 0) == int(child_pid):
+                    (work / 'mission.json').write_text(json.dumps(
+                        {'mission_id': state_path.parent.name,
+                         'chosen_because': 'the mission records the pid this runner started',
+                         'pid': child_pid, 'window': [started, until]},
+                        indent=2, ensure_ascii=False), encoding='utf-8')
+                    return
     # The arm runs inside the gateway process, so `--in` never appears in the plugin's argv and
     # its cwd is the Hermes home: measured on round 124, where every `enable_pyramid` came from a
     # process whose argv was `hermes_cli/main.py gateway run`. What every session does leave is one

@@ -104,3 +104,34 @@ class WorkflowHost(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TheGateIsOpenedByTheModel(WorkflowHost):
+    """What the model is told when a deliverable brief starts with no workflow chosen.
+
+    The arm measurements of 2026-12-09 are the reason this is a test and not a hope: an arm
+    created its mission, armed the goal, wrote the SVG and never chose a workflow, because the
+    only text that reaches it is the note attached to a tool result. This pins that note to the
+    moment the artifact is written.
+    """
+
+    def test_a_written_file_carries_the_pointer_to_open_the_gate(self):
+        self.ctx.hooks['pre_llm_call'](session_id='pointer', user_message='Draw a village as an SVG',
+                                       conversation_history=[], is_first_turn=True, turn_id='pointer-1',
+                                       task_id='host-pointer')
+        out = self.ctx.hooks['transform_tool_result'](
+            session_id='pointer', task_id='host-pointer', tool_name='write_file',
+            args={'path': 'village.svg'},
+            result=json.dumps({'path': 'village.svg', 'bytes_written': 1200, 'verified': True}),
+            tool_call_id='call-village-1')
+        text = out if isinstance(out, str) else json.dumps(out)
+        self.assertIn('No workflow is selected yet', text,
+                      'the run is told to open the gate exactly where it decides to write instead')
+        self.assertIn('ctt_workflow(action="menu")', text)
+
+    def test_the_pointer_does_not_appear_before_a_mission_exists(self):
+        out = self.ctx.hooks['transform_tool_result'](
+            session_id='stranger', task_id='host-stranger', tool_name='write_file',
+            args={'path': 'x.txt'}, result='ok', tool_call_id='call-x-1')
+        text = out if isinstance(out, str) else json.dumps(out)
+        self.assertNotIn('No workflow is selected yet', text)

@@ -2161,6 +2161,7 @@ class Registry:
             try:
                 import sys as _sys
                 (self.missions_dir / mission_id / '.argv.json').write_text(json.dumps({
+                    'pid': os.getpid(),
                     'argv': list(getattr(_sys, 'argv', []) or [])[:12],
                     'cwd': os.getcwd(),
                     'ctt_arm_work': os.environ.get('CTT_ARM_WORK'),
