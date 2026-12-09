@@ -103,3 +103,36 @@ Round 82 (`proc_17bf5dcba5a8`) reruns the same six arms with the tightened skill
 test: `pages` should turn green on the skill arms if the defect really was the instruction rather than
 the architecture. If it does not, the next loop's question is different - whether a text instruction can
 produce a call id at all in that harness.
+
+
+### Loop 2 - the hypothesis was falsified, and the real defect found
+
+Round 82 ran the tightened skill. It got *worse*, and the arm explained why in its own words:
+
+> tool output does not provide the required read-call IDs, and independent reviewer records were not
+> created. Treat this as an honest process gap, not a completed CTT gate.
+
+```
+r82 village-cttskill   95.0 s   5,297 B   walk.json {"read": []}   reviewers.json both null
+r82 harbour-cttskill  106.2 s   5,498 B   same shape
+r81 village-cttskill  277.4 s  10,712 B   eleven page names, no ids; two real delegations
+```
+
+Its stdout contains no `call_` string at all. So the id it was asked to cite never reaches it, and
+round 81's page-name-only walk was not vagueness obeyed vaguely - it was the best record available
+when the evidence is invisible.
+
+That is also the one place the plugin arm has always been ahead: the runtime captures call ids
+internally. `pages` was measuring a capability of the harness, not of the arm.
+
+The fix is to accept evidence the arm can produce and the gate can check: per page, either the call id
+or the **sha256 of the guide read**. The gate hashes the shipped guide itself, so a wrong digest is
+refused and an absent one still fails. Three tests pin all three outcomes.
+
+### Loop 3 - running
+
+Round 83 (`proc_` below) reruns the six arms. The prediction: `pages` turns green on the skill arms,
+because the evidence they were failing to produce is now something they can produce.
+
+If it does, the remaining gap to condition 2 is the output review's shape - a verdict per Tier 1
+criterion costed against the criteria the input review accepted.
