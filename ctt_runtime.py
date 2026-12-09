@@ -2124,6 +2124,36 @@ class Registry:
                                 event_key='goal-arm-failed-v1')
             except Exception:
                 pass
+        # Tell the harness which mission this run is, in the run's own directory.
+        #
+        # Three channels were tried before this one and none arrives: an environment variable set
+        # by the runner (`CTT_ARM_WORK`) leaves no file, an intake key is the turn id rather than a
+        # hash of the brief, and `os.getcwd()` inside the plugin is the Hermes home, not the run's
+        # directory. What this process does hold is its own command line, and the runner launches
+        # the arm as `hermes -z <prompt> --in <work>`. `sys.argv` is not a resemblance between two
+        # strings; it is the process saying where it was told to work.
+        arm_work = os.environ.get('CTT_ARM_WORK')
+        if not arm_work:
+            try:
+                import sys as _sys
+                argv = list(getattr(_sys, 'argv', []) or [])
+                for index, token in enumerate(argv):
+                    if token in ('--in', '--cwd', '-C') and index + 1 < len(argv):
+                        arm_work = argv[index + 1]
+                        break
+            except Exception:
+                arm_work = None
+        if arm_work:
+            try:
+                target = Path(str(arm_work))
+                home = Path(str(os.environ.get('HERMES_HOME') or '')).resolve()
+                if target.is_dir() and target.resolve() != home:
+                    (target / '.ctt-mission').write_text(
+                        json.dumps({'mission_id': mission_id, 'pid': os.getpid(),
+                                    'written_at': _now()}, ensure_ascii=False),
+                        encoding='utf-8')
+            except OSError:
+                pass
         return state
 
     @staticmethod

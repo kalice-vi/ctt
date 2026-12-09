@@ -106,8 +106,20 @@ def sync_catalog(profile_dir, mode):
     dst = profile_dir / 'plugins/ctt/.hermes-plugin/md-catalog'
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst)
+        # Windows holds a file open for a moment after the writer closes it, and an arm died at
+        # startup on `PermissionError: [WinError 32] ... used by another process` with no process
+        # left to blame. Retrying is the honest handling of a lock that expires; failing the round
+        # because an indexer was reading a markdown file is not.
+        for attempt in range(6):
+            try:
+                shutil.rmtree(dst)
+                break
+            except OSError:
+                if attempt == 5:
+                    shutil.rmtree(dst, ignore_errors=True)
+                else:
+                    time.sleep(0.5)
+    shutil.copytree(src, dst, dirs_exist_ok=True)
     h = hashlib.sha256()
     for p in sorted(dst.rglob('*.md')):
         h.update(str(p.relative_to(dst)).replace('\\', '/').encode())
@@ -824,6 +836,20 @@ def _attribute_mission(profile_dir, work, started, until=None):
     topic - and the comparison table then reported r79/village as failing a gate it had passed. A
     window that keeps growing is not a window.
     """
+    # The plugin writes this from its own mission id, into the directory its process was told to
+    # work in (`--in`). Identity, not resemblance.
+    try:
+        marker = json.loads((work / '.ctt-mission').read_text(encoding='utf-8'))
+        mission_id = str(marker.get('mission_id') or '').strip()
+        if mission_id:
+            (work / 'mission.json').write_text(json.dumps(
+                {'mission_id': mission_id,
+                 'chosen_because': 'the plugin wrote .ctt-mission here from its own mission id',
+                 'pid': marker.get('pid'), 'window': [started, until]}, indent=2,
+                ensure_ascii=False), encoding='utf-8')
+            return
+    except (OSError, ValueError):
+        pass
     store = profile_dir / 'plugin-data/ctt/missions'
     if not store.is_dir():
         return
