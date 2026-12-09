@@ -963,12 +963,17 @@ def register(ctx):
                 if live and not prog.get('goal_met'):
                     goal.park('%d live background handle(s) for this mission'%live,handles=live)
                 decision=goal.evaluate_after_turn(_records_judge(prog),active_handles=live)
+                # Written on EVERY path, not only when the goal stops. A turn spent moves the
+                # lifecycle, and a budget that is only persisted on the turn it runs out is a
+                # budget that resets on every restart before that. The marker inside decides
+                # whether anything actually changed; the journal event still fires only on a
+                # transition.
+                _note_goal_state(state,decision)
                 if decision.get('status')!='active' or not decision.get('should_continue'):
                     # Done, paused(no continuation is the point) or parked. Say it in the trace
                     # once, and do not nudge: being told the goal's state is not the same as being
                     # pushed toward it.
                     _trace(state,'goal %s: %s'%(decision.get('status'),decision.get('reason') or ''))
-                    _note_goal_state(state,decision)
                     return None
                 # The gate's output comes first - it is the measurement that says why the goal is
                 # not met - and the goal's own sentence follows it. Sending only the gate told the

@@ -81,6 +81,22 @@ class GoalLifecycleRestart(unittest.TestCase):
         self.assertEqual(again['status'], 'paused')
         self.assertEqual(rebuilt.state.turns_used, 2)
 
+    def test_a_continuing_turn_still_persists_the_budget(self):
+        """The snapshot used to be written only when the goal stopped, so a run that kept going
+        never persisted the turns it spent - and a restart handed it the whole budget back."""
+        state = self._start_mission()
+        mid = state['mission_id']
+        out = self.ctx.hooks['pre_verify'](session_id='s', task_id='host-s')
+        self.assertEqual((out or {}).get('action'), 'continue')
+        stored = ctt_host.registry().get(mid)
+        self.assertEqual(stored['goal_lifecycle']['turns_used'], 1)
+        self.assertEqual(stored['goal_lifecycle']['status'], 'active')
+
+        # and the spend survives the process that made it
+        ctt_host._GOALS.clear()
+        rebuilt = ctt_host._goal_for(ctt_host.registry().get(mid))
+        self.assertEqual(rebuilt.state.turns_used, 1)
+
     def test_a_goal_that_never_ran_restores_nothing_and_starts_clean(self):
         state = self._start_mission()
         self.assertNotIn('goal_lifecycle', state)

@@ -138,6 +138,34 @@ class InternalGoal(unittest.TestCase):
 
     # ------------------------------------------------------------------ the goal
 
+    def test_a_done_review_grade_must_cite_a_call_the_mission_observed(self):
+        """The goal reads this record as the floor for done, so a grade that names a reviewer and
+        cites a call that never happened is the fabrication path, not a formality. Same rule the
+        verification writer already applies to a passing check."""
+        self.select("creative-asset", "creative")
+        self.set_plan([{"id": "c1", "tier": 1}])
+        # No citation at all, and a citation nothing observed: both are unattributable.
+        for row in ({"criterion_id": "c1", "verdict": "done-review"},
+                    {"criterion_id": "c1", "verdict": "done-review",
+                     "source_tool_call_id": "never-observed"}):
+            with self.assertRaisesRegex(ValueError, "observed"):
+                self.r.stamp_output_review(self.mid, {"reviewer": "independent-reviewer",
+                                                      "criteria": [row]})
+        self.assertEqual(self.progress()[0].get("tier1_met"), 0,
+                         "a grade the run cannot trace to evidence must not grade the criterion")
+        # A failed or unproven grade claims nothing, so it needs no citation.
+        self.r.stamp_output_review(self.mid, {"reviewer": "independent-reviewer",
+                                              "criteria": [{"criterion_id": "c1",
+                                                            "verdict": "failed"}]})
+        self.assertEqual(self.progress()[0].get("tier1_met"), 0)
+        # Once the call is really observed, the same grade lands.
+        self.observe("real-call")
+        self.r.stamp_output_review(self.mid, {"reviewer": "independent-reviewer",
+                                              "criteria": [{"criterion_id": "c1",
+                                                            "verdict": "done-review",
+                                                            "source_tool_call_id": "real-call"}]})
+        self.assertEqual(self.progress()[0].get("tier1_met"), 1)
+
     def test_pages_alone_do_not_meet_the_goal(self):
         self.select("creative-asset", "creative")
         self.set_plan([{"id": "c1", "tier": 1}, {"id": "c2", "tier": 1}])

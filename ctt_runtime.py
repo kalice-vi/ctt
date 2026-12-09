@@ -2570,6 +2570,26 @@ class Registry:
         """
         return _approved_criteria(state)
 
+    def observed_tool_call_ids(self, mission_id):
+        """The ids of tool calls this mission actually observed.
+
+        One definition for both writers that must cite a real call: the verification writer and the
+        output-reviewer stamp. Two implementations of "what was observed" would eventually
+        disagree, and the disagreement would decide whether an artifact counts as done.
+        """
+        ids = set()
+        for row in self.journal(mission_id):
+            if str(row.get('kind') or '') != 'tool_observed':
+                continue
+            try:
+                event = json.loads(row.get('payload_json') or '{}')
+            except ValueError:
+                continue
+            call_id = event.get('tool_call_id')
+            if isinstance(call_id, str) and call_id:
+                ids.add(call_id)
+        return ids
+
     def stamp_output_review(self, mission_id, payload):
         """The only writer of the output reviewer's grade.
 
@@ -2610,6 +2630,25 @@ class Registry:
             raise ValueError(
                 'an output review needs the reviewer identity, so the grade is attributable '
                 'to a reviewer rather than to the run that produced the artifact')
+        # A name proves the record was attributed, not that the reviewer looked at anything. The
+        # goal reads this record as the floor for done, so a `done-review` row has to cite a tool
+        # call this mission actually observed - the same rule the verification writer applies to a
+        # passing check. Without it, a grade could name a reviewer and cite a call that never
+        # happened, and tier 1 would count as met on a record nobody can trace to evidence.
+        marked = [row for row in rows if row['verdict'] == DONE_REVIEW]
+        if marked:
+            observed = self.observed_tool_call_ids(mission_id)
+            unsupported = [row['criterion_id'] for row in marked
+                           if not row['source_tool_call_id']
+                           or row['source_tool_call_id'] not in observed]
+            if unsupported:
+                raise ValueError(
+                    'A %s grade must cite a tool call this mission actually observed, because the '
+                    'goal reads this record as the floor for done. Missing or unknown for: %s. Ids '
+                    'seen this mission: %s. Pass source_tool_call_id from a real observation, or '
+                    'grade the criterion failed/unproven.'
+                    % (DONE_REVIEW, ', '.join(unsupported[:6]),
+                       ', '.join(sorted(observed)[-5:]) or 'none yet'))
         record = {'reviewer': reviewer, 'criteria': rows,
                   'summary': str(payload.get('summary') or '')[:2000],
                   'reviewed_at': _now()}
