@@ -348,9 +348,13 @@ def _log_gate_line(msg):
         pass
 
 
-# Loaded-module marker: proves which file a live run imports, at import time.
+# Loaded-module marker: an absolute path, so nothing depends on how the host resolves its home.
 try:
-    _log_gate_line('MODULE loaded from %s pid=%s' % (__file__, __import__('os').getpid()))
+    import datetime as _dt, os as _os
+    with open(r'C:/Users/Admin/AppData/Local/hermes/cache/scratch/ctt-imports.log','a',encoding='utf-8') as _fh:
+        _fh.write('%s pid=%s file=%s home=%s' % (_dt.datetime.now().isoformat(timespec='seconds'),
+                  _os.getpid(), __file__, _os.environ.get('HERMES_HOME')))
+        _fh.write(chr(10))
 except Exception:
     pass
 
