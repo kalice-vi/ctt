@@ -895,6 +895,11 @@ def register(ctx):
         # read, gated on plan.internal_goal, skipped for a delegated reader.
         try:
             arm_me=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if str(session_id) not in _ARM_LOGGED:
+                _ARM_LOGGED.add(str(session_id))
+                _log_gate_line('DIAG transform session=%s tool=%s resolved=%s goal=%s' % (
+                    str(session_id)[:18], tool_name, bool(arm_me),
+                    bool(((arm_me or {}).get('plan') or {}).get('internal_goal'))))
             if (isinstance(arm_me,dict) and not (arm_me.get('delegate_reader') or {}).get('reader')
                     and not (arm_me.get('plan') or {}).get('internal_goal')):
                 _arm_goal(arm_me)
