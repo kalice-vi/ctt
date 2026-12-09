@@ -1,0 +1,99 @@
+---
+name: ctt-pipeline
+description: Use when a task needs the CTT 11-node walk, with two reviews and a written record.
+---
+
+# The CTT pipeline, as a skill
+
+Eleven nodes, in this order, each one read before it is acted on. Read the node file, do what it says,
+record what you did, then go to the next. The order is the point: authority and policy before the
+plan, the plan before the criteria review, the criteria review before the build, the build before the
+output review.
+
+1. `references/01-authority.md`
+2. `references/02-policy.md`
+3. `references/03-contract.md`
+4. `references/04-design-plan.md`
+5. `references/05-review-input.md`
+6. `references/06-build-write.md`
+7. `references/07-build-verify.md`
+8. `references/08-review-visual.md`
+9. `references/09-review-output.md`
+10. `references/10-delivery-emit.md`
+11. `references/11-workflow-audit.md`
+
+`references/opt-*.md` are optional nodes for material this task does not have. Read one when it
+applies; do not read them to be thorough.
+
+## Two files you must write, beside the artifact
+
+The walk and the reviews are not a feeling you report in prose. They are two files in the working
+directory, and the completion gate reads them. Write them as you go, not at the end.
+
+**`walk.json`** - one entry per node, appended the moment the node is done:
+
+```json
+{"read": [{"page": "authority", "tool_call_ids": ["<the id of the tool call that read the guide>"]}]}
+```
+
+The `tool_call_id` is what separates a page read from a page named. If you read a guide with
+`read_file`, its call id is the evidence. A node whose entry carries no id does not count as read.
+
+**`reviewers.json`** - the two reviews, with the delegation that produced each:
+
+```json
+{"input":  {"reviewer": "<sub-agent>", "delegation_id": "deleg_...",
+            "criteria_review": {"criteria": [{"id": "...", "tier": 1, "statement": "..."}],
+                                "fix": [], "redundant": [], "missing": []}},
+ "output": {"reviewer": "<sub-agent>", "delegation_id": "deleg_...",
+            "grades": [{"id": "<criterion id>", "verdict": "met|failed|unverified",
+                        "evidence": "<what you saw and where>"}]}}
+```
+
+A verdict needs no tool and no interface. It is text in the reviewer's reply, and you - the owner -
+copy it into this file with the delegation id so a reader can find the sub-agent that produced it.
+
+## Delegating the two reviewers
+
+Spawn each with `delegate_task`, one at a time, and **paste** the brief below rather than composing
+one. A composed brief is where this fails: measured on three topics, reviewers were handed a brief
+that fused criteria review with grading the artifact, and they refused the contradiction - one for
+lacking output evidence on an input review, one for conflating the two. Both were right to refuse.
+
+Before the build, for the criteria:
+
+```
+You are a reader, not the mission owner. There is no artifact yet and none is expected: do not ask
+for one and do not review one. Do not call any tool - everything you need is below.
+Your subject is the criteria and nothing else: are they complete, correct, free of duplication, and
+do they measure what the brief asks for? You are not grading them.
+Return only this JSON:
+{"criteria_review":{"fix":[{"id":"<id>","why":"<what is wrong>"}],
+                    "redundant":[{"id":"<id>","with":"<other id>"}],
+                    "missing":[{"what":"<missing criterion>","why":"<why>"}],"notes":"<anything>"}}
+Criteria (verbatim): <paste>
+Brief (verbatim): <paste>
+```
+
+After the artifact exists, for the grades:
+
+```
+You are a reader, not the mission owner. Read only the artifact path named below. Do not change
+anything. For each criterion give a verdict and say where on the artifact you saw it.
+Return only this JSON:
+{"grades":[{"id":"<id>","verdict":"met|failed|unverified","evidence":"<what you saw, and where>"}],
+ "notes":"<anything that does not fit>"}
+Criteria (verbatim): <paste>
+Artifact (path): <paste>
+```
+
+If a reviewer answers with workflow status, a refusal to grade, or an interface it says it lacks, that
+is a bad prompt and not a bad reviewer: fix the brief and run it again. Do not record it as a pass and
+do not grade your own work.
+
+## What "done" means
+
+Every one of the eleven nodes has an entry in `walk.json` with the call that read it, `reviewers.json`
+holds an independent criteria review and an independent grade for every Tier 1 criterion, and the
+artifact is the thing the brief asked for. A delivery missing either file is not a delivery with a
+smaller record; it is an artifact graded by nobody but its builder.

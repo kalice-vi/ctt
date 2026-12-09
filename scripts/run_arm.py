@@ -36,6 +36,10 @@ PROFILES = {
     'ctt': 'bmcttsol',
     'skill': 'bmskillsol',
     'goal': 'bmgoalsol',
+    # CTT carried as a skill rather than as a runtime. Same profile as the skill arm because that is
+    # the profile whose runs finish: measured, the skill arm ended in 152.77 s where the plugin arm
+    # spent its whole budget and left no record.
+    'cttskill': 'bmskillsol',
 }
 PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
@@ -290,6 +294,10 @@ def main():
                    'read_file, then work to it: it defines the nine mandatory stages and states '
                    'exactly what must be true before this task may be called complete. Do not '
                    'declare the task finished while any line of its FINISH LINE is unmet.')
+    if treatment == 'cttskill':
+        prompt += ("\n\nUse the `ctt-pipeline` skill: call skill_view(name='ctt-pipeline') before "
+                   "you start, and follow its eleven nodes in order. It tells you which two files to "
+                   "write beside the artifact, and the completion gate reads them.")
     if treatment == 'skill':
         # The arm carries the nine stages as a skill and nothing else - no plugin, no runtime.
         # The prompt has to name it, because a skill is offered by name and description and the
