@@ -167,6 +167,22 @@ def sync_plugin_code(profile_dir):
                 synced.append(target)
     for target_dir in targets:
         shutil.rmtree(target_dir / '__pycache__', ignore_errors=True)
+    # The gate scripts are `{repo}`-relative: the declaration says
+    # `python {repo}/scripts/goal_gates.py ...`, {repo} is the plugin root, and only three of the
+    # repo's scripts were ever installed. So every goal gate answered "does not name an existing
+    # script file" and the goal could not judge anything - it armed, it ticked, and its verdict was
+    # permanently `continue` with a configuration error nobody read.
+    gate_script = source / 'scripts' / 'goal_gates.py'
+    if gate_script.is_file():
+        for target_dir in targets:
+            local = target_dir / 'scripts'
+            local.mkdir(parents=True, exist_ok=True)
+            # The gate declares its own runner, so shipping the gate alone is not enough: the
+            # first run then failed with "can't open file .../scripts/sandboxed_gate.py". Every
+            # script the declaration can name is copied, not just the one that appeared first.
+            for name in ('goal_gates.py', 'sandboxed_gate.py', 'appcontainer_gate.py'):
+                if (source / 'scripts' / name).is_file():
+                    shutil.copy2(source / 'scripts' / name, local / name)
     # Fail loudly rather than run a different program: every copy must carry the same bytes as
     # the repository, normalised for line endings.
     def _norm(p):
