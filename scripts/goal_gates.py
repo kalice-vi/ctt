@@ -621,7 +621,60 @@ def gate_tiers(work: Path) -> tuple[bool, str]:
                      met[3], len(by_tier[3])))
 
 
-GATES = {"pages": gate_pages, "tier1": gate_tier1, "tiers": gate_tiers,
+def gate_prereg(work: Path) -> tuple[bool, str]:
+    """The bar was fixed before the run, and the run did not move it.
+
+    This is the gate that addresses the worst structural defect the loop found. Every other gate checks
+    that the record is well formed; none of them checked *what the record was graded against*. The
+    criteria set was written by the arm's own input reviewer, per run, so the Tier-1 bar was a different
+    bar every time and `met 3/3` in one round was not comparable with `met 0/2` in the next. Measured over
+    rounds 86 to 93: eight different tier decompositions of the same topic, and exactly one arm passed all
+    four gates in 24 runs - a run that happened to write itself an easy bar and then meet it.
+
+    The set now comes from `bench/preregistered/<topic>.json`, derived from the brief and frozen before the
+    run. The input reviewer may accept it, or amend it - but an amendment is a *recorded* amendment:
+    dropping or adding a Tier-1 criterion without a reason next to it fails here by name.
+    """
+    doc = _load(work / "preregistered.json")
+    if not doc:
+        return False, ("no pre-registered criteria set in this directory. The bar is fixed before the run "
+                       "(bench/preregistered/<topic>.json); a run without one is graded against whatever "
+                       "it wrote for itself.")
+    want = {str(c.get("id")): c for c in (doc.get("criteria") or []) if int(c.get("tier") or 1) == 1}
+    _walk, reviewers, _src = _records(work)
+    review = ((reviewers.get("input") or {}).get("criteria_review") or {})
+    accepted = {str(c.get("id")): c for c in _accepted(reviewers.get("input") or {})}
+    accepted_t1 = {cid: c for cid, c in accepted.items() if int(c.get("tier") or 1) == 1}
+    dropped = {str(d.get("id")): str(d.get("reason") or "") for d in (review.get("dropped") or [])
+               if isinstance(d, dict)}
+    added = {str(a.get("id")): str(a.get("reason") or "") for a in (review.get("added") or [])
+             if isinstance(a, dict)}
+
+    silent_drops = [cid for cid in want if cid not in accepted_t1 and not dropped.get(cid)]
+    silent_adds = [cid for cid in accepted_t1 if cid not in want and not added.get(cid)]
+    if silent_drops or silent_adds:
+        parts = []
+        if silent_drops:
+            parts.append("dropped without a reason: %s" % ", ".join(sorted(silent_drops)))
+        if silent_adds:
+            parts.append("added without a reason: %s" % ", ".join(sorted(silent_adds)))
+        return False, ("the run moved the Tier 1 bar it was graded against (%s). A Tier 1 criterion from "
+                       "the brief may be dropped or added only with a reason recorded beside it; otherwise "
+                       "every round is graded against a bar of its own choosing." % "; ".join(parts))
+
+    grades = {str(x.get("id")): str(x.get("verdict") or "").strip().lower()
+              for x in ((reviewers.get("output") or {}).get("grades") or []) if isinstance(x, dict)}
+    live = [cid for cid in want if cid not in dropped]
+    met = [cid for cid in live if grades.get(cid) == "met"]
+    if dropped:
+        return False, ("the brief's Tier 1 was amended in %d place(s) with reasons (%s). The bar holds "
+                       "fixed at %d of %d pre-registered criteria met; an amended bar is reported, not "
+                       "counted." % (len(dropped), ", ".join(sorted(dropped)), len(met), len(live)))
+    return True, ("all %d pre-registered Tier 1 criteria are present and graded: %d met. The bar was fixed "
+                  "before the run and did not move." % (len(live), len(met)))
+
+
+GATES = {"prereg": gate_prereg, "pages": gate_pages, "tier1": gate_tier1, "tiers": gate_tiers,
          "reviewers": gate_reviewers}
 
 

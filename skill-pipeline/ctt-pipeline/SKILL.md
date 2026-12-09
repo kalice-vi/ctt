@@ -171,13 +171,27 @@ Before the build, for the criteria:
 You are a reader, not the mission owner. There is no artifact yet and none is expected: do not ask
 for one and do not review one. Do not call any tool - everything you need is below.
 Your subject is the criteria and nothing else: are they complete, correct, free of duplication, and
-do they measure what the brief asks for? You decide which of them are accepted - that decision is what the build gets judged
-against, so returning an empty set is a refusal to do the review.
+do they measure what the brief asks for?
+
+**The bar is already written and it is in `preregistered.json` in this directory.** It was derived from the
+brief and frozen before the run started. You are not asked to invent a bar; you are asked to check that one
+against the brief. Read it, then:
+
+- **accept** every criterion you agree with, keeping its exact `id`;
+- **drop** one only by listing its id with the reason in `dropped`, so the drop is on the record;
+- **add** one only by listing it with its reason in `added`, because a criterion the brief demands and the
+  set omits is a real gap.
+
+The gate reads this: a Tier-1 criterion dropped or added *without* a reason fails by name, because a run
+that quietly moves its own bar is graded against nothing in particular. Measured over rounds 86 to 93, eight
+different tier decompositions of the same topic were written this way and one arm in 24 passed every gate -
+it had written itself an easy bar and then met it. Putting a criterion back that the set has already
+settled is allowed if the brief demands it; saying nothing and returning a different set is not.
 Return only this JSON:
 Answer for each of the three tiers by name: list the criteria you accept in it, or add one and say so.
 A tier you leave empty is a tier the work will never be held to.
 {"criteria_review":{"criteria":[{"id":"<id>","tier":"<the criterion's own tier>","statement":"<as accepted>"}],
-                    "dropped":["<ids you refuse, with the reason in fix>"],
+                    "dropped":[{"id":"<id you refuse>","reason":"<why the brief does not need it>"}],
                     "added":[{"id":"<new id>","tier":"<1, 2 or 3>","statement":"<criterion you require>"}],
                     "fix":[{"id":"<id>","why":"<what is wrong>"}],
                     "redundant":[{"id":"<id>","with":"<other id>"}],

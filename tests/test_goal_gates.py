@@ -528,3 +528,48 @@ def test_a_record_that_measured_itself_static_cannot_grade_motion_met(tmp_path):
     (w / "reviewers.json").write_text(json.dumps(record(3)), encoding="utf-8")
     rc, out = _gate("tier1", w)
     assert rc == 0, out
+
+
+def test_the_bar_is_fixed_before_the_run(tmp_path):
+    """The structural defect behind rounds 86-93: the arm wrote the bar it was then graded against, so eight
+    rounds of one topic produced eight different tier decompositions and one arm in 24 passed every gate."""
+    w = tmp_path / "p"
+    w.mkdir()
+    pre = {"topic": "pelican", "criteria": [
+        {"id": "p-anatomy", "tier": 1, "statement": "long bill with a pouch"},
+        {"id": "p-operating", "tier": 1, "statement": "the bird operates the bicycle"},
+        {"id": "p-coherence", "tier": 2, "statement": "shared timing"}]}
+    (w / "preregistered.json").write_text(json.dumps(pre), encoding="utf-8")
+
+    def record(criteria, dropped=None, added=None):
+        return {"input": {"delegation_id": "deleg_in", "criteria_review": {
+                    "criteria": criteria, "dropped": dropped or [], "added": added or []}},
+                "output": {"delegation_id": "deleg_out",
+                           "grades": [{"id": c["id"], "verdict": "met"} for c in criteria]}}
+
+    (w / "reviewers.json").write_text(json.dumps(record(pre["criteria"])), encoding="utf-8")
+    rc, out = _gate("prereg", w)
+    assert rc == 0, out
+
+    # dropping the hardest Tier 1 criterion to grade against a bar of its own
+    kept = [c for c in pre["criteria"] if c["id"] != "p-operating"]
+    (w / "reviewers.json").write_text(json.dumps(record(kept)), encoding="utf-8")
+    rc, out = _gate("prereg", w)
+    assert rc != 0 and "p-operating" in out, out
+
+    # dropping it with a reason is reported, not counted
+    (w / "reviewers.json").write_text(json.dumps(record(
+        kept, dropped=[{"id": "p-operating", "reason": "the bird is shown stationary"}])), encoding="utf-8")
+    rc, out = _gate("prereg", w)
+    assert rc != 0 and "amended" in out, out
+
+    # an extra Tier 1 criterion of its own
+    (w / "reviewers.json").write_text(json.dumps(record(
+        pre["criteria"] + [{"id": "p-easy", "tier": 1, "statement": "it is a picture"}])), encoding="utf-8")
+    rc, out = _gate("prereg", w)
+    assert rc != 0 and "p-easy" in out, out
+
+    # and a run with no pre-registered bar at all
+    (w / "preregistered.json").unlink()
+    rc, out = _gate("prereg", w)
+    assert rc != 0 and "no pre-registered criteria" in out, out

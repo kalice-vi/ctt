@@ -44,7 +44,7 @@ def test_entering_a_mission_arms_the_goal(registry):
     goal = arm["payload"]["plan"]["internal_goal"]
     assert goal["armed"] is True
     assert goal["declaration"] == "ctt-goal.md"
-    assert goal["gates"] == ["pages", "tier1", "tiers", "reviewers"]
+    assert goal["gates"] == ["pages", "tier1", "tiers", "reviewers", "prereg"]
 
 
 def test_the_gates_come_from_the_declaration_not_from_code(registry):

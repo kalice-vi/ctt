@@ -21,6 +21,7 @@ A judge can only answer that if the evidence is on disk, which is why the gates 
 - tier1: python {repo}/scripts/goal_gates.py tier1 {work}
 - tiers: python {repo}/scripts/goal_gates.py tiers {work}
 - reviewers: python {repo}/scripts/goal_gates.py reviewers {work}
+- prereg: python {repo}/scripts/goal_gates.py prereg {work}
 ```
 
 Order matters and is deliberate: `pages` before `tier1` before `tiers` before `reviewers`. A run that has not read

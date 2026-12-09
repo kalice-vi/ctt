@@ -1,0 +1,60 @@
+{
+  "topic": "pelican",
+  "brief_sha256": "a2711ba76ac4",
+  "criteria": [
+    {
+      "id": "p-self-contained",
+      "tier": 1,
+      "statement": "A single self-contained pelican.svg of genuine vector shapes: no image tags, no base64 bitmaps, no traced raster, no external fonts, scripts or network requests; it parses and renders offline.",
+      "source": "brief: Genuine vector shapes only - no <image> tags, no base64 bitmaps, no traced raster, no external fonts, scripts or network requests"
+    },
+    {
+      "id": "p-anatomy",
+      "tier": 1,
+      "statement": "Recognisable pelican anatomy: a long bill with a pouch, webbed feet and a stout body.",
+      "source": "brief: recognisable pelican anatomy (long bill with pouch, webbed feet, stout body)"
+    },
+    {
+      "id": "p-bicycle",
+      "tier": 1,
+      "statement": "A recognisable bicycle: two wheels, a frame, pedals and handlebars.",
+      "source": "brief: a recognisable bicycle (two wheels, frame, pedals, handlebars)"
+    },
+    {
+      "id": "p-operating",
+      "tier": 1,
+      "statement": "The bird is actually operating the bicycle, not merely placed beside it.",
+      "source": "brief: that the bird is actually operating, not merely placed beside"
+    },
+    {
+      "id": "p-pedalling",
+      "tier": 1,
+      "statement": "At minimum the wheels and pedals turn in a way that reads as pedalling, and the animation is genuine in-file SMIL or CSS rather than a still image named as animated.",
+      "source": "brief: Add motion that suits the subject - at minimum the wheels and pedals turning in a way that reads as pedalling"
+    },
+    {
+      "id": "p-driver-moves",
+      "tier": 1,
+      "statement": "The limbs that drive the pedals move with them: a reader can see effort passing from the bird into the bicycle.",
+      "source": "brief: that the bird is actually operating, not merely placed beside"
+    },
+    {
+      "id": "p-coherence",
+      "tier": 2,
+      "statement": "Parts that should move together share timing, and static parts do not drift.",
+      "source": "brief: Keep the motion coherent: parts that should move together must share timing, and static parts must not drift"
+    },
+    {
+      "id": "p-art-direction",
+      "tier": 2,
+      "statement": "Deliberate colour, weight and composition rather than default black strokes.",
+      "source": "brief: Use a coherent art direction with deliberate colour, weight and composition rather than default black strokes"
+    },
+    {
+      "id": "p-reads-immediately",
+      "tier": 3,
+      "statement": "It reads immediately at delivered size as a pelican on a bicycle, with no required detail that has to be guessed.",
+      "source": "brief: The illustration should read immediately as a pelican on a bicycle"
+    }
+  ]
+}

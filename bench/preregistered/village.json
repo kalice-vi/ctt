@@ -1,0 +1,48 @@
+{
+  "topic": "village",
+  "brief_sha256": "1353",
+  "criteria": [
+    {
+      "id": "v-self-contained",
+      "tier": 1,
+      "statement": "A single self-contained village.svg of genuine vector shapes in the directory: it parses, and renders offline with no external images, fonts, scripts or network requests.",
+      "source": "brief: SVG must be genuine vector shapes, parse and render offline, without external images/fonts/scripts/network dependencies"
+    },
+    {
+      "id": "v-required-places",
+      "tier": 1,
+      "statement": "Entrance/exit paths, a central gathering point, an inn, a smithy, a healer/herbalist, a merchant stall, a starter quest landmark and a natural boundary/terrain are all present and distinguishable to a player.",
+      "source": "brief: Show clearly distinguishable entrance/exit paths, a central gathering point, inn, smithy, healer/herbalist, merchant stall, starter quest landmark, and natural boundary/terrain"
+    },
+    {
+      "id": "v-navigable",
+      "tier": 1,
+      "statement": "A route is traceable from an entrance through the central gathering point to an exit, the entrances are accessible, and no path ends nowhere.",
+      "source": "brief: Convey navigable paths and accessible entrances"
+    },
+    {
+      "id": "v-legend",
+      "tier": 1,
+      "statement": "A small integrated legend or labels let a player locate the key places, without burying the map in typography.",
+      "source": "brief: Include a small integrated legend or labels so a player can locate the key places, but do not bury the map in typography"
+    },
+    {
+      "id": "v-playfield",
+      "tier": 2,
+      "statement": "It reads as an explorable playfield for a game rather than a logo or a prose infographic.",
+      "source": "brief: It should read as an explorable playfield rather than a logo or prose infographic"
+    },
+    {
+      "id": "v-art-direction",
+      "tier": 2,
+      "statement": "Depth and layers, lighting, textures and decorative detail carry one coherent art direction.",
+      "source": "brief: use depth/layers, lighting, textures and decorative details in a coherent art direction"
+    },
+    {
+      "id": "v-worldbuilding",
+      "tier": 3,
+      "statement": "Distinctive original world-building and a polished composition: the place reads as somewhere specific.",
+      "source": "brief: Distinctive original world-building and polished composition matter"
+    }
+  ]
+}

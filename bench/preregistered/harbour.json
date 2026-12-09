@@ -1,0 +1,72 @@
+{
+  "topic": "harbour",
+  "brief_sha256": "78b6df746f96",
+  "criteria": [
+    {
+      "id": "h-self-contained",
+      "tier": 1,
+      "statement": "A single self-contained harbour.svg using SVG-native animation only (animate/animateTransform/animateMotion/set or CSS in a style element), with no JavaScript and no external anything; it parses and renders offline.",
+      "source": "brief: Use SVG-native animation only ... No JavaScript, no external anything"
+    },
+    {
+      "id": "h-required-content",
+      "tier": 1,
+      "statement": "The harbour and at least two moored boats, a stone quay with cargo, a lighthouse, a market square with stalls, an inn, a smithy or workshop, a chapel or shrine, a residential slope, and a road leaving at the top edge are all clearly distinguishable.",
+      "source": "brief: Show, clearly distinguishable to a player: the harbour and at least two moored boats, a stone quay with cargo, a lighthouse, a market square with stalls, an inn, a smithy or workshop, a chapel or shrine, a residential slope rising away from the water, and a road leaving the town at the top edge"
+    },
+    {
+      "id": "h-route",
+      "tier": 1,
+      "statement": "A route is traceable from the road at the top edge down through the square to the quay, and the entrances are approachable.",
+      "source": "brief: a player should be able to trace a route from the road at the top edge down through the square to the quay"
+    },
+    {
+      "id": "h-four-animations",
+      "tier": 1,
+      "statement": "At least four distinct purposeful animations are identifiable without a caption: water that moves; a boat that visibly rocks or drifts with its mooring line staying attached; something marking the passage of time; and a small sign of habitation repeating on a loop.",
+      "source": "brief: At least four distinct, purposeful animations that a viewer can identify without a caption"
+    },
+    {
+      "id": "h-alive-on-loop",
+      "tier": 1,
+      "statement": "A viewer who opens the file and does nothing sees a town that is visibly alive on a loop.",
+      "source": "brief: The map must be animated, not decorated with movement"
+    },
+    {
+      "id": "h-reduced-motion",
+      "tier": 1,
+      "statement": "A reduced-motion state keeps the art readable while stopping the motion.",
+      "source": "brief: Respect prefers-reduced-motion by providing a reduced-motion state that keeps the art readable while stopping the motion"
+    },
+    {
+      "id": "h-loop-seamless",
+      "tier": 2,
+      "statement": "Every animation loops seamlessly - first and last frame match - and the periods differ so the scene never pulses in unison.",
+      "source": "brief: Every animation must loop seamlessly ... Periods should differ between animations"
+    },
+    {
+      "id": "h-restraint",
+      "tier": 2,
+      "statement": "Motion does not translate the whole map, nothing swings across the labels, and nothing moves that the story does not need.",
+      "source": "brief: Motion must not translate the whole map ... nothing may swing across the labels"
+    },
+    {
+      "id": "h-art-direction",
+      "tier": 2,
+      "statement": "A defined palette, depth through layered silhouettes and atmospheric perspective, a stated light source and direction, and surface texture make the town read as one place.",
+      "source": "brief: Commit to one coherent direction for dusk on the water"
+    },
+    {
+      "id": "h-labels-legible",
+      "tier": 2,
+      "statement": "Labels or a small legend are legible at full size and at reduced size, integrated into the scene rather than floating over it.",
+      "source": "brief: Labels or a small legend must be legible at full size and at reduced size, integrated into the scene"
+    },
+    {
+      "id": "h-original",
+      "tier": 3,
+      "statement": "The world-building is original - not reused artwork or web assets - and the town reads as a specific place with a story.",
+      "source": "brief: Do not reuse existing artwork or web assets; the world-building must be original"
+    }
+  ]
+}

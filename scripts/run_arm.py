@@ -237,6 +237,17 @@ def main():
         shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy2(brief, work / 'BRIEF.md')
+    # The bar. A run that writes its own criteria is graded against a bar of its own choosing, and with
+    # one sample per cell there is no way to tell an easy bar from good work - which is why one arm in 24
+    # passed every gate. The pre-registered set is frozen in the repo and copied in, so the run is handed
+    # the bar rather than asked for it, and `prereg` refuses a run that moved it without a reason.
+    prereg_src = Path(__file__).resolve().parents[1] / 'bench' / 'preregistered' / ('%s.json' % topic)
+    prereg_sha = ''
+    if prereg_src.is_file():
+        shutil.copy2(prereg_src, work / 'preregistered.json')
+        prereg_sha = hashlib.sha256((work / 'preregistered.json').read_bytes()).hexdigest()
+    else:
+        print('  warning: no pre-registered criteria for %s, so `prereg` will refuse this run' % topic)
     # The request is a control, not a scratch file, and this is where it stops being one. An arm that
     # rewrites its own BRIEF.md is being graded against a paper it wrote - three arms did exactly that
     # across rounds 83 and 84 before anyone noticed, because nothing compared the file it was handed
@@ -249,7 +260,10 @@ def main():
     catalog, catalog_source = catalog_mode(profile_dir)
     catalog_sha = sync_catalog(profile_dir, catalog)
     plugin_source_sha = sync_plugin_code(profile_dir)
-    skill_sha = sync_skill(profile_dir) if treatment == 'cttskill' else ''
+    # The `skill` comparator carries `task-pipeline`, not `ctt-pipeline`, and nothing synced or
+    # hashed it: its skill_sha256 stayed empty, the manifest skips comparison on an empty digest, and
+    # two runs of the same arm could silently use different skill text. An auditor called this high.
+    skill_sha = sync_skill(profile_dir) if treatment in ('cttskill', 'skill') else ''
     version = plugin_version(profile_dir)
     # The repository state as it was when the code was copied, not after the run. Freezing the
     # manifest before this existed is why every manifest arm entry recorded `repo_commit: null` while
@@ -267,6 +281,7 @@ def main():
         'brief': str(brief), 'brief_sha256': sha256(brief),
         'work': str(work),
         'skill_sha256': skill_sha,
+        'preregistered_sha256': prereg_sha,
         'repo_commit': repo_state['repo_commit'],
         'repo_dirty': repo_state['repo_dirty'],
         'repo_dirty_paths': repo_state['repo_dirty_paths'],
@@ -507,6 +522,44 @@ MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
 TREATMENT_KEYS = ('skill_sha256', 'plugin_source_sha256')
 
 
+def _atomic_write_json(path, payload) -> None:
+    """Write a shared file so a concurrent reader never sees half of it.
+
+    Read by an independent auditor: every treatment arm writes the same round MANIFEST.json, the arms
+    use different profile locks, and nothing serialised the write. Two arms finishing together could
+    lose each other's entry or leave a truncated file, and the manifest is what says which conditions
+    the round compared - so a corrupted one silently misreports the experiment.
+    """
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(payload, indent=1), encoding='utf-8')
+    os.replace(tmp, path)
+
+
+def _manifest_lock(path):
+    """An exclusive lock over the manifest itself, not over one profile's arm slot."""
+    import msvcrt
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_suffix('.lock')
+    handle = open(lock, 'a+')
+    for _ in range(600):
+        try:
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            return handle
+        except OSError:
+            time.sleep(0.05)
+    handle.close()
+    raise SystemExit('could not lock %s; another arm is writing the manifest' % lock)
+
+
+def _manifest_unlock(handle) -> None:
+    import msvcrt
+    try:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    finally:
+        handle.close()
+
+
 def freeze_or_check_manifest(path, plan):
     """Freeze the conditions of a round per topic, and refuse any arm that differs.
 
@@ -528,12 +581,20 @@ def freeze_or_check_manifest(path, plan):
     entry = {k: plan.get(k) for k in ("arm", "repo_commit", "treatment", "plugin_source_sha256",
                                       "skill_sha256")}
 
+    _lock = _manifest_lock(path)
+    try:
+        return _freeze_locked(path, plan, topic, want, entry)
+    finally:
+        _manifest_unlock(_lock)
+
+
+def _freeze_locked(path, plan, topic, want, entry):
     if not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
         have = dict(want)
         have["topic"] = topic
         have["arms"] = [entry]
-        path.write_text(json.dumps({topic: have}, indent=2, sort_keys=True), encoding="utf-8")
+        _atomic_write_json(path, {topic: have})
         return want
 
     doc = json.loads(path.read_text(encoding="utf-8"))
