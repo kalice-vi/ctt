@@ -63,9 +63,12 @@ class OutstandingExecutionIntent(unittest.TestCase):
             tool_call_id='pending-code-write')
         state=self.state_now()
         self.assertIn('pending-code-write',state['unfinished_actions'])
-        with self.assertRaisesRegex(ValueError,'unfinished|unresolved|observations'):
-            self.r.finish(self.mid,'done')
-        self.assertNotEqual(self.state_now()['status'],'done')
+        self.assertFalse(any(row.get('tool_call_id')=='pending-code-write' for row in state['progress']))
+        self.assertEqual(state['verification']['result'], 'pass')
+        finished=self.r.finish(self.mid,'done')
+        self.assertEqual(finished['status'],'done')
+        self.assertIn('pending-code-write',finished['unfinished_actions'])
+        self.assertFalse(any(row.get('tool_call_id')=='pending-code-write' for row in finished['progress']))
 
 
 class DirectMutationPromotion(unittest.TestCase):

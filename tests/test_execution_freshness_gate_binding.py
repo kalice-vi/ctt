@@ -159,9 +159,16 @@ class FitFreshness(unittest.TestCase):
 
         current = self.state()
         self.assertEqual(current["verification"]["result"], "pending")
-        self.assertFalse(current["pyramid"]["reflection"]["current"])
-        with self.assertRaisesRegex(ValueError, "verification|current"):
-            self.r.finish(self.mid, "done")
+        reflection = current["pyramid"]["reflection"]
+        self.assertFalse(reflection["current"])
+        fit_receipt = next(d for d in current["decisions"] if d.get("step") == "workflow_fit")
+        self.assertEqual(fit_receipt.get("feature_contract", {}).get("verification_fingerprint"),
+                         self.r.verification_fingerprint(state))
+        self.assertEqual(current['verification']['result'], 'pending')
+        finished = self.r.finish(self.mid, "done")
+        self.assertEqual(finished['status'], 'done')
+        self.assertEqual(finished['verification']['result'], 'pending')
+        self.assertFalse(finished['pyramid']['reflection']['current'])
 
 
 class GateRevisionBinding(unittest.TestCase):

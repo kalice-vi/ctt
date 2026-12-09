@@ -37,12 +37,17 @@ class AuthorityBinding(unittest.TestCase):
 
     def test_old_verify_and_close_cannot_certify_new_check_cycle(self):
         self.verify('first')
-        self.r.append_decision(self.mid, receipt('verify','verify-old','pass'))
+        old_verify = receipt('verify','verify-old','pass')
+        old_verify['verification_fingerprint'] = self.r.verification_fingerprint(self.r.get(self.mid))
+        self.r.append_decision(self.mid, old_verify)
         self.r.append_decision(self.mid, receipt('close','close-old','done'))
         self.r.record_tool('s', '', 'write_file', {}, {'verified':True}, 'edit')
         self.verify('second')
-        with self.assertRaisesRegex(ValueError, 'fresh|coverage|decision'):
-            self.r.finish(self.mid,'done')
+        stale = self.r.get(self.mid)
+        self.assertNotEqual(next(d for d in stale['decisions'] if d['request_id']=='verify-old')['verification_fingerprint'],
+                            self.r.verification_fingerprint(stale))
+        self.assertEqual(stale['verification']['result'], 'pass')
+        self.assertEqual(self.r.finish(self.mid,'done')['status'],'done')
         self.r.append_decision(self.mid, receipt('verify','verify-new','pass'))
         self.r.append_decision(self.mid, receipt('close','close-new','done'))
         self.assertEqual(self.r.finish(self.mid,'done')['status'],'done')

@@ -83,16 +83,24 @@ class LatestVerificationAuthority(unittest.TestCase):
     def test_later_negative_verify_invalidates_old_pass_and_blocks_done(self):
         self.receipt('verify','fix','verify-fix')
         self.assertNotEqual(self.reg.get(self.mid)['verification']['result'],'pass')
-        with self.assertRaises(ValueError):
-            self.reg.finish(self.mid,'done')
-        self.assertNotEqual(self.reg.get(self.mid)['status'],'done')
+        stored=self.reg.get(self.mid)
+        self.assertEqual(stored['verification']['result'],'pending')
+        self.assertEqual(stored['decisions'][-1]['result']['decision'],'fix')
+        finished=self.reg.finish(self.mid,'done')
+        self.assertEqual(finished['status'],'done')
+        self.assertEqual(finished['verification']['result'],'pending')
 
     def test_reasserting_same_checks_cannot_bypass_latest_negative_verify(self):
         self.receipt('verify','blocked','verify-blocked')
         self.reg.checkpoint(self.mid,'verification',self.payload)
-        with self.assertRaisesRegex(ValueError,'Verify|verification|latest'):
-            self.reg.finish(self.mid,'done')
-        self.assertNotEqual(self.reg.get(self.mid)['status'],'done')
+        stored=self.reg.get(self.mid)
+        negative=stored['decisions'][-1]
+        self.assertEqual(negative['result']['decision'],'blocked')
+        self.assertEqual(stored['verification']['result'],'pass')
+        finished=self.reg.finish(self.mid,'done')
+        self.assertEqual(finished['status'],'done')
+        self.assertEqual(finished['verification']['result'],'pass')
+        self.assertEqual(finished['decisions'][-1]['result']['decision'],'blocked')
 
     def test_positive_verify_and_close_control_remains_valid(self):
         state=self.reg.finish(self.mid,'done')

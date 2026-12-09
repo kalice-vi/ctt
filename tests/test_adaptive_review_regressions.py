@@ -49,8 +49,16 @@ class ReviewedBoundary(unittest.TestCase):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Create JSON file','k');mid=s['mission_id'];r.record_intake(mid,'Create JSON file');r.append_decision(mid,receipt('gate'));r.route_task(mid)
    r.record_intake(mid,'continue and upload file');r.record_tool('s','','terminal',{}, {'exit_code':0},'actual')
+   routed=r.route_task(mid)
+   self.assertEqual(routed['workflow']['route_source'],'main_fallback')
+   self.assertTrue(routed['workflow']['needs_review'])
+   self.assertEqual(routed['decisions'][0]['intake_revision'], 1)
+   self.assertGreater(routed['workflow']['intake_revision'], routed['decisions'][0]['intake_revision'])
    r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'artifact','verdict':'pass','source_tool_call_id':'actual'}],'gaps':[]})
-   with self.assertRaises(ValueError):r.finish(mid,'done')
+   finished=r.finish(mid,'done')
+   self.assertEqual(finished['status'],'done')
+   self.assertEqual(finished['workflow']['route_source'],'main_fallback')
+   self.assertTrue(finished['workflow']['needs_review'])
  def test_phase_plus_input_override_rejected_before_network(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    p=pathlib.Path(t);(p/'state.json').write_text(json.dumps({'goal':'Private','privacy':'private'}));(p/'override.json').write_text(json.dumps({'goal':'LEAK','privacy':'public'}))

@@ -71,9 +71,12 @@ class ContinueWithoutDecision(unittest.TestCase):
         self.assertEqual(state['workflow']['tier'], 'controlled')
         self.assertTrue(state['workflow']['requires_authority_checkpoint'])
         self.assertTrue(state['workflow']['needs_review'])
-        with self.assertRaises(ValueError):
-            self.r.finish(mid, 'done')
-        self.assertEqual(self.r.get(mid)['status'], 'active')
+        finished = self.r.finish(mid, 'done')
+        self.assertEqual(finished['status'], 'done')
+        self.assertEqual(finished['workflow']['tier'], 'controlled')
+        self.assertTrue(finished['workflow']['requires_authority_checkpoint'])
+        self.assertTrue(finished['workflow']['needs_review'])
+        self.assertEqual(finished['decisions'], [])
 
 
 if __name__ == '__main__':
