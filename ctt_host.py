@@ -594,8 +594,9 @@ def register(ctx):
             log = root()/'self_start.log'
             log.parent.mkdir(parents=True, exist_ok=True)
             with log.open('a', encoding='utf-8') as fh:
-                fh.write('[%s] %s %s\n' % (
+                fh.write('[%s] pid=%s %s %s\n' % (
                     datetime.datetime.now().isoformat(timespec='seconds'),
+                    __import__('os').getpid(),
                     (state or {}).get('mission_id', '?'), msg))
         except Exception:
             pass
