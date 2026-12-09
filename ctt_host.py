@@ -780,6 +780,19 @@ def register(ctx):
                 registry().checkpoint(state['mission_id'],'tool_intent',{'tool_call_id':tool_call_id,'tool_name':tool_name},'intent:'+str(tool_call_id))
         return None
     def post(session_id=None,task_id=None,tool_name=None,args=None,result=None,tool_call_id=None,**kw):
+        # Arm before the early returns, and independently of `record_tool`'s result. Measured: the
+        # benchmark runs `hermes -z` (oneshot), where `pre_llm_call` never fires - an unconditional
+        # first-line trace produced zero lines across a 240 s arm while tools ran normally. The
+        # mission is then created by CTT's own tools, which `post` deliberately ignores - so the
+        # one hook that does fire during setup skipped exactly the calls that create the mission.
+        # The check is a recorded field, so this is idempotent and costs one state read.
+        try:
+            arm_me=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if (isinstance(arm_me,dict) and not (arm_me.get('delegate_reader') or {}).get('reader')
+                    and not (arm_me.get('plan') or {}).get('internal_goal')):
+                _arm_goal(arm_me)
+        except Exception as arm_exc:
+            _log_gate_line('%s arm from post failed: %r' % (str(session_id), arm_exc))
         if str(session_id) in suppressed or not tool_name or tool_name in ('ctt_task','ctt_context','ctt_workflow'):return
         state=registry().record_tool(session_id or '',task_id or '',tool_name,args or {},result,tool_call_id or '')
         # The cursor moves here, not in the result transformer. This is the hook that has

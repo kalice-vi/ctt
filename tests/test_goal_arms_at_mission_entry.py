@@ -156,6 +156,72 @@ def test_arming_happens_once_not_on_every_turn():
         tmp.cleanup()
 
 
+def test_a_tool_call_arms_the_goal_when_pre_never_ran():
+    """The benchmark runs `hermes -z`, where `pre_llm_call` never fires - measured, 0 trace lines
+    over a 240 s arm. The mission is therefore created by the first tool call, and a goal armed
+    only in `pre` does not exist at all. Tool hooks do fire, so arming happens there too."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            # In a oneshot arm the mission is created by CTT's own first tool call - the service
+            # calls ensure() - so stand that up the same way here, then let an ordinary tool call
+            # do the arming.
+            registry = ctt_host.registry()
+            created = registry.ensure('s', 'draw a pelican on a bicycle', 'k-tool')
+            assert created, 'no mission to arm'
+            ctx.hooks['post_tool_call'](session_id='s', task_id='host-s', tool_name='terminal',
+                                        args={'command': 'echo hi'},
+                                        result={'output': 'hi', 'exit_code': 0},
+                                        tool_call_id='call-1')
+            state = ctt_host.registry().resolve(session_id='s')
+            assert state, 'the tool call did not create a mission'
+            goal = (ctt_host.registry().get(state['mission_id']).get('plan')
+                    or {}).get('internal_goal') or {}
+            assert goal.get('armed') is True, 'a tool call did not arm the goal'
+            assert 'goal_armed' in [e['kind']
+                                    for e in ctt_host.registry().journal(state['mission_id'])]
+    finally:
+        tmp.cleanup()
+
+
+def test_a_reader_session_does_not_arm_a_goal():
+    """A delegated reader answers a question; a goal that nudges it toward a walk of its own is
+    the failure the reader boundary exists to prevent."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            registry = ctt_host.registry()
+            state = registry.ensure('r', 'review the plan', 'reader-1')
+            registry.checkpoint(state['mission_id'], 'delegate_reader',
+                                {'reader': True, 'parent_session_id': 'p'},
+                                event_key='delegate-reader-v1')
+            ctx.hooks['post_tool_call'](session_id='r', task_id=None, tool_name='read_file',
+                                        args={'path': 'x'}, result={'content': 'y'},
+                                        tool_call_id='call-r')
+            goal = (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal')
+            assert not goal, 'a delegated reader was armed a goal of its own'
+    finally:
+        tmp.cleanup()
+
+
 def test_the_plugin_does_not_register_a_hermes_goal():
     """The boundary the user drew: mirror the mechanism, do not use Hermes's goal directly."""
     source = (REPO / "ctt_host.py").read_text(encoding="utf-8") + \
