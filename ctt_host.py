@@ -327,6 +327,24 @@ def _records_judge(prog):
     return judge
 
 
+def _log_gate_line(msg):
+    """Append one line where the gate trace lives, from module-level code.
+
+    `_trace` is a closure inside register(), so `_arm_goal` cannot reach it - which is why an
+    arming failure left no trace at all while the docstring promised it was "not swallowed". A
+    live round showed 0 goal events across 566 missions and nothing on disk to say why; the module
+    that fails to arm now says so here, in the same file a reader already checks.
+    """
+    try:
+        import datetime
+        log = root() / 'self_start.log'
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open('a', encoding='utf-8') as fh:
+            fh.write('[%s] %s\n' % (datetime.datetime.now().isoformat(timespec='seconds'), msg))
+    except Exception:  # a trace that raises would hide the failure it exists to report
+        pass
+
+
 def _arm_goal(state):
     """Activate the internal goal when a mission enters.
 
@@ -337,6 +355,7 @@ def _arm_goal(state):
     A failure to arm is recorded on the mission, not swallowed - a mission that runs with no goal
     and no trace of one is the state this whole mechanism exists to remove.
     """
+    mid = str((state or {}).get('mission_id') or '?')
     try:
         declaration = Path(__file__).resolve().parent / 'ctt-goal.md'
         armed = load_hot('ctt_goal').arm(
@@ -344,16 +363,21 @@ def _arm_goal(state):
             work=str(root() / 'missions' / str(state['mission_id'])),
             criteria=list((state.get('plan') or {}).get('criteria') or []),
             declaration=str(declaration))
+        _log_gate_line('%s goal_armed gates=%s declaration=%s' % (
+            mid, ','.join(g.name for g in armed.state.gates), declaration.name))
         return registry().checkpoint(state['mission_id'], 'goal_armed', {'plan': {'internal_goal': {
             'armed': True,
             'declaration': declaration.name,
             'gates': [g.name for g in armed.state.gates],
             'max_consecutive_failures': armed.state.max_consecutive_failures}}})
     except Exception as exc:  # noqa: BLE001 - the mission must continue; the failure must be visible
+        _log_gate_line('%s goal_arm FAILED %s: %s' % (mid, type(exc).__name__, exc))
         try:
             return registry().checkpoint(state['mission_id'], 'goal_arm_failed', {'plan': {
                 'internal_goal': {'armed': False, 'error': '%s: %s' % (type(exc).__name__, exc)}}})
-        except Exception:      # a registry that cannot record is already broken elsewhere
+        except Exception as nested:      # a registry that cannot record is already broken elsewhere
+            _log_gate_line('%s goal_arm failure NOT recorded %s: %s' % (
+                mid, type(nested).__name__, nested))
             return state
 
 

@@ -1476,6 +1476,21 @@ class Registry:
                 state["next_action"] = str(payload["next_action"])
             return state
 
+        if kind in ("goal_armed", "goal_arm_failed"):
+            # Whether the internal goal is running is mission state, not a journal footnote. The
+            # payload arrives under `plan`, and only `state_update` used to be allowed to write
+            # there - so the event landed and a reader of the state saw nothing, which is how a
+            # round was spent reading `internal_goal: null` as "the goal never armed" when the
+            # journal said otherwise. Both readers now agree.
+            goal_meta = (payload.get("plan") or {}).get("internal_goal")
+            if isinstance(goal_meta, dict):
+                plan = state.get("plan")
+                if not isinstance(plan, dict):
+                    plan = {}
+                    state["plan"] = plan
+                plan["internal_goal"] = dict(goal_meta)
+            return state
+
         if kind == "goal_state":
             # The goal's lifecycle, projected so it survives the process that holds it. Without this
             # the goal lived in a module dict: a restart reset the turn budget and erased `paused`,
