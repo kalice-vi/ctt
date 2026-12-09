@@ -369,6 +369,18 @@ def main():
     env['CTT_BENCH_PROFILE'] = profile
     # A bench arm must not inherit an interactive approval expectation.
     env.pop('HERMES_YOLO_MODE', None)
+    # Nor a session. Measured: the arm inherited HERMES_SESSION_ID, HERMES_AGENT and
+    # HERMES_SUPERVISED_CHILD from the gateway that launched it, attached itself to that session,
+    # and ran inside the gateway process - where `ctt_host.py` is whatever was on disk when the
+    # gateway started (pid 20500, 2026-12-07) and is never re-executed. Every host-side fix since
+    # then was silently untested, and the arm's argv was `gateway run` rather than its own command
+    # line. An isolated run needs an isolated environment, not just a different HERMES_HOME.
+    for _inherited in ('HERMES_SESSION_ID', 'HERMES_SESSION_CHAT_ID', 'HERMES_SESSION_PLATFORM',
+                       'HERMES_SESSION_USER_ID', 'HERMES_SESSION_USER_ID_ALT',
+                       'HERMES_SESSION_ACTOR_NAME', 'HERMES_SESSION_USER_NAME',
+                       'HERMES_UI_SESSION_ID', 'HERMES_AGENT', 'HERMES_SUPERVISED_CHILD',
+                       'HERMES_TUI_GATEWAY_URL', 'HERMES_CRON_SESSION', 'HERMES_EXEC_ASK'):
+        env.pop(_inherited, None)
 
     prompt = (work / 'BRIEF.md').read_text(encoding='utf-8')
     if treatment == 'goal':
