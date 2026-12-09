@@ -34,19 +34,28 @@ directory, and the completion gate reads them. Write them as you go, not at the 
 
 ```json
 {"read": [
-  {"page": "authority",  "tool_call_ids": ["call_a1b2c3"]},
-  {"page": "policy",     "tool_call_ids": ["call_d4e5f6"]}
+  {"page": "authority", "content_sha256": "<sha256 of references/01-authority.md>"},
+  {"page": "policy",    "content_sha256": "<sha256 of references/02-policy.md>"}
 ]}
 ```
 
-The `tool_call_id` is not decoration and the gate does not take your word for the page. Measured on a
-real run: an arm wrote all eleven page names and no ids, and the gate answered
-`11 transitions carry no tool_call_id`. So when you read a guide with `read_file`, take that call's id
-and put it in the entry. An entry that carries no id does not count as read, and eleven of them count
-as zero.
+Each entry carries **evidence that the guide was in hand**, and there are two acceptable kinds:
 
-If your tool results do not show you a call id, say so in `NOTES.md` and record the page with an empty
-list - an honest gap is readable, a fabricated id is not.
+- `tool_call_ids`: the id of the call that read it - but only if your tool results actually show you
+  one. Measured on a real run: an arm wrote eleven page names and no ids and said why - "tool output
+  does not provide the required read-call IDs". It was right; the ids never reached it. Do not invent
+  one.
+- `content_sha256`: the sha256 of the guide file you read. You can always get this - it is the file
+  you are reading, and one shell call hashes all of them at once:
+
+  ```sh
+  sha256sum references/*.md
+  ```
+
+  The gate hashes the shipped guide itself and compares, so a digest proves you had the content, and a
+  wrong one is caught. This is the evidence to prefer when your tool output carries no call ids.
+
+An entry with neither is a page you named, not a page you read, and eleven of them count as zero.
 
 **`reviewers.json`** - the two reviews, with the delegation that produced each:
 
@@ -111,8 +120,9 @@ smaller record; it is an artifact graded by nobody but its builder.
 
 Read them back and answer these four, out loud in `NOTES.md`:
 
-1. Does every entry in `walk.json.read` carry at least one `tool_call_id`? An entry with an empty list
-   is a page you named, not a page you read.
+1. Does every entry in `walk.json.read` carry a `content_sha256` (or a `tool_call_id` if your tool
+   output genuinely showed you one)? An entry with neither is a page you named, not a page you read,
+   and this is the one the arms get wrong most often.
 2. Does `reviewers.json.input.criteria_review` list the criteria that were accepted? An empty review is
    the same as no review: measured on two of three topics, an arm spawned the criteria reviewer and
    recorded nothing it said.

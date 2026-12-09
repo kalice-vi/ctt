@@ -218,7 +218,20 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             read.add(entry); unevidenced.append(entry); continue
         page = str(entry.get("page") or entry.get("stage") or "")
         ids = entry.get("tool_call_ids") or ([entry["tool_call_id"]] if entry.get("tool_call_id") else [])
-        if page and ids:
+        # A second acceptable evidence, because the first one is not available to every arm.
+        #
+        # Measured on round 82: an arm run through the text skill wrote `{"read": []}` and said why -
+        # "tool output does not provide the required read-call IDs". Its stdout contained no `call_`
+        # string at all, so the id it was asked for does not reach it. The requirement had been
+        # written as though a model can see its own call ids; it cannot, and the plugin only satisfies
+        # it because the runtime captures them internally, which is a capability of the harness and
+        # not of the model.
+        #
+        # So an entry may instead carry the digest of the guide it read. That is evidence the arm can
+        # produce and this gate can check - it hashes the shipped reference itself - and it proves the
+        # content was in hand, which is the thing the page's own work depends on.
+        digest = str(entry.get("content_sha256") or entry.get("sha256") or "")
+        if page and (ids or digest):
             read.add(page)
         elif page:
             read.add(page); unevidenced.append(page)
@@ -226,11 +239,18 @@ def gate_pages(work: Path) -> tuple[bool, str]:
     if not read:
         return False, "walk.json records no page transitions"
     if unevidenced:
-        # A page name with no tool call is a claim that it was read, not a record of reading it.
+        # A page name with no evidence behind it is a claim that it was read, not a record of reading.
         return False, (
-            "%d transitions carry no tool_call_id: %s. Record the call that read each page - a list "
-            "of page names is an assertion, and this gate reads evidence."
-            % (len(unevidenced), ", ".join(sorted(unevidenced))))
+            "%d transitions carry no evidence: %s. Give each page either the tool call that read it "
+            "or the sha256 of the guide you read - a list of page names is an assertion, and this "
+            "gate reads evidence." % (len(unevidenced), ", ".join(sorted(unevidenced))))
+
+    unverified_digests = _digests_that_do_not_match(entries, work)
+    if unverified_digests:
+        return False, (
+            "%d page digests do not match the guide they name: %s. Evidence that does not check out "
+            "is worse than none, because it reads as proof." % (len(unverified_digests),
+                                                                ", ".join(unverified_digests)))
 
     missing = [page for page in declared if page not in read]
     if missing:
@@ -239,10 +259,47 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             "page means guessing the requirement it states."
             % (len(missing), len(declared), ", ".join(missing)))
     if declared:
-        return True, ("all %d pages read, each carrying the tool call that read it (read from %s)"
+        return True, ("all %d pages read, each carrying evidence it was read (read from %s)"
                       % (len(declared), source))
-    return True, ("%d transitions, each carrying the tool call that read it (read from %s)"
+    return True, ("%d transitions, each carrying evidence it was read (read from %s)"
                   % (len(read), source))
+
+
+def _reference_guides() -> dict:
+    """Page name -> digest of the shipped guide, from the plugin's own catalogue.
+
+    Used only to check a digest an arm supplied. The repository's md-catalog is the plugin's source,
+    and the installed copy is what actually runs, so both are searched and a page found in either
+    counts - what is being tested is whether the bytes the arm read are the bytes this page contains.
+    """
+    import hashlib
+    found = {}
+    roots = [Path(__file__).resolve().parents[1] / "md-catalog" / "nodes",
+             Path.home() / "AppData/Local/hermes/plugins/ctt/.hermes-plugin/md-catalog/nodes"]
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for bucket in ("required", "optional"):
+            for page in (root / bucket).glob("*/guide.md"):
+                data = page.read_bytes().replace(b"\r\n", b"\n")
+                found.setdefault(page.parent.name, hashlib.sha256(data).hexdigest())
+    return found
+
+
+def _digests_that_do_not_match(entries, work: Path) -> list:
+    """Page names whose supplied digest contradicts the guide of that name."""
+    known = _reference_guides()
+    if not known:
+        return []                      # no catalogue to check against: absence is not a mismatch
+    wrong = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        page = str(entry.get("page") or entry.get("stage") or "")
+        digest = str(entry.get("content_sha256") or entry.get("sha256") or "").strip().lower()
+        if page and digest and page in known and digest != known[page]:
+            wrong.append(page)
+    return wrong
 
 
 def _accepted(block: dict) -> list[dict]:

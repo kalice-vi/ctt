@@ -210,7 +210,7 @@ def test_a_page_name_without_a_tool_call_is_not_evidence(work: Path):
     rc, message = _gate("pages", work)
 
     assert rc == 1, "a bare list of page names passed as evidence of reading them"
-    assert "carry no tool_call_id" in message
+    assert "carry no evidence" in message
 
 
 def test_the_record_passes_when_each_transition_names_its_call(work: Path):
@@ -388,3 +388,35 @@ def test_an_unrecognised_verdict_is_a_finding_not_a_pass(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode != 0, r.stdout
     assert "does not accept" in r.stdout
+
+
+def test_a_page_digest_is_evidence_the_gate_can_check(tmp_path):
+    """The evidence a text-only arm can actually produce.
+
+    Measured on round 82: an arm wrote `{"read": []}` and explained that its tool output never showed
+    a read-call id. The requirement had been written as if a model can see its own call ids. A digest
+    of the guide is obtainable with one command and verifiable by the gate, which hashes the shipped
+    reference itself.
+    """
+    import hashlib
+    guide = Path(__file__).resolve().parents[1] / "md-catalog/nodes/required/authority/guide.md"
+    digest = hashlib.sha256(guide.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "walk.json").write_text(json.dumps(
+        {"read": [{"page": "authority", "content_sha256": digest}]}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_a_digest_that_does_not_match_the_guide_is_refused(tmp_path):
+    """Evidence that does not check out is worse than none, because it reads as proof."""
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "walk.json").write_text(json.dumps(
+        {"read": [{"page": "authority", "content_sha256": "0" * 64}]}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0, r.stdout
+    assert "do not match the guide" in r.stdout
