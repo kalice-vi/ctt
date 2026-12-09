@@ -889,6 +889,17 @@ def register(ctx):
         call, which is the moment the choice to write instead of advancing is actually made.
         """
         out=_transform_base(session_id=session_id,task_id=task_id,tool_name=tool_name,args=args,result=result,**kw)
+        # The hook that provably runs in a benchmark arm: it is what writes the page notice on
+        # every tool call, in every arm recorded. `pre_llm_call` writes nothing there and the
+        # workflow tool's own first line never appears, so arming lives here as well - one state
+        # read, gated on plan.internal_goal, skipped for a delegated reader.
+        try:
+            arm_me=registry().resolve(session_id=session_id or '',host_task_id=task_id or '')
+            if (isinstance(arm_me,dict) and not (arm_me.get('delegate_reader') or {}).get('reader')
+                    and not (arm_me.get('plan') or {}).get('internal_goal')):
+                _arm_goal(arm_me)
+        except Exception as arm_exc:
+            _log_gate_line('%s arm from transform failed: %r' % (str(session_id), arm_exc))
         if out is not None:result=out
         note='';state=None
         try:
