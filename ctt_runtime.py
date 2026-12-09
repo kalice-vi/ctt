@@ -194,7 +194,12 @@ def _plan_state(previous, supplied):
     # `review_loops` over is what made "met" incomparable between rounds: a revision that narrowed
     # the criteria went on being graded against the criteria the run no longer intended, while the
     # record showed the newer plan.
-    carry = ('frame', 'core', 'steps', 'hitl')
+    #
+    # `internal_goal` is carried because it is not part of the bar at all - it is whether the goal
+    # is running. Leaving it out disarmed the goal on the first plan revision: a live run ended
+    # with `goal_lifecycle.turns_used: 12` and `internal_goal.armed: false`, which is a goal that
+    # was working and then quietly stopped being one.
+    carry = ('frame', 'core', 'steps', 'hitl', 'internal_goal')
     for k, v in prior.items():
         if k in carry and k not in clean:
             clean[k] = v

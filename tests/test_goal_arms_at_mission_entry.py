@@ -374,3 +374,29 @@ class TestGoalMovesEveryTurn:
                             {'tool_call_id': 'c-1', 'tool_name': 'terminal'},
                             event_key='obs-1')
         assert registry.get(state['mission_id']).get('goal_lifecycle') is None
+
+
+    def test_a_plan_revision_does_not_disarm_the_goal(self):
+        """The plan is revised constantly; whether the goal runs is not part of the plan's bar.
+
+        A live run ended with `turns_used: 12` and `armed: false` because `_plan_state` drops any
+        key a revision did not repeat. The goal was working and then stopped being one without a
+        single event saying so.
+        """
+        registry, mid = self._armed()
+        registry.checkpoint(mid, 'state_update', {'plan': {
+            'frame': ['pelican'], 'core': 'draw a pelican', 'criteria': [],
+        }}, event_key='rev-1')
+        state = registry.get(mid)
+        assert ((state.get('plan') or {}).get('internal_goal') or {}).get('armed') is True
+
+    def test_the_goal_keeps_its_turn_count_across_a_revision(self):
+        registry, mid = self._armed()
+        registry.checkpoint(mid, 'tool_observed',
+                            {'tool_call_id': 'c-1', 'tool_name': 'terminal'}, event_key='obs-a')
+        registry.checkpoint(mid, 'state_update', {'plan': {
+            'frame': ['pelican'], 'core': 'draw a pelican', 'criteria': [],
+        }}, event_key='rev-2')
+        registry.checkpoint(mid, 'tool_observed',
+                            {'tool_call_id': 'c-2', 'tool_name': 'terminal'}, event_key='obs-b')
+        assert (registry.get(mid).get('goal_lifecycle') or {}).get('turns_used') == 2
