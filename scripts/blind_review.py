@@ -78,6 +78,8 @@ def main(argv=None):
     ap.add_argument('--arms', nargs='+', required=True)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--reviewers', type=int, default=10)
+    ap.add_argument('--per-topic', action='store_true',
+                    help='one goal per reviewer per topic, so each sees only that topic')
     args = ap.parse_args(argv)
 
     root = COHORT / ('round%d' % args.round)
@@ -134,7 +136,9 @@ def main(argv=None):
         by_topic.setdefault(topic, []).append(letter)
 
     goals = []
-    for n in range(1, args.reviewers + 1):
+    topics_for = ([[one] for one in args.topics] if args.per_topic else [args.topics])
+    slate = [(n, set(ts)) for ts in topics_for for n in range(1, args.reviewers + 1)]
+    for n, only in slate:
         body = [
             "You are an independent reviewer, not the mission owner. You have no CTT tools and need",
             "none. You are judging visual artifacts against written briefs, and only against them.",
@@ -152,6 +156,8 @@ def main(argv=None):
         else:
             body += ["Each artifact is an SVG and there is no render: judge the source.", ""]
         for topic in args.topics:
+            if topic not in only:
+                continue
             letters_here = sorted(by_topic.get(topic, []))
             if len(letters_here) < 2:
                 continue
@@ -181,7 +187,7 @@ def main(argv=None):
             '"scores":{"<letter>":{"requirements":1,"craft":1,"inspection":1}},'
             '"why":{"<letter>":"<one paragraph>"}}}}',
         ]
-        goals.append({'reviewer': n, 'goal': NL.join(body)})
+        goals.append({'reviewer': n, 'only': sorted(only), 'goal': NL.join(body)})
 
     (private / 'REVIEWER-GOALS.json').write_text(json.dumps(goals, indent=2), encoding='utf-8')
     print(NL + '%d packages, %d rendered, %d reviewer goals -> %s'

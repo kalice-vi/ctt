@@ -317,3 +317,34 @@ That is the difference between a system that reports quality and a system that p
 now written into the skill as a numbered loop: take every verdict that is not `met`, fix what it names,
 re-run the output review as a new delegation, stop at all-`met` or when a criterion is unreachable and
 say which, up to three loops.
+
+
+### The same artifacts, judged with motion visible: two topics flip
+
+The first panel judged stills. Re-running it with three stills captured at 0.1 s, 1.5 s and 3 s of each
+artifact's own timeline - the same six files, the same rule, new letters - changes two verdicts:
+
+```
+topic     firsts    CTT requirements   rival    lead    verdict
+harbour    7 / 10          3.20          1.90   +1.30   NOTABLY BETTER
+pelican   10 / 10          3.40          1.90   +1.50   NOTABLY BETTER
+village    7 / 10          4.10          4.00   +0.10   not established
+```
+
+Harbour went from 4/10 and a dead heat to 7/10 and a +1.30 lead, and pelican from 8/10 and +0.60 to
+10/10 and +1.50. Nothing about the artifacts changed. What changed is that the panel could see them.
+
+The reason is mechanical and worth writing down: `harbour-none` declares five `@keyframes` and produces
+no motion at all - three stills four seconds apart are byte-identical. The first panel, shown one still
+each, split on it; several reviewers read the source, saw the animations, and scored it as animated.
+The frames settle it. **An artifact that declares animation and does not run it is not animated, and a
+panel that cannot tell the difference is not measuring the brief.**
+
+So condition 1 stands at two of three topics:
+
+- harbour and pelican: CTT's artifact is notably better, by the rule declared before the review;
+- village: 7 of 10 firsts but a 0.10 requirements lead. Preferred a little more often, not notably
+  better. The village brief asks for no animation, so the difference has to come from the drawing, and
+  a 0.10 lead is not a difference worth claiming.
+
+That is the honest state, and one topic short of the condition.
