@@ -71,6 +71,21 @@ An entry with neither is a page you named, not a page you read, and eleven of th
 A verdict needs no tool and no interface. It is text in the reviewer's reply, and you - the owner -
 copy it into this file with the delegation id so a reader can find the sub-agent that produced it.
 
+## Three tiers, and only Tier 1 is the floor
+
+A plan's criteria come in three depths, and a plan with only the first is a list of minimums:
+
+- **Tier 1** - must be true or the work is wrong. Every Tier 1 criterion has to be `met` before anything
+  is finished.
+- **Tier 2** - the quality the work should reach. Graded and reported; it does not block.
+- **Tier 3** - the finish that distinguishes the work from something adequate. Graded and reported; it
+  does not block, and it is the tier arms never write.
+
+Write at least one criterion in each tier. Measured on rounds 86 to 88: every arm wrote Tier 1, one wrote a
+Tier 2, and **none wrote a Tier 3** - every completion claim was made against a plan with two thirds of it
+missing. The `tiers` gate refuses a set without all three, and the input reviewer is asked to add a
+criterion to any tier it finds empty.
+
 ## Delegating the two reviewers
 
 Spawn each with `delegate_task`, one at a time, and **paste** the brief below rather than composing
@@ -90,12 +105,13 @@ Before the build, for the criteria:
 You are a reader, not the mission owner. There is no artifact yet and none is expected: do not ask
 for one and do not review one. Do not call any tool - everything you need is below.
 Your subject is the criteria and nothing else: are they complete, correct, free of duplication, and
-do they measure what the brief asks for? You decide which of them are accepted - that decision is what
-the build gets judged against, so returning an empty set is a refusal to do the review.
+do they measure what the brief asks for? Are all three tiers present - and if one is missing, add
+a criterion to it? You decide which of them are accepted - that decision is what the build gets judged
+against, so returning an empty set is a refusal to do the review.
 Return only this JSON:
-{"criteria_review":{"criteria":[{"id":"<id>","tier":1,"statement":"<as accepted>"}],
+{"criteria_review":{"criteria":[{"id":"<id>","tier":"<the criterion's own tier>","statement":"<as accepted>"}],
                     "dropped":["<ids you refuse, with the reason in fix>"],
-                    "added":[{"id":"<new id>","tier":1,"statement":"<criterion you require>"}],
+                    "added":[{"id":"<new id>","tier":"<1, 2 or 3>","statement":"<criterion you require>"}],
                     "fix":[{"id":"<id>","why":"<what is wrong>"}],
                     "redundant":[{"id":"<id>","with":"<other id>"}],
                     "missing":[{"what":"<missing criterion>","why":"<why>"}],"notes":"<anything>"}}
@@ -120,6 +136,20 @@ Artifact (path): <paste>
 If a reviewer answers with workflow status, a refusal to grade, or an interface it says it lacks, that
 is a bad prompt and not a bad reviewer: fix the brief and run it again. Do not record it as a pass and
 do not grade your own work.
+
+**A reviewer that could not see the artifact is not a verdict about the artifact.** Measured on round 88:
+one arm's reviewer returned `unverified` for all four criteria with the evidence "image inspection failed
+due vision service rate limit" - it was rate-limited, not unimpressed - and the arm then treated four
+infrastructure failures as four unmet requirements and looped against nothing.
+
+So read the evidence, not only the verdict:
+
+- if the evidence says the reviewer could not see or could not open the artifact, the review did not
+  happen. Spawn it again, up to twice. A rate limit is transient and the second attempt usually works.
+- if it still cannot see, say so in `NOTES.md` as an infrastructure limitation, and **withhold the
+  completion claim** - do not mark the criteria `met` and do not mark them `failed`. A blocked review is
+  an honest position; a graded artifact nobody looked at is not.
+- an `unverified` whose evidence quotes what the reviewer saw *is* a verdict, and it counts as one.
 
 ## Repair until the reviewer says `met`, or say why it cannot
 
@@ -162,8 +192,8 @@ Read them back and answer these four, out loud in `NOTES.md`:
    the same as no review: measured on two of three topics, an arm spawned the criteria reviewer and
    recorded nothing it said.
 3. Does `reviewers.json.output.grades` have one entry per Tier 1 criterion, each reading exactly `met`
-   or exactly `not met`? A gate accepts the word `met` and refuses everything else, including
-   `looks fine` and `not met` spelled differently - and it refuses a `not met` verdict on a Tier 1
+   or exactly `failed`? A gate accepts the word `met` and refuses everything else, including
+   `looks fine` and `failed` spelled differently - and it refuses a `failed` verdict on a Tier 1
    criterion, because that is a failure you are reporting, not a pass.
 4. Do both `delegation_id`s resolve? The gate looks for a directory the host created for that id; an id
    you made up is worse evidence than no id at all.
