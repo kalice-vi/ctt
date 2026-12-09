@@ -414,3 +414,35 @@ drawing was only just won - on one topic of three.
 The skill now makes the arm prove its artifact moves, with the same three-instant hash check used here,
 and warns that the repair loop is where motion dies: an arm told to fix every unmet verdict will delete the
 animation to satisfy a criterion about determinism, and only the hashes notice.
+
+
+### The renderer was wrong; the pelican verdict was not
+
+I said the corrected renderer would change the pelican result. On the evidence so far it does not, and the
+record should say so before the number arrives.
+
+Five of the ten reviewers completed before the provider ran out of credit. All five, looking at three frames
+that genuinely differ, rank **the baseline first** - `B` over `A`, where `B` is `pelican-none`. Their reasons
+are not about motion at all: the CTT artifact shows **one leg**, **no clear eye**, a **small pouch**, and legs
+that stay fixed while the crank turns. The baseline has an eye, two legs at the pedals and a fuller bill.
+
+So the instrument was wrong in method and right in answer, which is the least satisfying way to be wrong. The
+earlier 0/10 is withdrawn as a measurement; the conclusion it pointed at stands on the five that were
+measured properly, and the remaining five are being re-run to see whether it holds at ten.
+
+This is the second time in this record I have had to withdraw a claim I had already reported:
+
+| claim | what I said | what the evidence says |
+|-------|-------------|------------------------|
+| r86 harbour | "the baseline does not animate; that is where CTT's +1.30 comes from" | the baseline animates (2 distinct frames) |
+| r89 pelican | "the panel ranked a moving artifact last, so the verdict is invalid" | the panel's reasons are anatomy, and the corrected panel agrees with it |
+
+Both times the mistake was the same: I read one number as the cause of another without checking the thing
+that number was supposed to describe.
+
+### Round 92 is a write-off, and not a data point
+
+All six arms failed at once with `HTTP 402: Insufficient balance`, 415 bytes each, no artifact. The provider
+account was empty for roughly twenty minutes. The round is recorded as an infrastructure gap, not as a
+measurement, and nothing in it is used for any condition. Round 93 runs the same configuration once the
+account was restored.
