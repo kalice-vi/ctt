@@ -41,6 +41,14 @@ Use the strongest check the artifact allows, in this order:
 3. **Compare it, if it must agree with something.** Two records that should match get matched, and
    every difference gets a reason.
 
+4. **If one thing is meant to drive another, does the driver move with it?** A rider whose legs stay fixed
+   while the pedals turn, a sail that never moves in a wind that does, a lever that pulls nothing - the
+   mechanism animates and the thing operating it does not, and the reader sees immediately that no energy
+   is moving through the picture. The panel said this in exactly these words about the same artifact across
+   five consecutive rounds: **"the legs and feet remain fixed while the crank rotates"**, ten reviewers out
+   of ten in the last one. If the brief asks for a driven mechanism, the driver animates on the same loop -
+   or the mechanism is not driven by it and the brief is not met.
+
 Name which check you used. A claim with no named check is a guess in a confident voice.
 
 ## Measure the thing, do not eyeball it

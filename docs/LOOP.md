@@ -446,3 +446,31 @@ All six arms failed at once with `HTTP 402: Insufficient balance`, 415 bytes eac
 account was empty for roughly twenty minutes. The round is recorded as an infrastructure gap, not as a
 measurement, and nothing in it is used for any condition. Round 93 runs the same configuration once the
 account was restored.
+
+
+### Round 89 pelican, completed at ten: the baseline wins, and the reason is one sentence
+
+```
+pelican   CTT 1/10 firsts   requirements 2.90 vs 3.60   (-0.70)   baseline better
+```
+
+Nine of ten rank the baseline first. The one that ranks CTT first still lists the same defect. And the
+defect is the same in every panel since round 86, in almost the same words:
+
+> "the legs and feet remain fixed while the crank rotates"
+
+Ten out of ten reviewers said it this round. The pelican rides; the cranks turn; the legs do not move. So
+the thing that operates the mechanism is not operated by anything, and a reader sees that no effort is
+moving through the picture.
+
+That is now the fourth finish question in `build-verify`, because it is checkable in ten seconds against a
+render and it has cost five rounds of panels: **if one thing is meant to drive another, does the driver move
+with it?**
+
+Condition 1 after the completed panel: **one of three**.
+
+| topic   | CTT firsts | requirements | rival | lead  | verdict |
+|---------|-----------|--------------|-------|-------|---------|
+| village | 10/10     | 4.40         | 3.20  | +1.20 | CTT notably better |
+| harbour | 6/10      | 3.20         | 3.30  | -0.10 | not established |
+| pelican | 1/10      | 2.90         | 3.60  | -0.70 | baseline better |
