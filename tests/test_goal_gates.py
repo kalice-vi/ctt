@@ -420,3 +420,26 @@ def test_a_digest_that_does_not_match_the_guide_is_refused(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode != 0, r.stdout
     assert "do not match the guide" in r.stdout
+
+
+def test_a_digest_of_a_crlf_file_is_accepted(tmp_path):
+    """Line endings are not content, and only one page in the catalogue has CRLF.
+
+    Measured on round 85: all three skill arms hashed review-input with sha256sum and got ff32a347;
+    the gate normalised to LF and got c3b75c10, and reported three good arms as fabricating evidence.
+    The arms were right and the gate was wrong, and no arm should have to know how a file happens to
+    be terminated.
+    """
+    import hashlib
+    guide = Path(__file__).resolve().parents[1] / "md-catalog/nodes/required/review-input/guide.md"
+    raw = guide.read_bytes()
+    crlf = raw.replace(b"\n", b"\r\n")
+    work = tmp_path / "work"
+    work.mkdir()
+    for tag, digest in (("raw-crlf", hashlib.sha256(crlf).hexdigest()),
+                        ("raw-as-on-disk", hashlib.sha256(raw).hexdigest())):
+        (work / "walk.json").write_text(json.dumps(
+            {"read": [{"page": "review-input", "content_sha256": digest}]}), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, "%s was refused: %s" % (tag, r.stdout)

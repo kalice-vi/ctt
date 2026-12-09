@@ -281,8 +281,18 @@ def _reference_guides() -> dict:
             continue
         for bucket in ("required", "optional"):
             for page in (root / bucket).glob("*/guide.md"):
-                data = page.read_bytes().replace(b"\r\n", b"\n")
-                found.setdefault(page.parent.name, hashlib.sha256(data).hexdigest())
+                raw = page.read_bytes()
+                lf = raw.replace(b"\r\n", b"\n")
+                # Every common line-ending form, because line endings are not content. Measured:
+                # review-input/guide.md was the one page in the catalogue with CRLF, and an arm
+                # hashing it with sha256sum got ff32a347 while this gate normalised to LF and got
+                # c3b75c10 - the arm was right and the gate was wrong. The file is LF everywhere now
+                # and a .gitattributes keeps it that way, but the CRLF digest is still derived here so
+                # an arm that hashes a copy with Windows endings is not called a fabricator.
+                found.setdefault(page.parent.name, set()).update({
+                    hashlib.sha256(raw).hexdigest(),
+                    hashlib.sha256(lf).hexdigest(),
+                    hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest()})
     return found
 
 
@@ -297,7 +307,7 @@ def _digests_that_do_not_match(entries, work: Path) -> list:
             continue
         page = str(entry.get("page") or entry.get("stage") or "")
         digest = str(entry.get("content_sha256") or entry.get("sha256") or "").strip().lower()
-        if page and digest and page in known and digest != known[page]:
+        if page and digest and page in known and digest not in known[page]:
             wrong.append(page)
     return wrong
 

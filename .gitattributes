@@ -1,17 +1,4 @@
-# Normalize text source across Linux, macOS and Windows.
-* text=auto eol=lf
-*.py text eol=lf
+# One digest per file. md-catalog/nodes/required/review-input/guide.md had CRLF while every other
+# page was LF, so a gate that normalised and an arm that hashed raw bytes disagreed about the same
+# unchanged file. Normalising line endings in git removes the question.
 *.md text eol=lf
-*.json text eol=lf
-*.yaml text eol=lf
-*.yml text eol=lf
-*.txt text eol=lf
-*.toml text eol=lf
-*.sh text eol=lf
-
-# Source-only repository: no binary payloads are expected.
-# These rules only document how any accidentally added binary would be treated.
-*.zip binary
-*.tar.gz binary
-*.png binary
-*.jpg binary

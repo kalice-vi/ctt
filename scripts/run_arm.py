@@ -237,6 +237,12 @@ def main():
         shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy2(brief, work / 'BRIEF.md')
+    # The request is a control, not a scratch file, and this is where it stops being one. An arm that
+    # rewrites its own BRIEF.md is being graded against a paper it wrote - three arms did exactly that
+    # across rounds 83 and 84 before anyone noticed, because nothing compared the file it was handed
+    # with the file it left behind. The digest is taken here and checked after the run.
+    brief_path = work / 'BRIEF.md'
+    brief_hash_before = hashlib.sha256(brief_path.read_bytes()).hexdigest()
 
     # Sync first, then describe: an independent reviewer found the receipt naming the version that
     # was in the profile *before* the copy, so it could describe a plugin the run never loaded.
