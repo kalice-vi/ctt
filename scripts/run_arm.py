@@ -853,6 +853,21 @@ def _attribute_mission(profile_dir, work, started, until=None):
                            'matched_brief': bool(brief) and brief[:60] in goal})
     if not candidates:
         return
+    # No deterministic link exists from this run to a mission, so say that instead of guessing.
+    #
+    # Everything this function used to do here - brief text, recency, "the busiest mission" - was
+    # measured wrong: round 118's marker named a four-event reviewer mission while another mission
+    # in the same window had eleven of eleven pages, so the goal gates graded a child and reported
+    # "no walk record" for a run that walked. A marker that names the wrong mission reads as
+    # provenance and is worse than a marker that says it does not know.
+    (work / 'mission.json').write_text(json.dumps(
+        {'mission_id': None, 'ambiguous': True,
+         'reason': 'no deterministic link from this run to a mission; refusing to guess',
+         'candidates': [{'mission_id': c['mission_id'], 'goal': c['goal'][:120],
+                         'reviewer': c['reviewer'], 'matched_brief': c['matched_brief']}
+                        for c in sorted(candidates, key=lambda c: c['mtime'])],
+         'window': [started, until]}, indent=2, ensure_ascii=False), encoding='utf-8')
+    return
     ours = [c for c in candidates if c['matched_brief'] and not c['reviewer']]
     chosen_because = 'brief match'
     if not ours:
