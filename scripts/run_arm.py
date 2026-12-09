@@ -249,7 +249,7 @@ def main():
     catalog, catalog_source = catalog_mode(profile_dir)
     catalog_sha = sync_catalog(profile_dir, catalog)
     plugin_source_sha = sync_plugin_code(profile_dir)
-    skill_sha = sync_skill(profile_dir) if 'cttskill' in name else ''
+    skill_sha = sync_skill(profile_dir) if treatment == 'cttskill' else ''
     version = plugin_version(profile_dir)
     # The repository state as it was when the code was copied, not after the run. Freezing the
     # manifest before this existed is why every manifest arm entry recorded `repo_commit: null` while
