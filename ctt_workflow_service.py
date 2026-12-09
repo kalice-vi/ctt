@@ -1343,7 +1343,14 @@ class WorkflowService:
         return out
 
     def _review_brief(self, state, node_id):
-        """The delegated reviewer's goal, ready to paste. Text, not a template to fill in."""
+        """The delegated reviewer's goal, ready to paste. Text, not a template to fill in.
+
+        Two independent readers found this brief incomplete, and both were right. The input brief
+        told the reviewer it was "not approving or rejecting anything" while the plan needs the set of
+        criteria the build will be judged against - so a careful reviewer obeyed and produced no
+        accepted set, and `tier1` then had nothing to cost verdicts against. And the output brief said
+        to read "the artifact and the render named below" without naming either.
+        """
         plan = state.get('plan') or {}
         criteria = plan.get('criteria') or []
         lines = []
@@ -1352,30 +1359,41 @@ class WorkflowService:
                 lines.append("- [%s] tier %s: %s" % (c.get('id'), c.get('tier', 1),
                                                      c.get('statement') or c.get('text') or ''))
         listed = '\n'.join(lines) or '- (no criteria are written yet)'
+        artifact = (plan.get('artifact') or plan.get('artifact_path')
+                    or '<the artifact path, or "none yet" for a criteria review>')
+        brief = plan.get('brief') or plan.get('request') or '<the request as the user wrote it>'
         if node_id == 'review-input':
             return (
-                "You are a reader, not the mission owner. You have no CTT tools and need none. "
-                "There is no artifact yet and none is expected: do not ask for one and do not "
-                "review one. Do not call any tool - everything you need is below.\n\n"
-                "Your subject is the criteria and nothing else: are they complete, correct, free "
-                "of duplication, and do they measure what the brief asks for? You are not grading "
-                "the criteria and you are not approving or rejecting anything.\n\n"
+                "You are a reader, not the mission owner. You have no CTT tools and need none. There "
+                "is no artifact yet and none is expected: do not ask for one and do not review one. "
+                "Do not call any tool - everything you need is below.\n\n"
+                "Your subject is the criteria and nothing else: are they complete, correct, free of "
+                "duplication, and do they measure what the brief asks for? **You decide which of them "
+                "are accepted** - that decision is what the build gets judged against, so returning an "
+                "empty set is a refusal to do the review.\n\n"
                 "Return only this JSON:\n"
-                '{"criteria_review":{"fix":[{"id":"<id>","why":"<what is wrong>"}],'
+                '{"criteria_review":{"accepted":[{"id":"<id>","tier":1,"statement":"<as accepted>"}],'
+                '"dropped":["<ids you refuse, with the reason in fix>"],'
+                '"added":[{"id":"<new id>","tier":1,"statement":"<criterion you require>"}],'
+                '"fix":[{"id":"<id>","why":"<what is wrong>"}],'
                 '"redundant":[{"id":"<id>","with":"<other id>"}],'
-                '"missing":[{"what":"<missing criterion>","why":"<why>"}],'
+                '"missing":[{"what":"<missing requirement>","why":"<why>"}],'
                 '"notes":"<anything else>"}}\n\n'
-                "Criteria (verbatim):\n" + listed)
+                "The request, as the user wrote it:\n" + brief + "\n\n"
+                "Criteria as written (verbatim):\n" + listed)
         return (
-            "You are a reader, not the mission owner. You have no CTT tools and need none: read "
-            "the artifact and the render named below, nothing else, and do not call any tool that "
-            "changes anything.\n\n"
-            "For each criterion return a verdict, and say where on the artifact you saw it. A "
-            "verdict is text in your reply; it needs no interface.\n\n"
+            "You are a reader, not the mission owner. You have no CTT tools and need none: read the "
+            "artifact at the path below and any render beside it, nothing else, and do not call any "
+            "tool that changes anything.\n\n"
+            "For each criterion return a verdict, and say where on the artifact you saw it. A verdict "
+            "is text in your reply; it needs no interface. The word `met` means met and nothing else "
+            "does: if you cannot show it, the verdict is `not met` or `unverified`, not a synonym.\n\n"
             "Return only this JSON:\n"
-            '{"grades":[{"id":"<id>","verdict":"met|failed|unverified",'
+            '{"grades":[{"id":"<id>","verdict":"met|not met|unverified",'
             '"evidence":"<what you saw and where>"}],"notes":"<anything else>"}\n\n'
-            "Criteria (verbatim):\n" + listed)
+            "Artifact (path):\n" + artifact + "\n\n"
+            "The request, as the user wrote it:\n" + brief + "\n\n"
+            "Criteria to grade (verbatim):\n" + listed)
 
     def next(self, state, args=None):
         args = args or {}

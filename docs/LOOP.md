@@ -24,8 +24,30 @@ the reviewers have both missed so far.
 4. the CTT workflow itself was used to improve the speed and completeness of the work, and that run
    passed.
 
-Condition 4 cannot start before 1-3 hold. Claiming it out of order is the one thing this loop must not
-do, because it is the condition that says the whole thing works.
+**Amended after a reader showed the loop could not close.** As first written, condition 4 was barred
+until 1-3 held, while condition 1 requires CTT to beat the comparators - and the documented CTT arm
+cannot finish inside its budget. The stated improvement that could change that result *was* condition 4.
+The loop was waiting on its own precondition.
+
+So condition 4 splits into two acts of different standing:
+
+- **a bounded improvement experiment**, allowed at any point, whose result is a measurement and never a
+  claim of completion - this is what lets condition 1 move at all;
+- **the condition-4 pass**, which still waits for 1-3 and is still the only act that may claim the
+  whole thing works.
+
+A measurement may precede its precondition; a claim may not.
+
+### Two gaps the loop itself had
+
+A reader also found that the loop as written could not observe two of its own conditions:
+
+- **condition 1** had no step that could produce its evidence. A blind panel is now a loop step, with
+  the decision rule declared before it runs (`scripts/blind_review.py` writes it into the mapping).
+- **condition 2** needs *three tiers* to have run, and the gates only settle Tier 1 verdicts. A tier is
+  counted as run when its criteria appear with verdicts; Tier 2 and 3 evidence has to be recorded for
+  the condition to be claimable, and no gate checks it yet - so it is checked by reading the record and
+  saying so, which is weaker and is labelled as weaker.
 
 ## Loop log
 

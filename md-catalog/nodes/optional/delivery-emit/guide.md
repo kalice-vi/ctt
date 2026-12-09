@@ -41,17 +41,13 @@ one to delete before sending - an unverified criterion is reported as unverified
 
 ## Where this page sits
 
-This is the last page of the walk. There is nothing after it, so there is no advance call to make -
-present the result the user asked for, and let the `emitted` block above be the record of what you
-sent. If the `delivery` verdict was `partial`, say so in the same breath as the result rather than
-after it.
+This page is not the last of the walk: the page after it is **`workflow-audit`**. So there is an
+advance call to make. Present the result the user asked for, let the `emitted` block above be the
+record of what you sent, and name `workflow-audit` in the `next` call - a walk that stops at the
+handover leaves the last page unread and the audit unscored. If the `delivery` verdict was `partial`,
+say so in the same breath as the result rather than after it.
 
 ## Where this page ends
-
-This is not the last page. The page after it is **`workflow-audit`**, and it is not optional
-bookkeeping: it walks the pages this run actually opened and asks what each one produced. Name it
-in the `next` call rather than treating the handover as the end of the walk, because a walk that
-stops at the handover leaves the last page unread and the audit unscored.
 
 If a requested output is still missing, say `partial` and name it — do not call this page complete
 on the strength of the pages you did finish.
