@@ -527,7 +527,50 @@ def gate_reviewers(work: Path) -> tuple[bool, str]:
     return True, ("two separate reviewers, %s and %s, each with its own resolvable delegation id" % tuple(sorted(seen_delegations.values())))
 
 
-GATES = {"pages": gate_pages, "tier1": gate_tier1, "reviewers": gate_reviewers}
+def gate_tiers(work: Path) -> tuple[bool, str]:
+    """All three tiers ran, and every criterion in them was graded.
+
+    Condition 2 of the goal is not only "the architecture ran" but that it ran at all three depths.
+    The `tier1` gate answers the narrower question - is the floor met - and a pass there says nothing
+    about Tier 2 or Tier 3 having been written, graded or even mentioned. Measured on rounds 86 and 87:
+    arms reported Tier 1 verdicts and no evidence at all that the other two tiers existed, and every
+    gate was green about it.
+    """
+    _walk, reviewers, _source = _records(work)
+    accepted = _accepted(reviewers.get("input") or {})
+    if not accepted:
+        return False, ("no settled criteria set, so there are no tiers to check. The input reviewer "
+                       "settles the set before the build; see reviewers.json.input.criteria_review.")
+    by_tier = {1: [], 2: [], 3: []}
+    unknown = []
+    for c in accepted:
+        try:
+            tier = int(c.get("tier") or 1)
+        except (TypeError, ValueError):
+            unknown.append(str(c.get("id")))
+            continue
+        (by_tier[tier] if tier in by_tier else unknown).append(str(c.get("id") or "?"))
+    grades = {str(g.get("id")): str(g.get("verdict") or "").strip().lower()
+              for g in ((reviewers.get("output") or {}).get("grades") or []) if isinstance(g, dict)}
+    report = ", ".join("Tier %d: %d criteria" % (k, len(v)) for k, v in sorted(by_tier.items()))
+    empty = [k for k, v in by_tier.items() if not v]
+    if empty:
+        return False, ("the settled set has no Tier %s criteria (%s). Three tiers means three depths "
+                       "of requirement: the floor that must be met, the quality the work should reach, "
+                       "and the finish that distinguishes it."
+                       % ("/".join(str(k) for k in empty), report))
+    ungraded = [cid for tier in (1, 2, 3) for cid in by_tier[tier] if cid not in grades]
+    if ungraded:
+        return False, ("%d criteria carry no verdict: %s (%s). A criterion nobody graded is a criterion "
+                       "nobody measured." % (len(ungraded), ", ".join(ungraded), report))
+    met = {tier: sum(1 for cid in by_tier[tier] if grades.get(cid) == "met") for tier in (1, 2, 3)}
+    return True, ("three tiers settled and graded (%s; met: Tier 1 %d/%d, Tier 2 %d/%d, Tier 3 %d/%d)"
+                  % (report, met[1], len(by_tier[1]), met[2], len(by_tier[2]),
+                     met[3], len(by_tier[3])))
+
+
+GATES = {"pages": gate_pages, "tier1": gate_tier1, "tiers": gate_tiers,
+         "reviewers": gate_reviewers}
 
 
 def main(argv: list[str]) -> int:

@@ -461,3 +461,45 @@ def test_the_settled_set_may_be_called_criteria_or_accepted(tmp_path, live_deleg
         (work / "reviewers.json").write_text(json.dumps(record), encoding="utf-8")
         rc, message = _gate("tier1", work)
         assert "no input reviewer's criteria_review" not in message, (key, message)
+
+
+def test_all_three_tiers_must_exist_and_be_graded(tmp_path, two_live_delegations: tuple):
+    """Condition 2 says the architecture ran at three depths; nothing checked the other two.
+
+    Measured on rounds 86 and 87: every arm reported Tier 1 verdicts, none wrote a Tier 3 criterion,
+    and `tier1` was green about it because it only ever asked about the floor.
+    """
+    first, second = two_live_delegations
+
+    def record(tiers):
+        r = _reviewers(first, second)
+        r["input"]["criteria_review"]["criteria"] = [
+            {"id": "t%d-%d" % (tier, i), "tier": tier, "statement": "c%d" % i}
+            for tier, count in tiers.items() for i in range(count)]
+        r["output"]["grades"] = [{"id": "t%d-%d" % (tier, i), "verdict": "met",
+                                  "evidence": "seen"}
+                                 for tier, count in tiers.items() for i in range(count)]
+        return r
+
+    work = tmp_path / "three"
+    work.mkdir()
+    (work / "reviewers.json").write_text(json.dumps(record({1: 2, 2: 1, 3: 1})), encoding="utf-8")
+    rc, message = _gate("tiers", work)
+    assert rc == 0, message
+    assert "three tiers settled and graded" in message
+
+    work2 = tmp_path / "missing-third"
+    work2.mkdir()
+    (work2 / "reviewers.json").write_text(json.dumps(record({1: 3, 2: 1})), encoding="utf-8")
+    rc, message = _gate("tiers", work2)
+    assert rc == 1, message
+    assert "no Tier 3" in message
+
+    work3 = tmp_path / "ungraded"
+    work3.mkdir()
+    bad = record({1: 2, 2: 1, 3: 1})
+    bad["output"]["grades"] = bad["output"]["grades"][:-1]
+    (work3 / "reviewers.json").write_text(json.dumps(bad), encoding="utf-8")
+    rc, message = _gate("tiers", work3)
+    assert rc == 1, message
+    assert "carry no verdict" in message
