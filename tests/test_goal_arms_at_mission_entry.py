@@ -113,7 +113,8 @@ def test_arming_does_not_depend_on_which_path_created_the_mission():
             state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-begin')
             registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
             registry.enable_pyramid(state['mission_id'])
-            assert (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal') is None
+            assert (registry.get(state['mission_id']).get('plan')
+                    or {}).get('internal_goal'), 'enable_pyramid should arm on its own'
 
             ctx = HostContext()
             ctt_host.register(ctx)
@@ -242,7 +243,6 @@ def test_the_workflow_tool_arms_the_goal_with_no_hook_involved():
             state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-tool')
             registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
             registry.enable_pyramid(state['mission_id'])
-            assert not (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal')
 
             # No pre_llm_call, no tool hooks: just the tool the model calls, with the session the
             # mission belongs to (the host passes it the same way).
@@ -273,7 +273,6 @@ def test_stop_time_arms_the_goal_when_nothing_else_did():
             state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-verify')
             registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
             registry.enable_pyramid(state['mission_id'])
-            assert not (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal')
 
             ctx.hooks['pre_verify'](session_id='s', coding=False, attempt=0, changed_paths=[])
             goal = (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal') or {}

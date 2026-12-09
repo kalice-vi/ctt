@@ -2051,9 +2051,39 @@ class Registry:
         return self.checkpoint(mission_id, "decision", payload, event_key=key)
 
     def enable_pyramid(self, mission_id):
-        """Enable new-host workflow contract; older tasks keep their old _policy()."""
-        return self.checkpoint(mission_id, "pyramid_enable", {},
-                               event_key="pyramid-enable-v1")
+        """Enable new-host workflow contract, and arm the internal goal in the same step.
+
+        Arming lived in the plugin host, and every arm proved the host's hooks either do not run
+        under `hermes -z` or return before reaching the code: 571 missions, zero goal rows, while
+        the same function arms when called by hand. This module is different - `pyramid_enable`
+        rows exist in every single arm - so the goal is armed here, where the evidence says the
+        code runs, and the host's copy just finds it already done.
+        """
+        state = self.checkpoint(mission_id, "pyramid_enable", {},
+                                event_key="pyramid-enable-v1")
+        try:
+            plan = (state or {}).get('plan') or {}
+            if not plan.get('internal_goal') and not (state.get('delegate_reader') or {}).get('reader'):
+                gates = []
+                declaration = Path(self.bundle_root) / 'ctt-goal.md'
+                if declaration.is_file():
+                    import re as _re
+                    text = declaration.read_text(encoding='utf-8', errors='replace')
+                    block = _re.search(r'^```\s*ctt-gates\s*$\n(.*?)^```\s*$', text, _re.M | _re.S)
+                    if block:
+                        gates = _re.findall(r'^-\s*([A-Za-z0-9_-]+)\s*:', block.group(1), _re.M)
+                state = self.checkpoint(mission_id, 'goal_armed', {'plan': {'internal_goal': {
+                    'armed': True, 'declaration': declaration.name if declaration.is_file() else '',
+                    'gates': gates}}}, event_key='goal-armed-v1')
+        except Exception as exc:  # a mission without a goal must say why, not fail silently
+            try:
+                self.checkpoint(mission_id, 'goal_arm_failed',
+                                {'plan': {'internal_goal': {'armed': False,
+                                                            'error': '%s: %s' % (type(exc).__name__, exc)}}},
+                                event_key='goal-arm-failed-v1')
+            except Exception:
+                pass
+        return state
 
     @staticmethod
     def _validate_choice_menu(receipt, expected):
