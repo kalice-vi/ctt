@@ -254,6 +254,35 @@ def test_the_workflow_tool_arms_the_goal_with_no_hook_involved():
         tmp.cleanup()
 
 
+def test_stop_time_arms_the_goal_when_nothing_else_did():
+    """`pre_verify` fires in every arm measured; `pre_llm_call` fires in none. The goal has to be
+    armed where the driving happens, the same place Hermes evaluates after a turn."""
+    import os
+    import tempfile
+    from unittest.mock import patch
+
+    from test_goal_lifecycle_restart import HostContext
+
+    tmp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
+    try:
+        with patch.dict(os.environ, {'HERMES_HOME': tmp.name}):
+            ctt_host._GOALS.clear()
+            ctx = HostContext()
+            ctt_host.register(ctx)
+            registry = ctt_host.registry()
+            state = registry.ensure('s', 'draw a pelican on a bicycle', 'k-verify')
+            registry.record_intake(state['mission_id'], 'draw a pelican on a bicycle')
+            registry.enable_pyramid(state['mission_id'])
+            assert not (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal')
+
+            ctx.hooks['pre_verify'](session_id='s', coding=False, attempt=0, changed_paths=[])
+            goal = (registry.get(state['mission_id']).get('plan') or {}).get('internal_goal') or {}
+            assert goal.get('armed') is True, 'stop time did not arm the goal'
+            assert 'goal_armed' in [e['kind'] for e in registry.journal(state['mission_id'])]
+    finally:
+        tmp.cleanup()
+
+
 def test_the_plugin_does_not_register_a_hermes_goal():
     """The boundary the user drew: mirror the mechanism, do not use Hermes's goal directly."""
     source = (REPO / "ctt_host.py").read_text(encoding="utf-8") + \

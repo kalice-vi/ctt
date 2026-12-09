@@ -1041,6 +1041,17 @@ def register(ctx):
             if not session_id:return None
             state=registry().resolve(session_id=str(session_id),host_task_id=kw.get('task_id') or '')
             if not state:return None
+            # Arm at stop time, where Hermes arms nothing but evaluates everything: this hook fires
+            # once per turn in every session type we have measured, including `hermes -z`, while
+            # `pre_llm_call` fires in none of the arms. A goal that is only armed by a hook that
+            # never runs is a goal with tests and no life - five arms produced 571 missions and not
+            # one `goal_armed` row. Cheap, idempotent, and skipped for a delegated reader.
+            try:
+                if (not (state.get('delegate_reader') or {}).get('reader')
+                        and not (state.get('plan') or {}).get('internal_goal')):
+                    state=_arm_goal(registry().get(state['mission_id']) or state)
+            except Exception as arm_exc:
+                _trace(state,'goal could not be armed at stop time: %r'%(arm_exc,))
             flow=state.get('pyramid') or {}
             page=flow.get('current_page')
             prog=_page_progress(flow,page,state) or {}
