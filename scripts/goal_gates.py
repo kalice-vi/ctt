@@ -81,6 +81,16 @@ def _mission_for(work: Path) -> tuple[dict, Path] | tuple[None, None]:
     marker = _load(work / "mission.json")
     mid = str(marker.get("mission_id") or "").strip()
     if not mid:
+        # The goal hands each run its own mission directory as the work directory, and that
+        # directory *is* the mission - `mission-state.json` sits in it. Requiring a separate
+        # `mission.json` marker there meant the gate answered "no walk record" for evidence that
+        # was in the directory it had just been given: every arm's pages, criteria and reviewers
+        # were on disk and unreadable to the goal.
+        direct = work / "mission-state.json"
+        if direct.exists():
+            state = _load(direct)
+            if state:
+                return state, direct
         return None, None
     for store in _mission_stores():
         state_path = store / mid / "mission-state.json"
@@ -123,21 +133,38 @@ def _walk_from_mission(state: dict, where: Path) -> dict:
 
 def _reviewers_from_mission(state: dict, where: Path) -> dict:
     loops = (state.get("plan") or {}).get("review_loops") or {}
-    out: dict = {"source": "mission %s" % where.parent.name}
+    # No "source" key: the schema says additionalProperties false, so a decorative field made the
+    # gate answer "does not match reviewers.schema.json" for every mission - a shape complaint
+    # standing in front of the fact that no reviewer had run yet. An absent slot now reads as
+    # "reviewer missing", which is what is true and what the model can act on.
+    out: dict = {}
     for slot in ("input", "output"):
         block = loops.get(slot) or {}
-        entry = {"delegation_id": block.get("delegation_id"),
-                 "reviewer": block.get("reviewer"),
-                 "verdict": block.get("verdict")}
+        entry = {}
+        for key in ("delegation_id", "reviewer"):
+            value = block.get(key)
+            if isinstance(value, str) and value.strip():
+                entry[key] = value.strip()
         if slot == "input":
-            loop = (block.get("loops") or [{}])[0] if isinstance(block.get("loops"), list) else {}
-            entry["delegation_id"] = entry["delegation_id"] or loop.get("delegation_id")
-            entry["reviewer"] = entry["reviewer"] or loop.get("reviewer")
-            entry["verdict"] = entry["verdict"] or loop.get("verdict")
-            entry["criteria_review"] = loop.get("criteria_review") or block.get("criteria_review") or []
+            loop = (block.get("loops") or [{}])[0] if isinstance(block.get("loops"), list) and block.get("loops") else {}
+            for key in ("delegation_id", "reviewer"):
+                if key not in entry and isinstance(loop.get(key), str) and loop[key].strip():
+                    entry[key] = loop[key].strip()
+            review = loop.get("criteria_review") or block.get("criteria_review")
+            if isinstance(review, list):
+                review = {"criteria": review} if review else None
+            if isinstance(review, dict) and review:
+                entry["criteria_review"] = review
         else:
-            entry["findings"] = block.get("findings") or []
-        out[slot] = entry
+            grades = block.get("grades")
+            if isinstance(grades, list) and grades:
+                entry["grades"] = grades
+            elif isinstance(grades, dict) and grades:
+                entry["grades"] = grades
+            if isinstance(block.get("findings"), list) and block["findings"]:
+                entry["findings"] = block["findings"]
+        if entry:
+            out[slot] = entry
     return out
 
 
@@ -532,6 +559,14 @@ def validate_reviewers(record: dict) -> list[str]:
 def gate_reviewers(work: Path) -> tuple[bool, str]:
     """The verdicts were produced by separate agents, and there were two of them."""
     _walk, reviewers, _rev_source = _records(work)
+    # Which reviewer is absent is the actionable fact; "schema: input required" answers a shape
+    # question the model did not ask. The schema check still runs, after the slots exist.
+    missing_slots = [slot for slot in ("input", "output") if not (reviewers.get(slot) or {})]
+    if missing_slots:
+        return False, ("%s reviewer missing: no entry in reviewers.json. Two independent reviewers "
+                       "- one settles the criteria before the build, one grades the artifact after "
+                       "- each citing the delegation that produced it."
+                       % " and ".join(missing_slots))
     problems = validate_reviewers(reviewers)
     if problems:
         return False, ("reviewers.json does not match scripts/reviewers.schema.json: "
