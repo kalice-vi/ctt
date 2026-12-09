@@ -326,3 +326,51 @@ def test_the_declaration_is_not_workspace_controlled(tmp_path, monkeypatch):
         "the gate declaration is not the plugin's own file"
     assert str(tmp_path.resolve()) not in str(declaration), \
         "the gate declaration can be supplied by the run's workspace"
+
+
+class TestGoalMovesEveryTurn:
+    """A goal that only moves at stop time never moves in a run that ends on its budget.
+
+    Every benchmark arm ends on `timeout` - Hermes never reaches `pre_verify` - so a lifecycle
+    advanced only from the stop-time hook reads `turns_used: null` for the whole run. The tick is
+    on the turn-signifying events instead, and this pins it.
+    """
+
+    def _armed(self):
+        import tempfile
+        from ctt_runtime import Registry
+        registry = Registry(Path(tempfile.mkdtemp()))
+        state = registry.ensure('s', 'draw a pelican', 'k-tick')
+        registry.record_intake(state['mission_id'], 'draw a pelican')
+        registry.enable_pyramid(state['mission_id'])
+        return registry, state['mission_id']
+
+    def test_the_turn_count_grows_with_observed_turns(self):
+        registry, mid = self._armed()
+        assert (registry.get(mid).get('goal_lifecycle') or {}).get('turns_used') is None
+        for i in range(3):
+            registry.checkpoint(mid, 'tool_observed',
+                                {'tool_call_id': 'c-%d' % i, 'tool_name': 'terminal'},
+                                event_key='obs-%d' % i)
+        lifecycle = registry.get(mid).get('goal_lifecycle') or {}
+        assert lifecycle.get('turns_used') == 3
+        assert lifecycle.get('status') == 'active'
+        assert lifecycle.get('last_verdict') == 'continue'
+        assert lifecycle.get('max_turns') == 20
+        assert 'pages_read' in (lifecycle.get('progress') or {})
+
+    def test_bookkeeping_events_are_not_turns(self):
+        registry, mid = self._armed()
+        registry.checkpoint(mid, 'intake_features', {'features': {}}, event_key='f-1')
+        registry.checkpoint(mid, 'context_selection', {'selection': 'x'}, event_key='c-1')
+        assert (registry.get(mid).get('goal_lifecycle') or {}).get('turns_used') is None
+
+    def test_a_mission_without_a_goal_does_not_get_a_lifecycle(self):
+        import tempfile
+        from ctt_runtime import Registry
+        registry = Registry(Path(tempfile.mkdtemp()))
+        state = registry.ensure('s', 'draw a pelican', 'k-nogoal')
+        registry.checkpoint(state['mission_id'], 'tool_observed',
+                            {'tool_call_id': 'c-1', 'tool_name': 'terminal'},
+                            event_key='obs-1')
+        assert registry.get(state['mission_id']).get('goal_lifecycle') is None

@@ -1143,6 +1143,41 @@ class Registry:
         return state
 
     # ------------------------------------------------------------ event applying
+    def _goal_tick(self, state, kind):
+        """Move the internal goal by one turn, at the point where a turn actually happens.
+
+        The goal's lifecycle used to be advanced only from `pre_verify` at stop time. A benchmark
+        arm ends on its budget, not on a stop, so its goal sat armed with `turns_used: null` - the
+        goal existed and never moved. Hermes advances GoalState per turn for exactly this reason:
+        a lifecycle written only on the way out is a lifecycle a run that never exits never has.
+
+        Turn-signifying events only. A goal that counts its own bookkeeping as turns is a counter,
+        not a budget.
+        """
+        if kind not in ('tool_observed', 'workflow_page_read', 'workflow_advance'):
+            return state
+        plan = state.get('plan') or {}
+        goal = plan.get('internal_goal') if isinstance(plan, dict) else None
+        if not (isinstance(goal, dict) and goal.get('armed')):
+            return state
+        current = state.get('goal_lifecycle')
+        lifecycle = dict(current) if isinstance(current, dict) else {}
+        lifecycle['turns_used'] = int(lifecycle.get('turns_used') or 0) + 1
+        if not lifecycle.get('max_turns'):
+            lifecycle['max_turns'] = 20  # ctt_goal.DEFAULT_MAX_TURNS, restated where the tick runs
+        try:
+            progress = goal_progress(state, (state.get('pyramid') or {}).get('current_page'))
+        except Exception:
+            progress = {}
+        lifecycle['status'] = 'active'
+        lifecycle['last_verdict'] = 'done' if progress.get('goal_met') else 'continue'
+        lifecycle['progress'] = {key: progress.get(key) for key in (
+            'pages_read', 'pages_total', 'pages_done', 'tier1', 'tier1_met',
+            'tier1_complete', 'tier2_met', 'goal_met') if key in progress}
+        lifecycle['updated_at'] = _now()
+        state['goal_lifecycle'] = lifecycle
+        return state
+
     def _apply_event(self, kind, payload, state):
         """Pure projection mutation for one journal event. May raise (rolls back)."""
         payload = payload if isinstance(payload, dict) else {}
@@ -1189,21 +1224,6 @@ class Registry:
                 else:
                     if isinstance(value, list):
                         state[field] = value[:MAX_LIST]
-            return state
-
-        if kind in ("goal_armed", "goal_arm_failed"):
-            # The goal events carry `plan.internal_goal`, and this projection used to drop it:
-            # the arming was journalled and the state still read `internal_goal: null`, so the
-            # goal never existed for anything that reads state - a live arm wrote goal_armed and
-            # the mission it belonged to stayed goal-less.
-            #
-            # Only this one key is written. `_plan_state` drops any plan key it was not given
-            # on purpose (that rule is what makes "met" comparable), so routing these events
-            # through it wiped `criteria` and broke every grading test - the projection has to
-            # add a field, not revise a plan.
-            plan = payload.get("plan")
-            if isinstance(plan, dict) and isinstance(plan.get("internal_goal"), dict):
-                state.setdefault("plan", {})["internal_goal"] = plan["internal_goal"]
             return state
 
         if kind == "tool_intent":
@@ -1836,6 +1856,7 @@ class Registry:
                         'or record it as non-blocking with the reason.' % ' | '.join(named))
             self._append_event(con, mission_id, kind, payload, key)
             state = self._apply_event(kind, payload, state)
+            state = self._goal_tick(state, kind)
             state["checkpoint_version"] = int(state.get("checkpoint_version", 1)) + 1
             state["updated_at"] = _now()
             self._normalise(state)
