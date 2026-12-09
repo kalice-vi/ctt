@@ -926,6 +926,7 @@ def register(ctx):
             return 'CTT: '+note+'\n\n'+result
         return None
     def task(args,session_id=None,task_id=None,**kw):
+        _log_gate_line("TOOL ctt_task session=%s action=%s" % (str(session_id)[:18], args.get("action")))
         try:
             r=registry();action=args.get('action','status');state=r.resolve(session_id=session_id or '',host_task_id=task_id or '',mission_id=args.get('mission_id',''))
             if action=='begin':state=r.ensure(session_id or args.get('session_id') or '',args.get('goal',''),args.get('intake_key') or (str(kw.get('tool_call_id') or __import__('uuid').uuid4()) if args.get('force_new') else hashlib.sha256(args.get('goal','').encode()).hexdigest()),host_task_id=task_id or '',force_new=bool(args.get('force_new',False)))
@@ -977,6 +978,7 @@ def register(ctx):
         except Exception as e:return dump({'ok':False,'error':str(e)[:500]})
     def workflow(args, session_id=None, task_id=None, agent=None, **kw):
         """Real, receipt-bound progressive workflow selection and learning."""
+        _log_gate_line("TOOL ctt_workflow session=%s action=%s" % (str(session_id)[:18], args.get("action")))
         try:
             r = registry()
             state = r.resolve(session_id=session_id or '', host_task_id=task_id or '',
