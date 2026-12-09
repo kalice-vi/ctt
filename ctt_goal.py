@@ -36,6 +36,21 @@ from typing import Callable, Optional
 VERDICTS = ("done", "blocked", "continue", "wait")
 DEFAULT_GATE_TIMEOUT = 300
 DEFAULT_MAX_CONSECUTIVE_FAILURES = 3
+DEFAULT_MAX_TURNS = 20
+DEFAULT_MAX_CONSECUTIVE_PARSE_FAILURES = 3
+DEFAULT_MAX_CONSECUTIVE_TRANSPORT_FAILURES = 5
+
+# The states a goal can be in. These are Hermes' /goal states, spelled the same way: a goal is
+# ACTIVE while it may continue, PAUSED when something outside the work stopped it (the budget ran
+# out, the judge is unreachable, the judge ruled it unachievable), DONE when the judge ruled the
+# goal achieved, and CLEARED when it was removed. A CTT goal that only knew "met / not met" could
+# not tell a run that had finished from one that had quietly stopped being nudged.
+STATUSES = ("active", "paused", "done", "cleared")
+
+# `VERDICTS` is what a judge may return. A decision may additionally report that nothing is running
+# (`inactive`, `skipped`) or that the goal is parked on a barrier (`waiting`) - those are states of
+# the goal, never verdicts about the work, and the judge is not allowed to say them.
+DECISION_VERDICTS = VERDICTS + ("waiting", "skipped", "inactive")
 GATE_BLOCK_RE = re.compile(r"^```\s*ctt-gates\s*$\n(.*?)^```\s*$", re.M | re.S)
 SETTING_BLOCK_RE = re.compile(r"^```\s*ctt-goal-settings\s*$\n(.*?)^```\s*$", re.M | re.S)
 
@@ -218,6 +233,22 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     return proc.returncode == 0, proc.returncode, output
 
 
+def _decision(status, should_continue: bool, continuation, verdict: str, reason: str,
+              message: str) -> dict:
+    """One shape for every decision, so a caller never has to ask which keys this one carries."""
+    return {"status": status, "should_continue": should_continue, "continuation": continuation,
+            "verdict": verdict, "reason": reason, "message": message}
+
+
+def _judge_transport_error(exc: BaseException) -> bool:
+    """A judge that could not be reached is a config problem; a judge that answered nonsense is a
+    model problem. They pause with different repairs, so they are counted apart."""
+    text = str(exc).lower()
+    return any(word in text for word in ("timeout", "timed out", "connection", "unreachable",
+                                         "refused", "dns", "401", "403", "402", "429", "500",
+                                         "502", "503", "504", "ssl"))
+
+
 @dataclass
 class GoalState:
     """Everything the goal knows, and everything a reader needs to audit a verdict."""
@@ -232,7 +263,41 @@ class GoalState:
     judge_model: str = ""
     consecutive_failures: int = 0
     paused_reason: str = ""
+    # Lifecycle. `verdict` says what was decided about the work; `status` says whether the goal is
+    # still being worked, and the two are not the same question - a run can be paused with a
+    # `continue` verdict, which is exactly what a turn budget produces.
+    status: str = "active"
+    turns_used: int = 0
+    max_turns: int = DEFAULT_MAX_TURNS
+    last_verdict: Optional[str] = None
+    last_reason: str = ""
+    skipped_reason: str = ""
+    # Judge failures are counted in two piles: an unparseable reply means the judge model is wrong,
+    # a transport error means the config is wrong, and they need different repairs. Hermes splits
+    # them for the same reason.
+    consecutive_parse_failures: int = 0
+    consecutive_transport_failures: int = 0
+    # Wait barrier. A parked goal is one that is *not* being nudged: the work it depends on is still
+    # running, so poking the model would spend a turn to ask it to wait.
+    waiting_on_pid: Optional[int] = None
+    waiting_on_session: str = ""
+    waiting_until: float = 0.0
+    waiting_on_delegations: int = 0
+    # CTT's handles (`proc_*`, `call_*`) carry no pid, so the observable barrier is the host's count
+    # of live background handles: the host removes a handle when its completion notice arrives, so
+    # "still listed" IS "still running". Named apart from Hermes' pid/session barrier because it is
+    # a different observation, and pretending otherwise would make the parity claim false.
+    waiting_on_handles: int = 0
+    waiting_reason: str = ""
+    waiting_since: float = 0.0
     history: list[dict] = field(default_factory=list)
+
+    def waiting_dict(self) -> dict:
+        """The barrier as a reader sees it - empty dict when nothing is parked."""
+        return {"on_pid": self.waiting_on_pid, "on_session": self.waiting_on_session,
+                "until": self.waiting_until, "on_delegations": self.waiting_on_delegations,
+                "on_handles": self.waiting_on_handles,
+                "reason": self.waiting_reason, "since": self.waiting_since}
 
     def to_dict(self) -> dict:
         return {"goal": self.goal, "work": self.work,
@@ -241,7 +306,13 @@ class GoalState:
                 "verdict": self.verdict, "verdict_source": self.verdict_source,
                 "judge_model": self.judge_model,
                 "consecutive_failures": self.consecutive_failures,
-                "paused_reason": self.paused_reason, "history": self.history}
+                "paused_reason": self.paused_reason,
+                "status": self.status, "turns_used": self.turns_used, "max_turns": self.max_turns,
+                "last_verdict": self.last_verdict, "last_reason": self.last_reason,
+                "consecutive_parse_failures": self.consecutive_parse_failures,
+                "consecutive_transport_failures": self.consecutive_transport_failures,
+                "waiting": self.waiting_dict(),
+                "history": self.history}
 
     def save(self, path: str | Path) -> Path:
         """Write the state where a reader can find it after the process is gone.
@@ -340,6 +411,200 @@ class Goal:
                                    "reason": str(result.get("reason", ""))[:500], "at": time.time()})
         return {"verdict": verdict, "reason": str(result.get("reason", "")), "judge_called": True,
                 "continuation": str(result.get("continuation", "")) if verdict == "continue" else ""}
+
+    # ---- lifecycle: the states Hermes' /goal reports, and when each one is entered ------
+    def is_waiting(self, *, background: list | None = None, active_delegations: int = 0,
+                   active_handles: int | None = None) -> bool:
+        """True while a barrier is set and unsatisfied. Satisfied barriers are cleared here.
+
+        Lazy auto-clear, like Hermes: the barrier is dropped the moment the thing it named is gone,
+        so nothing has to run a timer to notice. A delegation barrier lifts as soon as the batch
+        count drops - the batch returning IS the event, and waiting for a clock to agree wastes
+        turns that the work has already earned back.
+        """
+        s = self.state
+        if s.waiting_on_handles or s.waiting_on_delegations:
+            if active_handles is not None:
+                s.waiting_on_handles = max(0, int(active_handles))
+            s.waiting_on_delegations = max(0, int(active_delegations))
+            if not (s.waiting_on_delegations or s.waiting_on_handles) and not s.waiting_until:
+                self._unpark("the work it waited on returned")
+                return False
+        if s.waiting_until and time.time() >= s.waiting_until:
+            self._unpark("deadline passed")
+            return False
+        if s.waiting_on_pid is not None and background is not None:
+            alive = any(int(p.get("pid", -1)) == int(s.waiting_on_pid) for p in background)
+            if not alive:
+                self._unpark("process exited")
+                return False
+        return bool(s.waiting_on_delegations or s.waiting_on_handles or s.waiting_until
+                    or s.waiting_on_pid is not None or s.waiting_on_session)
+
+    def _unpark(self, why: str) -> None:
+        s = self.state
+        s.history.append({"phase": "unwait", "why": why, "at": time.time()})
+        s.waiting_on_pid, s.waiting_on_session, s.waiting_until = None, "", 0.0
+        s.waiting_on_delegations, s.waiting_on_handles, s.waiting_reason = 0, 0, ""
+
+    def park(self, reason: str, *, pid: int | None = None, session: str = "", until: float = 0.0,
+             delegations: int = 0, handles: int = 0) -> None:
+        """Set the barrier. Parked is not paused: the goal is still active and will resume itself."""
+        s = self.state
+        s.waiting_reason, s.waiting_since = reason, time.time()
+        s.waiting_on_pid, s.waiting_on_session, s.waiting_until = pid, session, until
+        s.waiting_on_delegations = max(delegations, s.waiting_on_delegations)
+        s.waiting_on_handles = max(handles, s.waiting_on_handles)
+        s.history.append({"phase": "wait", "on": reason, "at": time.time()})
+
+    def _waiting_decision(self) -> dict:
+        s = self.state
+        if s.waiting_on_session:
+            tgt = "session %s" % s.waiting_on_session
+        elif s.waiting_on_pid is not None:
+            tgt = "pid %s" % s.waiting_on_pid
+        elif s.waiting_until:
+            tgt = "%ds remaining" % max(0, int(s.waiting_until - time.time()))
+        elif s.waiting_on_delegations:
+            tgt = "%d delegation(s)" % s.waiting_on_delegations
+        else:
+            tgt = "%d live handle(s)" % s.waiting_on_handles
+        reason = s.waiting_reason or tgt
+        return _decision("active", False, None, "waiting", reason,
+                         "\u23f3 Goal parked - waiting on %s: %s" % (tgt, reason))
+
+    def _pause_decision(self, paused_reason: str, verdict: str, reason: str, message: str) -> dict:
+        s = self.state
+        s.status, s.paused_reason = "paused", paused_reason
+        s.last_verdict, s.last_reason = verdict, reason
+        s.history.append({"phase": "pause", "reason": paused_reason, "at": time.time()})
+        return _decision("paused", False, None, verdict, reason, message)
+
+    def _budget_pause(self, verdict: str, reason: str, note: str = "") -> dict:
+        s = self.state
+        return self._pause_decision(
+            "turn budget exhausted (%d/%d)" % (s.turns_used, s.max_turns), verdict, reason,
+            "\u23f8 Goal paused - %d/%d turns used%s." % (s.turns_used, s.max_turns, note))
+
+    def resume(self, reason: str = "") -> None:
+        s = self.state
+        s.status, s.paused_reason, s.turns_used = "active", "", 0
+        self._unpark("resumed")
+        s.history.append({"phase": "resume", "reason": reason, "at": time.time()})
+
+    def clear(self) -> None:
+        s = self.state
+        s.status = "cleared"
+        s.history.append({"phase": "clear", "at": time.time()})
+
+    def mark_done(self, reason: str) -> None:
+        s = self.state
+        s.status, s.last_verdict, s.last_reason = "done", "done", reason
+        s.history.append({"phase": "done", "reason": reason, "at": time.time()})
+
+    def evaluate_after_turn(self, judge: Callable[[GoalState], dict], *,
+                            background: list | None = None, active_delegations: int = 0,
+                            active_handles: int | None = None) -> dict:
+        """The whole decision, in Hermes' order. Same steps, same order, same outcome names.
+
+        Order matters and is not arbitrary:
+          1. an inactive goal decides nothing;
+          2. a parked goal quiesces WITHOUT burning a turn - the work it waits on is the progress;
+          3. the turn is counted (a continuation costs the same as a user prompt);
+          4. gates run BEFORE the judge, because a red gate is deterministic evidence that the goal
+             is not done, and a judge asked about a red gate is a judge asked to overrule a
+             measurement;
+          5. blocked is NOT done: the judge ruling the goal unachievable pauses it so the reason is
+             visible and can be re-scoped, instead of burning turns or waving it through;
+          6. unusable judges pause by their own kind (transport vs parse);
+          7. the budget pauses;
+          8. only then does the goal continue.
+        """
+        s = self.state
+        if s.status != "active":
+            return _decision(s.status, False, None, "inactive",
+                             "goal is %s" % s.status, "")
+        if self.is_waiting(background=background, active_delegations=active_delegations,
+                           active_handles=active_handles):
+            return self._waiting_decision()
+
+        s.turns_used += 1
+        red = self.check_gates()
+        if red is not None:
+            s.last_verdict, s.last_reason = "continue", red.get("reason", "")
+            if s.turns_used >= s.max_turns:
+                return self._budget_pause("continue", red.get("reason", ""),
+                                          note=" (a gate is still failing)")
+            return {"verdict": "continue", "status": "active", "should_continue": True,
+                    "continuation": red.get("continuation", ""), "judge_called": False,
+                    "reason": red.get("reason", ""), "message": "gate failed: %s"
+                              % red.get("reason", "")}
+
+        try:
+            result = judge(s) or {}
+            verdict = str(result.get("verdict", "")).lower()
+            transport_failed = False
+            if verdict not in VERDICTS:
+                raise ValueError("judge returned %r, not one of %s" % (result.get("verdict"),
+                                                                       list(VERDICTS)))
+        except Exception as exc:
+            verdict, transport_failed = "", _judge_transport_error(exc)
+            reason = str(exc)
+            s.consecutive_parse_failures = 0 if transport_failed else s.consecutive_parse_failures + 1
+            s.consecutive_transport_failures = s.consecutive_transport_failures + 1 if transport_failed else 0
+            s.last_verdict, s.last_reason = "continue", reason
+            s.history.append({"phase": "judge", "error": reason, "transport": transport_failed,
+                              "at": time.time()})
+            if s.consecutive_transport_failures >= DEFAULT_MAX_CONSECUTIVE_TRANSPORT_FAILURES:
+                return self._pause_decision(
+                    "judge unreachable %d turns in a row: %s" % (s.consecutive_transport_failures, reason),
+                    "continue", reason,
+                    "\u23f8 Goal paused - the judge returned transport errors %d turns running. "
+                    "Point the CTT judge at a reachable model, then resume."
+                    % s.consecutive_transport_failures)
+            if s.consecutive_parse_failures >= DEFAULT_MAX_CONSECUTIVE_PARSE_FAILURES:
+                return self._pause_decision(
+                    "judge unusable %d turns in a row: %s" % (s.consecutive_parse_failures, reason),
+                    "continue", reason,
+                    "\u23f8 Goal paused - the judge is not returning a usable verdict. "
+                    "Point the CTT judge at a stricter model, then resume.")
+            if s.turns_used >= s.max_turns:
+                return self._budget_pause("continue", reason)
+            return _decision("active", True, "", "continue", reason,
+                             "judge failed (%s); continuing, attempt %d of %d"
+                             % (reason, s.consecutive_parse_failures
+                                or s.consecutive_transport_failures,
+                                s.max_consecutive_failures))
+
+        s.consecutive_failures = 0
+        s.consecutive_parse_failures = s.consecutive_transport_failures = 0
+        s.last_verdict, s.last_reason = verdict, str(result.get("reason", ""))
+        s.history.append({"phase": "judge", "verdict": verdict, "reason": s.last_reason[:500],
+                          "at": time.time()})
+
+        if verdict == "wait":
+            park = result.get("wait") or {}
+            if park:
+                self.park(str(result.get("reason", "judge called for a wait")),
+                          pid=park.get("pid"), session=str(park.get("session_id") or ""),
+                          until=float(park.get("until") or 0.0),
+                          delegations=int(park.get("delegations") or active_delegations))
+                return self._waiting_decision()
+        if verdict == "blocked":
+            return self._pause_decision(
+                "judged unachievable: %s" % s.last_reason, "blocked", s.last_reason,
+                "\U0001f6ab Goal judged unachievable - paused: %s. Re-scope the goal or resume with "
+                "a sharper statement." % s.last_reason)
+        if verdict == "done":
+            self.mark_done(s.last_reason)
+            return _decision("done", False, None, "done", s.last_reason,
+                             "\u2713 Goal achieved: %s" % s.last_reason)
+        if s.turns_used >= s.max_turns:
+            return self._budget_pause("continue", s.last_reason)
+        return _decision("active", True, str(result.get("continuation", "")), "continue",
+                         s.last_reason,
+                         "\u21bb Continuing toward goal (%d/%d): %s"
+                         % (s.turns_used, s.max_turns, s.last_reason))
 
     # ---- what the run may and may not say ------------------------------------------------
     def claim_complete(self, claimed_by: str) -> dict:

@@ -23,7 +23,6 @@ _WALK_NUDGES={}
 # The last refusal the workflow service returned for a mission. Without it the continuation
 # can only repeat "read the pages" at a model that is already stuck, which is how a run spins
 # instead of reporting why it cannot advance.
-_WORKFLOW_REFUSAL={}
 _HOT_LOCKS={}
 _HOT_LOCK=threading.Lock()
 HOT_CACHE_LIMIT=64
@@ -236,6 +235,75 @@ def observation_view(state, runtime, limit=12):
     return {'items': rows[-limit:], 'total': len(rows), 'has_more': len(rows) > limit,
             'last_possible_mutation_seq': last_edit,
             'next': 'Use these actual tool_call_id values for page next or Verify. If a check is stale, rerun the artifact check; do not inspect SQLite through terminal after it.'}
+
+_GOALS = {}
+_GOAL_SEEN = {}
+
+
+def _note_goal_state(state, decision):
+    """Journal a goal state transition - once per change, because a state that did not move is not
+    an event. A journal that records the same status every turn is a journal nobody reads."""
+    mid = str(state.get('mission_id') or '')
+    status = str(decision.get('status') or '')
+    if not mid or _GOAL_SEEN.get(mid) == status:
+        return
+    _GOAL_SEEN[mid] = status
+    goal = _GOALS.get(mid)
+    st = getattr(goal, 'state', None)
+    try:
+        registry().checkpoint(mid, 'goal_state', {
+            'status': status, 'verdict': decision.get('verdict'),
+            'reason': str(decision.get('reason') or '')[:400],
+            'turns_used': getattr(st, 'turns_used', None), 'max_turns': getattr(st, 'max_turns', None),
+            'waiting': st.waiting_dict() if hasattr(st, 'waiting_dict') else {}})
+    except Exception as exc:
+        _trace(state, 'goal_state checkpoint failed: %r' % (exc,))
+
+
+def _goal_for(state):
+    """This mission's goal, built from the declaration that is on disk right now.
+
+    Rebuilt rather than cached across turns on purpose: the gates live in ctt-goal.md, so a
+    declaration edited between two turns is picked up instead of a stale copy of it deciding.
+    """
+    mid = str(state.get('mission_id') or '')
+    if not mid:
+        return None
+    goal = _GOALS.get(mid)
+    if goal is None:
+        declaration = Path(__file__).resolve().parent / 'ctt-goal.md'
+        goal = load_hot('ctt_goal').arm(
+            goal=str(state.get('goal') or ''), work=str(root() / 'missions' / mid),
+            criteria=list((state.get('plan') or {}).get('criteria') or []),
+            declaration=str(declaration))
+        _GOALS[mid] = goal
+    return goal
+
+
+def _live_handles(state):
+    """How many background handles this mission still has open.
+
+    The host drops a handle when its completion notice arrives, so a listed handle is a running
+    one. That makes the count a barrier the goal can observe and release without a timer.
+    """
+    ops = state.get('background_operations') or {}
+    return len([k for k, v in ops.items() if v]) if isinstance(ops, dict) else 0
+
+
+def _records_judge(prog):
+    """The verdict, read from the record rather than from a model.
+
+    The gates have already run by the time this is called, so all that is left to answer is whether
+    every Tier 1 criterion carries a `done-review` from a reviewer other than the run.
+    """
+    def judge(_state):
+        if prog.get('goal_met'):
+            return {'verdict': 'done',
+                    'reason': 'every Tier 1 criterion is graded done-review and the gates are green'}
+        return {'verdict': 'continue', 'reason': 'Tier 1 is not fully graded done-review',
+                'continuation': str(prog.get('trigger') or '')}
+    return judge
+
 
 def _arm_goal(state):
     """Activate the internal goal when a mission enters.
@@ -792,7 +860,6 @@ def register(ctx):
                 receipt=result.get('receipt') if isinstance(result.get('receipt'),dict) else {}
                 if receipt.get('request_id'):state=r.append_decision(state['mission_id'],receipt)
                 return dump({'ok':bool(result.get('ok')),'result':{k:v for k,v in result.items() if k!='receipt'},'state':task_view(state)})
-            elif action=='close':state=r.close_task(state['mission_id'],args.get('status','partial'),args.get('next_action',''))
             elif action!='status':raise ValueError('Unknown task action')
             view = task_view(state)
             if action == 'status':view['observations'] = observation_view(state, r)
@@ -827,39 +894,34 @@ def register(ctx):
             svc = service(secret_scope)
             out = svc.dispatch(state, action, {k: v for k, v in args.items() if k != 'action'})
             out = {k: v for k, v in out.items() if k != 'state'}
-            _WORKFLOW_REFUSAL.pop(str(state.get('mission_id') or ''), None)
             return dump({'ok': True, 'mission_id': state['mission_id'], **out})
         except Exception as e:
             # A refusal that is only ever returned to the model dies with the tool result: the
             # continuation at stop time has to be able to name it, or it can only repeat the
             # instruction the model is already failing to follow.
-            try:
-                mid = str((locals().get('state') or {}).get('mission_id') or '')
-                if mid:
-                    _WORKFLOW_REFUSAL[mid] = (str(args.get('action') or 'page'), str(e)[:300])
-            except Exception:
-                pass
             return dump({'ok': False, 'error': str(e)[:500]})
 
     workflowprops = {'action': {'type': 'string', 'default': 'menu', 'enum': ['status', 'menu', 'rank', 'inspect', 'select', 'compose', 'page', 'next', 'review', 'grade', 'reflect', 'propose', 'activate'], 'description': 'Omit to open the current page. Start with no arguments; the response says what to call next.'}, 'mission_id': {'type': 'string'}, 'gate_id': {'type': 'string'}, 'choice_id': {'type': 'string'}, 'rationale': {'type': 'string'}, 'advisory': {'type': 'boolean'}, 'revision': {'type': 'string'}, 'page_id': {'type': 'string'}, 'next_page': {'type': 'string'}, 'source_tool_call_ids': {'type': 'array', 'items': {'type': 'string'}}, 'node_sequence': {'type': 'array', 'items': {'type': 'string'}}, 'title': {'type': 'string'}, 'target': {'type': 'string'}, 'parent_gate': {'type': 'string'}, 'new_nodes': {'type': 'array', 'items': {'type': 'object'}}, 'evidence': {'type': 'object'}, 'payload': {'type': 'object'}}
     ctx.register_tool('ctt_workflow', 'ctt', {'name': 'ctt_workflow', 'description': 'Call with no arguments first: opens the current page and returns its full text plus what to call next. Pass action only for the named follow-up the previous response asked for. Todo steps: no args to open the page, act, then action="next" with source_tool_call_ids of the calls that did the work.', 'parameters': {'type': 'object', 'properties': workflowprops, 'required': [], 'additionalProperties': False}}, workflow, description='Progressive main-owned workflow choice; the no-argument call is the entry point and delivers the current page body.')
-    taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','close','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
+    taskprops={'action':{'type':'string','enum':['status','begin','checkpoint','verify','step','route','decision']},'signals':{'type':'array','items':{'type':'string','enum':sorted(load_hot('ctt_policy').UPWARD_SIGNALS)}},'mission_id':{'type':'string'},'goal':{'type':'string'},'session_id':{'type':'string'},'intake_key':{'type':'string'},'force_new':{'type':'boolean'},'payload':{'type':'object'},'event_key':{'type':'string'},'step':{'type':'string'},'next_action':{'type':'string'},'status':{'type':'string','enum':['done','partial','blocked','active']},'phase':{'type':'string'},'options':{'type':'object'},'evidence':{'type':'object'},'question_id':{'type':'string'}}
     contextprops={'mission_id':{'type':'string'},'goal':{'type':'string'},'kind':{'type':'string','enum':['skill','memory','research','evidence']},'candidates':{'type':'array','items':{'type':'object'}},'public_goal':{'type':'boolean'},'mode':{'type':'string','enum':['shadow','active','local']}}
     for name,fn,props,required,description in [('ctt_task',task,taskprops,[],'Inspect/resume/checkpoint/transition/close runtime tasks.'),('ctt_context',context,contextprops,['candidates'],'Typed context selection with source IDs. Private inputs local; mandatory context retained.')]:ctx.register_tool(name,'ctt',{'name':name,'description':description,'parameters':{'type':'object','properties':props,'required':required,'additionalProperties':False}},fn,description=description)
     def verify(session_id=None,coding=None,attempt=0,changed_paths=None,**kw):
-        """The stop-time trigger: a run that stopped before reading the walk goes back to it.
+        """The stop-time trigger, decided by the goal.
 
         `pre_verify` fires once per turn just before the agent finishes, and returning
         {'action':'continue','message':...} is what keeps the turn going - the only lever that
-        reaches a model which has already stopped calling tools. The goal decides, so a run whose
-        walk is read and whose tier 1 is graded is left alone to finish: stopping there is
-        permitted, not failed.
+        reaches a model which has already stopped calling tools.
 
-        A model that has already been sent back without `pages_read` moving will not be moved by
-        the same instruction again, so the message names the blockage instead - the refusal the
-        workflow service last returned for this mission. After three tries with no progress the
-        nudge is dropped and the blockage is traced, so a run that genuinely cannot advance
-        reports its contradiction rather than being spun.
+        The goal decides, and the goal has Hermes' /goal states: gates first, then the verdict, and
+        a run that has or is awaiting what it needs is left alone. A mission with work still
+        running is PARKED - not poked, because a nudge spends a turn asking the model to wait for
+        something it cannot hurry - and the barrier lifts by itself when the work returns. A goal
+        ruled done, or paused on its budget or an unusable judge, gets no continuation at all.
+
+        A model that has already been sent back without `pages_read` moving will not be moved by the
+        same sentence again, so after three such sends the nudge is dropped and the blockage is
+        traced: a run that cannot advance reports its contradiction instead of being spun.
         """
         try:
             if not session_id:return None
@@ -869,27 +931,44 @@ def register(ctx):
             page=flow.get('current_page')
             prog=_page_progress(flow,page,state) or {}
             mid=str(state.get('mission_id') or '')
-            if prog.get('goal_met'):
-                _WALK_NUDGES.pop(mid,None)
-                return None
+            live=_live_handles(state)
+            try:
+                goal=_goal_for(state)
+            except Exception as exc:
+                _trace(state,'goal could not be built, falling back to the page notice: %r'%(exc,))
+                goal=None
+            if goal is not None:
+                if live and not prog.get('goal_met'):
+                    goal.park('%d live background handle(s) for this mission'%live,handles=live)
+                decision=goal.evaluate_after_turn(_records_judge(prog),active_handles=live)
+                if decision.get('status')!='active' or not decision.get('should_continue'):
+                    # Done, paused(no continuation is the point) or parked. Say it in the trace
+                    # once, and do not nudge: being told the goal's state is not the same as being
+                    # pushed toward it.
+                    _trace(state,'goal %s: %s'%(decision.get('status'),decision.get('reason') or ''))
+                    _note_goal_state(state,decision)
+                    return None
+                msg=str(decision.get('continuation') or '').strip()
+            else:
+                if prog.get('goal_met'):
+                    _WALK_NUDGES.pop(mid,None)
+                    return None
+                msg=''
             prior=_WALK_NUDGES.get(mid) or {'count':0,'pages_read':None}
             read=prog.get('pages_read')
             stalled=bool(prior['count']) and prior['pages_read']==read
-            refusal=_WORKFLOW_REFUSAL.get(mid)
-            if stalled and refusal:
-                if prior['count']>=3:
-                    _trace(state,'pre_verify dropped after %d tries with no page progress; refusal=%r'
-                           % (prior['count'],refusal[1]))
-                    return None
-                msg=('The walk is stuck, not merely unfinished: %s of %s pages read and your last '
-                     'ctt_workflow(action=%r) was refused - %s. Clear that refusal first, because it '
-                     'is why no page advances, and say plainly what the page and the workflow '
-                     'contradict if the refusal is wrong. Then read the next page.'
-                     % (read,prog.get('pages_total') or '?',refusal[0],refusal[1]))
-            else:
+            if stalled and prior['count']>=3:
+                # Three sends with nothing moving: the same sentence a fourth time is a spin.
+                _trace(state,'goal continuation dropped after %d tries with no page progress'%prior['count'])
+                return None
+            if not msg:
                 msg=str(prog.get('trigger') or '').strip() or (
                     'You have not completed this task: the walk is not fully read and tier 1 is not '
                     'graded. Open the current page and continue.')
+            if stalled:
+                msg=('Nothing has moved since the last time you were sent back: %s of %s pages read. '
+                     'Say plainly what is blocking you, or read the next page. %s'
+                     % (read,prog.get('pages_total') or '?',msg))
             _WALK_NUDGES[mid]={'count':prior['count']+1,'pages_read':read}
             return {'action':'continue','message':msg}
         except Exception as exc:

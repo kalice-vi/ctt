@@ -25,6 +25,19 @@ COHORT = Path(os.environ.get(
 VALID_SCORE = range(1, 6)
 
 
+def load_provenance(path):
+    """Which delegation produced which answer file.
+
+    Read by an independent auditor: the tally accepts any ten well-formed files, so ten copies of one
+    favourable answer score exactly like ten independent reviews, and nothing in the record can tell them
+    apart. Provenance is now an input, and it is checked for duplicates rather than trusted.
+    """
+    doc = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(doc, dict):
+        raise SystemExit('provenance must be an object: {answer filename: {delegation_id, reviewer}}')
+    return doc
+
+
 def load_answers(pattern):
     answers = []
     for path in sorted(glob.glob(str(pattern))):
@@ -48,6 +61,10 @@ def check_answer(path, answer, topic, letters):
         return 'no ranking for %s' % topic
     if sorted(ranking) != sorted(letters):
         return 'ranking %s is not a permutation of the artifacts %s' % (ranking, sorted(letters))
+    missing_scores = sorted(letters - set(scores))
+    if missing_scores:
+        return ('no scores for %s. A reviewer who scores only the artifact it liked is not comparing '
+                'them.' % ', '.join(missing_scores))
     for letter, sc in scores.items():
         if letter not in letters:
             return 'score for %r, which is not an artifact of %s' % (letter, topic)
@@ -62,6 +79,9 @@ def main(argv=None):
     ap.add_argument('--round', type=int, required=True)
     ap.add_argument('--answers', required=True, help='glob for reviewer answer files')
     ap.add_argument('--target', default='cttskill', help='arm whose claim is being tested')
+    ap.add_argument('--provenance', required=True,
+                    help='JSON: {answer filename: {delegation_id, reviewer}} - where each answer came '
+                         'from, so ten answers cannot be one answer copied')
     args = ap.parse_args(argv)
 
     private = COHORT / ('round%d' % args.round) / 'blind-review-mapping'
@@ -82,7 +102,32 @@ def main(argv=None):
         print('no artifact for arm %r in this round' % args.target)
         return 1
 
+    prov = load_provenance(args.provenance)
     raw = load_answers(args.answers)
+    seen_delegations, seen_reviewers, unprovenanced = {}, {}, []
+    for path, _answer in raw:
+        name = Path(path).name
+        entry = prov.get(name)
+        if not isinstance(entry, dict) or not entry.get('delegation_id'):
+            unprovenanced.append(name)
+            continue
+        did = str(entry['delegation_id'])
+        rev = entry.get('reviewer')
+        if did in seen_delegations:
+            unprovenanced.append('%s reuses %s (also %s)' % (name, did, seen_delegations[did]))
+            continue
+        if rev is not None and rev in seen_reviewers:
+            unprovenanced.append('%s claims reviewer %s, already used by %s'
+                                 % (name, rev, seen_reviewers[rev]))
+            continue
+        seen_delegations[did] = name
+        if rev is not None:
+            seen_reviewers[rev] = name
+    if unprovenanced:
+        print('refusing to tally: %d answer(s) with no usable provenance:' % len(unprovenanced))
+        for line in unprovenanced[:8]:
+            print('   ' + line)
+        return 2
     usable, rejected = [], []
     for path, answer in raw:
         for topic, letters in by_topic.items():

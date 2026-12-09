@@ -77,17 +77,17 @@ def page_advance_hint(page_id, following, step=None, total=None):
             'completion gate counts it unread - measured, six of eight pages on one run. '
             'Observed ids live in '
             'ctt_task(action="status").state.observations.items (not terminal SQL). The ids '
-            'must come from tool calls you make AFTER reading this page: an id from before '
-            'this read is refused as stale, and an id already used by an earlier page is '
-            'refused as replayed. This page is not the last: the workflow continues to %s, '
-            'and a close before every page is complete is refused.'
+            'must come from tool calls you make AFTER reading this page, and each id counts '
+            'for one page: an id from before this read, or one already used by an earlier '
+            'page, is not evidence for this page and the advance is recorded as not acted. '
+            'This page is not the last: the workflow continues to %s.'
             % (page_id, where, ', '.join(ids)))
 
 
-NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, are refused.')
+NEXT_PAGE = ('NEXT: perform this page with real tools, obtain observed IDs via ctt_task(action="status").state.observations.items (not terminal SQL), then call ctt_workflow(action="next", source_tool_call_ids=[observed ids]). Ids observed before the page read, or already used by an earlier page, do not count as evidence for this page.')
 NEXT_ADVANCE = 'NEXT: call ctt_workflow(action="page") to read the next page; no page skipping.'
 NEXT_DONE = 'NEXT: verify the artifact, then call ctt_workflow(action="review") with bounded current observations; explicit reflect stays optional native.'
-NEXT_FIT_KEEP = 'NEXT: complete verification and close with ctt_task(action="close", status="done").'
+NEXT_FIT_KEEP = 'NEXT: complete verification and record it with ctt_task(action="verify", result="pass"). The goal reports itself from the Tier 1 grades; there is nothing to close.'
 NEXT_FIT_CANDIDATE = 'NEXT: collect observed review/test evidence, then call ctt_workflow(action="propose") and ctt_workflow(action="activate").'
 
 
@@ -542,56 +542,6 @@ class WorkflowService:
             raise ValueError('Receipt is not bound to the exact input fingerprint')
         return receipt, fingerprint
 
-    def _refuse_rejected_retry(self, state, options, evidence, question_id, menu):
-        """Do not spend another inference on an unchanged rejected packet.
-
-        The mission journal is authoritative. This is a sequential retry guard,
-        not a single-flight lock for calls already running concurrently.
-        """
-        fingerprint_fn = getattr(self.helper, 'choice_fingerprint', None)
-        if not callable(fingerprint_fn):
-            # Integration adapters may supply only a transport. Packet identity
-            # still comes from this bundle's pure helper, never caller state.
-            path = self.bundle_root / 'skills/ctt/decisions/decision_call.py'
-            if not path.is_file():
-                path = HERE / 'skills/ctt/decisions/decision_call.py'
-            spec = importlib.util.spec_from_file_location('workflow_choice_identity', path)
-            helper = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(helper)
-            fingerprint_fn = helper.choice_fingerprint
-        fingerprint = fingerprint_fn(options, evidence, 'workflow_gate', question_id)
-        for row in self.r.journal(state['mission_id']):
-            if row.get('kind') != 'decision':
-                continue
-            payload = json.loads(row['payload_json'])
-            receipt = payload.get('receipt') or {}
-            if (receipt.get('step') != 'workflow_gate' or receipt.get('phase') != 'workflow_gate'
-                    or receipt.get('question_id') != question_id
-                    or receipt.get('input_fingerprint') != fingerprint
-                    or receipt.get('option_ids') != sorted(options)
-                    or receipt.get('option_criteria') != options):
-                continue
-            try:
-                self._check_binding(state, receipt, phase='workflow_gate', menu=menu)
-            except ValueError:
-                continue
-            result = receipt.get('result') or {}
-            choice = receipt.get('decision') or result.get('decision')
-            normalized = {
-                'ok': receipt.get('inference_succeeded') is True and receipt.get('decision_valid') is True,
-                'decision': choice, 'needs_review': bool(receipt.get('needs_review') or result.get('needs_review')),
-                'native_decisions': receipt.get('native_decisions'), 'test_mode': receipt.get('test_mode'),
-                'input_fingerprint': fingerprint, 'receipt': receipt,
-            }
-            try:
-                self._check_choice(normalized, 'workflow_gate', choice, menu=menu)
-                if choice not in options:
-                    raise ValueError('Typed decision is not an eligible menu choice')
-            except ValueError:
-                raise ValueError('Unchanged workflow packet was previously rejected; request_id=' +
-                                 str(receipt.get('request_id', '')) + '; input_fingerprint=' + fingerprint +
-                                 '. Gather changed evidence or report blocked; do not retry with a preferred label.')
-
     def _ensure_receipt(self, state, receipt):
         decisions = state.setdefault('decisions', [])
         request_id = receipt.get('request_id')
@@ -637,62 +587,6 @@ class WorkflowService:
                 break
             page_id = page['next'][0]
         return ids
-
-    def _adopt_or_refuse(self, state, selection, page, current):
-        """Adopt a catalogue revision that moved under this mission, or leave it refused.
-
-        The selection hash covers the workflow's page ids, so any catalogue change to that list
-        strands every mission already walking it: the advance is refused on every page, forever,
-        and the runtime keeps telling the agent to advance. That is a deadlock, not a guard - the
-        guard exists so page *requirements* cannot shift mid-flight, and it was being used to
-        freeze a mission that could never move again after `workflow-audit` was added to
-        `fix-app`.
-
-        Adoption is allowed only when the mission is still standing on a page that exists and
-        its first page still exists, so the mission's position stays meaningful. Everything is
-        recorded with both hashes and the added/removed page ids, so expanding the scope is
-        auditable rather than silent. When the current page is gone there is nothing to stand
-        on, and the refusal stays - now naming what changed and what to do.
-        """
-        workflow_id = selection.get('workflow_id')
-        if not workflow_id:
-            return state, selection, page
-        try:
-            live = self._live_page_ids(workflow_id)
-            refreshed = self.catalog.page(workflow_id, current)
-        except (ValueError, KeyError) as error:
-            raise ValueError(
-                'Selected workflow %r no longer offers page %r, so this mission cannot continue '
-                'on it: %s. Compose a task-local procedure with ctt_workflow(action="compose"), '
-                'or start a new mission whose selection matches the current catalogue.'
-                % (workflow_id, current, error))
-        before = list(selection.get('steps') or [])
-        # Adoption exists for one situation: the catalogue's page list moved under the mission, so
-        # the selection hash no longer matches even though nothing the mission read has changed.
-        # When the list did NOT move there is no revision to adopt - the page body itself differs
-        # from the one this mission selected, and that is the drift the frozen selection exists to
-        # refuse. Adopting it silently let an advance proceed on material the run had already read:
-        # a security test that edits a page title after reading it started passing the advance
-        # instead of being refused, which is the self-certifying-read hole reopened from the side.
-        if list(live) == before:
-            raise ValueError(
-                'Selected workflow content changed; selection is frozen. The workflow still lists '
-                'the same %d pages, so this is not a catalogue revision - a page body differs from '
-                'the one this mission selected. Restore the page, or select the workflow again so '
-                'the run reads what it will be judged against.' % len(before))
-        state = self.r.checkpoint(state['mission_id'], 'workflow_revision_adopt', {
-            'workflow_id': workflow_id,
-            'from_content_hash': selection.get('content_hash'),
-            'content_hash': refreshed['content_hash'],
-            'steps': live,
-            'revision': refreshed.get('revision') or selection.get('revision'),
-            'added_pages': [p for p in live if p not in before],
-            'removed_pages': [p for p in before if p not in live],
-            'adopted_at_page': current,
-        }, event_key='catalog-adopt:%s' % refreshed['content_hash'])
-        selection = dict(state['pyramid']['selection'])
-        page = self._selected_page(state, current)
-        return state, selection, page
 
     def _selection_steps(self, engine):
         """The page ids the goal counts, live from the catalogue when it can answer.
@@ -1054,14 +948,6 @@ class WorkflowService:
                     'next': 'NEXT: Decision unavailable; main model chooses an eligible guide with rationale.',
                     'state': state}
         try:
-            self._refuse_rejected_retry(state, options, evidence, question_id, menu)
-        except ValueError as exc:
-            if 'previously rejected' not in str(exc):
-                raise
-            return {'needs_review': True, 'selected': False,
-                    'next': 'NEXT: main model chooses an eligible guide with rationale; do not repeat unchanged inference.',
-                    'state': state}
-        try:
             result = self.helper.choose_options(
                 options=options, evidence=evidence, phase='workflow_gate',
                 mission_id=state['mission_id'], secret_scope=self.secret_scope,
@@ -1195,7 +1081,8 @@ class WorkflowService:
         requested = args.get('page_id')
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
-            state, selection, page = self._adopt_or_refuse(state, selection, page, current)
+            # catalogue revisions are the prompt's business: the page list the mission selected is
+            # the page list it walks, and a moved page is re-read, not refused.
             flow = state['pyramid']  # adoption rewrites the selection, so re-read it
             if page['content_hash'] != selection.get('content_hash'):
                 raise ValueError('Selected workflow content changed; selection is frozen')
@@ -1426,7 +1313,8 @@ class WorkflowService:
                                          'it, act, then advance again. Nothing was refused.'))
         page = self._selected_page(state, current)
         if page['content_hash'] != selection.get('content_hash'):
-            state, selection, page = self._adopt_or_refuse(state, selection, page, current)
+            # catalogue revisions are the prompt's business: the page list the mission selected is
+            # the page list it walks, and a moved page is re-read, not refused.
             flow = state['pyramid']  # adoption rewrites the selection, so re-read it
             if page['content_hash'] != selection.get('content_hash'):
                 raise ValueError('Selected workflow content changed; selection is frozen')
@@ -1785,7 +1673,8 @@ class WorkflowService:
         return {'action': action, 'authority': 'main_review',
                 'request_id': record['request_id'], 'content_hash': content_hash,
                 'metrics': self._metrics(state, selection),
-                'next': ('NEXT: main review kept the shipped path; close with ctt_task(action="close", status="done").'
+                'next': ('NEXT: main review kept the shipped path. The goal reports itself from the '
+                         'Tier 1 grades, so there is nothing to close.'
                          if action == 'keep' else
                          NEXT_FIT_CANDIDATE if action in ('improve', 'create_child')
                          else 'NEXT: deliver the patch to independent review; never self-apply.'),

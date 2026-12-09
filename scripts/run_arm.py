@@ -143,7 +143,12 @@ def sync_plugin_code(profile_dir):
     source = repo if list(repo.glob('ctt_*.py')) else PLUGIN
     synced = []
     for src in sorted(source.glob('ctt_*.py')) + [source / 'catalog_contract.py',
-                                                  source / 'plugin.yaml']:
+                                                  source / 'plugin.yaml',
+                                                  # The goal reads its gates from this declaration. It was not
+                                                  # copied, so `arm()` raised inside every arm while the receipt
+                                                  # still named the repository commit -- the goal module was
+                                                  # shipped and its input was not.
+                                                  source / 'ctt-goal.md']:
         if not src.is_file():
             continue
         target = dst / src.name

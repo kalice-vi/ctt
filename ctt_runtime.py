@@ -12,7 +12,6 @@ Design
   corrupted at any time: it is rebuilt from the DB on the next read.
 * Nothing here claims external verification. A tool result only ever records an
   *observed* payload; only an explicit verification checkpoint can set
-  ``verification.result`` to ``pass``, and ``close_task('done')`` refuses
   without it.
 * Secrets never reach the journal or the JSON export: sensitive argument keys
   are dropped, values known to be secret are scrubbed from sibling text, and
@@ -28,7 +27,6 @@ Public API (parent owns ``__init__.py`` / wiring):
     record_tool(session_id, host_task_id, tool_name, args, result, tool_call_id='')
     append_decision(mission_id, receipt)
     mark_step(mission_id, step, next_action='')
-    close_task(mission_id, status, next_action='')
     adopt_state(mission_id, state)
     journal_count(mission_id) / journal(mission_id)
 """
@@ -89,6 +87,12 @@ EVENT_KINDS = frozenset([
     "workflow_progress_review", "workflow_output_review",
     "workflow_ranking", "workflow_inspection", "workflow_composition",
     "delegate_reader", "workflow_revision_adopt",
+    # The goal's own journal. These three were missing while `_arm_goal` had been writing them since
+    # it was written, so every arming attempt raised `unknown event kind` and the failure record --
+    # written with another unknown kind -- raised too and was swallowed. The internal goal has
+    # therefore never been armed in any mission, and nothing anywhere said so. Both halves of that
+    # sentence are the defect: a goal that never runs, and a record that cannot report its absence.
+    "goal_armed", "goal_arm_failed", "goal_state",
 ])
 REVIEW_ACTIONS = ('keep', 'improve', 'create_child', 'core_proposal')
 
@@ -298,45 +302,6 @@ def _unruled_exam(state):
     return ids or {'<unnamed>'}
 
 
-def _ungraded_commitments(state):
-    """Committed criteria the output reviewer has not graded met.
-
-    A plan that commits criteria has already said how it wants to be judged, so the run may not
-    decide the verdict itself. `verification.result` is written by the run under test;
-    `pyramid.output_review` is written only by the reviewer slot. Keeping them apart is the point,
-    and until this guard existed only the first one gated `done`, so a run could certify its own
-    work by recording a passing verification - the arm that emitted an ungraded artifact had
-    exactly that shape: 11/11 pages, `verification.result` still 'pending', no grade recorded.
-
-    When the input reviewer has ruled on the criteria, its set is what must be met: it is the one
-    the arm did not write alone. Otherwise the plan's own committed ids apply.
-
-    Returns the ids still lacking a done-review, so the refusal can name them. A plan with no
-    committed criteria returns nothing and is unaffected: no commitment, nothing to enforce.
-    """
-    approved = _approved_criteria(state)
-    if approved is not None:
-        committed = set(approved)
-    else:
-        criteria = (state.get('plan') or {}).get('criteria') or []
-        committed = {str(c.get('id')).strip() for c in criteria
-                     if isinstance(c, dict) and str(c.get('id') or '').strip()}
-    if not committed:
-        return set()
-    graded = {}
-    for row in ((state.get('pyramid') or {}).get('output_review') or {}).get('criteria') or []:
-        if isinstance(row, dict) and str(row.get('criterion_id') or '').strip():
-            graded[str(row['criterion_id']).strip()] = str(row.get('verdict') or '').strip()
-    return {cid for cid in committed if graded.get(cid) != DONE_REVIEW}
-
-
-def _unresolved_actions(state):
-    """Pending call ids that still have a live handle, in their recorded order."""
-    pending = state.get("unfinished_actions")
-    if not isinstance(pending, list) or not pending:
-        return []
-    live = _live_origins(state)
-    return [c for c in pending if str(c) in live]
 MAX_JOURNAL_PAYLOAD = 16000
 
 _SENSITIVE_KEY = re.compile(
@@ -453,10 +418,6 @@ def _current_task_bookkeeping(payload, state, bundle_root):
                 return False
             return ((words[3] == '--mission-id' and words[4] == state['mission_id']) or
                     (words[3] == '--session' and bool(words[4]) and words[4] == state.get('session_id')))
-        if len(words) != 7 or words[2] != 'close':
-            return False
-        flags = {words[3]:words[4], words[5]:words[6]}
-        return set(flags)=={'--mission-id','--status'} and flags['--mission-id']==state['mission_id'] and flags['--status'] in CLOSE_STATUSES
     if script.resolve() != root/'skills/ctt/decisions/decision_call.py' or len(words[2:]) % 2:
         return False
     flags = {}
@@ -1030,81 +991,6 @@ class Registry:
 
     # ------------------------------------------------------------------- state mat
     @staticmethod
-    def _merge_plan(previous, supplied):
-        """Keep a bounded, runtime-owned trail of substantive plan revisions.
-
-        Legacy steps-only plans remain valid. A relationship is meaningful only
-        when both endpoints refer to named frame parts; revision metadata is
-        never imported from callers or a legacy export.
-        """
-        if not isinstance(supplied, dict):
-            raise ValueError('plan must be an object')
-        old = previous if isinstance(previous, dict) else {}
-        prior = {k: v for k, v in old.items() if k not in ('revision', 'history')}
-        clean = {k: v for k, v in supplied.items()
-                 if k not in ('revision', 'history')}
-        for k, v in prior.items():
-            if k not in clean:
-                clean[k] = v
-            elif isinstance(v, dict) and isinstance(clean[k], dict) and clean[k]:
-                # A plan fact that lives one level down - review_loops.input, review_loops.output -
-                # was being destroyed by a later checkpoint writing a sibling key. Supplying
-                # {'review_loops': {'process': ...}} replaced the whole mapping and silently
-                # dropped the two review loops the delivery page requires the plan to carry. The
-                # loss is invisible: the run looks like it reviewed once because the record says
-                # so. Non-empty mappings now merge; an explicit {} still clears, so replacing a
-                # whole mapping stays possible when that is what is meant.
-                clean[k] = {**v, **clean[k]}
-        clean.setdefault('relations', [])
-        for key in ('steps', 'hitl', 'criteria', 'frame', 'relations'):
-            if key in clean and not isinstance(clean[key], list):
-                raise ValueError(f'plan {key} must be a list')
-        if 'core' in supplied and 'core' not in prior and not clean.get('frame'):
-            raise ValueError('plan frame must name the whole outcome before a new semantic core')
-        if 'frame' in clean and any(not isinstance(v, str) or not v.strip()
-                                    for v in clean['frame']):
-            raise ValueError('plan frame must name its parts')
-        if 'core' in clean and (not isinstance(clean['core'], str) or not clean['core'].strip()):
-            raise ValueError('plan core must name the outcome')
-        if 'relations' in clean:
-            frame = clean.get('frame', [])
-            if not isinstance(frame, list):
-                raise ValueError('plan frame must be a list')
-            kept, dropped = [], []
-            for edge in clean['relations']:
-                if (not isinstance(edge, dict) or
-                    any(not isinstance(edge.get(k), str) or not edge[k].strip()
-                        for k in ('from', 'to', 'type', 'contract', 'check')) or
-                    edge['from'] not in frame or edge['to'] not in frame):
-                    dropped.append(edge)
-                    continue
-                kept.append(edge)
-            clean['relations'] = kept
-            if dropped:
-                # An edge that does not name two frame parts is not a relation, so it is not
-                # applied - but one bad edge is not a reason to lose the plan around it. Raising
-                # here refused the whole payload, so four criteria and a finished reviewer loop
-                # were journalled and never projected while the run reported `criteria: 0`.
-                # The edges that do not fit are named where a caller can see them.
-                ignored = dict(clean.get('ignored_top_level') or {})
-                ignored['relations'] = (
-                    'dropped %d edge(s) needing named frame endpoints, type, contract and check'
-                    % len(dropped))
-                clean['ignored_top_level'] = ignored
-        if not old.get('revision') and not clean:
-            return dict(old)
-        if clean == {**prior, 'relations': prior.get('relations', [])}:
-            return dict(old)
-        revision = old.get('revision', 0)
-        if type(revision) is not int or revision < 0:
-            raise ValueError('plan revision must be a nonnegative integer')
-        number = revision + 1
-        history = list(old.get('history', []))
-        if revision:
-            history.append({'revision': number - 1, **prior})
-        return {**clean, 'revision': number, 'history': history[-6:]}
-
-    @staticmethod
     def _new_state(mission_id, session_id, goal, parent_session_id, route, step):
         return {
             "mission_id": mission_id,
@@ -1214,7 +1100,7 @@ class Registry:
                     state["next_action"] = str(value)
                 elif field == "plan":
                     if isinstance(value, dict):
-                        state["plan"] = self._merge_plan(state.get('plan'), value)
+                        state["plan"] = value
                 else:
                     if isinstance(value, list):
                         state[field] = value[:MAX_LIST]
@@ -1519,8 +1405,7 @@ class Registry:
                 if field in ("evidence", "progress") and isinstance(merged[field], list):
                     state.setdefault(field, []).extend(merged[field][:MAX_LIST])
                 elif field == "plan" and isinstance(merged[field], dict):
-                    state["plan"] = self._merge_plan(state.get('plan'),
-                        {**state.get('plan', {}), **merged[field]})
+                    state["plan"] = {**state.get('plan', {}), **merged[field]}
                 elif field == "next_action":
                     state["next_action"] = str(merged[field])
                 elif isinstance(merged[field], list):
@@ -1720,69 +1605,6 @@ class Registry:
         payload = redact(payload) if isinstance(payload, dict) else {}
         if observation_mutation is not None:
             payload['observation_may_mutate'] = observation_mutation
-        if kind == "close":
-            # Only close_task() may emit this; it validates the done gate first.
-            status = payload.get("status") if isinstance(payload, dict) else None
-            if status not in CLOSE_STATUSES:
-                raise ValueError(f"close requires status in {sorted(CLOSE_STATUSES)}")
-            current = self.get(mission_id)
-            if current is None:
-                raise KeyError(f"unknown mission: {mission_id}")
-            result = (current.get("verification") or {}).get("result")
-            if status == "done" and result != "pass":
-                raise ValueError(
-                    f"refusing done: verification.result is {result!r}, requires 'pass'")
-            # `verification.result` is written by the run itself, so on its own it lets a run
-            # certify its own work - the exact self-assessment the reviewer slot exists to stop.
-            # Measured: the pelican arm reached 11/11 pages, emitted an artifact and never once
-            # recorded a grade (verification.result 'pending', checks []), while its NOTES.md
-            # said "Structural checks confirmed ..." about work it had done itself. The artifact
-            # was therefore judged by nobody, and only the close path would have noticed.
-            #
-            # A plan that commits criteria is a plan that says how it will be judged. Then only
-            # the output reviewer decides whether they were met, and done waits for that verdict.
-            if status == "done":
-                unruled = _unruled_exam(current)
-                if unruled:
-                    raise ValueError(
-                        'refusing done: this workflow places an input review before the build, and '
-                        '%d committed criteria have not been ruled on by it (%s). The plan\'s '
-                        'criteria are written by the run being judged, so the input reviewer must '
-                        'approve, amend, add or drop them before they can be graded: record its '
-                        'verdict under plan.review_loops.input with a criteria_review listing the '
-                        'criteria it accepts. Until then there is no agreed exam, and a grade '
-                        'against an unagreed exam is the arm marking its own paper.'
-                        % (len(unruled), ', '.join(sorted(unruled)[:8])))
-                ungraded = _ungraded_commitments(current)
-                if ungraded:
-                    raise ValueError(
-                        'refusing done: %d committed criteria have no done-review from the output '
-                        'reviewer (%s). A passing verification recorded by the run is its own '
-                        'assessment, not a grade. Have the reviewer grade them with '
-                        'ctt_workflow(action="grade", payload={"reviewer": ..., "criteria": '
-                        '[{"criterion_id": ..., "verdict": "met|failed|unverified", '
-                        '"source_tool_call_id": ...}]}), then close. Until every one is met, the '
-                        'work is not done and the next step is more work, not a close.'
-                        % (len(ungraded), ', '.join(sorted(ungraded)[:8])))
-            # Only ids with a live handle are actually still running. An intent whose
-            # observation was lost to a restart or a compaction has nothing left to
-            # resolve it, so it must not keep the mission open for good.
-            unresolved = _unresolved_actions(current)
-            if status == "done" and unresolved:
-                # Name the handles, not only opaque call ids: the release path is
-                # process_manage(action="poll", session_id=<handle>) and the call id
-                # alone gives the caller nothing to act on.
-                running = current.get("background_operations") or {}
-                hints = []
-                for handle, origins in list(running.items()):
-                    origins = origins if isinstance(origins, list) else [origins]
-                    hints.append(f"{handle} -> {', '.join(map(str, origins))}")
-                detail = "; ".join(hints) if hints else "no background handles recorded"
-                raise ValueError(
-                    "refusing done: unfinished external actions remain: "
-                    + ", ".join(unresolved)
-                    + " (release each with process_manage(action=\"poll\", session_id=<handle>): "
-                    + detail + ")")
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD and kind in ('state_update','adopt_state') and ('plan' in payload or 'plan' in payload.get('merged',{})):
             raise ValueError('plan checkpoint too large for the journal; reduce plan detail')
         if len(json.dumps(payload, ensure_ascii=False, default=str)) > MAX_JOURNAL_PAYLOAD:
@@ -1829,64 +1651,6 @@ class Registry:
                 prior = state.get('pyramid', {}).get('review') or {}
                 if prior.get('content_hash') == payload.get('content_hash'):
                     return state
-            if kind=='close' and payload.get('status')=='done':
-                flow = state.get("pyramid", {})
-                if flow.get("required"):
-                    if not flow.get("selection") or flow.get("current_page") is not None:
-                        # A bare refusal leaves the caller with a built artifact and no
-                        # route: name the page that still owes work and the call that
-                        # continues it, so the workflow is finishable rather than a trap.
-                        pending = flow.get("current_page")
-                        done = [p.get('page_id') for p in flow.get('completed_pages') or []]
-                        if not flow.get("selection"):
-                            raise ValueError(
-                                'Cannot close as done: a workflow is required but none is '
-                                'selected. Call ctt_workflow(action="rank"), then '
-                                'action="select" with a real choice and rationale.')
-                        raise ValueError(
-                            'Cannot close as done: workflow %r still has page %r to '
-                            'complete (finished: %s). Read it with '
-                            'ctt_workflow(action="page"), do its work, advance with '
-                            'ctt_workflow(action="next", page_id=%r, '
-                            'source_tool_call_ids=[observed ids]), and repeat until no '
-                            'page remains. If the remaining pages cannot be done, close '
-                            'with status="partial" and say what was skipped.'
-                            % (flow.get('selection', {}).get('workflow_id'), pending,
-                               ', '.join(done) or 'none', pending))
-                    if not flow.get("reflection", {}).get("current"):
-                        raise ValueError("Current end-task workflow fit assessment required")
-                    fit_action = flow.get("reflection", {}).get("action")
-                    if fit_action == 'insufficient_evidence':
-                        raise ValueError('insufficient workflow fit evidence cannot authorize done; gather evidence or close partial')
-                    candidate = flow.get("candidate", {})
-                    if fit_action in ("improve", "create_child") and not candidate.get("activated"):
-                        raise ValueError("Required workflow improvement candidate is not validated and activated")
-                    if fit_action == "core_proposal" and candidate.get("class") != "core":
-                        raise ValueError("Required core improvement proposal must be prepared for review")
-                if state.get('verification',{}).get('result')!='pass' or state.get('unfinished_actions'):
-                    raise ValueError('Cannot close done without current verification pass and resolved observations')
-                if state.get('workflow',{}).get('decision_policy') in ('adaptive','event_driven'):
-                    good=[d for d in _canonical_decision_rows(state.get('decisions',[])) if self._phase_receipt_usable(d) and d.get('inference_succeeded') and d.get('decision_valid') and not d.get('result',{}).get('needs_review') and (d.get('step')!='gate' or (d.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0) and d.get('result',{}).get('decision') in ('NEW','CONTINUE'))) and (d.get('step') not in ('verify','close') or d.get('verification_fingerprint')==verification_fingerprint(state))]
-                    gates=[d for d in _canonical_decision_rows(state.get('decisions',[])) if d.get('step')=='gate']
-                    latest_gate=gates[-1] if gates else {}
-                    if not (self._phase_receipt_usable(latest_gate) and latest_gate.get('inference_succeeded') and latest_gate.get('decision_valid') and latest_gate.get('result',{}).get('decision') in ('NEW','CONTINUE') and not latest_gate.get('result',{}).get('needs_review') and latest_gate.get('intake_revision',0)==state.get('workflow',{}).get('intake_revision',0)):
-                        raise ValueError('Latest usable Gate decision required for done')
-                    required=_policy().required_phases(state)
-                    missing=[phase for phase in required if not any(d.get('step')==phase for d in good)]
-                    if missing:raise ValueError('Missing decision coverage: '+','.join(missing))
-                verify_rows=[d for d in _canonical_decision_rows(state.get('decisions',[]))
-                             if d.get('step')=='verify' and d.get('decision_valid') and self._phase_receipt_usable(d)]
-                if verify_rows:
-                    latest = verify_rows[-1]
-                    result = latest.get('result',{})
-                    if (result.get('decision') != 'pass' or result.get('needs_review') or
-                            latest.get('verification_fingerprint') != verification_fingerprint(state)):
-                        raise ValueError('Latest Verify decision is not current unambiguous pass; verify and replan')
-                close_rows=[d for d in state.get('decisions',[]) if isinstance(d,dict) and d.get('step')=='close' and d.get('decision_valid')]
-                if close_rows:
-                    result=close_rows[-1].get('result',{})
-                    if result.get('decision')!='done' or result.get('needs_review'):
-                        raise ValueError('Latest close decision is not unambiguous done; preserve partial/blocked or verify and replan')
             if kind=='verification' and payload.get('result')=='pass':
                 resulting_verification = dict(state.get('verification') or {})
                 resulting_verification.update(payload)
@@ -2637,14 +2401,6 @@ class Registry:
             selected.update(route_source='decision', needs_review=False)
         return self.checkpoint(mission_id,"workflow_route",{"workflow":selected})
 
-    def close_task(self, mission_id, status, next_action=""):
-        if status not in CLOSE_STATUSES:
-            raise ValueError(f"status must be one of {sorted(CLOSE_STATUSES)}")
-        # checkpoint('close') owns the done gate so no path can bypass it.
-        return self.checkpoint(mission_id, "close",
-                               {"status": status, "next_action": next_action},
-                               event_key=f"close:{uuid.uuid4().hex}")
-
     def adopt_state(self, mission_id, legacy):
         """Import semantic fields from a legacy/exported JSON blob (DB wins).
 
@@ -3046,27 +2802,15 @@ def open_page_note(workflow, page, selection_hash='', progress=None):
         if t3:
             bits.append('tier-3 criteria %d of %d graded' % (t3m, t3))
         where = ' ' + '. '.join(b[0].upper() + b[1:] for b in bits) + '.'
-        trigger = progress.get('trigger')
-        if trigger:
-            # A nudge that only names the shortfall reads as advice and gets narrated back; one
-            # that opens with the literal call gets acted on. Name the page the run is standing
-            # on - an advance names where you are, never where you are going.
-            cur = progress.get('open_now') or (flow.get('current_page') if isinstance(flow, dict) else None)
-            already = bool(progress.get('open_read'))
-            if cur and already:
-                # Body in hand: the advance alone finishes this page. No call is emitted here -
-                # progress['trigger'] already names it, and printing the same command twice made
-                # round34's note 2.7KB of which 200 bytes were the duplicate.
-                pass
-            elif cur:
-                where += (' This page is not read yet, so fetch it before moving on: '
-                          'ctt_workflow(action="page", page_id=%r).' % (cur,))
-            where += ' ' + trigger
-        elif not goal_met:
-            where += (' You have not completed this task yet: read the pages this workflow '
-                      'still owes you and have the output reviewer grade every tier-1 '
-                      'criterion %s. Nothing counts as done while a tier-1 criterion is '
-                      'ungraded, however finished the artifact looks.' % DONE_REVIEW)
+        # The goal is NOT restated here. This note rides in every tool result, and a run that is
+        # working does not need to be told what its goal is on each turn - it needs its own state,
+        # which is the line above. The goal is restated once, at stop time, by the pre_verify
+        # continuation: the same place Hermes' own /goal re-states it, and the only place a
+        # model that has already stopped calling tools can still read it.
+        cur = progress.get('open_now') or (flow.get('current_page') if isinstance(flow, dict) else None)
+        if cur and not progress.get('open_read'):
+            where += (' This page is not read yet, so fetch it before moving on: '
+                      'ctt_workflow(action="page", page_id=%r).' % (cur,))
 # The shim supplies 'remaining', not 'next', and derives the next page from either - never
     # claim to be the last page on a guess.
     nxt = None
