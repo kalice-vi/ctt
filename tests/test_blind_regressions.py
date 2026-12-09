@@ -13,7 +13,7 @@ class BlindRegressions(unittest.TestCase):
         self.r.record_tool('s','','terminal',{}, {'exit_code':0},'verified')
         self.r.checkpoint(self.s['mission_id'],'verification',{'result':'pass','checks':[{'id':'test','verdict':'pass','source_tool_call_id':'verified'}]})
         self.r.append_decision(self.s['mission_id'],{'request_id':'close','step':'close','inference_succeeded':True,'decision_valid':True,'status':'succeeded','result':{'decision':'partial','needs_review':False}})
-        with self.assertRaises(ValueError):self.r.close_task(self.s['mission_id'],'done')
+        with self.assertRaises(ValueError):self.r.finish(self.s['mission_id'],'done')
     def test_inline_task_cli_checkpoint_accepts_json_not_only_file(self):
         cp=subprocess.run([sys.executable,str(STAGE/'skills/ctt/scripts/task_cli.py'),'checkpoint','--mission-id',self.s['mission_id'],'--payload','{"next_action":"verify app"}'],env={**os.environ,'HERMES_HOME':str(self.root)},capture_output=True,text=True)
         self.assertEqual(cp.returncode,0,cp.stdout+cp.stderr);self.assertEqual(self.r.get(self.s['mission_id'])['next_action'],'verify app')

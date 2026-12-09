@@ -304,10 +304,12 @@ class WorkflowIntegration(unittest.TestCase):
                 'actual_model':'fixture-live-shaped', 'inference_succeeded':True,
                 'decision_valid':True, 'test_mode':False,
                 'result':{'decision':decision, 'needs_review':False}})
-        raw = self.task_tool({'action': 'close', 'status': 'done'}, session_id='s', task_id='host-s')
-        out = json.loads(raw) if isinstance(raw, str) else raw
-        self.assertTrue(out['ok'], out.get('error'))
-        self.assertEqual(out['state']['status'], 'done')
+        # The mission ends through the record writer, not through a tool action. `ctt_task(action
+        # ='close')` and the gate behind it are deleted; what remains is the write, and the host
+        # calls it when the goal reports done. A run can still record a partial or blocked ending.
+        out = self.r.finish(self.mid, 'done')
+        self.assertEqual(out['status'], 'done')
+        self.assertIsNone(self.r.resolve(session_id='s'))
 
     def test_reflection_requires_real_receipt_and_neutral_contract(self):
         self.select_path()

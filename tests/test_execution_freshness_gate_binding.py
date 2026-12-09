@@ -161,7 +161,7 @@ class FitFreshness(unittest.TestCase):
         self.assertEqual(current["verification"]["result"], "pending")
         self.assertFalse(current["pyramid"]["reflection"]["current"])
         with self.assertRaisesRegex(ValueError, "verification|current"):
-            self.r.close_task(self.mid, "done")
+            self.r.finish(self.mid, "done")
 
 
 class GateRevisionBinding(unittest.TestCase):

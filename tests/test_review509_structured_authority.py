@@ -84,18 +84,18 @@ class LatestVerificationAuthority(unittest.TestCase):
         self.receipt('verify','fix','verify-fix')
         self.assertNotEqual(self.reg.get(self.mid)['verification']['result'],'pass')
         with self.assertRaises(ValueError):
-            self.reg.close_task(self.mid,'done')
+            self.reg.finish(self.mid,'done')
         self.assertNotEqual(self.reg.get(self.mid)['status'],'done')
 
     def test_reasserting_same_checks_cannot_bypass_latest_negative_verify(self):
         self.receipt('verify','blocked','verify-blocked')
         self.reg.checkpoint(self.mid,'verification',self.payload)
         with self.assertRaisesRegex(ValueError,'Verify|verification|latest'):
-            self.reg.close_task(self.mid,'done')
+            self.reg.finish(self.mid,'done')
         self.assertNotEqual(self.reg.get(self.mid)['status'],'done')
 
     def test_positive_verify_and_close_control_remains_valid(self):
-        state=self.reg.close_task(self.mid,'done')
+        state=self.reg.finish(self.mid,'done')
         self.assertEqual(state['status'],'done')
 
 

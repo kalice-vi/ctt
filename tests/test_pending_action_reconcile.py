@@ -53,7 +53,7 @@ class UnresolvedActions(unittest.TestCase):
                             {'tool_call_id': 'call-lost', 'tool_name': 'terminal'})
         self.assertIn('call-lost', self.reg.get(self.mid)['unfinished_actions'])
         with self.assertRaises(ValueError) as caught:
-            self.reg.close_task(self.mid, 'done')
+            self.reg.finish(self.mid, 'done')
         message = str(caught.exception)
         self.assertIn('verification', message)
         self.assertNotIn('unfinished external actions', message)

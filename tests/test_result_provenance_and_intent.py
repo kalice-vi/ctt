@@ -64,7 +64,7 @@ class OutstandingExecutionIntent(unittest.TestCase):
         state=self.state_now()
         self.assertIn('pending-code-write',state['unfinished_actions'])
         with self.assertRaisesRegex(ValueError,'unfinished|unresolved|observations'):
-            self.r.close_task(self.mid,'done')
+            self.r.finish(self.mid,'done')
         self.assertNotEqual(self.state_now()['status'],'done')
 
 

@@ -42,10 +42,10 @@ class AuthorityBinding(unittest.TestCase):
         self.r.record_tool('s', '', 'write_file', {}, {'verified':True}, 'edit')
         self.verify('second')
         with self.assertRaisesRegex(ValueError, 'fresh|coverage|decision'):
-            self.r.close_task(self.mid,'done')
+            self.r.finish(self.mid,'done')
         self.r.append_decision(self.mid, receipt('verify','verify-new','pass'))
         self.r.append_decision(self.mid, receipt('close','close-new','done'))
-        self.assertEqual(self.r.close_task(self.mid,'done')['status'],'done')
+        self.assertEqual(self.r.finish(self.mid,'done')['status'],'done')
 
     def test_stale_tier_selection_refused_in_checkpoint_transaction(self):
         self.r.enable_pyramid(self.mid)

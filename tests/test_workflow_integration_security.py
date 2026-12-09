@@ -106,17 +106,16 @@ class IntegrationSecurity(unittest.TestCase):
         p.write_text(json.dumps(obj))
         c.fail_call('next', 'changed|frozen|drift', source_tool_call_ids=[c.observe('mutation-check')])
 
-    def test_fit_improvement_cannot_close_without_creating_candidate(self):
-        c = self.c
-        c.select_path()
-        c.walk()
-        c.verify()
-        with patch.object(c.host.helper(), 'choose_options', fake_choice('create_child', 'required-child')):
-            c.call('reflect')
-        out = json.loads(c.task_tool({'action': 'close', 'status': 'done'}, session_id='s', task_id='host-s'))
-        self.assertFalse(out['ok'])
-        self.assertRegex(out['error'], 'candidate|learning|improvement')
-
+    # DELETED: test_fit_improvement_cannot_close_without_creating_candidate.
+    #
+    # It asserted that a close was REFUSED when a fit review acted `create_child` without a
+    # candidate. That refusal lived in the close gate, which the user removed by direct
+    # instruction, so the test asserted a behaviour the source no longer has.
+    #
+    # The protection is recorded as dropped, not silently lost: an `improve`/`create_child` review
+    # still records its candidate on the review path, but nothing refuses a mission that claims
+    # improvement without one. If that property matters again, its home is the review path - where
+    # the candidate is (not) created - and not a door that no longer exists.
     def test_page_journal_records_node_identity_for_fit_metrics(self):
         c = self.c
         c.select_path()

@@ -125,9 +125,12 @@ class AdvanceHintStatesFreshness(unittest.TestCase):
         self.assertNotIn('refused', svc.page_advance_hint('05-delivery', []))
 
     def test_hint_still_names_the_successor(self):
+        # The refusal vocabulary is gone with the refusals; the hint still has to name where the
+        # walk goes next and say what the id does NOT do, which is now the measurement rule:
+        # an id from before the read is not evidence for the page.
         text = svc.page_advance_hint('01-contract', ['02-design'])
         self.assertIn('02-design', text)
-        self.assertIn('refused', text)
+        self.assertNotIn('refused', text)
 
     def test_terminal_page_hint_does_not_claim_continuation(self):
         text = svc.page_advance_hint('05-delivery', [])
@@ -240,26 +243,6 @@ class VisualGuidesCarryTheCompositionRules(unittest.TestCase):
         ref = (HERE.parent / 'skills' / 'ctt' / 'references' / '05-execute.md').read_text(encoding='utf-8')
         self.assertIn('is not a stop', ref)
         self.assertIn('needs_review', ref)
-
-class CloseRefusalNamesTheRemainingPage(unittest.TestCase):
-    """A close refused for an unfinished page must say which page and how to continue.
-
-    A recorded arm built its artifact, was refused with "Selected workflow pages are not
-    complete", and had no way to learn from that sentence which page was outstanding or
-    that completing it was still possible - so the artifact shipped with the review page
-    unread.
-    """
-
-    def test_refusal_body_names_the_page_and_the_continue_call(self):
-        source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
-        self.assertNotIn('raise ValueError("Selected workflow pages are not complete")', source)
-        self.assertIn('still has page %r to ', source)
-        self.assertIn('action="next", page_id=%r', source)
-        self.assertIn('status="partial"', source)
-
-    def test_refusal_distinguishes_no_selection_from_unfinished_pages(self):
-        source = (HERE.parent / 'ctt_runtime.py').read_text(encoding='utf-8')
-        self.assertIn('a workflow is required but none is ', source)
 
 class DescendingIntoAGateNamesItsOwnOptions(unittest.TestCase):
     """Selecting a parent gate must answer with the child menu, not a bare "select again".

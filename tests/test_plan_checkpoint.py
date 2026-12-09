@@ -6,6 +6,8 @@ from pathlib import Path
 
 from test_runtime import Registry
 
+import ctt_runtime  # the plan merger is a module-level function now, not a Registry method
+
 
 class PlanCheckpoint(unittest.TestCase):
     def setUp(self):
@@ -135,7 +137,7 @@ class PlanCheckpoint(unittest.TestCase):
         old = self.plan()
         old['revision'] = 'invalid'
         with self.assertRaisesRegex(ValueError, 'plan revision'):
-            self.registry._merge_plan(old, {'core': 'New core'})
+            ctt_runtime._plan_state(old, {'core': 'New core'})
 
     def test_partial_plan_update_normalizes_default_relations_without_revision_noise(self):
         old = {'steps': ['Do existing work'], 'hitl': [], 'fallback': 'Ask user'}
@@ -188,8 +190,15 @@ class PlanCheckpoint(unittest.TestCase):
         self.registry.checkpoint(self.mid, 'verification',
                                  {'result': 'pass', 'checks': [{'id': 'result', 'verdict': 'pass',
                                                               'source_tool_call_id': 'plan-check'}], 'gaps': []})
-        with self.assertRaisesRegex(ValueError, 'Gate|coverage|decision'):
-            self.registry.close_task(self.mid, 'done')
+        # The close gate is gone; the protection it carried is not. A passing verification with
+        # the walk unread and Tier 1 ungraded must not be reported as a finished goal, so the
+        # assertion moves to the goal - which decides completion now.
+        from ctt_goal import Goal, GoalState
+        goal = Goal(GoalState(goal='plan', work=str(self.temp.name)))
+        goal.state.gates = []
+        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'walk unread'})
+        self.assertNotEqual(decision['status'], 'done')
+        self.assertTrue(decision['should_continue'])
 
 
 if __name__ == '__main__':

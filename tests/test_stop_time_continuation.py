@@ -87,18 +87,28 @@ class StopTimeContinuation(unittest.TestCase):
         self.assertIn('Tier 1 is the floor', message)
         self.assertIn('read them before anything else', message)
 
-    def test_a_refusal_is_named_once_the_walk_stalls(self):
-        """A model already sent back without progress is told the blockage, not the instruction
-        again."""
-        refused = self._call({'action': 'next', 'page_id': 'authority',
-                              'source_tool_call_ids': ['call_never_observed']})
-        self.assertFalse(refused.get('ok'), refused)
-        self._stop()                      # first nudge: the walk is unfinished
-        stalled = self._stop()            # pages_read has not moved since the refusal
+    def test_a_stall_is_named_and_then_dropped(self):
+        """A model already sent back without progress is asked for the blockage, not told the same
+        thing again - and after three sends with nothing moving, the nudge stops.
+
+        What this test used to assert was that the refusal was named back to the run. The refusals
+        are deleted, so there is nothing to name: what remains is the rule that made the old test
+        worth writing - the continuation must say something different once the run has stalled, and
+        must eventually stop instead of spinning.
+        """
+        advanced = self._call({'action': 'next', 'page_id': 'authority',
+                               'source_tool_call_ids': ['call_never_observed']})
+        # An id this mission never observed is not evidence for the page, so the advance is not
+        # acted on - recorded that way rather than refused.
+        self.assertFalse(advanced.get('ok'), advanced)
+        self._stop()                       # first nudge: the walk is unfinished
+        stalled = self._stop()             # pages_read has not moved since the last send
         message = stalled.get('message') or ''
-        self.assertIn('stuck', message)
-        self.assertIn("ctt_workflow(action='next')", message)
-        self.assertIn('refused', message)
+        self.assertIn('Nothing has moved', message)
+        self.assertIn('blocking you', message)
+        self.assertNotIn('refused', message)   # the refusal vocabulary went with the refusals
+        self._stop()                       # third send
+        self.assertIsNone(self._stop(), 'a fourth send with nothing moving is a spin, not a nudge')
 
     def test_the_nudge_is_dropped_rather_than_repeated_forever(self):
         self._call({'action': 'next', 'page_id': 'authority',

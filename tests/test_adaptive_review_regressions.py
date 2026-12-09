@@ -50,7 +50,7 @@ class ReviewedBoundary(unittest.TestCase):
    r=module('ctt_runtime').Registry(t);s=r.ensure('s','Create JSON file','k');mid=s['mission_id'];r.record_intake(mid,'Create JSON file');r.append_decision(mid,receipt('gate'));r.route_task(mid)
    r.record_intake(mid,'continue and upload file');r.record_tool('s','','terminal',{}, {'exit_code':0},'actual')
    r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'artifact','verdict':'pass','source_tool_call_id':'actual'}],'gaps':[]})
-   with self.assertRaises(ValueError):r.close_task(mid,'done')
+   with self.assertRaises(ValueError):r.finish(mid,'done')
  def test_phase_plus_input_override_rejected_before_network(self):
   with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as t:
    p=pathlib.Path(t);(p/'state.json').write_text(json.dumps({'goal':'Private','privacy':'private'}));(p/'override.json').write_text(json.dumps({'goal':'LEAK','privacy':'public'}))

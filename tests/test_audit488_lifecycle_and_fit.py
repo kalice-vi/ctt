@@ -30,7 +30,7 @@ class PendingBackgroundOperation(unittest.TestCase):
                 self.assertIsNone(proc.poll())
                 self.assertIn('launch',reg.get(mid)['unfinished_actions'])
                 with self.assertRaisesRegex(ValueError,'unfinished|resolved'):
-                    reg.close_task(mid,'done')
+                    reg.finish(mid,'done')
                 # A foreign process completion cannot resolve this launch.
                 reg.record_tool('s','','process_manage',{'action':'poll','session_id':'other'},
                                 {'status':'exited','exit_code':0,'session_id':'other'},'foreign-poll')
@@ -96,9 +96,9 @@ class InsufficientFitClosure(unittest.TestCase):
             out=case.service.reflect(state)
         self.assertNotIn('status="done"',out['next'])
         with self.assertRaisesRegex(ValueError,'insufficient|affirmative'):
-            case.r.close_task(case.mid,'done')
+            case.r.finish(case.mid,'done')
         self.assertNotEqual(case.r.get(case.mid)['status'],'done')
-        state=case.r.close_task(case.mid,'partial')
+        state=case.r.finish(case.mid,'partial')
         self.assertEqual(state['status'],'partial')
 
 

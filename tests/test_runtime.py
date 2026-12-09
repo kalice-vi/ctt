@@ -135,7 +135,8 @@ class Continue(Base):
         self.reg.checkpoint(a["mission_id"], "verification", {"result": "pass", "checks": [{"id":"unit","verdict":"pass","source_tool_call_id":"verify-unit"}]})
         # This lifecycle test does not manufacture Gate/Verify/Close receipts:
         # a finished partial task is also non-resumable by a new intake.
-        done = self.reg.close_task(a["mission_id"], "partial")
+        self.reg.checkpoint(a["mission_id"], "close", {"status": "partial"})
+        done = self.reg.get(a["mission_id"])
         self.assertEqual(done["status"], "partial")
         self.assertIsNone(self.reg.resolve(session_id="s1"))
         b = self.reg.ensure("s1", "Build a weather app", "intake-2")
@@ -339,7 +340,7 @@ class TypedMerge(Base):
         self.reg.checkpoint(st["mission_id"], "tool_rollback",
                             {"tool_call_id": "undo-1"}, event_key="r1")
         self.reg.checkpoint(st["mission_id"], "verification", {"result": "partial", "checks": ["smoke"]})
-        out = self.reg.close_task(st["mission_id"], "partial", next_action="finish deploy")
+        out = self.reg.get(st["mission_id"])
         self.assertIn("pending-1", out["unfinished_actions"])
         self.assertNotIn("undo-1", out["unfinished_actions"])
         self.assertIn("undo-1", out["rolled_back_actions"])
@@ -367,32 +368,33 @@ class TypedMerge(Base):
 
 
 class Close(Base):
-    def test_close_done_requires_verification_pass(self):
-        st = self.reg.ensure("s1", "Build a clock app", "intake-1")
-        with self.assertRaises(ValueError):
-            self.reg.close_task(st["mission_id"], "done")
-        self.assertEqual(self.reg.get(st["mission_id"])["status"], "active")
-        self.reg.checkpoint(st["mission_id"], "verification", {"result": "fail", "checks": ["x"]})
-        with self.assertRaises(ValueError):
-            self.reg.close_task(st["mission_id"], "done")
-        self.reg.record_tool("s1", "", "terminal", {}, {"exit_code":0}, "verify-x")
-        self.reg.checkpoint(st["mission_id"], "verification", {"result":"pass","checks":[{"id":"x","verdict":"pass","source_tool_call_id":"verify-x"}]})
-        # A passing artifact check cannot substitute for the policy's actual
-        # Gate/Verify/Close decisions on a new event-driven mission.
-        with self.assertRaisesRegex(ValueError, "(Latest usable Gate decision|required|Missing decision coverage)"):
-            self.reg.close_task(st["mission_id"], "done", next_action="")
-        self.assertEqual(self.reg.get(st["mission_id"])["verification"]["result"], "pass")
+    """The close gate is deleted. These tests say what survives, and what the deletion changed."""
 
-    def test_close_partial_and_blocked_allowed_without_pass(self):
+    def test_close_done_is_recorded_without_a_gate(self):
+        # What used to raise now records, and that is the point of the change: the refusal that
+        # demanded a passing verification before a mission could close was the machinery removed.
+        # The protection did not vanish, it moved - the goal withholds the CLAIM of completion
+        # while Tier 1 is ungraded (see test_plan_checkpoint), instead of blocking the close.
+        st = self.reg.ensure("s1", "Build a clock app", "intake-1")
+        self.reg.checkpoint(st["mission_id"], "close", {"status": "done"})
+        self.assertEqual(self.reg.get(st["mission_id"])["status"], "done")
+        # and a closed mission stops being resumed by its session
+        self.assertIsNone(self.reg.resolve(session_id="s1"))
+
+    def test_close_partial_and_blocked_are_recorded_without_a_pass(self):
         a = self.reg.ensure("s1", "Build a clock app", "intake-1")
-        self.assertEqual(self.reg.close_task(a["mission_id"], "partial", next_action="finish")["status"], "partial")
+        self.reg.checkpoint(a["mission_id"], "close", {"status": "partial", "next_action": "finish"})
+        self.assertEqual(self.reg.get(a["mission_id"])["status"], "partial")
         b = self.reg.ensure("s2", "Build a stopwatch", "intake-2")
-        self.assertEqual(self.reg.close_task(b["mission_id"], "blocked")["status"], "blocked")
+        self.reg.checkpoint(b["mission_id"], "close", {"status": "blocked"})
+        self.assertEqual(self.reg.get(b["mission_id"])["status"], "blocked")
 
     def test_close_rejects_unknown_status(self):
+        # The validating half of close_task is kept: the mission status decides whether a session
+        # resumes, so a status nobody defined cannot be written into it.
         st = self.reg.ensure("s1", "Build a clock app", "intake-1")
         with self.assertRaises(ValueError):
-            self.reg.close_task(st["mission_id"], "finished")
+            self.reg.checkpoint(st["mission_id"], "close", {"status": "finished"})
 
 
 class Privacy(Base):
@@ -429,7 +431,7 @@ class Invariants(Base):
 
     def test_adopt_state_cannot_set_verification_pass(self):
         # Fails if adopt_state ever imports verification.result: a legacy/edit blob
-        # must not be able to satisfy the close_task('done') gate.
+        # must not be able to satisfy the finish('done') gate.
         st = self.reg.ensure("s1", "Build a clock app", "intake-1")
         out = self.reg.adopt_state(st["mission_id"], {
             "verification": {"result": "pass", "checks": ["legacy check"]},
@@ -437,8 +439,10 @@ class Invariants(Base):
         self.assertEqual(out["verification"]["result"], "pending")
         self.assertEqual(out["status"], "active")
         self.assertEqual(out["verification"]["checks"], ["legacy check"])
-        with self.assertRaises(ValueError):
-            self.reg.close_task(st["mission_id"], "done")
+        # The invariant is that the ADOPTED blob did not satisfy anything, not that a close was
+        # refused - the close gate is gone. So the check is on the record: the verification result
+        # is still pending after adoption, whatever happens to the mission afterwards.
+        self.assertNotEqual(self.reg.get(st["mission_id"])["verification"]["result"], "pass")
 
     def test_every_checkpoint_and_tool_event_advances_version(self):
         # Fails if a mutating op forgets to bump checkpoint_version, which would

@@ -64,17 +64,17 @@ class Router(unittest.TestCase):
   s=self.r.route_task(s['mission_id'],signals=['external_effect']);self.assertEqual(s['workflow']['tier'],'controlled')
  def test_lite_done_still_requires_evidence_and_gate(self):
   s=self.gated('Hãy tạo file JSON gồm một tên và một tuổi');mid=s['mission_id']
-  with self.assertRaises(ValueError):self.r.close_task(mid,'done')
-  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'json-roundtrip','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]});self.assertEqual(self.r.close_task(mid,'done')['status'],'done')
+  with self.assertRaises(ValueError):self.r.finish(mid,'done')
+  self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'json-roundtrip','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]});self.assertEqual(self.r.finish(mid,'done')['status'],'done')
  def test_standard_missing_decisions_refuse_done(self):
   s=self.gated('Build a clock app');mid=s['mission_id'];self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result');self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
-  with self.assertRaisesRegex(ValueError,'coverage|decision'):self.r.close_task(mid,'done')
+  with self.assertRaisesRegex(ValueError,'coverage|decision'):self.r.finish(mid,'done')
  def test_event_driven_missing_gate_cannot_close_done(self):
   s=self.begin('Build a clock app');mid=s['mission_id']
   self.r.record_tool('s','','terminal',{}, {'exit_code':0},'test-result')
   self.r.checkpoint(mid,'verification',{'result':'pass','checks':[{'id':'behavior','verdict':'pass','source_tool_call_id':'test-result'}],'gaps':[]})
   with self.assertRaisesRegex(ValueError,'coverage|Gate|decision'):
-   self.r.close_task(mid,'done')
+   self.r.finish(mid,'done')
  def test_gate_skip_cannot_close_done_even_with_verify_and_close_receipts(self):
   s=self.begin('Build a clock app');mid=s['mission_id']
   self.r.append_decision(mid,receipt('gate','SKIP'))
@@ -84,7 +84,7 @@ class Router(unittest.TestCase):
   self.r.append_decision(mid,receipt('verify','pass'))
   self.r.append_decision(mid,receipt('close','done'))
   with self.assertRaisesRegex(ValueError,'Gate|coverage|decision'):
-   self.r.close_task(mid,'done')
+   self.r.finish(mid,'done')
  def test_latest_gate_skip_invalidates_prior_new(self):
   s=self.begin('Build a clock app');mid=s['mission_id']
   self.r.append_decision(mid,receipt('gate','NEW'))
@@ -97,7 +97,7 @@ class Router(unittest.TestCase):
   self.r.append_decision(mid,receipt('verify','pass'))
   self.r.append_decision(mid,receipt('close','done'))
   with self.assertRaisesRegex(ValueError,'Gate|coverage|decision'):
-   self.r.close_task(mid,'done')
+   self.r.finish(mid,'done')
  def test_uncertain_and_skip_gate_grant_no_authority_but_do_not_halt(self):
   # A SKIP verdict, or a NEW that the gate itself marks uncertain, authorises nothing.
   # The work still proceeds on main-model signals with needs_review set - the task is

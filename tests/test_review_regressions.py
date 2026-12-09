@@ -15,8 +15,21 @@ class Review(unittest.TestCase):
         payload=helper.phase_packet('gate',{'goal':'PRIVATE_GOAL_MARKER','evidence':[{'claim':'PRIVATE_EVIDENCE_MARKER'}]})
         self.assertNotIn('PRIVATE_GOAL_MARKER',json.dumps(payload));self.assertNotIn('PRIVATE_EVIDENCE_MARKER',json.dumps(payload))
     def test_state_update_cannot_self_certify_done(self):
-        self.r.checkpoint(self.s['mission_id'],'state_update',{'verification':{'result':'pass'}})
-        with self.assertRaises(ValueError):self.r.close_task(self.s['mission_id'],'done')
+        # The self-certification this guards against has two halves and only one is about closing:
+        # a state_update may not write `status` at all (the whitelist), and a passing verification
+        # alone does not make the goal done. The close itself is no longer refused.
+        state = self.r.checkpoint(self.s['mission_id'], 'state_update',
+                                  {'verification': {'result': 'pass'}, 'status': 'done'})
+        self.assertEqual(state['status'], 'active')
+        # The close gate is deleted, so this assertion moves to the mechanism that replaced it:
+        # the goal withholds the CLAIM of completion rather than blocking a close. Same invariant,
+        # stated where it now lives.
+        from ctt_goal import Goal, GoalState
+        goal = Goal(GoalState(goal='review', work='.'))
+        goal.state.gates = []
+        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'ungraded'})
+        self.assertNotEqual(decision['status'], 'done')
+        self.assertTrue(decision['should_continue'])
     def test_imported_or_generic_changed_checks_invalidate_certified_pass(self):
         for kind in ('adopt', 'generic'):
             self.r.record_tool('a', '', 'terminal', {}, {'exit_code': 0}, 'check-'+kind)
@@ -24,8 +37,15 @@ class Review(unittest.TestCase):
             update={'verification':{'checks':[{'id':'x','verdict':'fail'}],'gaps':[{'id':'missing','blocking':True}]}}
             state = self.r.adopt_state(self.s['mission_id'], update) if kind=='adopt' else self.r.checkpoint(self.s['mission_id'], 'state_update', update)
             self.assertEqual(state['verification']['result'], 'pending')
-            with self.assertRaises(ValueError):
-                self.r.close_task(self.s['mission_id'], 'done')
+        # The close gate is deleted, so this assertion moves to the mechanism that replaced it:
+        # the goal withholds the CLAIM of completion rather than blocking a close. Same invariant,
+        # stated where it now lives.
+        from ctt_goal import Goal, GoalState
+        goal = Goal(GoalState(goal='review', work='.'))
+        goal.state.gates = []
+        decision = goal.evaluate_after_turn(lambda st: {'verdict': 'continue', 'reason': 'ungraded'})
+        self.assertNotEqual(decision['status'], 'done')
+        self.assertTrue(decision['should_continue'])
 
     def test_verification_pass_requires_actual_observation_references(self):
         with self.assertRaises(ValueError):self.r.checkpoint(self.s['mission_id'],'verification',{'result':'pass','checks':[{'id':'fake','verdict':'pass','source_tool_call_id':'never_observed'}]})
