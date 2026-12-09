@@ -154,7 +154,14 @@ def test_the_judge_is_handed_no_private_bytes(tmp_path):
 
     goal.decide(judge)
 
-    assert "ctt_goal" not in seen["payload"] or "path" in seen["payload"].lower()
+    # A sentinel in the work directory, and the assertion is that it never reaches the judge. The
+    # previous version never created any private bytes and asserted `"ctt_goal" not in payload or
+    # "path" in payload`, which is true whenever "path" appears - a tautology wearing an assertion's
+    # clothes.
+    sentinel = "PRIVATE-BYTES-THAT-MUST-NOT-REACH-THE-JUDGE-9f3a"
+    (tmp_path / "secret.txt").write_text(sentinel, encoding="utf-8")
+
+    assert sentinel not in seen["payload"], "the judge was handed file contents"
     assert len(seen["payload"]) < 8000, "the judge was handed a payload large enough to be content"
 
 # ---- #2 continued: prompts and nodes, not only gates ---------------------------------------
@@ -210,13 +217,17 @@ def test_a_workspace_path_is_quoted_into_the_gate_command(tmp_path):
     work = tmp_path / "a directory with spaces"
     work.mkdir()
     decl = tmp_path / "ctt-goal.md"
-    decl.write_text("```ctt-gates\n- echo: python -c \"import sys; print(sys.argv[1])\" {work}\n```\n",
+    root = str(Path(__file__).resolve().parents[1]).replace("\\", "/")
+    decl.write_text("```ctt-gates\n- echo: python %s/scripts/arg_probe.py {work}\n```\n" % root,
                     encoding="utf-8")
 
     passed, code, tail = ctt_goal.run_gate(ctt_goal.load_gates(decl)[0], work)
 
-    assert passed is False or code == 0, tail
-    assert "unexpected EOF" not in tail and "syntax error" not in tail, "the path was not quoted: %s" % tail
+    # What the gate received, not what it failed to do. The previous version accepted any failure and
+    # looked only for shell error strings, so it passed even when the path never arrived - and it could
+    # not have arrived, because its own declaration used `python -c`, which the runner refuses.
+    assert passed is True, tail
+    assert tail.strip() == str(work), "the path did not arrive as one argument: %r" % tail
 
 
 def test_which_gates_run_is_the_declaration_not_the_module(tmp_path):
