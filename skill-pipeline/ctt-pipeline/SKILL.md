@@ -86,6 +86,34 @@ Tier 2, and **none wrote a Tier 3** - every completion claim was made against a 
 missing. The `tiers` gate refuses a set without all three, and the input reviewer is asked to add a
 criterion to any tier it finds empty.
 
+## Render it before anyone is asked to judge it
+
+No instruction in this skill used to mention rendering, and that is the root of the worst failure in the
+record. The output review was handed the path to an `.svg` and told to grade *visual* criteria from it.
+Two rounds in a row the reviewer came back not with a judgement but with an apology - round 88: "image
+inspection failed due vision service rate limit"; round 89 harbour: "Reviewer could not access source
+artifact; no rendering provided" - and both times the criteria were recorded as unmet requirements
+against artwork nobody had seen.
+
+A criterion about what the work looks like needs pixels. Make them yourself, before the review:
+
+```bash
+CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"
+for MS in 150 1500 3000; do
+  "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1200,800 \
+    --virtual-time-budget=$MS --screenshot="$PWD/ARTIFACT-frame-$MS.png" "$PWD/ARTIFACT.svg"
+done
+```
+
+`--virtual-time-budget` runs the animation forward by that many milliseconds before the shot lands, which
+is what makes an animated artifact show movement instead of three copies of its first frame. Three
+instants, because one still cannot tell a moving artifact from a static one - that mistake cost a whole
+panel earlier.
+
+Hand the reviewer the **three absolute PNG paths** for anything visual, and the SVG path for anything
+about the source. A reviewer given only a file it cannot open will say so, and a mission that then marks
+its four criteria failed has graded its own infrastructure report.
+
 ## Delegating the two reviewers
 
 Spawn each with `delegate_task`, one at a time, and **paste** the brief below rather than composing
@@ -130,7 +158,7 @@ Return only this JSON:
 {"grades":[{"id":"<id>","verdict":"met|failed|unverified","evidence":"<what you saw, and where>"}],
  "notes":"<anything that does not fit>"}
 Criteria (verbatim): <paste>
-Artifact (path): <paste>
+Artifact (paths): <paste the absolute path of each rendered PNG, and the SVG source>
 ```
 
 If a reviewer answers with workflow status, a refusal to grade, or an interface it says it lacks, that
@@ -151,6 +179,30 @@ So read the evidence, not only the verdict:
   an honest position; a graded artifact nobody looked at is not.
 - an `unverified` whose evidence quotes what the reviewer saw *is* a verdict, and it counts as one.
 
+## Prove it moves before you claim it moves
+
+If the brief asks for anything that changes - water, a beam, a wheel turning - then three frames must
+show three different pictures, and you can check that yourself instead of hoping:
+
+```bash
+for MS in 150 1500 3000; do "$CHROME" --headless=new --disable-gpu --window-size=1200,800 \
+  --virtual-time-budget=$MS --screenshot="$PWD/chk-$MS.png" "$PWD/ARTIFACT.svg"; done
+sha256sum chk-*.png
+```
+
+Three different hashes means it moves. **One hash repeated means it does not**, whatever the source says
+about `@keyframes` or `<animate>`. Measured on round 89: one arm's artifact was byte-identical at all
+three instants while its own source declared the motion, and its output review passed the motion
+criterion while the panel watched a still image - the artifact was static, the record said otherwise, and
+the artifact lost.
+
+The repair loop is where motion gets lost. Rounds 86 and 87 had that same artifact animating, round 89 did
+not: an arm told to fix every non-met verdict will happily delete the animation to satisfy a criterion
+about self-containment or determinism, and the frames are the only thing that notices. Check the hashes
+after every repair, not only at the end.
+
+A criterion about motion that you never rendered is not met and not failed - it is unverified, and saying
+so is the honest answer.
 ## Repair until the reviewer says `met`, or say why it cannot
 
 The output review is not the end of the task; it is the list of what is wrong with it. A verdict that is

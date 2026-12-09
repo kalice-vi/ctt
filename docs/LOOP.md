@@ -384,3 +384,33 @@ contest, and there the process is currently costing legibility rather than buyin
 Round 88 is the first attempt at that: the repair loop is live, and `build-verify` now ends with three
 questions aimed exactly at what the panel named - nothing overlaps what it names, every connector
 arrives, one projection.
+
+
+### Round 89: village is won, and the animation was carrying the other two
+
+Thirty blind reviewers, three frames each, strict tally, and the artifacts were rendered fresh and hashed
+to check what the panel said:
+
+| topic   | CTT firsts | requirements | rival | lead  | CTT artifact | baseline artifact | verdict |
+|---------|-----------|--------------|-------|-------|--------------|-------------------|---------|
+| village | 10/10     | 4.40         | 3.20  | +1.20 | static       | static            | **CTT notably better** |
+| harbour | 6/10      | 3.20         | 3.30  | -0.10 | animates     | animates          | not established |
+| pelican | 0/10      | 2.60         | 3.20  | -0.60 | **static**   | animates          | baseline better |
+
+**Village is a real win and it is the one that matters most**, because the village brief asks for no
+animation: it is a pure drawing contest, and there the finish questions moved CTT from 2/10 and -0.30 to
+10/10 and +1.20. Nothing about motion, nothing about infrastructure - the artifact became legible and the
+panel saw it.
+
+**Harbour and pelican lost their advantage, and the reason is mechanical.** CTT's pelican artifact was
+static at all three instants while both its sources declare the motion; the same artifact animated in
+rounds 86 and 87. Harbour is a genuine near-tie now because the baseline animates this round - in round 86
+it did not, which is exactly why CTT led by +1.30 then.
+
+That is the plainest lesson in the record: **every CTT win over the baseline so far came from the baseline
+failing to animate.** Where both animate, or where neither does, the contest is decided on drawing, and
+drawing was only just won - on one topic of three.
+
+The skill now makes the arm prove its artifact moves, with the same three-instant hash check used here,
+and warns that the repair loop is where motion dies: an arm told to fix every unmet verdict will delete the
+animation to satisfy a criterion about determinism, and only the hashes notice.
