@@ -239,3 +239,41 @@ Two fixes, at two levels, because one of them alone would not have caught it:
 The lesson generalises: a gate that only reads what the arm writes can be satisfied by an arm that
 writes a different world. The bench has to control the inputs it hands over, not just collect the
 outputs it gets back.
+
+
+### Loop 6 - the architecture runs, and the artifacts are honestly not finished
+
+```
+r86 arm               pages  reviewers  tier1
+village-cttskill      PASS   PASS       1 criterion not met (C6)
+harbour-cttskill      PASS   PASS       3 failed (3, 5, 6)
+pelican-cttskill      PASS   PASS       8 unverified
+```
+
+All three arms walked eleven pages with evidence, spawned two distinct reviewers, recorded a settled
+criteria set, and returned a verdict per criterion. `pages` and `reviewers` pass on all three for the
+first time, and `tier1` fails on all three - honestly, because the reviewer looked at the artifact and
+said so. That is condition 2's architecture and condition 3's instrument behaving.
+
+Two defects found on the way, both mine:
+
+- the pasted brief asked for `accepted` and the gate read `criteria`, so the gate told three arms that
+  had done the criteria review that they had not. `criteria` is canonical now, `accepted` is accepted
+  as an alias, and a test pins both.
+- `brief_hash_before` was never actually inserted by my earlier patch (the anchor did not match), so
+  every skill arm in round 85 ran to completion and then crashed writing its receipt.
+
+### The blind panel, round 86
+
+`blind_review.py` was rebuilt to be able to answer the question it exists for: every artifact rendered
+by one headless Chrome at one size (six of six), packages holding the artifact and its render and
+nothing else, the mapping in a sibling directory, and the decision rule written into that mapping
+before the review runs:
+
+> ranked first by at least 7 of the 10 reviewers, and a mean requirements lead of at least 1.0 over the
+> next best arm - because a plurality can be luck with ten reviewers and a margin can be one generous
+> reviewer.
+
+Ten independent reviewers, each seeing all six packages, no arm names anywhere in what they were given.
+`tally_blind.py` applies the rule from the mapping file, so it cannot be adjusted to fit the answers;
+it was tested against a synthetic 5-of-10 result and refused it, which is the behaviour that matters.
