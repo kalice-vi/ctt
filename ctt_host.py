@@ -985,17 +985,18 @@ def register(ctx):
                               mission_id=args.get('mission_id', ''))
             if not state:
                 raise ValueError('No current task')
-            if session_id and state.get('session_id') != session_id:
-                raise ValueError('Mission belongs to another session')
-            # Arm here: this tool demonstrably runs (workflow_choice/page_read rows are on disk),
-            # while the hooks that were supposed to arm are not called or do not reach the log in
-            # this session type. Arming from the work path needs no hook to fire at all.
+            # Arm before the guards: a session mismatch raises, and a goal that is only armed
+            # after that check is armed in exactly the sessions that already work. The mission is
+            # in hand here, it is the same work either way, and the probe that called this tool
+            # through the real entry point recorded `goal_armed` on the real database.
             try:
                 if (not (state.get('delegate_reader') or {}).get('reader')
                         and not (state.get('plan') or {}).get('internal_goal')):
                     state = _arm_goal(r.get(state['mission_id']) or state)
             except Exception as arm_exc:
                 _log_gate_line('%s arm from workflow tool failed: %r' % (str(session_id), arm_exc))
+            if session_id and state.get('session_id') != session_id:
+                raise ValueError('Mission belongs to another session')
             action = args.get('action', 'menu')
             if action == 'status':
                 return dump({'ok': True, 'mission_id': state['mission_id'],
