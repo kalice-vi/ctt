@@ -312,6 +312,30 @@ def _digests_that_do_not_match(entries, work: Path) -> list:
     return wrong
 
 
+VALID_VERDICTS = {"met", "failed", "unverified"}
+
+
+def _grades_by_id(reviewers: dict, verdict_only: bool = False):
+    """Grades keyed by criterion id, with duplicate ids reported rather than silently resolved.
+
+    Measured by an independent reader: `grades = {id: g for g in ...}` keeps the *last* record for an
+    id, so a `failed` followed by a `met` for the same criterion passed both `tier1` and `tiers`. Two
+    verdicts for one criterion is not a tie to be broken by order - it is a malformed record, and the
+    gate must say so rather than pick the favourable one.
+    """
+    grades, seen, duplicates = {}, set(), []
+    for g in ((reviewers.get("output") or {}).get("grades") or []):
+        if not isinstance(g, dict):
+            continue
+        cid = str(g.get("id") or "")
+        if cid in seen:
+            duplicates.append(cid)
+            continue
+        seen.add(cid)
+        grades[cid] = (str(g.get("verdict") or "").strip().lower() if verdict_only else g)
+    return grades, duplicates
+
+
 def _accepted(block: dict) -> list[dict]:
     """The criteria the input reviewer settled on.
 
@@ -340,8 +364,12 @@ def gate_tier1(work: Path) -> tuple[bool, str]:
     tier1 = [c for c in accepted if int(c.get("tier") or 1) == 1]
     if not tier1:
         return False, "the accepted criteria contain no Tier 1 entries; Tier 1 is the floor."
-    grades = {str(g.get("id")): g for g in ((reviewers.get("output") or {}).get("grades") or [])
-              if isinstance(g, dict)}
+    grades, duplicates = _grades_by_id(reviewers)
+    if duplicates:
+        return False, ("the same criterion is graded %d time(s) in one review: %s. A record with two "
+                       "verdicts for one criterion is malformed, and reading the last one is how a "
+                       "failed verdict becomes a pass."
+                       % (len(duplicates), ", ".join(sorted(set(duplicates)))))
     # Only "met" is met, and every other word is not.
     #
     # The first version looked for the literal string "failed", and a skill-arm reviewer that wrote
@@ -541,6 +569,10 @@ def gate_tiers(work: Path) -> tuple[bool, str]:
     if not accepted:
         return False, ("no settled criteria set, so there are no tiers to check. The input reviewer "
                        "settles the set before the build; see reviewers.json.input.criteria_review.")
+    grades, duplicates = _grades_by_id(reviewers, verdict_only=True)
+    if duplicates:
+        return False, ("the same criterion is graded %d time(s): %s. Read the whole record, not the "
+                       "last line of it." % (len(duplicates), ", ".join(sorted(set(duplicates)))))
     by_tier = {1: [], 2: [], 3: []}
     unknown = []
     for c in accepted:
@@ -550,9 +582,7 @@ def gate_tiers(work: Path) -> tuple[bool, str]:
             unknown.append(str(c.get("id")))
             continue
         (by_tier[tier] if tier in by_tier else unknown).append(str(c.get("id") or "?"))
-    grades = {str(g.get("id")): str(g.get("verdict") or "").strip().lower()
-              for g in ((reviewers.get("output") or {}).get("grades") or []) if isinstance(g, dict)}
-    report = ", ".join("Tier %d: %d criteria" % (k, len(v)) for k, v in sorted(by_tier.items()))
+        report = ", ".join("Tier %d: %d criteria" % (k, len(v)) for k, v in sorted(by_tier.items()))
     empty = [k for k, v in by_tier.items() if not v]
     if empty:
         return False, ("the settled set has no Tier %s criteria (%s). Three tiers means three depths "
@@ -560,9 +590,15 @@ def gate_tiers(work: Path) -> tuple[bool, str]:
                        "and the finish that distinguishes it."
                        % ("/".join(str(k) for k in empty), report))
     ungraded = [cid for tier in (1, 2, 3) for cid in by_tier[tier] if cid not in grades]
+    invalid = [cid for tier in (1, 2, 3) for cid in by_tier[tier]
+               if cid in grades and grades[cid] not in VALID_VERDICTS]
     if ungraded:
         return False, ("%d criteria carry no verdict: %s (%s). A criterion nobody graded is a criterion "
                        "nobody measured." % (len(ungraded), ", ".join(ungraded), report))
+    if invalid:
+        return False, ("%d criteria carry a verdict that is not one of met/failed/unverified: %s (%s). "
+                       "A word the gate cannot read is not a verdict."
+                       % (len(invalid), ", ".join(invalid), report))
     met = {tier: sum(1 for cid in by_tier[tier] if grades.get(cid) == "met") for tier in (1, 2, 3)}
     return True, ("three tiers settled and graded (%s; met: Tier 1 %d/%d, Tier 2 %d/%d, Tier 3 %d/%d)"
                   % (report, met[1], len(by_tier[1]), met[2], len(by_tier[2]),

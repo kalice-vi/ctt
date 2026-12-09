@@ -46,6 +46,13 @@ DECISION_RULE = {
                  'by 4 or more reviewers'),
     'why_both': ('a plurality can be luck with ten reviewers and a margin can be one generous '
                  'reviewer; requiring both makes the claim hard to reach by accident'),
+    # The numbers the prose describes, so the tally reads them instead of keeping its own copy. An
+    # independent reader pointed out that tally_blind applied hard-coded thresholds while claiming to
+    # apply the mapping's rule: change the rule and the tally would still use the old numbers.
+    'reviewers_per_topic': 10,
+    'first_place_min': 7,
+    'lead_min': 1.0,
+    'rival_first_place_max': 4,
 }
 
 

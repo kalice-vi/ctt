@@ -1,9 +1,12 @@
 """Tally blind-review answers against the decision rule declared before the review ran.
 
-The rule lives in the mapping file written by `blind_review.py`, so it cannot be adjusted to fit the
-answers: this script reads it from there and applies it as written.
+The rule is read from the mapping file `blind_review.py` wrote, including its numbers, so it cannot be
+adjusted to fit the answers - and cannot silently diverge from them either. An independent reader found
+three defects in the first version: it counted whatever answers it was given (seven files passed a rule
+that says ten), it applied hard-coded thresholds while claiming to read the rule, and it accepted any
+letters and any scores, so a single forged answer with a requirements score of 100 moved the result.
 
-    python scripts/tally_blind.py --round 86 --answers <dir of reviewer-*.json> --target cttskill
+    python scripts/tally_blind.py --round 86 --answers <glob> --target cttskill
 """
 from __future__ import annotations
 
@@ -19,6 +22,7 @@ COHORT = Path(os.environ.get(
     'CTT_BENCH_COHORT',
     str(Path.home() / 'AppData/Local/hermes/cache/scratch/'
         'ctt-svg-village-20261128/animated-svg')))
+VALID_SCORE = range(1, 6)
 
 
 def load_answers(pattern):
@@ -28,11 +32,29 @@ def load_answers(pattern):
         start = text.find('{')
         while start != -1:
             try:
-                answers.append(json.loads(text[start:]))
+                answers.append((path, json.loads(text[start:])))
                 break
             except json.JSONDecodeError:
                 start = text.find('{', start + 1)
     return answers
+
+
+def check_answer(path, answer, topic, letters):
+    """Everything the answer must be before it may be counted, or a reason it may not."""
+    block = (answer.get('topics') or {}).get(topic) or {}
+    ranking = block.get('ranking') or []
+    scores = block.get('scores') or {}
+    if not ranking:
+        return 'no ranking for %s' % topic
+    if sorted(ranking) != sorted(letters):
+        return 'ranking %s is not a permutation of the artifacts %s' % (ranking, sorted(letters))
+    for letter, sc in scores.items():
+        if letter not in letters:
+            return 'score for %r, which is not an artifact of %s' % (letter, topic)
+        for dim, value in (sc or {}).items():
+            if not isinstance(value, (int, float)) or value not in VALID_SCORE:
+                return 'score %r=%r is outside %d-5' % (dim, value, min(VALID_SCORE))
+    return None
 
 
 def main(argv=None):
@@ -45,61 +67,83 @@ def main(argv=None):
     private = COHORT / ('round%d' % args.round) / 'blind-review-mapping'
     mapping = json.loads((private / 'MAPPING.json').read_text(encoding='utf-8'))
     rule = mapping['decision_rule']
+    for key in ('reviewers_per_topic', 'first_place_min', 'lead_min', 'rival_first_place_max'):
+        if key not in rule:
+            sys.exit('the mapping rule has no %r, so this tally cannot know what it is applying. '
+                     'Re-run blind_review.py, which writes the numbers with the prose.' % key)
     letter_of = mapping['arm_to_letter']
-    target_letters = {k.split('-')[0]: v for k, v in letter_of.items()
-                      if k.endswith('-' + args.target)}
-    if not target_letters:
+    by_topic = {}
+    for key, letter in letter_of.items():
+        by_topic.setdefault(key.split('-')[0], set()).add(letter)
+
+    target = {topic: letter for topic, letter in
+              ((k.split('-')[0], v) for k, v in letter_of.items() if k.endswith('-' + args.target))}
+    if not target:
         print('no artifact for arm %r in this round' % args.target)
         return 1
 
-    answers = load_answers(args.answers)
-    print('answers: %d | rule: %s' % (len(answers), rule['means']))
-    if not answers:
-        return 1
+    raw = load_answers(args.answers)
+    usable, rejected = [], []
+    for path, answer in raw:
+        for topic, letters in by_topic.items():
+            reason = check_answer(path, answer, topic, letters)
+            if reason:
+                rejected.append('%s [%s]: %s' % (Path(path).name, topic, reason))
+            else:
+                usable.append((Path(path).name, topic, answer))
+    if rejected:
+        print('rejected %d answer(s) that could not be counted:' % len(rejected))
+        for line in rejected[:8]:
+            print('   ' + line)
+    print('rule: %s (numbers from the mapping: %d reviewers, first-place >= %d, lead >= %s, no rival '
+          'with >= %d firsts)'
+          % (rule['means'], rule['reviewers_per_topic'], rule['first_place_min'],
+             rule['lead_min'], rule['rival_first_place_max']))
 
     overall = True
-    for topic, letter in sorted(target_letters.items()):
-        firsts, req = 0, []
-        rivals_firsts = {}
-        for answer in answers:
-            block = (answer.get('topics') or {}).get(topic) or {}
-            ranking = block.get('ranking') or []
-            if not ranking:
-                continue
-            if ranking[0] == letter:
-                firsts += 1
-            else:
-                rivals_firsts[ranking[0]] = rivals_firsts.get(ranking[0], 0) + 1
-            score = ((block.get('scores') or {}).get(letter) or {}).get('requirements')
-            if isinstance(score, (int, float)):
-                req.append(score)
-        mean_target = statistics.mean(req) if req else None
-        # the next best arm's mean requirements score on the same topic
+    for topic, letter in sorted(target.items()):
+        counted = [a for (_name, t, a) in usable if t == topic]
+        expected = rule['reviewers_per_topic']
+        if len(counted) != expected:
+            overall = False
+            print('\n%s: %d of %d reviewers answered. The rule is written for %d independent reviews, '
+                  'and %d is not that many - no verdict from this topic.' %
+                  (topic, len(counted), expected, expected, len(counted)))
+            continue
+        block_of = lambda a: (a.get('topics') or {}).get(topic) or {}
+        firsts = sum(1 for a in counted if (block_of(a).get('ranking') or [None])[0] == letter)
+        rivals = {}
+        for a in counted:
+            top = (block_of(a).get('ranking') or [None])[0]
+            if top and top != letter:
+                rivals[top] = rivals.get(top, 0) + 1
+        req = [((block_of(a).get('scores') or {}).get(letter) or {}).get('requirements') for a in counted]
+        req = [x for x in req if isinstance(x, (int, float))]
         others = {}
-        for answer in answers:
-            block = (answer.get('topics') or {}).get(topic) or {}
-            for other, sc in (block.get('scores') or {}).items():
+        for a in counted:
+            for other, sc in (block_of(a).get('scores') or {}).items():
                 if other == letter:
                     continue
                 val = (sc or {}).get('requirements')
                 if isinstance(val, (int, float)):
                     others.setdefault(other, []).append(val)
-        rival_means = {k: statistics.mean(v) for k, v in others.items() if v}
-        best_rival = max(rival_means.values()) if rival_means else None
+        mean_target = statistics.mean(req) if req else None
+        best_rival = max(statistics.mean(v) for v in others.values()) if others else None
         lead = (mean_target - best_rival) if (mean_target is not None and best_rival is not None) else None
-
-        enough_firsts = firsts >= 7
-        enough_lead = lead is not None and lead >= 1.0
-        crowded = any(v >= 4 for v in rivals_firsts.values())
+        enough_firsts = firsts >= rule['first_place_min']
+        enough_lead = lead is not None and lead >= rule['lead_min']
+        crowded = any(v >= rule['rival_first_place_max'] for v in rivals.values())
         passed = enough_firsts and enough_lead and not crowded
         overall = overall and passed
-        print('\n%s: %s ranked first by %d of %d; requirements mean %s vs best rival %s (lead %s)'
-              % (topic, letter, firsts, len(answers),
+        print('\n%s: %s ranked first by %d of %d; requirements %s vs best rival %s (lead %s)'
+              % (topic, letter, firsts, len(counted),
                  ('%.2f' % mean_target) if mean_target is not None else 'n/a',
                  ('%.2f' % best_rival) if best_rival is not None else 'n/a',
                  ('%+.2f' % lead) if lead is not None else 'n/a'))
-        print('   first-place >=7: %s | lead >=1.0: %s | no rival with >=4 firsts: %s -> %s'
-              % (enough_firsts, enough_lead, not crowded, 'NOTABLY BETTER' if passed else 'not established'))
+        print('   first-place >=%d: %s | lead >=%s: %s | no rival with >=%d firsts: %s -> %s'
+              % (rule['first_place_min'], enough_firsts, rule['lead_min'], enough_lead,
+                 rule['rival_first_place_max'], not crowded,
+                 'NOTABLY BETTER' if passed else 'not established'))
     print('\noverall: %s' % ('condition 1 met on this round' if overall else
                              'condition 1 NOT met on this round'))
     return 0 if overall else 2
