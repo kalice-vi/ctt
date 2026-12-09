@@ -258,6 +258,16 @@ def _note_goal_state(state, decision):
             'waiting': st.waiting_dict() if hasattr(st, 'waiting_dict') else {}})
     except Exception as exc:
         _trace(state, 'goal_state checkpoint failed: %r' % (exc,))
+    if status == 'done':
+        # The goal finished, so the mission does. This is the only place a mission is closed now:
+        # not a tool the run calls, and with no gate in front of it - the goal already decided, and
+        # a second opinion at the door was the machinery this replaced. Without this, a finished
+        # mission stays resumable forever, which is how `close` used to be load-bearing.
+        try:
+            registry().checkpoint(mid, 'close', {'status': 'done',
+                                                 'next_action': str(decision.get('reason') or '')[:200]})
+        except Exception as exc:
+            _trace(state, 'close after goal done failed: %r' % (exc,))
 
 
 def _goal_for(state):
@@ -948,7 +958,13 @@ def register(ctx):
                     _trace(state,'goal %s: %s'%(decision.get('status'),decision.get('reason') or ''))
                     _note_goal_state(state,decision)
                     return None
-                msg=str(decision.get('continuation') or '').strip()
+                # The gate's output comes first - it is the measurement that says why the goal is
+                # not met - and the goal's own sentence follows it. Sending only the gate told the
+                # run what failed without telling it what it still owes; sending only the goal
+                # repeated a sentence the run had already heard.
+                gate_text=str(decision.get('continuation') or '').strip()
+                owed_text=str(prog.get('trigger') or '').strip()
+                msg=((gate_text+' '+owed_text).strip() if gate_text else owed_text)
             else:
                 if prog.get('goal_met'):
                     _WALK_NUDGES.pop(mid,None)

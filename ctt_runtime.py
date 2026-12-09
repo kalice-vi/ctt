@@ -167,6 +167,91 @@ def _beacon(message, root=None):
 
 
 
+def _plan_state(previous, supplied):
+    """The plan as supplied, with the record-keeping a plan needs - and nothing kept silently.
+
+    The shape rules are kept from the merger this replaces: a plan not shaped like a plan is an
+    error, and a relation that does not name two frame parts is dropped and named in
+    `ignored_top_level` instead of rejecting the payload around it.
+
+    What changed is one loop. An omitted top-level key is DROPPED instead of carried over -
+    carrying it over is what made "met" incomparable between rounds. Nested non-empty mappings still
+    merge, because a later checkpoint writing `review_loops: {process: ...}` used to destroy the
+    output loop the delivery page requires, and the record could not show the loss.
+    """
+    if not isinstance(supplied, dict):
+        raise ValueError('plan must be an object')
+    old = previous if isinstance(previous, dict) else {}
+    prior = {k: v for k, v in old.items() if k not in ('revision', 'history')}
+    clean = {k: v for k, v in supplied.items()
+             if k not in ('revision', 'history')}
+    # What may be carried over when a revision omits it, and what may not.
+    #
+    # STRUCTURE is the shape of the outcome: a plan with no frame, core, steps or hitl is not a
+    # narrower plan, it is not a plan - so a partial update keeps those.
+    #
+    # The graded bar is deliberately NOT in this set. Carrying `criteria`, `reviews` or
+    # `review_loops` over is what made "met" incomparable between rounds: a revision that narrowed
+    # the criteria went on being graded against the criteria the run no longer intended, while the
+    # record showed the newer plan.
+    carry = ('frame', 'core', 'steps', 'hitl')
+    for k, v in prior.items():
+        if k in carry and k not in clean:
+            clean[k] = v
+        elif isinstance(v, dict) and isinstance(clean.get(k), dict) and clean[k]:
+            clean[k] = {**v, **clean[k]}
+    clean.setdefault('relations', [])
+    for key in ('steps', 'hitl', 'criteria', 'frame', 'relations'):
+        if key in clean and not isinstance(clean[key], list):
+            raise ValueError(f'plan {key} must be a list')
+    if 'core' in supplied and 'core' not in prior and not clean.get('frame'):
+        raise ValueError('plan frame must name the whole outcome before a new semantic core')
+    if 'frame' in clean and any(not isinstance(v, str) or not v.strip()
+                                for v in clean['frame']):
+        raise ValueError('plan frame must name its parts')
+    if 'core' in clean and (not isinstance(clean['core'], str) or not clean['core'].strip()):
+        raise ValueError('plan core must name the outcome')
+    if 'relations' in clean:
+        frame = clean.get('frame', [])
+        if not isinstance(frame, list):
+            raise ValueError('plan frame must be a list')
+        kept, dropped = [], []
+        for edge in clean['relations']:
+            if (not isinstance(edge, dict) or
+                any(not isinstance(edge.get(k), str) or not edge[k].strip()
+                    for k in ('from', 'to', 'type', 'contract', 'check')) or
+                edge['from'] not in frame or edge['to'] not in frame):
+                dropped.append(edge)
+                continue
+            kept.append(edge)
+        clean['relations'] = kept
+        if dropped:
+            # An edge that does not name two frame parts is not a relation, so it is not
+            # applied - but one bad edge is not a reason to lose the plan around it. Raising
+            # here refused the whole payload, so four criteria and a finished reviewer loop
+            # were journalled and never projected while the run reported `criteria: 0`.
+            # The edges that do not fit are named where a caller can see them.
+            ignored = dict(clean.get('ignored_top_level') or {})
+            ignored['relations'] = (
+                'dropped %d edge(s) needing named frame endpoints, type, contract and check'
+                % len(dropped))
+            clean['ignored_top_level'] = ignored
+    if not old.get('revision') and not clean:
+        return dict(old)
+    if clean == {**prior, 'relations': prior.get('relations', [])}:
+        return dict(old)
+    revision = old.get('revision', 0)
+    if type(revision) is not int or revision < 0:
+        raise ValueError('plan revision must be a nonnegative integer')
+    number = revision + 1
+    history = list(old.get('history', []))
+    if revision:
+        history.append({'revision': number - 1, **prior})
+    return {**clean, 'revision': number, 'history': history[-6:]}
+
+@staticmethod
+
+
 def _fold_plan_shaped(payload):
     """Move top-level plan-shaped keys under `plan`, leaving explicit nesting alone."""
     if not isinstance(payload, dict):
@@ -1100,7 +1185,7 @@ class Registry:
                     state["next_action"] = str(value)
                 elif field == "plan":
                     if isinstance(value, dict):
-                        state["plan"] = value
+                        state["plan"] = _plan_state(state.get("plan"), value)
                 else:
                     if isinstance(value, list):
                         state[field] = value[:MAX_LIST]
@@ -1392,7 +1477,13 @@ class Registry:
             return state
 
         if kind == "close":
-            state["status"] = payload.get("status", state.get("status"))
+            status = payload.get("status", state.get("status"))
+            if status not in CLOSE_STATUSES:
+                # close_task validated this, and deleting the tool must not delete the check: the
+                # mission status is what `resolve()` reads, so a bogus one makes a mission
+                # unroutable while the journal says it closed cleanly.
+                raise ValueError("unknown close status: %r (and no step named 'close')" % (status,))
+            state["status"] = status
             if "next_action" in payload:
                 state["next_action"] = str(payload.get("next_action") or "")
             return state
@@ -1405,7 +1496,7 @@ class Registry:
                 if field in ("evidence", "progress") and isinstance(merged[field], list):
                     state.setdefault(field, []).extend(merged[field][:MAX_LIST])
                 elif field == "plan" and isinstance(merged[field], dict):
-                    state["plan"] = {**state.get('plan', {}), **merged[field]}
+                    state["plan"] = _plan_state(state.get('plan'), {**state.get('plan', {}), **merged[field]})
                 elif field == "next_action":
                     state["next_action"] = str(merged[field])
                 elif isinstance(merged[field], list):
@@ -2400,6 +2491,20 @@ class Registry:
         else:
             selected.update(route_source='decision', needs_review=False)
         return self.checkpoint(mission_id,"workflow_route",{"workflow":selected})
+
+    def finish(self, mission_id, status, next_action=""):
+        """Write a mission's terminal status. This is what `close_task` became.
+
+        The tool was deleted because it *refused*: it demanded a passing verification, then a
+        usable Gate decision, then decision coverage, and a run that had done the work could be
+        held at the door by any of them. What was worth keeping is the write - the mission status
+        decides whether a session resumes, so something has to be able to set it. So it is a plain
+        record writer now, called by the host when the goal reports done, and by a run that wants
+        to record a partial or blocked ending. No gate, no second opinion, and the status is still
+        validated: a status nobody defined cannot be written into the record.
+        """
+        return self.checkpoint(mission_id, "close", {"status": status,
+                                                     "next_action": str(next_action or "")})
 
     def adopt_state(self, mission_id, legacy):
         """Import semantic fields from a legacy/exported JSON blob (DB wins).
