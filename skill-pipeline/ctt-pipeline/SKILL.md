@@ -171,10 +171,11 @@ Before the build, for the criteria:
 You are a reader, not the mission owner. There is no artifact yet and none is expected: do not ask
 for one and do not review one. Do not call any tool - everything you need is below.
 Your subject is the criteria and nothing else: are they complete, correct, free of duplication, and
-do they measure what the brief asks for? Are all three tiers present - and if one is missing, add
-a criterion to it? You decide which of them are accepted - that decision is what the build gets judged
+do they measure what the brief asks for? You decide which of them are accepted - that decision is what the build gets judged
 against, so returning an empty set is a refusal to do the review.
 Return only this JSON:
+Answer for each of the three tiers by name: list the criteria you accept in it, or add one and say so.
+A tier you leave empty is a tier the work will never be held to.
 {"criteria_review":{"criteria":[{"id":"<id>","tier":"<the criterion's own tier>","statement":"<as accepted>"}],
                     "dropped":["<ids you refuse, with the reason in fix>"],
                     "added":[{"id":"<new id>","tier":"<1, 2 or 3>","statement":"<criterion you require>"}],
@@ -216,6 +217,22 @@ So read the evidence, not only the verdict:
   completion claim** - do not mark the criteria `met` and do not mark them `failed`. A blocked review is
   an honest position; a graded artifact nobody looked at is not.
 - an `unverified` whose evidence quotes what the reviewer saw *is* a verdict, and it counts as one.
+
+## Every criterion you accepted must come back graded
+
+The input reviewer settles a set; the output reviewer grades it. Those are two steps and they must agree,
+criterion for criterion. Nothing in the skill used to say so, and round 91 lost a whole arm to it: harbour
+accepted seven Tier 1 criteria and came back with five graded - `T1-location-inventory` and
+`T1-motion-mapping` were accepted by one review and never mentioned by the other - and the gate read that
+as two criteria with no verdict, which is what it is.
+
+After the output review comes back, diff the two sets by id, in both directions:
+
+- an accepted id with no grade is **ungraded**, not met and not failed. Send the review back for it.
+- a grade for an id that was never accepted is a grade for something the set does not contain.
+
+Only when every accepted criterion carries a verdict is the review finished. That check is arithmetic and
+you can do it without asking anyone.
 
 ## Prove it moves before you claim it moves
 
