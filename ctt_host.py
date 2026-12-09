@@ -348,6 +348,13 @@ def _log_gate_line(msg):
         pass
 
 
+# Loaded-module marker: proves which file a live run imports, at import time.
+try:
+    _log_gate_line('MODULE loaded from %s pid=%s' % (__file__, __import__('os').getpid()))
+except Exception:
+    pass
+
+
 def _arm_goal(state):
     """Activate the internal goal when a mission enters.
 
