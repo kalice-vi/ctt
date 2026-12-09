@@ -34,6 +34,42 @@ accepted and fixed, which were rejected and why, and the commit that carries the
 is rejected needs a reason with evidence, not a preference - and a finding that is accepted and not
 fixed needs the same.
 
+### Loop 1 - the first `cttskill` arm, and what it settled
+
+`village-cttskill` finished in **277.39 s** with an 10,712 B artifact, and wrote both record files
+itself, as the skill told it to:
+
+```
+walk.json        11 entries        tool_call_ids: 0 of 11
+reviewers.json   input  reviewer "independent sub-agent"  delegation deleg_3219af78  criteria 0
+                 output reviewer "independent sub-agent"  grades 3
+```
+
+and the gates read that:
+
+```
+pages      fail - 11 transitions carry no tool_call_id
+tier1      fail - no input reviewer's criteria_review
+reviewers  PASS - two separate reviewers, both with a resolvable delegation id
+```
+
+Put beside the plugin arm, which has run eleven times across six rounds:
+
+| | plugin arm | skill arm |
+|---|---|---|
+| finishes inside the budget | never (all 1800 s, killed) | **277 s** |
+| two independent reviewers, ids resolvable | never | **yes, first time** |
+| pages with the call that read them | yes, when the walk is read from the mission store | no - page names only |
+| an accepted criteria review | once (pelican r80, input PASS) | no |
+
+Each approach gets a different half right and neither has both. The skill arm did the half the plugin
+never managed - two real delegations - in a sixth of the time. What it lost is the half the plugin
+records automatically: the call id behind each page, and the criteria the input review accepted.
+
+That is a text defect, not an architecture defect, and it is the exact shape of fix this loop exists
+to make: the SKILL.md already says to record the id and to paste the criteria review, and the arm
+recorded page names and an empty review. Vague-followed instructions are the defect.
+
 ### Loop 1 - in progress
 
 - bench: round 81, running (`proc_e23e95fafac5`). Contrast arms finished in ~166 s each; the three
