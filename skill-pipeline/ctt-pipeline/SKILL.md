@@ -98,7 +98,14 @@ against artwork nobody had seen.
 A criterion about what the work looks like needs pixels. Make them yourself, before the review:
 
 ```bash
-# find the browser; on Windows it is installed, not on PATH
+python scripts/render_frames.py --svg ./ARTIFACT.svg --out ./frames
+```
+
+That prints the three hashes and how many are distinct, and it is the same renderer the panel uses, so
+what you measure and what the reviewers see cannot disagree. If the script is not in your tree, the
+fallback is a browser screenshot at three instants - but note what a raw headless screenshot gets wrong:
+
+```bash
 CHROME=""
 for c in "/c/Program Files/Google/Chrome/Application/chrome.exe" \
          "/c/Program Files (x86)/Google/Chrome/Application/chrome.exe" \
@@ -109,9 +116,17 @@ done
 echo "browser: $CHROME"
 for MS in 150 1500 3000; do
   "$CHROME" --headless=new --disable-gpu --hide-scrollbars --window-size=1200,800 \
-    --virtual-time-budget=$MS --screenshot="$PWD/ARTIFACT-frame-$MS.png" "$PWD/ARTIFACT.svg"
+    --virtual-time-budget=$MS --screenshot="$PWD/chk-$MS.png" "$PWD/ARTIFACT.svg"
 done
+sha256sum chk-*.png
 ```
+
+**Heads-up on that fallback, measured on round 91:** headless Chrome reports
+`prefers-reduced-motion: reduce`, so an artifact that correctly honours the user's motion preference -
+exactly what this skill asks for - renders as a still image. That is why the shared renderer sets the
+media feature to `no-preference` through the DevTools protocol first. If you use the raw screenshot and
+see one hash repeated, check for the artifact's own reduced-motion rule before concluding the artifact
+does not move; if it has one, you are looking at the reduced-motion state, not the artifact.
 
 **"Chrome is not on PATH" is not a reason to stop.** Measured on round 90: an arm wrote a good artifact,
 could not find a browser by name, said so, and abandoned the entire review - no walk, no reviewers, 112

@@ -24,6 +24,34 @@
         "delegation_id",
         "grades"
       ]
+    },
+    "motion": {
+      "type": "object",
+      "description": "What the arm measured about its own artifact's motion: three instants, their hashes, and how many were distinct. Required by the skill; `distinct: 1` blocks a motion criterion from being graded met.",
+      "properties": {
+        "frames_ms": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "sha256": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "distinct": {
+          "type": "integer"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "renderer": {
+          "type": "string",
+          "description": "which renderer produced the frames"
+        }
+      }
     }
   },
   "definitions": {

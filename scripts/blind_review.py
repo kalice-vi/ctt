@@ -21,6 +21,7 @@ letters unique across the whole set, so a letter can never mean two artifacts.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import random
@@ -66,16 +67,30 @@ def render(svg, png, width=1200, height=800, virtual_ms=None):
     loop looks like at a moment. Measured on round 86: the panel judged stills only, two reviewers then
     claimed an artifact had no animation that does animate, and one of those claims decided a ranking.
     A still cannot answer a brief that asks for motion.
+
+    Rounds later the same lesson arrived from the other side: this function used Chrome's plain
+    `--screenshot`, and **headless Chrome reports `prefers-reduced-motion: reduce`**, so an artifact that
+    correctly honours the user's motion preference rendered as a still image. Round 89's pelican artifact
+    moves; the panel saw three identical frames and put it last 10 times out of 10, and the verdict was
+    about this function, not the artifact. It now renders through `scripts/render_frames.py`, which sets
+    the media feature to `no-preference` over the DevTools protocol, and which the arms are told to use as
+    well - so what the arm measures and what the panel sees cannot disagree.
     """
-    if not CHROME.is_file():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "render_frames", str(Path(__file__).resolve().parent / "render_frames.py"))
+    rf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rf)
+    ms = 150 if virtual_ms is None else int(virtual_ms)
+    try:
+        asyncio.run(rf.render(Path(svg), Path(png).parent, [ms], rf.find_browser()))
+    except Exception:
         return False
-    args = [str(CHROME), '--headless=new', '--disable-gpu', '--hide-scrollbars',
-            '--force-device-scale-factor=1', '--window-size=%d,%d' % (width, height)]
-    if virtual_ms is not None:
-        args.append('--virtual-time-budget=%d' % virtual_ms)
-    args += ['--screenshot=%s' % png, Path(svg).resolve().as_uri()]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=180)
-    return r.returncode == 0 and Path(png).is_file()
+    produced = Path(png).parent / ("%s-%d.png" % (Path(svg).stem, ms))
+    if produced.is_file():
+        produced.replace(png)
+        return True
+    return False
 
 
 def main(argv=None):
@@ -118,11 +133,26 @@ def main(argv=None):
         dest = out / ('%s-%s' % (topic, letter))
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy2(svg, dest / ('artifact-%s.svg' % letter))
+        # All the instants in ONE browser session. Rendering each instant in its own browser looked
+        # equivalent and was not: a fresh browser starts the animation at its own t=0, so the three
+        # frames landed on the same phase of the loop and a moving artifact was written down as three
+        # identical stills. That cost round 89's pelican verdict - a panel of ten ranked a moving
+        # artifact last, 10 out of 10, because every frame it was shown was the same frame.
         frames_ok = 0
-        for i, ms in enumerate(FRAME_MS, start=1):
-            if render(dest / ('artifact-%s.svg' % letter),
-                      dest / ('frame-%d-%s.png' % (i, letter)), virtual_ms=ms):
-                frames_ok += 1
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(
+                'render_frames_session', str(Path(__file__).resolve().parent / 'render_frames.py'))
+            rf = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(rf)
+            produced, _hashes = asyncio.run(rf.render(dest / ('artifact-%s.svg' % letter),
+                                                      dest, list(FRAME_MS), rf.find_browser()))
+            for i, src in enumerate(produced, start=1):
+                target = dest / ('frame-%d-%s.png' % (i, letter))
+                src.replace(target)
+            frames_ok = len([p for p in produced])
+        except Exception as exc:
+            print('  renderer failed for %s: %s' % (letter, exc))
         if frames_ok == len(FRAME_MS):
             rendered += 1
             stills.append((letter, [dest / ('frame-%d-%s.png' % (i, letter))
