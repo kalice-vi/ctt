@@ -210,7 +210,12 @@ def run_gate(gate: Gate, work: str | Path = ".", run: Callable = subprocess.run)
     if _downgraded:
         output = ("containment: the AppContainer was unavailable, so this gate ran under the weaker "
                   "in-process hook. " + output).strip()
-    return proc.returncode == 0, proc.returncode, output[:3000]
+    # The tail, not the head. An independent reader caught the mismatch: the docstring says the tail
+    # is kept because a gate puts its diagnosis last, and the code took the first 3,000 characters -
+    # so a long gate output lost exactly the line that said what was wrong.
+    if len(output) > 3000:
+        return proc.returncode == 0, proc.returncode, "... (truncated) ..." + output[-3000:]
+    return proc.returncode == 0, proc.returncode, output
 
 
 @dataclass
@@ -289,6 +294,21 @@ class Goal:
         blocked = self.check_gates()
         if blocked is not None:
             self.state.consecutive_failures = 0
+            # A red gate clears any earlier claim of completion.
+            #
+            # An independent reader found this: a goal that passed its gates and was judged `done`
+            # kept `state.verdict == "done"` through a later call whose gate was red - the return
+            # value said `continue`, but the persisted state and `to_dict()` still said the work was
+            # finished, so any consumer reading the state rather than the return got the opposite of
+            # the truth. The distinction this whole module is built on is that a red gate withholds
+            # the claim; a claim that outlives its gate is worse than no claim.
+            was = self.state.verdict
+            if was in ("done", "complete", "completed"):
+                self.state.history.append({
+                    "phase": "gate", "withdrew": was,
+                    "reason": "a gate failed after this verdict was recorded", "at": time.time()})
+            self.state.verdict = "continue"
+            self.state.verdict_source = "gate"
             return blocked
 
         try:

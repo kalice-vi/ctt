@@ -187,17 +187,28 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             "no pages found: neither WORKFLOW.json nor mission-state.json lists the walk. Write it "
             "first - the pages you will read, before you read them.")
 
-    source = "work directory"
-    if walk.exists():
-        record = _load(walk)
-    else:
-        # The plugin's own arm keeps its walk in the mission store. Reading it there is not leniency:
-        # a gate that only recognises its own file shape measures the filing, not the walk.
-        record, _unused, source = _records(work)
-        if not (record.get("read") or record.get("transitions")):
+    # Whichever surface holds a usable record - and the mission's own page list when that is the one
+    # we read.
+    #
+    # Two defects an independent reader found in the first version of this branch. A mission whose
+    # selection declared eleven pages and whose completed_pages held one passed, because the mission
+    # branch returned before the declared-page comparison was reached: a walk judged against nothing
+    # is not judged. And an empty walk.json in the work directory masked a complete, attributable
+    # mission walk, so the gate reported no record for a run that had one. Both are fixed by choosing
+    # the record that is usable and by taking the mission's page list as the declaration.
+    mission_source = "no mission"
+    local = _load(walk) if walk.exists() else {}
+    record, source = local, "work directory"
+    if not (local.get("read") or local.get("transitions")):
+        from_mission, _unused, mission_source = _records(work)
+        if from_mission.get("read") or from_mission.get("transitions"):
+            record, source = from_mission, mission_source
+        elif not walk.exists():
             return False, ("no walk record: neither walk.json in the work directory nor the mission "
                            "named by mission.json holds the pages that were read (looked at %s)"
-                           % source)
+                           % mission_source)
+    if not declared and isinstance(record.get("expected"), list):
+        declared = [page for page in record["expected"] if isinstance(page, str)]
     # Two writers, two names for the same thing: the plugin's own code appends `transitions`, and
     # the goal text asks for `read`. Accepting both is the whole point of a shared ruler.
     entries = record.get("read") or record.get("transitions") or []
@@ -228,7 +239,8 @@ def gate_pages(work: Path) -> tuple[bool, str]:
             "page means guessing the requirement it states."
             % (len(missing), len(declared), ", ".join(missing)))
     if declared:
-        return True, "all %d pages read, each carrying the tool call that read it" % len(declared)
+        return True, ("all %d pages read, each carrying the tool call that read it (read from %s)"
+                      % (len(declared), source))
     return True, ("%d transitions, each carrying the tool call that read it (read from %s)"
                   % (len(read), source))
 
@@ -402,6 +414,7 @@ def gate_reviewers(work: Path) -> tuple[bool, str]:
     if problems:
         return False, ("reviewers.json does not match scripts/reviewers.schema.json: "
                        + "; ".join(problems))
+    seen_delegations = {}
     for slot, needed in (("input", "criteria_review"), ("output", "grades")):
         block = reviewers.get(slot) or {}
         if not block:
@@ -418,11 +431,22 @@ def gate_reviewers(work: Path) -> tuple[bool, str]:
             problems.append(
                 "%s reviewer cites %s, which is not a live delegation - this is a self-review "
                 "written as if it were a review" % (slot, delegation_id))
+        elif delegation_id in seen_delegations:
+            # Measured by an independent reader: one live delegation id filled both slots and the
+            # gate passed, so "two separate reviewers" certified a single sub-agent. Two reviews by
+            # one delegation is one review, and the input review has a different subject from the
+            # output review.
+            problems.append(
+                "%s reviewer cites %s, and so does the %s reviewer: one delegation is one reviewer, "
+                "and the criteria review and the artifact review are not the same reading"
+                % (slot, delegation_id, seen_delegations[delegation_id]))
+        else:
+            seen_delegations[delegation_id] = slot
     if problems:
         return False, ("; ".join(problems) +
                        ". Condition 3 requires a real reviewer: spawn one with delegate_task and "
                        "record the delegation id the host returns, not your own judgement.")
-    return True, "two separate reviewers, both with a resolvable delegation id"
+    return True, ("two separate reviewers, %s and %s, each with its own resolvable delegation id" % tuple(sorted(seen_delegations.values())))
 
 
 GATES = {"pages": gate_pages, "tier1": gate_tier1, "reviewers": gate_reviewers}

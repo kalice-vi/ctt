@@ -73,6 +73,21 @@ def live_delegation() -> str:
     return sorted(found)[-1]
 
 
+@pytest.fixture
+def two_live_delegations() -> tuple:
+    """Two delegation ids that really exist, because one is not two.
+
+    The test this replaces cited the same live id in both slots and asserted "two separate
+    reviewers". An independent reader caught it: the fixture made the claim it was supposed to test.
+    """
+    if not LIVE.is_dir():
+        pytest.skip("no delegation cache on this host")
+    found = sorted(p.name for p in LIVE.iterdir() if p.is_dir())
+    if len(found) < 2:
+        pytest.skip("fewer than two live delegations to cite")
+    return found[-1], found[-2]
+
+
 def test_a_workflow_with_no_pages_written_down_is_refused(work: Path):
     (work / "WORKFLOW.json").write_text("{}", encoding="utf-8")
 
@@ -109,14 +124,31 @@ def test_a_self_review_cannot_pass_as_a_review(work: Path):
     assert "self-review written as if it were a review" in message
 
 
-def test_two_real_delegations_pass(work: Path, live_delegation: str):
+def test_two_real_delegations_pass(work: Path, two_live_delegations: tuple):
+    first, second = two_live_delegations
+    (work / "reviewers.json").write_text(
+        json.dumps(_reviewers(first, second)), encoding="utf-8")
+
+    rc, message = _gate("reviewers", work)
+
+    assert rc == 0, message
+    assert "two separate reviewers" in message
+
+
+def test_one_delegation_in_both_slots_is_one_reviewer(work: Path, live_delegation: str):
+    """The false pass an independent reader found in the gate and in this suite's own fixture.
+
+    One live delegation id filled both slots and the gate certified "two separate reviewers". Two
+    reviews by one sub-agent is one review, and the criteria review and the artifact review are not
+    the same reading.
+    """
     (work / "reviewers.json").write_text(
         json.dumps(_reviewers(live_delegation, live_delegation)), encoding="utf-8")
 
     rc, message = _gate("reviewers", work)
 
-    assert rc == 0
-    assert "two separate reviewers" in message
+    assert rc == 1, message
+    assert "one delegation is one reviewer" in message
 
 
 def test_a_tier_one_criterion_with_no_verdict_is_named(work: Path, live_delegation: str):
@@ -192,15 +224,16 @@ def test_the_record_passes_when_each_transition_names_its_call(work: Path):
     assert rc == 0, message
 
 
-def test_the_schema_file_is_what_validates(tmp_path, work: Path, live_delegation: str):
+def test_the_schema_file_is_what_validates(tmp_path, work: Path, two_live_delegations: tuple):
     """The earlier validator was hand-written and the schema beside it was decoration.
 
     This proves the file is load-bearing: break the schema, and the same record stops validating.
     """
+    first, second = two_live_delegations
     (work / "reviewers.json").write_text(
-        json.dumps(_reviewers(live_delegation, live_delegation)), encoding="utf-8")
-    rc, _ = _gate("reviewers", work)
-    assert rc == 0
+        json.dumps(_reviewers(first, second)), encoding="utf-8")
+    rc, message = _gate("reviewers", work)
+    assert rc == 0, message
 
     schema = SCRIPT.parent / "reviewers.schema.json"
     original = schema.read_text(encoding="utf-8")
@@ -238,6 +271,23 @@ def _work_with_marker(tmp_path, mission_id):
     return work
 
 
+def test_a_partial_mission_walk_is_refused(tmp_path, monkeypatch):
+    """A reader's finding: the mission branch never compared the walk to the mission's own pages.
+
+    With selection declaring three nodes and completed_pages holding two, the gate passed - it judged
+    the walk against nothing. The mission's own page list is now the declaration.
+    """
+    _mission_store(tmp_path, [
+        {"page_id": "authority", "source_tool_call_ids": ["call_a"]},
+        {"page_id": "policy", "source_tool_call_ids": ["call_b"]},
+    ], monkeypatch)
+    work = _work_with_marker(tmp_path, "m-test")
+    r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0, r.stdout
+    assert "contract" in r.stdout
+
+
 def test_the_walk_is_read_from_the_mission_store_when_the_work_dir_has_none(tmp_path, monkeypatch):
     """Measured: six plugin-arm runs read 9 to 11 pages and left no walk.json.
 
@@ -248,6 +298,7 @@ def test_the_walk_is_read_from_the_mission_store_when_the_work_dir_has_none(tmp_
     _mission_store(tmp_path, [
         {"page_id": "authority", "source_tool_call_ids": ["call_a"]},
         {"page_id": "policy", "source_tool_call_ids": ["call_b"]},
+        {"page_id": "contract", "source_tool_call_ids": ["call_c"]},
     ], monkeypatch)
     work = _work_with_marker(tmp_path, "m-test")
     r = subprocess.run([sys.executable, str(SCRIPT), "pages", str(work)],

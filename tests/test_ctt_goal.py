@@ -224,3 +224,38 @@ def test_the_pages_gate_reads_a_live_mission_when_no_workflow_json_exists(tmp_pa
     assert passed is False
     assert "1 of 3 pages unread" in tail, tail
     assert "policy" in tail
+
+
+def test_a_later_red_gate_withdraws_an_earlier_done(tmp_path):
+    """A claim of completion must not outlive the gate that allowed it.
+
+    An independent reader found the hole: a goal that passed its gates and was judged `done` kept
+    `state.verdict == "done"` through a later call whose gate was red. The return value said
+    `continue`, but anything reading the persisted state or `to_dict()` was told the work was
+    finished. The module's whole premise is that a red gate withholds the claim.
+    """
+    goal = ctt_goal.arm("g", tmp_path, [], _decl(tmp_path, first=1))
+    goal.state.verdict = "done"
+    goal.state.verdict_source = "judge"
+
+    decision = goal.decide(StubJudge("done"))
+
+    assert decision["verdict"] == "continue"
+    assert decision["judge_called"] is False
+    assert goal.state.verdict != "done", "a red gate left an earlier `done` standing"
+    assert goal.to_dict()["verdict"] != "done"
+    assert any(entry.get("withdrew") == "done" for entry in goal.state.history)
+
+
+def test_a_long_gate_output_keeps_its_tail(tmp_path):
+    """The diagnosis is at the end of a gate's output, and the head is not a substitute."""
+    p = tmp_path / "ctt-goal.md"
+    # A shipped probe, not one written here: the runner refuses a gate script from outside the
+    # plugin - a rule added for a good reason - so a fixture needs the plugin's own.
+    root = str(Path(__file__).resolve().parents[1]).replace("\\", "/")
+    p.write_text(DECL.format(first="python %s/scripts/loud_probe.py" % root, second=PASSES),
+                 encoding="utf-8")
+
+    decision = ctt_goal.arm("g", tmp_path, [], p).decide(StubJudge("done"))
+
+    assert "THE DIAGNOSIS IS HERE" in decision["continuation"]
