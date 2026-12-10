@@ -169,14 +169,29 @@ def _reviewers_from_mission(state: dict, where: Path) -> dict:
 
 
 def _records(work: Path) -> tuple[dict, dict, str]:
-    """(walk, reviewers, source). The work directory wins if it has both; otherwise the mission store."""
+    """(walk, reviewers, source). Each record comes from the work directory when it is there.
+
+    What a gate reads has to be what the run wrote. Round 135 wrote a complete `reviewers.json`
+    beside the artifact - `input` and `output`, each with a real `delegation_id` - and the gate
+    answered "no entry in reviewers.json", because the work directory was consulted only when it
+    held *both* files and this run wrote no `walk.json`. Measured by running the same gate on the
+    same directory with and without `mission.json`: with it, "input and output reviewer missing";
+    without it, the reviewers were read and the check moved on. Each record is now resolved on its
+    own, so one missing file cannot hide the other.
+    """
     walk_path, rev_path = work / "walk.json", work / "reviewers.json"
-    if walk_path.exists() and rev_path.exists():
-        return _load(walk_path), _load(rev_path), "work directory"
+    file_walk = _load(walk_path) if walk_path.exists() else {}
+    file_rev = _load(rev_path) if rev_path.exists() else {}
+    if file_walk and file_rev:
+        return file_walk, file_rev, "work directory"
     state, where = _mission_for(work)
-    if state is None:
-        return _load(walk_path), _load(rev_path), "work directory"
-    return _walk_from_mission(state, where), _reviewers_from_mission(state, where), "mission %s" % where.parent.name
+    if state is None or where is None:
+        return file_walk, file_rev, "work directory"
+    mission_walk = file_walk or _walk_from_mission(state, where)
+    mission_rev = file_rev or _reviewers_from_mission(state, where)
+    if file_walk or file_rev:
+        return mission_walk, mission_rev, ("work directory + mission %s" % where.parent.name)
+    return mission_walk, mission_rev, "mission %s" % where.parent.name
 
 
 def gate_pages(work: Path) -> tuple[bool, str]:

@@ -398,6 +398,15 @@ def main():
                    'exactly what must be true before this task may be called complete. Do not '
                    'declare the task finished while any line of its FINISH LINE is unmet.')
     if treatment == 'ctt':
+        # The exact shape, because "record the reviewers" produced a nearly-right file: round 134
+        # wrote `criteria_review` at the top level where the gate reads `input.criteria_review`, and
+        # the gate answered "no input reviewer's criteria_review" about a file that held one. The
+        # schema was in the repository and never in front of the run.
+        schema_src = Path(__file__).resolve().parents[1] / 'scripts' / 'reviewers.schema.json'
+        if schema_src.is_file():
+            (work / 'reviewers.schema.json').write_text(schema_src.read_text(encoding='utf-8'),
+                                                        encoding='utf-8')
+    if treatment == 'ctt':
         # The completion contract, in the run's own words, because the artifact is not the bar.
         #
         # Rounds 130 and 131 both chose `creative-asset`, read one page of eleven, wrote the SVG and
@@ -407,18 +416,27 @@ def main():
         # This states the same condition the gates check, so "done" means the same thing inside the
         # run as it does outside it. It is an approximation of an interactive session where the
         # human holds that bar, and is reported as one.
-        prompt += ("\n\nThis run is judged by the CTT walk, not by the artifact alone. Three files beside the "
-                   "artifact are the evidence, and the gate reads them:\n"
-                   "  - `PAGES.md`: one block per page of the workflow you chose, opening with the exact "
-                   "page id, holding a verbatim sentence of at least fifteen words from that page, and "
-                   "the tool call that read it;\n"
-                   "  - `reviewers.json`: one entry per independent reviewer - the input reviewer that "
-                   "settles the criteria before the build (its `criteria_review`), and the output "
-                   "reviewer that grades the finished artifact (`grades`);\n"
-                   "  - the criteria tiers themselves: every tier-1 criterion graded `done-review` with "
-                   "an observed tool-call handle, and the tier-2 criteria the walk names.\n"
-                   "Writing the file is one step; keep walking the pages until ctt_workflow reports the "
-                   "goal met, and do not stop at the first artifact.")
+        prompt += ("\n\nThis run is judged by the CTT walk, not by the artifact alone. Do these in order and do "
+                   "not stop at the first one:\n"
+                   "  1. ctt_workflow(action=\"menu\"), then choose the workflow that fits;\n"
+                   "  2. open each page in turn and clear it with the tool call that did the work - "
+                   "ctt_workflow(action=\"page\") to read it, then ctt_workflow(action=\"next\") with real "
+                   "ids from ctt_task(action=\"status\").state.observations;\n"
+                   "  3. before building, spawn an INDEPENDENT input reviewer as a real subagent and "
+                   "have it settle the criteria; record its `criteria_review` in `reviewers.json` beside "
+                   "the artifact;\n"
+                   "  4. build the artifact the pages describe;\n"
+                   "  5. spawn a second, independent output reviewer and have it grade the finished "
+                   "artifact criterion by criterion; record its `grades` in `reviewers.json`;\n"
+                   "  The exact shape of that file is `reviewers.schema.json` in this directory: it must "
+                   "be an object with `input` and `output`, each holding `reviewer`, `delegation_id` "
+                   "and - for the input reviewer - `criteria_review`. A file that holds the same "
+                   "content in another shape is not read.\n"
+                   "  6. write `PAGES.md` - one block per page, opening with the exact page id, holding a "
+                   "verbatim sentence of at least fifteen words from that page.\n"
+                   "You spawn subagents with your delegation tool; measured, that tool works in this "
+                   "mode. The run is complete when ctt_workflow reports the goal met - every page "
+                   "cleared, every tier-1 criterion graded done-review, both reviewers recorded.")
     if treatment == 'cttskill':
         prompt += ("\n\nUse the `ctt-pipeline` skill: call skill_view(name='ctt-pipeline') before "
                    "you start, and follow its eleven nodes in order. It tells you which two files to "
@@ -930,6 +948,7 @@ def _attribute_mission(profile_dir, work, started, until=None, child_pid=None):
                             (session_id,)).fetchall()
                     finally:
                         con.close()
+                    rows = [(mid,) for (mid,) in rows if mid not in _children]
                     for (mid,) in rows:
                         if mid:
                             (work / 'mission.json').write_text(json.dumps(
@@ -958,6 +977,19 @@ def _attribute_mission(profile_dir, work, started, until=None, child_pid=None):
     store = profile_dir / 'plugin-data/ctt/missions'
     if not store.is_dir():
         return
+    # A reviewer the arm spawned logs its own plugin section one line after the arm's, and its
+    # session is a child. Round 134's marker named such a child (`m-1a125dd94c0f`) while the arm's
+    # own mission `m-a1e17555c90f` held the walk - the third time attribution named the wrong
+    # mission. Children are excluded before anything is chosen.
+    _children = set()
+    for _child_state in store.glob('*/mission-state.json'):
+        try:
+            _state = json.loads(_child_state.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if str(_state.get('parent_session_id') or '').strip():
+            _children.add(_child_state.parent.name)
+
     brief = ''
     try:
         for line in (work / 'BRIEF.md').read_text(encoding='utf-8').splitlines():
