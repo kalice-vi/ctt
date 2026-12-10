@@ -92,9 +92,12 @@ These steps run in the order below, once each. Enforced this way, not by tone:
 
 - **A row marked `always` is not optional and not movable.** You may not do a later row's work before the
   earlier row is finished, and you may not leave a later row finished while an earlier one is not.
-- **The mission file is the evidence.** Every row appends one block headed `## <row number> <step name>`,
-  matching the table exactly. Because blocks are appended, a run that followed the order leaves those
-  numbers **increasing** down the file.
+- **The mission file is the evidence.** Every row appends one record whose **first line is the tick** —
+  `- [x] <row number> <step name>`, matching the table exactly — followed by `did:`, `saw:` and `gap:`
+  lines. Because records are appended, a run that followed the order leaves those numbers **increasing**
+  down the file. A record whose first line is a heading rather than a tick is the failure this replaces:
+  measured, one run wrote `## 1` for step one and `## 2` … `## 10` for the rest, ticking nothing after
+  the first, so the ladder showed one step done and nine steps with no progress mark at all.
 - **A number lower than the one above it means the order broke.** Stop, find the row you skipped, do it
   where you are, say so in the block you are writing, then carry on. Do not delete the evidence.
 - **An artifact that exists before rows 1 and 2 are written is a violation, not a shortcut.** Delete it

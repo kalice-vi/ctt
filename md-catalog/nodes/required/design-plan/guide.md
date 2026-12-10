@@ -3,7 +3,7 @@
 > **Before you leave this node, append one block to the mission file at**
 > `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same
 > file every node writes to, never a second one, and never a relative `mission/` path.** Anchor the
-> `patch` on the previous block's heading (a line that appears once, not the last line). Full rule:
+> `patch` on the previous record's ticked line — `- [x] <n> <name>`, which appears once. Full rule:
 > `nodes/required/checkpoint/guide.md`.
 
 ## Write this block into the mission file first, exactly in this shape
@@ -33,6 +33,16 @@ deliverables: <each file, with its form>
 Minimum: **3 Tier 1 and 2 Tier 2**, each id used once. A plan that reads well but does not parse into
 `id: ... | tier: N` entries is a plan this run will not be graded against — the reviewer grades entries,
 not paragraphs.
+
+**At this node `from:` is a placeholder and it is allowed to be empty.** Filling it here would mean claiming
+research you have not done: the next node is what opens sources. What matters now is that each criterion is
+*governed by something other than the request's own vocabulary* — that the thing has the property the
+sources will describe, not merely that the requester used the word. Write `from: pending` and move on; the
+next node replaces every one of them, and a criterion still saying `pending` when the build starts is a
+criterion whose research step was skipped.
+
+The one `from:` you may fill now is a criterion about *what is delivered* — the file, its format, the
+offline constraint, the notes that go with it. Those are settled by the request and need no source.
 
 
 Select the workflow, read its guidance, then write the plan into the mission file **before** creating

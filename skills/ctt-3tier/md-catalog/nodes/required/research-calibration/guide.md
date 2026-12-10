@@ -3,7 +3,7 @@
 > **Before you leave this node, append one block to the mission file at**
 > `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same
 > file every node writes to, never a second one, and never a relative `mission/` path.** Anchor the
-> `patch` on the previous block's heading (a line that appears once, not the last line). Full rule:
+> `patch` on the previous record's ticked line — `- [x] <n> <name>`, which appears once. Full rule:
 > `nodes/required/checkpoint/guide.md`.
 
 The plan exists. You are not here to check it off a list — you are here to learn the subject well enough
@@ -140,9 +140,20 @@ The right column is a definition restated in the passive voice. Nobody said it; 
 research at all. The run took 140 seconds, wrote five criteria and one record, and delivered — where the run
 that actually opened sources took 836 seconds, wrote eight criteria and six records.
 
-**So: every `from:` names a source in the `references:` list, or names the user's own words as the source
-of the requirement.** If a fact came from nowhere you can point at, the criterion is resting on your
-recollection, and that goes in `gap:` rather than being dressed as a citation.
+**So: every `from:` names a source in the `references:` list.** If a fact came from nowhere you can point
+at, the criterion is resting on your recollection, and that goes in `gap:` rather than being dressed as a
+citation.
+
+**The user's words are not a source for the subject's form.** They settle what is *wanted*; they never
+settle what the thing *is*. `from: User names a bill and a pouch` is a criterion sourced to the requester's
+vocabulary, and it will be satisfied by whatever the requester happened to mention — no more. Measured, a
+run wrote that on every criterion, spent its research step summarising sources it never quoted, and shipped
+an object missing a structural member its own sources described. The requirement fixes the goal; **only the
+sources fix the parts.**
+
+A `from:` line may quote the request for a criterion about *what is delivered* — the file format, the
+offline constraint, the notes that accompany it. It may not for a criterion about *what the subject looks
+like, contains, or how it works*.
 
 ## What counts as enough
 
@@ -170,5 +181,5 @@ saw: <the facts that changed the plan, and which criteria they changed>
 gap: <what you could not establish>
 ```
 
-Append with `patch`, anchoring on the **previous block's heading** (a line that appears once) rather
-than the file's last line. See `nodes/required/checkpoint/guide.md`.
+Append with `patch`, anchoring on the **previous record's ticked line** — `- [x] <n> <name>`, which appears
+once — rather than the file's last line. See `nodes/required/checkpoint/guide.md`.

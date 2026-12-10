@@ -2,8 +2,8 @@
 
 > **Before you leave this node, append one block to the mission file at**
 > `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
-> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
-> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+> a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
+> appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
 Every node in every workflow ends the same way: it adds **one block to the mission file**. There is
 one mission file for the task and there is never a second one — the plan, the node records and the
@@ -89,7 +89,7 @@ told to read.
 `write_file` refuses to overwrite a file whose current content it has not read in this task, and that
 refusal is correct — an overwrite is how a mission file loses ten node records at once.
 
-So append with `patch`: anchor on a line that is **unique** in the file — the previous block's heading
+So append with `patch`: anchor on a line that is **unique** in the file — the previous record's ticked line, `- [x] <n> <name>`
 (`## 7 build-verify`) — and replace it with itself plus this block. Do **not** anchor on the last line:
 if that line is `gap: none.`, and other blocks also end that way, the anchor matches the wrong place or
 duplicates the line. A duplicated `gap:` is how a block starts lying about how many times it ran.

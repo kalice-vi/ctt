@@ -7,8 +7,8 @@
 
 > **Before you leave this node, append one block to the mission file at**
 > `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
-> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
-> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+> a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
+> appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
 Read this when you are about to write. Read `build-verify` before you claim it works.
 

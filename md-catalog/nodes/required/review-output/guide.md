@@ -3,7 +3,7 @@
 > **Before you leave this node, append one block to the mission file at**
 > `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same
 > file every node writes to, never a second one, and never a relative `mission/` path.** Anchor the
-> `patch` on the previous block's heading (a line that appears once, not the last line). Full rule:
+> `patch` on the previous record's ticked line — `- [x] <n> <name>`, which appears once. Full rule:
 > `nodes/required/checkpoint/guide.md`.
 
 ## You never grade your own work
@@ -341,5 +341,5 @@ saw: <final round's Tier 1 verdicts, Tier 2 score, and the phase-A defect count>
 gap: <any unmet criterion, or "none">
 ```
 
-Append with `patch`, anchoring on the **previous block's heading** (a line that appears once) rather
-than the file's last line. See `nodes/required/checkpoint/guide.md`.
+Append with `patch`, anchoring on the **previous record's ticked line** — `- [x] <n> <name>`, which appears
+once — rather than the file's last line. See `nodes/required/checkpoint/guide.md`.
