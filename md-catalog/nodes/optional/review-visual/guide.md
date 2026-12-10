@@ -84,7 +84,11 @@ necessary and it is not the work.
 ## Mandatory: look at the artifact, then record the loop
 
 - Review the **artifact you produced**, with an independent sub-agent (`delegate_task`), and give it
-  the render: capture the picture with the browser tool. Reading the source is not looking at it —
+  the render: capture the picture with the browser tool, or with Chrome headless when there is no
+  browser tool (command in `build-write`, step 1 — it is the case that actually happens in a CLI run).
+  **A render that was not taken is not a render that showed nothing wrong.** Measured over eighteen
+  runs: every `build-verify` record said "no renderer available" and every `review-output` graded from
+  the XML, so no run in that set had ever seen its own artifact. Reading the source is not looking at it —
   the best review recorded so far found a leg-phase bug in the animation and missed that the
   assembly had **no fastener at all**, because a missing fastener is invisible in code and obvious in the
   image.

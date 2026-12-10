@@ -37,6 +37,11 @@ Use the strongest check the artifact allows, in this order:
    scene has a ground plane. If the render path genuinely cannot run, say so in the notes and leave
    the visual claim unverified. Never describe an unrendered file as looking right.
 
+   **No browser tool is not an excuse and it is the normal case.** Chrome and Edge are on disk and both
+   take `--headless=new --screenshot=`; the exact command is in `build-write` step 1. A run that writes
+   "no renderer available" has usually not looked. Measured over eighteen runs, every one recorded that
+   sentence and none had rendered a single file.
+
    When the render shows a scene, state in one line which projection you chose and that every
    element follows it: `isometric 30deg, held` or `flat front elevation, held`. This is not a
    formality. Measured over thirteen graded scenes, the runs that could name one projection

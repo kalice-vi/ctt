@@ -87,6 +87,25 @@ wrong on screen, and the screen is what was asked for.
 1. **Render it at the size it will be used.** Open the artifact in the browser tool and capture it,
    full frame, at the width the brief implies. Do not judge a 1200px scene from a 300px thumbnail
    and do not judge it from the source at all.
+
+   **If you have no browser tool, Chrome headless is the renderer and it is on disk.** This is not a
+   rare case — a CLI run has no browser tool, and a run that stops there reports "no renderer
+   available" and grades the source it never saw. Measured over eighteen runs: every one of them
+   named a missing part in the artifact as a defect of the plan, while none of them had rendered the
+   file once.
+
+   ```bash
+   "/c/Program Files/Google/Chrome/Application/chrome.exe" \
+     --headless=new --disable-gpu --hide-scrollbars \
+     --window-size=440,440 --screenshot=<out>.png "file:///<absolute path to artifact>"
+   ```
+
+   `msedge.exe` under `/c/Program Files (x86)/Microsoft/Edge/Application/` takes the same flags. Check
+   the PNG exists and is larger than a few KB before calling it; Chrome writes "N bytes written to
+   file" on success and writes nothing on failure. Then call the vision tool on that PNG.
+
+   A rasteriser is not required and its absence is not a reason to skip the look. Absence of a
+   browser *tool* is not absence of a browser.
 2. **Look at the image.** Call the vision tool on the capture and ask it what is actually in the
    picture: how many of each thing the brief named, whether they are where they should be, whether
    anything overlaps, collides, is clipped at an edge, or carries text that is broken. A missing
