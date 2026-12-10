@@ -34,11 +34,10 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 11 | build-verify | `nodes/required/build-verify` | always before claiming the artifact works |
 | 12 | review-visual | `nodes/optional/review-visual` | the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
 | 13 | review-output | `nodes/required/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact |
-| 14 | goal | `nodes/required/goal` | always - after review-output: write the goal into the mission file, run the gates, read the judge, and only call it done when every Tier 1 criterion is met |
-| 15 | review-process | `nodes/optional/review-process` | the same failure repeated across passes, or the user asked how the work was done |
-| 16 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
-| 17 | delivery-emit | `nodes/optional/delivery-emit` | when you present the result to the user |
-| 18 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
+| 14 | review-process | `nodes/optional/review-process` | the same failure repeated across passes, or the user asked how the work was done |
+| 15 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
+| 16 | delivery-emit | `nodes/optional/delivery-emit` | when you present the result to the user |
+| 17 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
 
 ## Also covers
 

@@ -29,10 +29,9 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 | 6 | build | `nodes/required/build-write` | always — you are about to write the artifact |
 | 7 | build-verify | `nodes/required/build-verify` | always — run the decisive checks against the actual built app and record the observed results before review or delivery |
 | 8 | review-output | `nodes/required/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2 |
-| 9 | goal | `nodes/required/goal` | always - after review-output: write the goal into the mission file, run the gates, read the judge, and only call it done when every Tier 1 criterion is met |
-| 10 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
-| 11 | delivery-emit | `nodes/optional/delivery-emit` | always — when you present the result to the user |
-| 12 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
+| 9 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
+| 10 | delivery-emit | `nodes/optional/delivery-emit` | always — when you present the result to the user |
+| 11 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
 
 ## Why this plan is nine rows and not seventeen
 

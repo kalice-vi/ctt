@@ -79,22 +79,6 @@ unchanged: write the brief before you open any other page. The rest of the fixed
 5. **The work is finished when the workflow's own stop condition is met** — not when a file exists,
    and not when you have run out of things to say. Each workflow file states its stop condition.
 
-## The goal node decides when the work is finished
-
-Every workflow's node table now carries a `goal` row, right after `review-output`: open
-`md-catalog/nodes/required/goal/guide.md` at that step and follow it. It is the Hermes `/goal`
-mechanism as text — a `## Goal` section inside the mission file with `status` / `turns` / `verdict`,
-gates written as commands that run **before** the judge, four verdicts, and a `## Next turn` line that
-must name the gate or the criterion still open. The mission file stays the only checkpoint; the goal
-is a section of it, not a second file.
-
-Two rules from that node, because they are the ones a run gets wrong:
-
-- **`done` is earned.** Every gate exits 0 *and* every Tier 1 criterion is `met` in the independent
-  reviewer's own answer. `unverified` is not a pass — it means nobody looked.
-- **A failing gate is not a halt**, it is the continuation: fix the thing, re-run the gate, keep
-  going. Nothing in this skill can stop your work; it can only refuse to call it finished.
-
 ## If nothing fits
 
 The workflow files say the same thing, and it holds: say why in one line, then compose the steps from
