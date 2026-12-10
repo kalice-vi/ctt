@@ -34,16 +34,25 @@ workflow: creative-asset
 <the rules below, copied in full>
 
 ## Steps
-- [ ] 1 design-plan
-- [ ] 2 research-calibration
-- [ ] 3 review-input
-- [ ] 4 build-write
-- [ ] 5 build-verify
-- [ ] 6 review-visual
-- [ ] 7 review-output
-- [ ] 8 delivery-emit
-- [ ] 9 level-up
-- [ ] 10 workflow-audit
+
+The rows run in this order, once each:
+
+1. design-plan
+2. research-calibration
+3. review-input
+4. build-write
+5. build-verify
+6. review-visual
+7. review-output
+8. delivery-emit
+9. level-up
+10. workflow-audit
+
+**This list is the index and carries no boxes.** Progress is recorded in exactly one place: the
+`- [x] <n> <name>` line that opens each record, appended to the mission file as you go. Two places to
+tick is one place too many — measured, runs holding a checklist *and* a record list ticked one and
+forgot the other, and a run holding neither wrote its first row as a bare heading with no tick at all.
+
 
 ## The request
 <the user's own words, quoted or closely paraphrased - not your interpretation of them>

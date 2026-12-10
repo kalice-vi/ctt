@@ -6,6 +6,20 @@
 > `patch` on the previous record's ticked line — `- [x] <n> <name>`, which appears once. Full rule:
 > `nodes/required/checkpoint/guide.md`.
 
+## The first record sets the habit for the nine after it
+
+This is row 1. Whatever shape you write here, the rest of the run copies — so the tick is not a
+formality at this row, it is the template.
+
+Measured, three ways a first row went wrong: one run wrote `## 1 design-plan` followed by `did:`/`saw:`/
+`gap:` with no tick, and seven of the next nine rows came out as headings too; another wrote the heading
+and then no record at all for row 2; a third ticked row 1 correctly and the remaining rows followed. The
+first row is the only one where the format is still open.
+
+**The first line of the record is `- [x] 1 design-plan`, and there is no `## 1 design-plan` heading
+anywhere in the mission file.** A heading marks a section; a record is not a section, it is a line in a
+ladder that gets counted.
+
 ## Write this block into the mission file first, exactly in this shape
 
 Everything below this section is why each field matters. **The shape is not negotiable.** A plan written
