@@ -79,6 +79,30 @@ unchanged: write the brief before you open any other page. The rest of the fixed
 5. **The work is finished when the workflow's own stop condition is met** — not when a file exists,
    and not when you have run out of things to say. Each workflow file states its stop condition.
 
+## The goal: what makes the walk arrive
+
+The node table tells you what to do; `GOAL.md`, in this skill's directory, tells you **when you are
+allowed to stop**. Read it at `design-plan`, and follow it after the last node and after every repair
+loop. It is the mechanism Hermes uses for `/goal`, written as markdown: a state file at
+`mission/goal.md`, gates that are commands, a judge who did not build the work, four verdicts, and a
+continuation prompt that names the actual gap.
+
+The short version, so a run that reads nothing else still gets the ordering right:
+
+1. Write `mission/goal.md` at `design-plan` with `status: active`, `turns_used: 0`, `max_turns: 20`,
+   and the gates as commands.
+2. **Gates run before judgement.** A failing gate is evidence, so it skips the judge and its output
+   becomes the next instruction. Run them again after every repair.
+3. **`done` is earned, never declared.** It needs every gate passing *and* every tier-1 criterion
+   `met` in the judge's own answer. `unverified` is not a pass — it means nobody looked.
+4. Anything else is `continue`, and it comes with a `## Next turn` line naming the gate or the
+   criterion still open. "Keep improving it" is not a continuation.
+5. At `max_turns`, write `status: paused` and deliver what exists, stating which criteria are met
+   and which are not. A paused run that tells the truth is a result.
+
+Nothing here halts the work. A gate can refuse to call it finished; it can never stop you from
+fixing it, and it is not a permission step.
+
 ## If nothing fits
 
 The workflow files say the same thing, and it holds: say why in one line, then compose the steps from
