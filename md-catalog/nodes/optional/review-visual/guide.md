@@ -96,6 +96,14 @@ necessary and it is not the work.
   part that supports it, the connector seated in its socket, the label attached to what it names. Two
   objects side by side is the
   failure this rule exists to catch.
+- **Follow every line to both of its ends before you grade.** Not *is the part there* — *does each end
+  land on something*. Measured: the highest-scoring artifact in a set of twenty-three, graded 5/5 Tier 1 by
+  a reviewer that had rendered and looked, had a part connected to nothing, with a stroke running out to that orphan end. Every part the criteria listed was present. The reviewer counted
+  parts, as the criteria told it to.
+
+  For each connector, say where end A sits and where end B sits, out loud, in the record. A stroke whose
+  second end arrives nowhere is the failure this rule exists to catch, and it survives a part-count.
+
 - A verdict reached without looking is `UNVERIFIED`, not `PASS` — and an `UNVERIFIED` row is not a
   finished row. Render, look, then record. `gap: no actual rendered visual inspection was performed`
   under a tick is a record of not doing the node.

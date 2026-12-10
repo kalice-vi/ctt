@@ -71,6 +71,15 @@ added:
 **The test:** could a reader who knows this kind of thing say the artifact is impossible? If yes, a part is
 missing from the criteria, and no amount of grading will find it.
 
+**A force path is not a parts list.** Measured: a parts list read `<part A>, <part B>, <part C>, <part D>, <part E>` and then, in the same line, `Force path: <source> -> <carrier> -> <receiver>`. Every part was named and the transmitting member was not — the arrow from `<source>` to `<receiver>`
+stood in for it. The artifact drew that arrow as a stroke whose far end arrived at nothing, and the criterion
+covering the whole machine passed.
+
+**Write the members between every arrow.** `A -> B` means you have named the thing that carries force from
+A to B, and it is a part with two ends. If the source describes the transmission only as an outcome
+("<A> turns <B>"), the member is still a sourced fact by derivation — name it, and add the
+criterion for it. An arrow is not a part.
+
 ## Then turn around and hold the plan against it
 
 Now open `## Criteria`. Every criterion gets one verdict, and you write the verdict:

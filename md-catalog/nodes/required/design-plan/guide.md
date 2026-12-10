@@ -67,6 +67,26 @@ the falsifier, `<part E>` appears in the observable, with what makes it countabl
 lower, between the two ends it joins. A part named only in the falsifier is a part the grader will not
 look for.
 
+**A count of parts passes an artifact where the parts go nowhere.** `observable:` is where the grader
+looks, and if it says *inspect for A, B, C and D* the grader counts A, B, C and D and stops. Presence is
+not the thing being claimed; the claim is that they work together.
+
+Measured: a criterion's observable read *inspect rendered A, B, C and D*, its
+falsifier read *<end 1> and <end 2> are joined by members*, and the drawn artifact had two parts
+joined to the frame and **a third joined to nothing at all** — free-floating, with a stroke running out
+to that orphan end. Four parts present, counted, `done`.
+The relation the criterion was actually about was absent and unexamined.
+
+**So the observable states the relation and where its two ends are, not just the inventory.** Not
+`A, B, C and D` but `every joint is closed: <end 1> meets <member> at a visible junction, <end 2> meets <member> at a
+  visible junction`. And if the relation is a transmission,
+name both ends and the runs between them: `<part E>` spans from the driving end to the driven end, and
+every bend in it lands on a joint.
+
+The test to apply when you write it: **read your `observable:` and ask what a grader holding a ruler could
+mark wrong.** A list of nouns gives them nothing to mark. A junction, a span between two named points, a
+countable run gives them something.
+
 **At this node `from:` is a placeholder and it is allowed to be empty.** Filling it here would mean claiming
 research you have not done: the next node is what opens sources. What matters now is that each criterion is
 *governed by something other than the request's own vocabulary* — that the thing has the property the
