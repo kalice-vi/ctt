@@ -95,10 +95,15 @@ told to read.
 `write_file` refuses to overwrite a file whose current content it has not read in this task, and that
 refusal is correct — an overwrite is how a mission file loses ten node records at once.
 
-So append with `patch`: anchor on a line that is **unique** in the file — the previous record's ticked line, `- [x] <n> <name>`
-(`## 7 build-verify`) — and replace it with itself plus this block. Do **not** anchor on the last line:
+So append with `patch`: anchor on a line that is **unique** in the file — the previous record's ticked
+line, `- [x] <n> <name>` — and replace it with itself plus this block. Do **not** anchor on the last line:
 if that line is `gap: none.`, and other blocks also end that way, the anchor matches the wrong place or
 duplicates the line. A duplicated `gap:` is how a block starts lying about how many times it ran.
+
+A heading is never the anchor, and it is never a record. Measured: a run opened with `## 1 design-plan`
+followed by `did:`/`saw:`/`gap:` — no tick — then wrote no record at all for step 2 and resumed ticking at
+step 3. The ladder showed 1 unticked, 2 absent, and 3 to 10 done, which reads as a run that skipped its
+research rather than one that misplaced its paperwork.
 
 If you prefer `write_file`, read the mission file first and write the whole content back; never write
 from nothing.

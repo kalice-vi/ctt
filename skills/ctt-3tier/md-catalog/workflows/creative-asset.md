@@ -106,6 +106,13 @@ These steps run in the order below, once each. Enforced this way, not by tone:
 - **A skipped row is a missing block.** If a row's condition is false, write its block anyway and say
   which condition failed. Silence is indistinguishable from a broken run.
 
+- **Count the ticks before you finish: the count equals the highest number, and no number is absent.**
+  Eight ticks ending at 10 means two rows are not there — either not done or not recorded, and the ladder
+  cannot tell you which. Measured, a run opened with a heading instead of a tick for row 1, wrote nothing
+  at all for row 2, then ticked 3 through 10 cleanly: `3,4,5,6,7,8,9,10`. The work was largely done and the
+  file said the run had skipped its research. Fix the record before you close — and if a row was genuinely
+  not done, do the row, do not write a record for work that did not happen.
+
 ## Read one node at a time
 
 This file is the whole plan and is deliberately small. Each step names the node to open and the condition
