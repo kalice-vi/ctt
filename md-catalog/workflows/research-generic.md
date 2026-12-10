@@ -21,22 +21,23 @@ If a step is skipped, say which condition failed. Do not silently skip a row.
 
 | # | step | node | open when |
 |---|------|------|-----------|
-|1|authority|`nodes/required/authority`| always - first, once per task: write the brief, then who decides and what a gate may do |
-|2|contract|`nodes/optional/contract`| the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
-|3|policy|`nodes/required/policy`| always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve|
-|4|research|`nodes/optional/research`| you need external sources or facts you cannot verify locally |
-|5|research-unavailable|`nodes/optional/research-unavailable`| a source you need is blocked or missing — record the blocker and continue on what you have |
-|6|source-work|`nodes/optional/source-work`| the inputs are existing files or an external interface you must read before you can act |
-|7|design-plan|`nodes/required/design-plan`| always — you are planning before building|
-|8|review-input|`nodes/required/review-input`| always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built|
-|9|build-write|`nodes/required/build-write`| always — you are about to write the artifact|
-|10|build-verify|`nodes/required/build-verify`| always before claiming the artifact works|
-|11|review-visual|`nodes/optional/review-visual`| the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
-|12|review-output|`nodes/required/review-output`| always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact|
-|13|review-process|`nodes/optional/review-process`| the same failure repeated across passes, or the user asked how the work was done |
-|14|delivery|`nodes/required/delivery`| always — after reviews, immediately before presenting the result |
-|15|delivery-emit|`nodes/optional/delivery-emit`| when you present the result to the user |
-|16|workflow-audit|`nodes/required/workflow-audit`| always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
+| 1 | authority | `nodes/required/authority` | always - first, once per task: write the brief, then who decides and what a gate may do |
+| 2 | contract | `nodes/optional/contract` | the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+| 3 | policy | `nodes/required/policy` | always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve |
+| 4 | research | `nodes/optional/research` | you need external sources or facts you cannot verify locally |
+| 5 | research-unavailable | `nodes/optional/research-unavailable` | a source you need is blocked or missing — record the blocker and continue on what you have |
+| 6 | source-work | `nodes/optional/source-work` | the inputs are existing files or an external interface you must read before you can act |
+| 7 | design-plan | `nodes/required/design-plan` | always — you are planning before building |
+| 8 | review-input | `nodes/required/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built |
+| 9 | build-write | `nodes/required/build-write` | always — you are about to write the artifact |
+| 10 | build-verify | `nodes/required/build-verify` | always before claiming the artifact works |
+| 11 | review-visual | `nodes/optional/review-visual` | the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+| 12 | review-output | `nodes/required/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact |
+| 13 | goal | `nodes/required/goal` | always - after review-output: write the goal into the mission file, run the gates, read the judge, and only call it done when every Tier 1 criterion is met |
+| 14 | review-process | `nodes/optional/review-process` | the same failure repeated across passes, or the user asked how the work was done |
+| 15 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
+| 16 | delivery-emit | `nodes/optional/delivery-emit` | when you present the result to the user |
+| 17 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
 
 ## Stop conditions
 
