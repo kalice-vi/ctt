@@ -189,10 +189,11 @@ rendered or opened — then that criterion is `unverified`, the run is **not** c
 says so in the first line rather than the last. `unverified` is an honest state. `done` without a grade is
 a false one.
 
-**4. Say which path was taken, in the block.** Three outcomes, three different sentences:
+**4. Say which path was taken, in the block.** Three outcomes, three different `saw:` lines — these show the
+line only, not a whole record:
 
 ```markdown
-## <n> review-output
+- [x] <n> review-output
 loop: 2
 did: round 1 phase A found the two parts drawn apart; rebuilt the connection and re-rendered
 saw: round 2 independent - T1 3/3 done; T2 5/6
@@ -240,7 +241,7 @@ Record the loop count and each reviewer's verdicts in the mission file, so the n
 visible rather than remembered:
 
 ```markdown
-## <n> review-output
+- [x] <n> review-output
 loop: 2
 did: round 1 phase A found <the missing relation>, phase B failed <two criteria>; rebuilt <the part>
 saw: round 2 - T1 all done; T2 <x>/<y>; phase A reported <k> defects, all covered

@@ -145,7 +145,7 @@ state that looks finished and cannot be graded.
 Write every loop to the mission file, with what changed:
 
 ```markdown
-## <n> review-input
+- [x] <n> review-input
 loop: 1
 did: reviewer dropped 1, rewrote 3 too-coarse criteria, added 2 relations
 saw: PASS on loop 2 - every criterion states an observable failure; ids unique; both tiers present

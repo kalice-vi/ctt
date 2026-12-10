@@ -88,7 +88,7 @@ Report which defects you fixed and which you left, with the reason.
 ## Write it down
 
 ```markdown
-## <n> level-up
+- [x] <n> level-up
 found: <each defect, one per line, with what is wrong and where>
 missed_because: <per defect, the reason it survived the plan and the review>
 workflow_verdict: <what worked, what cost more than it gave>

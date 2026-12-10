@@ -36,6 +36,41 @@ facts:
 already written and stop when you find it. With the plan closed, you notice the detail nobody asked
 about — and that detail is usually the difference between a correct artifact and a good one.
 
+## Before the verdicts: list what the thing is made of
+
+The four verdicts below only work on a plan that already names the subject's parts. A plan that does not has
+a hole no verdict reaches, because **every criterion can be confirmed while the parts nobody thought of stay
+missing.**
+
+Measured, four runs of one task: the sources described the subject's outer structure and its controls. Every
+run wrote a criterion for the parts the sources named in so many words. None wrote one for the member that
+transmits force through the mechanism — because no source used that word, and nobody asked what the thing is
+made of in order to work. Four delivered artifacts, four times the same structurally impossible object, each
+graded `done` by a reviewer holding criteria that were all true and all incomplete.
+
+So do this first, before any verdict:
+
+**1. Write the parts list from the sources.** Not the parts the plan mentions — every part the sources imply
+the thing has for it to work at all. A mechanism has a force path: something applies force, something carries
+it, something receives it. Name each member. A body has a skeleton and an outline; a document has sections;
+an argument has premises and a conclusion.
+
+**2. Mark which parts no criterion covers.** That set is the finding. It is worth more than the confirmed
+list, because the confirmed list only tells you the plan was already right.
+
+**3. Add a criterion for each part the thing cannot work without.** Tier 1 if the subject is unrecognisable
+or impossible without it, Tier 2 if it is a quality of the whole. Record it under `added:`, and say in the
+record that the sources did not name the part — **a part implied by how the thing works is still a sourced
+fact**, derived rather than quoted.
+
+```markdown
+added:
+  - <id>: <part> - no source names it, but the mechanism cannot transmit force without it; the plan had no criterion for it
+```
+
+**The test:** could a reader who knows this kind of thing say the artifact is impossible? If yes, a part is
+missing from the criteria, and no amount of grading will find it.
+
 ## Then turn around and hold the plan against it
 
 Now open `## Criteria`. Every criterion gets one verdict, and you write the verdict:
@@ -112,6 +147,8 @@ recollection, and that goes in `gap:` rather than being dressed as a citation.
 ## What counts as enough
 
 - At least two references actually opened, not just searched for, each named in `references:`.
+- A parts list of the subject, with the uncovered parts named and a criterion added for each one the thing
+  cannot work without.
 - Every criterion carries a `from:` that names one of those references or quotes the request.
 - The `changed:` / `added:` / `confirmed:` lists exist.
 - A `## Research` section that sits above a completely unchanged `## Criteria` is the failure mode: the
