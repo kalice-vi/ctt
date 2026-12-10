@@ -47,6 +47,11 @@ PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
 
 MAX_TURNS = 100
+# Measured: at `medium` the provider returns only bold section titles as reasoning -
+# 1,289 records, every one a list of headings, 36 chars on average. That is an index of
+# what the arm did, not why, so the reasoning column could not be used to diagnose a
+# round. `--reasoning high` is the flag hermes accepts for this run only.
+REASONING = 'high'
 RUN_BUDGET = 1200
 
 # The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
@@ -337,6 +342,7 @@ def main():
         'catalog': catalog, 'catalog_source': catalog_source,
         'catalog_sha256': catalog_sha,
         'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
+        'reasoning_effort': REASONING,
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),
         'work': str(work),
@@ -459,7 +465,8 @@ def main():
         prompt += ("\n\nUse the `task-pipeline` skill: call skill_view(name='task-pipeline') "
                    "before you start, and follow its nine stages in order.")
     cmd = [str(HERMES), '-z', prompt, '--yolo', '--in', str(work),
-           '-m', 'gpt-6-luna-silicloud', '--provider', 'vilao']
+           '-m', 'gpt-6-luna-silicloud', '--provider', 'vilao',
+           '--reasoning', REASONING]
 
     started = time.time()
     timed_out = False
@@ -638,7 +645,8 @@ def verify_receipt(receipt, root):
 # catalogue hash and the plugin digest are deliberately absent: a comparator does not load the
 # plugin (round 64's comparators ran catalog='json' with no digest while the CTT arms ran markdown
 # with one), so freezing those would refuse the very pairs a round exists to compare.
-MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'max_turns', 'run_budget')
+MANIFEST_KEYS = ('brief_sha256', 'model', 'provider', 'reasoning_effort',
+                 'max_turns', 'run_budget')
 # Frozen per treatment rather than per round: two arms of different treatments are *supposed* to
 # differ in the guidance they run, and freezing the digest across the round made a round
 # impossible to run at all - round 88's three `none` arms froze `skill_sha256: ""` and its three
