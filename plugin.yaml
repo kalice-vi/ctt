@@ -1,6 +1,6 @@
 name: ctt
-version: 3.4.10
-description: "Help Hermes finish what it starts—with clear steps, saved progress, checked results, and lessons it can reuse."
+version: 4.0.0
+description: "Complete The Tasks - a walk through markdown: three branches, one workflow, one node at a time."
 author: kalice-vi
 kind: standalone
 license: MIT
@@ -13,14 +13,5 @@ platforms:
   - windows
   - linux
   - macos
-provides_hooks:
-  - pre_llm_call
-  - subagent_start
-  - pre_tool_call
-  - post_tool_call
-  - transform_tool_result
-  - pre_verify
-provides_tools:
-  - ctt_task
-  - ctt_context
-  - ctt_workflow
+provides_hooks: []
+provides_tools: []

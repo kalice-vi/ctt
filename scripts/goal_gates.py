@@ -30,7 +30,9 @@ produce one, which is precisely the failure this gate exists to catch.
 """
 from __future__ import annotations
 
+import datetime
 import json
+import sqlite3
 import re
 import os
 import sys
@@ -184,9 +186,18 @@ def _records(work: Path) -> tuple[dict, dict, str]:
     file_rev = _load(rev_path) if rev_path.exists() else {}
     if file_walk and file_rev:
         return file_walk, file_rev, "work directory"
+    # The reviewers the host recorded, before anything the run typed about them.
+    #
+    # `reviewers.json` is the run's own account of its reviewers; the session store is the host's.
+    # Rounds 136-138 spawned two real subagents each and wrote no file at all, and an earlier
+    # version of this function answered "no reviewer" for three runs that had two. A record written
+    # by the host cannot be forgotten, and it is the same trust `walk.json` gets from `mission-state`.
+    from_subagents, _why = _reviewers_from_delegations(work) if not file_rev else ({}, "")
+    file_rev = file_rev or from_subagents
     state, where = _mission_for(work)
     if state is None or where is None:
-        return file_walk, file_rev, "work directory"
+        return file_walk, file_rev, ("work directory" if not from_subagents
+                                     else "work directory + subagent sessions")
     mission_walk = file_walk or _walk_from_mission(state, where)
     mission_rev = file_rev or _reviewers_from_mission(state, where)
     if file_walk or file_rev:
@@ -502,6 +513,204 @@ def _delegation_exists(delegation_id: str, work: Path) -> bool:
         if root:
             candidates.append(Path(root) / delegation_id)
     return any(path.is_dir() for path in candidates)
+
+
+
+def _run_window(work: Path):
+    """The wall-clock span of the run that owns this directory, from the runner's marker.
+
+    Without it every subagent session on the machine is a candidate, and the first version of this
+    reader proved why that cannot stand: it graded round 138 with two subagents from an earlier
+    round and reported a failure round 138 had not earned. A run's evidence is the evidence created
+    during it.
+    """
+    marker = work / "mission.json"
+    if not marker.exists():
+        return None
+    try:
+        window = (json.loads(marker.read_text(encoding="utf-8")) or {}).get("window")
+    except (OSError, ValueError):
+        return None
+    if not (isinstance(window, list) and len(window) == 2):
+        return None
+    try:
+        return float(window[0]), float(window[1])
+    except (TypeError, ValueError):
+        return None
+
+
+def _state_dbs() -> list:
+    """Every profile's session database - the host's own record of what each subagent said."""
+    home = Path.home()
+    found = []
+    profiles = home / "AppData" / "Local" / "hermes" / "profiles"
+    if profiles.is_dir():
+        found += [d / "state.db" for d in profiles.iterdir() if (d / "state.db").is_file()]
+    for env in ("CTT_STATE_DB", "HERMES_STATE_DB"):
+        value = os.environ.get(env)
+        if value and Path(value).is_file():
+            found.insert(0, Path(value))
+    return found
+
+
+def _json_in(text: str) -> dict:
+    """The first complete JSON object in a string, or {} if there is none."""
+    start = text.find("{")
+    while start != -1:
+        depth, in_str, esc = 0, False, False
+        for offset in range(start, len(text)):
+            char = text[offset]
+            if in_str:
+                if esc:
+                    esc = False
+                elif char == "\\":
+                    esc = True
+                elif char == '"':
+                    in_str = False
+            elif char == '"':
+                in_str = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        value = json.loads(text[start:offset + 1])
+                    except ValueError:
+                        break
+                    return value if isinstance(value, dict) else {}
+        start = text.find("{", start + 1)
+    return {}
+
+
+def _subagent_answers(work: Path) -> list:
+    """(started, goal, answer) for each subagent session that ran inside this run's window.
+
+    The reviewer's own words, from the host's session store. Two discards on the way to this one:
+    `task-0.log` streams truncated previews (`…(+3280 chars)`) so its JSON never parses, and the
+    delegation's `summary` line is the same truncated string. `state.db` holds the whole message,
+    and the session's `parent_session_id` is the arm that spawned it.
+    """
+    window = _run_window(work)
+    if window is None:
+        return []
+    answers = []
+    for db in _state_dbs():
+        try:
+            con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+        except sqlite3.Error:
+            continue
+        try:
+            rows = con.execute(
+                "SELECT id, started_at, parent_session_id FROM sessions "
+                "WHERE source='subagent' AND started_at BETWEEN ? AND ? ORDER BY started_at",
+                (window[0], window[1])).fetchall()
+            for session_id, started, parent in rows:
+                last = con.execute(
+                    "SELECT content FROM messages WHERE session_id=? AND role='assistant' "
+                    "AND content LIKE '{%' ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
+                if not last:
+                    continue
+                answer = _json_in(last[0] or "")
+                if not answer:
+                    continue
+                goal = ""
+                first = con.execute(
+                    "SELECT content FROM messages WHERE session_id=? AND role='user' "
+                    "ORDER BY id ASC LIMIT 1", (session_id,)).fetchone()
+                if first:
+                    goal = (first[0] or "")[:400]
+                answers.append({"started": started, "goal": goal, "answer": answer,
+                                "session": session_id, "parent": parent or ""})
+        except sqlite3.Error:
+            continue
+        finally:
+            con.close()
+    return answers
+
+
+def _reviewers_from_delegations(work: Path) -> tuple[dict, str]:
+    """Build the reviewer record from what the reviewers actually said.
+
+    Two slots, decided by the answer rather than by the prompt: a subagent that returned a
+    `criteria_review` settled the exam, one that returned `grades` graded the artifact. The prompt
+    text is only a fallback for the slot when both answers look alike, because the run writes those
+    prompts and it also writes `reviewers.json` - the host writes the answer.
+    """
+    settled, graded, why = None, None, []
+    answers = _subagent_answers(work)
+    if not answers:
+        return {}, "no subagent session ran inside this run's window"
+    for entry in answers:
+        answer = entry["answer"]
+        name = entry["session"]
+        review = answer.get("criteria_review")
+        if isinstance(review, dict) and review.get("criteria") and settled is None:
+            settled = {"reviewer": name, "delegation_id": _delegation_for(entry) or name,
+                       "criteria_review": review}
+            why.append("%s settled the criteria" % name)
+            continue
+        if isinstance(answer.get("criteria"), list) and answer["criteria"] and settled is None:
+            settled = {"reviewer": name, "delegation_id": _delegation_for(entry) or name,
+                       "criteria_review": {"criteria": answer["criteria"]}}
+            why.append("%s settled the criteria" % name)
+            continue
+        grades = answer.get("grades")
+        if isinstance(grades, list) and grades and graded is None:
+            graded = {"reviewer": name, "delegation_id": _delegation_for(entry) or name,
+                      "grades": grades}
+            if isinstance(answer.get("findings"), list):
+                graded["findings"] = answer["findings"]
+            why.append("%s graded the artifact" % name)
+        if settled and graded:
+            break
+    record = {}
+    if settled:
+        record["input"] = settled
+    if graded:
+        record["output"] = graded
+    return record, "; ".join(why) or "no subagent answered as a reviewer"
+
+
+def _delegation_for(entry: dict) -> str:
+    """The live delegation directory whose manifest points at this session, if one does."""
+    for directory in _delegation_dirs():
+        manifest = directory / "manifest.json"
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        started = str(data.get("started") or "")
+        if started and abs(_epoch(started) - _epoch(entry.get("started"))) < 3:
+            return directory.name
+    return ""
+
+
+def _epoch(stamp) -> float:
+    try:
+        return float(stamp)
+    except (TypeError, ValueError):
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return datetime.datetime.strptime(str(stamp)[:19], fmt).timestamp()
+        except ValueError:
+            continue
+    return 0.0
+
+
+def _delegation_dirs() -> list:
+    home = Path.home()
+    roots = [home / "AppData" / "Local" / "hermes" / "cache" / "delegation" / "live",
+             home / ".hermes" / "cache" / "delegation" / "live"]
+    profiles = home / "AppData" / "Local" / "hermes" / "profiles"
+    if profiles.is_dir():
+        roots += [d / "cache" / "delegation" / "live" for d in profiles.iterdir()]
+    found = []
+    for root in roots:
+        if root.is_dir():
+            found += [p for p in root.iterdir() if p.is_dir() and p.name.startswith("deleg_")]
+    return found
 
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "reviewers.schema.json"

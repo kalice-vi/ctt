@@ -1,0 +1,49 @@
+---
+id: fix-app
+title: Fix app
+tiers: [standard, controlled]
+risk: local
+---
+
+# Fix app
+
+Repair a specific defect in something that already exists and is expected to keep working: read the failing behaviour, reproduce it, change the least that fixes it, verify the same case now passes and nothing adjacent broke. Not for building something new.
+
+## Read one node at a time
+
+This file is the whole plan and is deliberately small. Each step names the node to open and
+the condition that makes it worth opening. **Open a node only when its condition is true,
+and at the moment you reach that step** — do not load the rest of the plan in advance. A
+node opened early is tokens spent on advice for work not yet done, and it crowds out the
+artifact itself.
+
+If a step is skipped, say which condition failed. Do not silently skip a row.
+
+| # | step | node | open when |
+|---|------|------|-----------|
+| 1 | authority | `nodes/required/authority` | always - first, once per task: write the brief, then who decides and what a gate may do |
+| 2 | contract | `nodes/optional/contract` | the brief is ambiguous or has more than one requested output — pin the exact deliverables and refusals |
+| 3 | policy | `nodes/required/policy` | always — the rules this run is held to: privacy, reversibility, what may be reused, and what the user must approve |
+| 4 | research | `nodes/optional/research` | always — what already exists that serves this task, and what would make it wrong; look before you build |
+| 5 | source-work | `nodes/optional/source-work` | the inputs are existing files or an external interface you must read before you can act |
+| 6 | design-plan | `nodes/required/design-plan` | always — you are planning before building |
+| 7 | review-input | `nodes/required/review-input` | always — the criteria review loop; Tier 3 goes to the user, and its findings are recorded before anything is built |
+| 8 | debugging | `nodes/optional/debugging` | something that worked has stopped working and you cannot see why |
+| 9 | build-write | `nodes/required/build-write` | always — you are about to write the artifact |
+| 10 | build-verify | `nodes/required/build-verify` | always before claiming the artifact works |
+| 11 | review-visual | `nodes/optional/review-visual` | the deliverable is meant to be seen — capture it at real display size and feed that capture to review-output |
+| 12 | review-output | `nodes/required/review-output` | always — the artifact review loop; open the artifact itself and grade it against Tier 1 and Tier 2; report Tier 3 proposals and their cost to the user without using them to fail the artifact |
+| 13 | review-process | `nodes/optional/review-process` | the same failure repeated across passes, or the user asked how the work was done |
+| 14 | delivery | `nodes/required/delivery` | always — after reviews, immediately before presenting the result |
+| 15 | delivery-emit | `nodes/optional/delivery-emit` | when you present the result to the user |
+| 16 | workflow-audit | `nodes/required/workflow-audit` | always, last — write down the friction, contradictions and blockers this run met, so the guide can be fixed |
+
+## Stop conditions
+
+Work is finished when the deliverable answers the brief and the review has been read
+against the result. Item count is not the finish line.
+
+## If nothing here fits
+
+Say why in one line, then compose steps from the nodes that do fit. New nodes are allowed:
+a wrong plan followed carefully is worse than a right plan written on the spot.

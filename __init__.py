@@ -1,49 +1,53 @@
-"""CTT all-in-one plugin entry point.
+"""CTT plugin entry point: registration only.
 
-A profile that enables this plugin gets a copy of this tree, bytecode cache included. On one
-recorded arm that cache was decisive: `__pycache__/ctt_host.cpython-314.pyc` still described a
-40180-byte `ctt_host.py` while the source beside it had grown to 44865, and the run behaved like
-the older module - the per-turn page reminder and the tool-result note simply never happened-
-while every receipt said the loaded tree matched the release. Bytecode that no longer describes
-the source beside it is not a cache, it is a different program, so drop it and load what shipped.
+This file is the seam between Hermes and a plugin that is now markdown. Everything that used to
+decide, gate, checkpoint or nudge is gone; what a run gets is a skill and a catalogue of nodes, and
+the model walks them.
+
+The registration surface stays, because Hermes loads a plugin by calling `register(ctx)` from this
+module. `bootstrap()` stays too: Hermes reads it as the text it puts in front of the model, so it is
+the one place where the plugin can say what CTT is without any code at all.
+
+Two things are deliberately not here any more:
+
+- the hook set (`pre_llm_call`, `subagent_start`, `pre_tool_call`, `post_tool_call`,
+  `transform_tool_result`, `pre_verify`) - each existed to steer a run that a node can now steer
+  directly, and a hook the model cannot outvote was the part that made the plugin unmeasurable;
+- the tools (`ctt_workflow`, `ctt_task`, `ctt_context`) - a tool call is a step the walk has to take,
+  and a walk written in markdown needs no tool to be a step.
+
+`register` therefore registers nothing. It exists because the host requires the surface, and it stays
+a no-op on purpose: adding a hook back is a decision to be argued from a measurement, not a reflex.
 """
 from pathlib import Path
-import importlib.util
-import sys
-HERE=Path(__file__).resolve().parent
+
+HERE = Path(__file__).resolve().parent
 
 
-def _drop_stale_bytecode():
-    """Remove a cached module that no longer describes the source beside it."""
-    source=HERE/'ctt_host.py'
-    if not source.is_file(): return []
-    stat=source.stat(); dropped=[]
-    for cached in (HERE/'__pycache__').glob('ctt_host.*.pyc'):
-        try:
-            header=cached.read_bytes()[:16]
-        except OSError:
-            continue
-        if len(header)<16:
-            dropped.append(cached); cached.unlink(missing_ok=True); continue
-        # PEP 552 header: magic, flags, source mtime, source size
-        flags=int.from_bytes(header[4:8],'little')
-        mtime=int.from_bytes(header[8:12],'little')
-        size=int.from_bytes(header[12:16],'little')
-        if flags & 1:  # hash-based pyc carries no source stamp to compare
-            continue
-        if size!=stat.st_size or mtime!=int(stat.st_mtime):
-            try:
-                cached.unlink(); dropped.append(cached)
-            except OSError:
-                pass
-    return dropped
+def register(ctx):
+    """Hermes calls this once at load. Nothing is registered: the plugin is guidance, not machinery.
+
+    Kept as a real function taking `ctx`, so the loader finds the surface it looks for and a reader
+    can see that the emptiness is deliberate rather than a missing registration.
+    """
+    return None
 
 
-DROPPED_BYTECODE=[p.name for p in _drop_stale_bytecode()]
+def bootstrap():
+    """The text Hermes puts in front of the model. This is the whole plugin now."""
+    return f"""CTT (Complete The Tasks) - guidance, not machinery.
 
-spec=importlib.util.spec_from_file_location('ctt_host_entry',HERE/'ctt_host.py')
-host=importlib.util.module_from_spec(spec)
-sys.modules[spec.name]=host
-spec.loader.exec_module(host)
-register=host.register
-bootstrap=host.bootstrap
+Nothing in this plugin decides anything. There is no runtime state to satisfy, no tool that must be
+called, no gate that can refuse. The work is a walk through markdown, and the model is the one
+walking it.
+
+When to use it: anything that writes or changes a file, produces an artifact someone will look at, or
+cannot be answered in one reply. Ordinary conversation and one-line questions are answered directly.
+
+How: load the skill `ctt-3tier`, choose one of the three branch files, choose one workflow inside it,
+then open that workflow's node table and walk it one node at a time, checkpointing into a single
+mission file. The catalogue it points at ships with the skill.
+
+Skill: {(HERE / 'skills/ctt-3tier/SKILL.md').as_posix()}
+Catalogue: {(HERE / 'md-catalog').as_posix()}
+"""
