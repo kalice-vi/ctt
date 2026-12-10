@@ -5,6 +5,17 @@
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
+## Read `verify-claim` at this row, in this node
+
+The checks below are what you run. `nodes/required/verify-claim` is how you write the result down, and
+the two are one act: a check whose output never reaches the record is a check the next reader cannot
+see, and a record whose `output:` field holds a summary instead of an observation is a claim the next
+reader will trust and shouldn't.
+
+Open `verify-claim` before the first check in this node. Its four lines — `ran:`, `output:`, `verdict:`,
+`residual:` — are the shape every block you append here takes. It costs one file read, and it is the
+difference between a row that records a measurement and a row that records an intention.
+
 ## Leave evidence, not impressions
 
 Leave observable evidence of the write and of the check. Mark an outcome unverified until its

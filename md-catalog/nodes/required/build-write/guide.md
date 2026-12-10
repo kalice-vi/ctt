@@ -41,6 +41,79 @@ be completed in batches.
 A routing label is a hint about the shape of the work, never a reason to drop a deliverable
 the user asked for.
 
+## Read the skill before you write the thing it makes
+
+Planning tells you what to produce. It does not tell you how, and a plan cannot: a model that has
+never laid out a mechanical assembly cannot invent its geometry from a criterion, and one that has
+never mixed a palette cannot derive a colour scheme from "warm and coastal". This gap is real, it is
+measurable, and it is the single biggest reason a well-planned artifact comes out looking amateur.
+
+**The measured shape of it.** A run planned twenty-two criteria, researched eight sources, wrote the
+plan and the review — and then built. Its craft score was 4 out of 10. Every process row was ticked;
+nothing in the run had ever taught it what the thing should look like. Two rounds of that, and the
+second one's self-review named the defect in its own words: *"the slanted elements are shaded and
+coloured like the structure... they read primarily as structural members rather than biological
+limbs."* It could see the failure. It had no technique to fix it with, because no row of the
+workflow was ever about technique.
+
+**So before you write the artifact, look for a procedure.** Not a description of the result — a
+procedure. In priority order:
+
+1. **A node in this catalogue.** `md-catalog/nodes/optional/` holds the ones the folded workflows do
+   not carry, and a workflow of your own making carries whichever you select. If one fits, open it and
+   follow it. That is what the catalogue is for, and using it costs one file read.
+2. **A skill installed in the runtime.** Your host may carry skills that encode exactly the technique
+   you need — how to lay out a type scale, how to build a sloped roof that reads as a roof, how to
+   prime a surface before coating it, how to structure a React component. Look before you conclude
+   there are none; a run that never listed what it had available cannot claim it had nothing.
+3. **A public source for the technique** — a specification, a reference implementation, an
+   authoritative guide, a library with documentation. The `research` and `research-calibration` nodes
+   cover how to judge one; the point here is that *"what does a good one of these look like,
+   mechanically"* is a researchable question and the answer is usually already written down.
+4. **Nothing.** Then you write it from what you know, and you say so in the record:
+   `technique: none found — wrote from general knowledge`. That line is the signal that this task is a
+   candidate for a new node.
+
+**The order is a preference, not a gate.** A fitting node beats a public source because a node has
+already been shaped for this workflow. A public source beats nothing. What is not allowed is skipping
+straight to step 4 without having looked.
+
+## Write the technique down as a node, or say why you did not
+
+If step 4 happened — nothing fit — you learned something the next run should not have to learn again.
+That is a node, and writing it is part of finishing this task rather than a separate favour to the
+future.
+
+**The bar for a reusable node.** A node is a procedure another run can follow without you: numbered
+steps, named tools, and a check after each step that tells the follower whether it landed. If you
+cannot state the check, you have a description of the result, not a technique, and it belongs in the
+mission file as a note rather than in the catalogue.
+
+```
+md-catalog/nodes/optional/<what-it-does>/guide.md
+```
+
+Rules for the file, and they are the rules this catalogue already holds itself to:
+
+- **Domain-neutral in its language, specific in its numbers.** The steps talk about *the part*, *the
+  joint*, *the primary surface* — never about the artifact you happened to be drawing. The numbers
+  stay concrete: an angle, a ratio, a count, a threshold.
+- **It names a check per step**, phrased so a follower can fail it: *"the two ends meet within one
+  stroke width"* rather than *"ensure a good join"*.
+- **It does not restate a node that already exists.** If your procedure is two steps of `design-visual`
+  plus a new third, the new third is the node and the other two are a pointer.
+- **Length follows the procedure.** A four-step node is four steps. Padding it to look thorough makes
+  it worse, and the catalogue's own standard is density, not length.
+
+Then record it, because a node nobody can find is the same as a node nobody wrote:
+
+```
+technique: wrote nodes/optional/<name> — <what it teaches in six words>
+```
+
+**If a node already covered it and you used it**, say that instead, with the path. Two runs that both
+needed the same technique should not both be inventing it, and the record is how that gets noticed.
+
 ## Check the plan before deepening
 
 Check the core, frame and relationship contracts from the plan before going deeper into a
@@ -152,12 +225,14 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 
 The file existing is not a fact anyone can check until you name it. Record the write itself:
 
+```
+wrote: <path>, <bytes>, <the tool's verified field>
+serves: <which criterion ids this file answers>
+```
 
 Every requested output gets an entry - if the brief asked for two files and you wrote one, the list has
 one entry and that gap is visible from here. `serves` is what stops an artifact from being graded
 against nothing.
-
-it.
 
 ## Where this node ends
 

@@ -15,8 +15,15 @@ The three tiers are already written down and you must use them, not replace them
 - **tier 2 — the f1 workflow.** `md-catalog/workflows/gates/<family>.md` lists the workflows in that
   family; each one is a file in `md-catalog/workflows/`.
 - **tier 3 — the node.** Each workflow is a table of steps, and each step names a node directory
-  under `md-catalog/nodes/`. The nine directories in `nodes/required/` are the mandatory nodes; the
+  under `md-catalog/nodes/`. The ten directories in `nodes/required/` are the mandatory nodes; the
   ones in `nodes/optional/` are opened only when the step's condition is true.
+
+**`nodes/optional/` is not a leftover bin, and it is where the technique lives.** A workflow tells you
+what to produce; it cannot tell you how. The optional nodes carry procedures — how a limb is built from
+joints and taper, how a projection is held across a scene, how a source is qualified — and opening the
+one that fits is expected, not tolerated. When no node and no installed skill covers the technique the
+task needs, write that node: the bar is a numbered procedure with a check per step, and `build-write`
+carries the rules for it.
 
 `md-catalog/` sits beside this skill's own directory. Resolve it relative to the skill, not to the
 working directory.
