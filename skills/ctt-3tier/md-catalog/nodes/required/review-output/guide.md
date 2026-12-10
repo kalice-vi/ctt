@@ -111,6 +111,12 @@ For each criterion: "done" if the artifact genuinely satisfies it, or "not_done"
 defect and where you saw it. Do not lower a grade because phase A already reported the defect; do not
 raise one because the rest of the work is good.
 
+Grade the artifact against the criterion's own words, including its falsifier. If the criterion says the
+thing must have a property and the artifact has an impression of it, that is "not_done" - do not grade it
+"done" and then describe the shortfall in your evidence. Words like schematic, stylised, implied,
+suggested, simplified, loose, abstract, or "reads as" describe a failing instance; they do not convert one
+into a pass. If you find yourself writing one of them inside a "done" verdict, the verdict is wrong.
+
 PHASE C - criteria the plan omitted.
 Review round: <n>. If n <= 2, propose a full criterion for any phase-A defect no existing criterion
 covers. If n >= 3 the set is frozen: report the defect instead of proposing a criterion.
@@ -266,6 +272,25 @@ your own.
 Keep the reviewer's words when you write its findings into the mission file and the delivery. A defect
 rewritten as "minor stylistic simplification" instead of the concrete thing that is missing defeats the
 run that found it.
+
+### And do not let the verdict soften the criterion
+
+The same move happens one layer up, inside the grade, and it is harder to see because the words are the
+reviewer's own. Measured: a criterion read
+
+> `observable: inspect <between A and B> for a visible <path> with two runs`
+> `relation_and_falsifier: <path> links <A> to <B>; omitted <path> or a <path> unrelated to them fails`
+
+The artifact carried one dashed line and no second run. The verdict returned was `done (engagement is
+schematic)` — the failing instance the criterion had named, re-described as a style.
+
+**A criterion graded against a description of its own failure, in softened words, is not done.** When a
+verdict contains one of *schematic, stylised, implied, suggested, abstract, simplified, loose, impression
+of, reads as* and the criterion named the concrete thing, the verdict is `not_done` with a gap — the
+reviewer has told you the thing is not there and added a word to make that acceptable.
+
+Test it before you accept any `done`: **read the verdict's parenthetical, then read the criterion's
+falsifier.** If the parenthetical describes the falsifier, the grade is wrong, not the artifact.
 
 ## The reviewer may add criteria — rounds 1 and 2 only
 
