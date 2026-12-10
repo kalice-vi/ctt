@@ -116,6 +116,9 @@ about which node it is in; both are worth seeing in the file.
 The block exists, and `saw:` names something observed rather than a hope. These do not count:
 
 - `saw: looks good` — that is an opinion, not an observation
+- `gap: no actual rendered visual inspection was performed` under a ticked `review-visual` — the row's
+  whole content is the look, so a tick with no look is a false record. Measured, one run wrote exactly
+  that and moved on to `review-output`, which then graded from the source.
 - a block written before the node's work was done
 - one block covering several nodes
 - editing an earlier block to say a later node ran

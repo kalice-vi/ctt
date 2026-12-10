@@ -96,7 +96,16 @@ necessary and it is not the work.
   part that supports it, the connector seated in its socket, the label attached to what it names. Two
   objects side by side is the
   failure this rule exists to catch.
-- A verdict reached without looking is `UNVERIFIED`, not `PASS`. Then **write the loop**:
+- A verdict reached without looking is `UNVERIFIED`, not `PASS` — and an `UNVERIFIED` row is not a
+  finished row. Render, look, then record. `gap: no actual rendered visual inspection was performed`
+  under a tick is a record of not doing the node.
+
+- **After a repair, render again and look at the new picture.** The repair is not verified by the diff.
+  Measured across the runs that rendered at all: the one that re-rendered after repairing is the only
+  artifact in the set that carries the part its criteria named; the ones that rendered once never
+  repaired, and the one that skipped rendering graded the source.
+
+- Then **write the loop**, and put the render path in `artifact` so the loop is checkable:
 
                 payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1,
                            "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",

@@ -115,6 +115,28 @@ and you can name which one you used.*
 Answering these costs one careful look. Not answering them costs the delivery, because a reader sees
 all three immediately and concludes the artifact was not looked at before it was sent.
 
+## A repair is verified by a new render, not by the diff
+
+The check that matters is the one after the change. A render proves what the artifact *was*; the edit
+proves what the source now *says*; neither proves the artifact now looks repaired, and they diverge
+exactly where a repair is most likely to go wrong — a path moved into the wrong group, a transform
+inherited from a parent, a stroke drawn under the fill, an element pushed outside the viewBox.
+
+So every repair re-enters the render. Write it as a loop, not a step:
+
+1. render, look, name the defect in the artifact's own terms
+2. change the source
+3. **render again and look at the new picture** — not at the diff, not at the source
+4. if the defect is still there, the change did not address it; say so rather than moving on
+
+Measured across three runs that rendered: one rendered, found the defect, repaired it and rendered
+again — the repaired artifact is the only one in the set with the part its criteria asked for. The two
+that rendered once did not repair, and the run that followed them did not render at all and then wrote
+`gap: no actual rendered visual inspection was performed` while ticking the row done.
+
+**A `gap:` saying you did not look is not a check, it is a confession with a tick beside it.** If the
+render did not happen, the row is not done.
+
 ## Checkpoint before you leave this node
 
 Append one block to the mission file — the same file every node writes to, never a second one:
