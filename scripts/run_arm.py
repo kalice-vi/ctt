@@ -47,11 +47,15 @@ PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
 
 MAX_TURNS = 100
-# Measured: at `medium` the provider returns only bold section titles as reasoning -
-# 1,289 records, every one a list of headings, 36 chars on average. That is an index of
-# what the arm did, not why, so the reasoning column could not be used to diagnose a
-# round. `--reasoning high` is the flag hermes accepts for this run only.
-REASONING = 'high'
+
+MODEL = 'deepseek-v4.1-flash-1017-silicloud'
+PROVIDER = 'vilao'
+# `ultra` is the top level hermes accepts. The user asked for maximum reasoning and
+# explicitly not to economise on it; at this level the reasoning column comes back as prose
+# (1,064 chars on a one-turn probe) instead of the bold section-title index the same model
+# returns at `high`, so the column is finally usable to diagnose a round.
+REASONING = 'ultra'
+
 RUN_BUDGET = 1200
 
 # The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
@@ -341,7 +345,7 @@ def main():
         'plugin_source_sha256': plugin_source_sha,
         'catalog': catalog, 'catalog_source': catalog_source,
         'catalog_sha256': catalog_sha,
-        'model': 'gpt-6-luna-silicloud', 'provider': 'vilao',
+        'model': MODEL, 'provider': PROVIDER,
         'reasoning_effort': REASONING,
         'max_turns': args.max_turns, 'run_budget': args.budget,
         'brief': str(brief), 'brief_sha256': sha256(brief),
@@ -465,7 +469,7 @@ def main():
         prompt += ("\n\nUse the `task-pipeline` skill: call skill_view(name='task-pipeline') "
                    "before you start, and follow its nine stages in order.")
     cmd = [str(HERMES), '-z', prompt, '--yolo', '--in', str(work),
-           '-m', 'gpt-6-luna-silicloud', '--provider', 'vilao',
+           '-m', MODEL, '--provider', PROVIDER,
            '--reasoning', REASONING]
 
     started = time.time()
