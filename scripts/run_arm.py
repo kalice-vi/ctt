@@ -397,6 +397,22 @@ def main():
                    'read_file, then work to it: it defines the nine mandatory stages and states '
                    'exactly what must be true before this task may be called complete. Do not '
                    'declare the task finished while any line of its FINISH LINE is unmet.')
+    if treatment == 'ctt':
+        # The completion contract, in the run's own words, because the artifact is not the bar.
+        #
+        # Rounds 130 and 131 both chose `creative-asset`, read one page of eleven, wrote the SVG and
+        # stopped - a self-contained brief reads as finished the moment the file exists, and the
+        # remaining ten pages look like extra work rather than the work. The gates can say what is
+        # missing (they do, on every turn) but nothing told the run that a walk existed to finish.
+        # This states the same condition the gates check, so "done" means the same thing inside the
+        # run as it does outside it. It is an approximation of an interactive session where the
+        # human holds that bar, and is reported as one.
+        prompt += ("\n\nThis run is judged by the CTT walk, not by the artifact alone. It is complete "
+                   "when ctt_workflow reports the goal met: every page of the workflow you chose "
+                   "cleared with the tool call that did the work, every tier-1 criterion graded "
+                   "%s by an independent reviewer's settled set, and the output reviewer's grades "
+                   "recorded. Writing the file is one step; keep walking the pages until that is "
+                   "true, and do not stop at the first artifact." % 'done-review')
     if treatment == 'cttskill':
         prompt += ("\n\nUse the `ctt-pipeline` skill: call skill_view(name='ctt-pipeline') before "
                    "you start, and follow its eleven nodes in order. It tells you which two files to "
