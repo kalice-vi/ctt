@@ -1,7 +1,7 @@
 # JSON contract: validate the shape before trusting the data
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -17,7 +17,6 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-             payload={"plan": {"json_contract": ...}})
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.

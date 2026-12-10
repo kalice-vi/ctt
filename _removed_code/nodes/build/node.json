@@ -1,9 +1,0 @@
-{
-  "node_id": "build",
-  "title": "Implementation",
-  "summary": "Make the smallest change that implements the chosen design.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

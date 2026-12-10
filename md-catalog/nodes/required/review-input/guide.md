@@ -141,8 +141,10 @@ Rules that decide whether this is a review or a waste of ten minutes:
 - **If the pasted material is not enough**, it returns
   `{"refusal":{"missing_input":"<the exact thing>"}}`. A refusal that names its missing input is an
   answer; an empty finding list after a minute of searching is not.
-- **It must not call `ctt_workflow` or `ctt_task`.** It inherits this plugin, and without that boundary
-  it answers with workflow status instead of a review.
+- **It must not walk the workflow.** The reviewer reads the request, the plan and the artifact; it does
+  not open node pages, does not advance the ladders, and does not record a row on your behalf. Without
+  that boundary it answers with workflow status instead of a review, and the row you needed comes back
+  as a summary of what the run intends to do.
 
 ## Write the accepted set back — the plan becomes the reviewer's set
 

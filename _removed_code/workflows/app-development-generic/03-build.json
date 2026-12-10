@@ -1,7 +1,0 @@
-{
-  "page_id": "03-build",
-  "node_id": "build",
-  "next": [
-    "04-test"
-  ]
-}

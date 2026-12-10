@@ -1,9 +1,0 @@
-{
-  "node_id": "json-data",
-  "title": "JSON data contract",
-  "summary": "Produce small local JSON or CSV output with a checkable shape.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

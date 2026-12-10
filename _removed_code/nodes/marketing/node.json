@@ -1,9 +1,0 @@
-{
-  "node_id": "marketing",
-  "title": "Marketing material",
-  "summary": "Draft audience-appropriate marketing copy with explicit claims.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

@@ -1,9 +1,0 @@
-{
-  "node_id": "delivery",
-  "title": "Delivery",
-  "summary": "Hand off the verified artifact and its limitations.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

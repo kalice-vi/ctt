@@ -1,9 +1,0 @@
-{
-  "node_id": "reconciliation",
-  "title": "Reconciliation",
-  "summary": "Compare two records and explain every difference.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

@@ -1,9 +1,0 @@
-{
-  "node_id": "contract",
-  "title": "Feature contract",
-  "summary": "Turn the brief into a small, checkable contract before doing work.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

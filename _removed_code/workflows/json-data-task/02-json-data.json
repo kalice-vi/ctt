@@ -1,7 +1,0 @@
-{
-  "page_id": "02-json-data",
-  "node_id": "json-data",
-  "next": [
-    "03-data-transform"
-  ]
-}

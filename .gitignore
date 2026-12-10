@@ -1,3 +1,6 @@
+# Code from the runtime that no longer exists; git history holds it
+_removed_code/
+
 # Byte-compiled / cache
 __pycache__/
 *.py[cod]

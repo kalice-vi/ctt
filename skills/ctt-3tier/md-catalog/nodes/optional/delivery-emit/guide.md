@@ -1,7 +1,7 @@
 # Delivery: what to put in front of the user
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -35,10 +35,6 @@ Close with the checks that passed, the source IDs, and the remaining limits.
 What you hand the user has to match the `delivery` block you just wrote. Record the emission so the two
 can be compared:
 
-             payload={"plan": {"emitted": {
-                 "paths": ["<what you attached or pointed at>"],
-                 "claims": ["<each sentence you are telling the user, one per line>"],
-                 "unverified": ["<criterion id left unverified, with the reason>"]}}})
 
 `claims` must be traceable to something in `checks` or `artifacts`. A claim that is not in either is the
 one to delete before sending - an unverified criterion is reported as unverified here, never as passed.

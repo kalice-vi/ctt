@@ -6,7 +6,7 @@
 > no criteria at all.
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -152,9 +152,6 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 
 The file existing is not a fact anyone can check until you name it. Record the write itself:
 
-             payload={"plan": {"artifacts": [
-                 {"path": "<absolute path>", "bytes": <size>, "serves": ["<criterion id>", ...],
-                  "what_it_is": "<one line: what a reader opens this file for>"}]}})
 
 Every requested output gets an entry - if the brief asked for two files and you wrote one, the list has
 one entry and that gap is visible from here. `serves` is what stops an artifact from being graded

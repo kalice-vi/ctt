@@ -1,7 +1,7 @@
 # Design plan: write the criteria before building, in the shape that can be graded
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same
+> `<the mission file you opened in row 1, beside the artifact>` — **the same
 > file every node writes to, never a second one, and never a relative `mission/` path.** Anchor the
 > `patch` on the previous record's ticked line — `- [x] <n> <name>`, which appears once. Full rule:
 > `nodes/required/checkpoint/guide.md`.
@@ -296,7 +296,7 @@ Create the mission file at its absolute path — not a relative `mission/` besid
 you happen to be in:
 
 ```
-C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md
+<the mission file you opened in row 1, beside the artifact>
 ```
 
 `<mission-id>` is the id given to this run at intake. This is the only plan and the only checkpoint for

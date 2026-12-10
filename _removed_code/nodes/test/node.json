@@ -1,9 +1,0 @@
-{
-  "node_id": "test",
-  "title": "Verification",
-  "summary": "Run real checks that can fail.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

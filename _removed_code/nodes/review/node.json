@@ -1,9 +1,0 @@
-{
-  "node_id": "review",
-  "title": "Review",
-  "summary": "Check the work against the contract and evidence.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

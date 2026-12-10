@@ -1,9 +1,0 @@
-{
-  "node_id": "api-mapping",
-  "title": "API mapping",
-  "summary": "Map an external API surface without trusting documentation blindly.",
-  "version": "v1",
-  "kind": "guide",
-  "executable": false,
-  "source": []
-}

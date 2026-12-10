@@ -101,13 +101,14 @@ def validate(root: Path) -> dict:
     platforms = m.get("platforms") if isinstance(m.get("platforms"), list) else []
     add("platforms", bool(platforms) and set(platforms) <= {"windows", "linux", "macos"},
         f"value={platforms}")
+    # The plugin is guidance, not machinery: it registers no tool and installs no hook, and
+    # that emptiness is the design, not a missing declaration. What has to hold is the
+    # reverse of the old check - a declared tool would mean a capability came back.
     for field in ("provides_tools", "provides_hooks"):
         values = m.get(field) if isinstance(m.get(field), list) else []
-        add(field, bool(values) and all(isinstance(v, str) and v for v in values),
-            f"count={len(values)}")
-    add("catalog tool expectation", {"ctt_task", "ctt_context", "ctt_workflow"}
-        <= set(m.get("provides_tools") if isinstance(m.get("provides_tools"), list) else []),
-        "ctt_task, ctt_context, ctt_workflow declared")
+        add(field, values == [], f"count={len(values)} (must be 0: the plugin is markdown)")
+    add("no runtime surface", not (m.get("provides_tools") or m.get("provides_hooks")),
+        "no tool and no hook is the design; a declared one would be a capability the nodes cannot steer")
     add("no required provider key", not m.get("requires_env"),
         "requires_env empty: Decision key is optional, not an install gate")
 
@@ -115,6 +116,7 @@ def validate(root: Path) -> dict:
     readme_text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
     for tool in m.get("provides_tools") if isinstance(m.get("provides_tools"), list) else []:
         add(f"documented:{tool}", tool in readme_text, f"{tool} mentioned in README.md")
+
 
     binary: list[str] = []
     env_reads: list[str] = []
