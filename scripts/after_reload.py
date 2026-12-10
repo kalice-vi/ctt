@@ -83,10 +83,10 @@ def check():
     return 1
 
 
-def arm(budget=120, turns=4, topic='pelican'):
+def arm(budget=120, turns=4, topic='pelican', round_number=130):
     """Run one arm and report what it actually walked, not what it was supposed to."""
     cmd = [sys.executable, str(REPO / 'scripts/run_arm.py'), topic + '-ctt',
-           '--round', 'reload', '--budget', str(budget), '--max-turns', str(turns)]
+           '--round', str(round_number), '--budget', str(budget), '--max-turns', str(turns)]
     proc = subprocess.run(cmd, cwd=str(REPO), capture_output=True, text=True)
     if proc.returncode != 0:
         print('ARM FAILED: ' + (proc.stderr or proc.stdout)[-400:])
@@ -132,6 +132,8 @@ def main():
     parser.add_argument('--arm', action='store_true', help='run one arm and report its walk')
     parser.add_argument('--budget', type=int, default=120)
     parser.add_argument('--turns', type=int, default=4)
+    parser.add_argument('--round', dest='round_number', type=int, default=130,
+                        help='round number to record in the receipt (run_arm takes an int)')
     args = parser.parse_args()
     if not (args.check or args.arm):
         parser.error('choose --check or --arm')
@@ -139,7 +141,7 @@ def main():
     if args.check:
         code = max(code, check())
     if args.arm:
-        code = max(code, arm(budget=args.budget, turns=args.turns))
+        code = max(code, arm(budget=args.budget, turns=args.turns, round_number=args.round_number))
     return code
 
 

@@ -969,6 +969,19 @@ def _attribute_mission(profile_dir, work, started, until=None, child_pid=None):
     # in the same window had eleven of eleven pages, so the goal gates graded a child and reported
     # "no walk record" for a run that walked. A marker that names the wrong mission reads as
     # provenance and is worse than a marker that says it does not know.
+    # The session link can miss - round 130's arm logged its plugin section with a `local-` id and
+    # the window matched nothing. When exactly one mission in the window was created for this brief
+    # and is not a reviewer, that is the arm: it is the only mission whose goal is the words this
+    # run was given. Named as this weaker criterion, so a later reader can tell the two apart.
+    brief_matches = [c for c in candidates if c['matched_brief'] and not c['reviewer']]
+    if len(brief_matches) == 1:
+        only = brief_matches[0]
+        (work / 'mission.json').write_text(json.dumps(
+            {'mission_id': only['mission_id'],
+             'chosen_because': 'the only mission in this window whose goal is this brief',
+             'weaker_link': True, 'goal': only['goal'][:200], 'window': [started, until]},
+            indent=2, ensure_ascii=False), encoding='utf-8')
+        return
     (work / 'mission.json').write_text(json.dumps(
         {'mission_id': None, 'ambiguous': True,
          'reason': 'no deterministic link from this run to a mission; refusing to guess',
