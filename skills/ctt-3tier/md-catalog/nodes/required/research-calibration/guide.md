@@ -198,10 +198,25 @@ like, contains, or how it works*.
 - At least two references actually opened, not just searched for, each named in `references:`.
 - A parts list of the subject, with the uncovered parts named and a criterion added for each one the thing
   cannot work without.
-- Every criterion carries a `from:` that names one of those references or quotes the request.
-- The `changed:` / `added:` / `confirmed:` lists exist.
+- Every criterion carries a `from:` that names one of those references — **not the request's own words,
+  for a criterion about the subject's form.** The request settles what is wanted; only a source settles what
+  the thing is made of.
+- The `changed:` / `added:` / `confirmed:` / `unknowns:` ledger exists, even when a list is empty.
 - A `## Research` section that sits above a completely unchanged `## Criteria` is the failure mode: the
   report is there, the plan it was supposed to correct is not.
+
+**Three of those five are checked by counting, and a run that skips them leaves no trace of skipping.**
+Measured: a run's research section carried `references:` and `facts:` and nothing else — no parts list, no
+ledger, no edit to `## Criteria` — and every criterion's `from:` quoted the request. It read like research
+and it was a summary.
+
+```bash
+grep -c '^references:'  <mission file>   # 1
+grep -c '^facts:'       <mission file>   # 1
+grep -c '^parts'        <mission file>   # 1   (the parts list)
+grep -c '^changed:'     <mission file>   # 1   (the ledger; write it empty if nothing changed)
+grep -c '^added:'       <mission file>   # 1
+```
 
 ## Where this node ends
 

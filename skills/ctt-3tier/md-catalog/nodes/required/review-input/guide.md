@@ -40,6 +40,7 @@ finding:
 | **minimum size** | fewer than 3 Tier 1 criteria, or fewer than 2 Tier 2 |
 | **distinctness** | two criteria that one observation would settle together |
 | **`from:` filled** | any criterion still says `from: pending`, or its `from:` quotes only the request for a criterion about the subject's form. Those two failures mean `research-calibration` did not run against this criterion |
+| **observable covers falsifier** | a part or relation named in `relation_and_falsifier:` is missing from `observable:`. The grader reads `observable:` to decide a pass, so a part named only in the falsifier is a part nobody inspects |
 
 "The <subject> is <judgement word>" fails several of those lines at once: no observable, an unbacked
 judgement, components uncounted where they exist, and a falsifier that is not an instance. It cannot be
@@ -66,7 +67,13 @@ a plan that cannot express quality; Tier 2 without Tier 1 cannot express the out
 thing the user asked for maps to a criterion, including **relations** — contact, containment, sequence,
 alignment, dependency. "<A> on <B>" is a relation and fails to be captured by listing "<A>" and "<B>" separately.
 
-**5. A `pending` that survived research.** Send the plan back to `research-calibration` before reviewing it.
+**5. A falsifier that the observable does not look at.** Put the two fields side by side and read the
+parts named in `relation_and_falsifier:`. Every one of them must appear in `observable:` with something
+countable attached. Measured: a criterion failed on a missing connector and its observable listed four
+parts the connector joins — the reviewer checked those four, found them, and passed the artifact. The
+connector existed only in the field that decides failure, which nobody reads to decide a pass.
+
+**6. A `pending` that survived research.** Send the plan back to `research-calibration` before reviewing it.
 A criterion saying `from: pending` at this point means the node that fills it did not write to `## Criteria`
 — it wrote a ledger entry instead. Reviewing it would grade a plan whose sources were never applied, and
 every downstream step inherits that: measured, a run reached `build-write` with five of seven criteria still

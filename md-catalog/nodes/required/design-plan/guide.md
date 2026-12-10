@@ -52,6 +52,21 @@ not paragraphs.
 not a title for a section you will fill later; `## Criteria` followed directly by `## Research` is an
 empty section, and the next node will append a second heading rather than fill the first.
 
+**The `observable:` must look at the same parts the `relation_and_falsifier:` names.** This is the
+quietest way a criterion passes an artifact that fails it, and it was measured. A criterion read:
+
+> `observable: inspect <region> for <part A>, <part B>, <part C> and <part D>`
+> `relation_and_falsifier: <A> and <B> are joined by <part E> and <part F>; ...`
+
+The artifact carried a single stroke where `<part E>` belongs. The reviewer inspected exactly what
+`observable:` listed — A, B, C and D — found all four, and graded `done`. The missing part was named only
+in the field that decides failure, and nobody looks there to decide a pass.
+
+**So: list in `observable:` every part whose absence would fail the criterion.** If `<part E>` appears in
+the falsifier, `<part E>` appears in the observable, with what makes it countable — two runs, upper and
+lower, between the two ends it joins. A part named only in the falsifier is a part the grader will not
+look for.
+
 **At this node `from:` is a placeholder and it is allowed to be empty.** Filling it here would mean claiming
 research you have not done: the next node is what opens sources. What matters now is that each criterion is
 *governed by something other than the request's own vocabulary* — that the thing has the property the
