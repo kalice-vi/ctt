@@ -38,13 +38,12 @@ Append to the mission's `NOTES.md` under a `## Workflow audit` heading, using th
 Machine-readable is better than prose — one bullet per finding, the page id first, then the claim,
 then the evidence:
 
-```
-## Workflow audit
-  one delegated call returned an abstention. Evidence: delegate_task goal text, stdout line N.
-- contradiction: design-plan:46 vs review-input:22 — same-mission reviewer required by one page,
-  declared unreachable by the other.
-- blocker: none
-- cost: design-plan consumed 3 of 7 turns re-deriving criteria the plan page already implies.
+```text
+<the four labels, one line each, in this shape - the labels are fixed, the findings are yours>
+delegation: <a delegated call that abstained, and the line that shows it> | none
+contradiction: <page:line vs page:line - what one demands and the other forbids> | none
+blocker: <what stopped a row> | none
+cost: <what a page made a run spend turns on that it should not have> | none
 ```
 
 If the list is empty for a label, write the label with `none` after it. Do not omit the label —

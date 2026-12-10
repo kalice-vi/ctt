@@ -83,7 +83,7 @@ Now open `## Criteria`. Every criterion gets one verdict, and you write the verd
 Record the outcome so the correction is visible, not implied:
 
 ```markdown
-## Research
+## The verdict on the plan — a separate list, not a second ## Research
 ...references and facts above...
 
 changed:
@@ -110,6 +110,23 @@ So `patch` `## Criteria` before you append the record:
 - every criterion listed under `added:` **exists in `## Criteria`**, with its own `id`, `statement`,
   `observable`, `relation_and_falsifier` and `evidence`
 - every criterion listed under `confirmed:` still exists and still says what was confirmed
+
+**Edit the section that is there; do not add a second one.** `patch` replaces text inside the existing
+`## Criteria`. Appending a fresh `## Criteria` below the old one leaves two sets in the file, the grader
+cannot tell which governs, and the plan's ids appear twice with different text. Measured, a run did exactly
+that — appended a second copy of all five criteria, then re-recorded step 1 and stopped with two `## Criteria`
+sections, ten criteria under five ids, and one criterion still `pending`.
+
+**So the file has exactly one `## Criteria`, and you check three things after editing:**
+
+```bash
+grep -c '^## Criteria' <mission file>     # must be 1
+grep -c '^- id: ' <mission file>          # must equal the criterion count
+grep -c '| from: ' <mission file>         # must equal '^- id: '
+```
+
+Any other number means the edit did not land: a second section, a criterion with no id, or a `from:`
+dropped in the paste. Repair before you record this row; the row is not done while the count is wrong.
 
 After the edit, no criterion may say `pending`. If one does, the research did not land on it.
 
