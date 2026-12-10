@@ -1,5 +1,10 @@
 # Research: find what you do not know
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 ## Start from the outcome, not the topic
 
 Use permitted retrieval tools. Start from a concrete user outcome, then identify material
@@ -55,7 +60,6 @@ check, preserving user/host authority and privacy boundaries.
 A research page with no recorded finding is a page you read and forgot. Write the finding into the
 plan, in this mission, then advance:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="research-findings",
              payload={"plan": {"research": {"reused": [{"source": "<id or path>", "why": "<what it serves>"}],
                                             "rejected": [{"source": "<id>", "why": "<licence, fit or blast radius>"}],
                                             "open": ["<unknown that affects the plan>"]}}})
@@ -69,7 +73,6 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done that, advance:
 
-`ctt_workflow(action="next", page_id=research, source_tool_call_ids=[...])`
 
 and read the page it names. The pages after this one carry the plan, the three tiers of criteria
 and the two review loops. You may write the artifact at any point; nothing stops you and nothing is
@@ -77,8 +80,25 @@ withheld for finishing early. What the plan pages buy is a better artifact — t
 are the ones review grades against, and work done before the plan exists tends to get graded against
 criteria nobody wrote. Reading the next page first is the cheaper order, not an obligation.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`research-unavailable` or `source-work` when that row's condition holds, then `design-plan`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

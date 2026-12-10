@@ -1,5 +1,10 @@
 # Delivery: hand over honestly
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 ## Judge before you present
 
 Compare the finished artifact against every item the brief asked for, and against the visible
@@ -38,7 +43,6 @@ The presentation itself — what to list, in what order, with which handles — 
 
 Delivery is where a partial result gets called complete. Before you present anything:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="delivery",
              payload={"plan": {"delivery": {
                  "asked": ["<each outcome the user asked for, in their words>"],
                  "present": ["<the file or fact that answers each one>"],
@@ -49,8 +53,48 @@ Delivery is where a partial result gets called complete. Before you present anyt
 a delivery declared `complete` is the one thing the output reviewer will catch, and it is cheaper to
 catch here. If something is missing, either produce it now or say `partial` and name it.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`delivery-emit`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.
+
+## Report the Tier 2 score — mandatory line, not a note
+
+The delivery **must** contain a line of exactly this shape, taken from the reviewer's final reply:
+
+```
+Tier 2: <done>/<total> done — not done: <id> (reviewer's reason); <id> (reason)
+```
+
+If every Tier 2 criterion passed, write `Tier 2: 6/6 done`. A delivery without this line is incomplete,
+and "Tier 2 mostly met", or naming a shortfall only inside a limitations paragraph, does not satisfy it.
+The score is the whole point of having Tier 2: it makes the quality gap visible where the user reads,
+not buried in a mission file.
+
+Do not argue with the reviewer's Tier 2 verdicts here either. You may report them; you may not overwrite
+one with your own check.
+
+The delivery states the reviewer's Tier 2 score as a number, not an impression: `Tier 2: 4/6 done`,
+with the unmet ones named in one line each. That is the deduction the score exists to make visible. A
+delivery that omits it, or says "Tier 2 mostly met", is hiding a result the reviewer already reported.
+
+Tier 1 needs no score line: every Tier 1 criterion is `done` by definition, or this node was never
+reached.

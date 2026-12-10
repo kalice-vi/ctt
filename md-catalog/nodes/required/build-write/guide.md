@@ -1,5 +1,15 @@
 # Build: write the artifact
 
+> **Precondition, before the first byte of the artifact.** Open the mission file. If it has no
+> `## Criteria` section with `id: <slug> | tier: <N>` lines, you have not planned — go to `design-plan`.
+> A run that writes the artifact first cannot be graded, and measured twice: two rounds drew a file with
+> no criteria at all.
+
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this when you are about to write. Read `build-verify` before you claim it works.
 
 ## Write the file with the file tool, not with a shell
@@ -90,24 +100,21 @@ is subtly corrupted, which reads fine as a string and wrong as pixels.
 If the deliverable moves — an animation, a transition — capture at least the first, middle and last
 frame. One frame proves a still, not an animation.
 
-### When the scene has a ground plane
+### When the artifact has depth, projection is a decision, not an accident
 
-A map, a room, a board, a field, a landscape: anything where things sit on a surface and recede.
-Decide the projection **once, before the first shape**, and hold it for every element:
+A map, a room, a board, a field, a landscape, a 3D scene: anything where things sit on a surface and
+recede. This section is the short version — `nodes/optional/design-projection` is the full rule, and
+this node should not restate it in a different voice.
 
-- **Pick one.** Straight-down plan, a fixed isometric, or a flat elevation. Name it in the plan.
-- **Buildings take the projection; they do not each pick their own.** Two huts seen from above
-  beside one hut seen from the side is the single most common way a drawn scene reads as broken,
-  and it is invisible in a coordinate list because every element is individually correct.
-- **A path goes somewhere.** It starts at a door, a gate, a quay or an edge, and it ends at a real
-  threshold. Lines that stop in open ground, or that cross a wall instead of meeting its opening,
-  read as decorative noise rather than as a route.
-- **Depth order is the projection's job, not the sort order's.** In a fixed projection, what is
-  lower on the canvas is nearer; size and shadow follow the same rule. If the near thing overlaps
-  the far thing and the sizes disagree, the eye rejects it before the mind names why.
+Decide the frame **once, before the first element**, name it in the plan, and hold it for everything:
 
-If you cannot draw the projection consistently, draw fewer elements in one projection rather than
-more in two.
+- **Pick one.** Plan view, a fixed isometric, a flat elevation, a single camera. Name it.
+- **Elements take the frame; they do not each pick their own.** Two objects in one projection beside a
+  third in another is the most common way composed work reads as broken, and it is invisible in a
+  coordinate list because every element is individually correct.
+- **Depth order follows the frame, not the sort order.** If the frame says lower is nearer, size and
+  shadow follow the same rule. When they disagree, the eye rejects it before the mind names why.
+- **If you cannot hold one frame, use fewer elements in one frame** rather than more in two.
 
 ## This is not the end of the task
 
@@ -117,7 +124,7 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 
 1. read `review-output` and do what it says, with an independent sub-agent (`delegate_task`) handed the artifact and criteria as text,
    and give it the render: capture the artifact with the browser tool and look at the image, because
-   a chain that is missing is invisible in source and obvious in the picture;
+   a missing connector is invisible in source and obvious in the picture;
 2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored
    as a review that never ran;
 3. fix what the review finds, then deliver.
@@ -126,7 +133,6 @@ round it was the difference between a 6.5 and a 3 out of 10. After the artifact 
 
 The file existing is not a fact anyone can check until you name it. Record the write itself:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="build-write",
              payload={"plan": {"artifacts": [
                  {"path": "<absolute path>", "bytes": <size>, "serves": ["<criterion id>", ...],
                   "what_it_is": "<one line: what a reader opens this file for>"}]}})
@@ -135,11 +141,27 @@ Every requested output gets an entry - if the brief asked for two files and you 
 one entry and that gap is visible from here. `serves` is what stops an artifact from being graded
 against nothing.
 
-Then advance to `build-verify` and prove it works. Writing it was step eight of the job, not the end of
 it.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`build-verify`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

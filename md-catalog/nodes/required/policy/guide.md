@@ -1,5 +1,10 @@
 # Policy: the rules this run is held to
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this once, before research and before the plan. It defines what "allowed" means for this
 task, so later pages do not have to renegotiate it.
 
@@ -49,7 +54,6 @@ being restated instead of applied.
 This page has no size of its own in the plan unless you write it. Add the policy block to the plan
 now, in the same mission, then advance:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="policy",
              payload={"plan": {"policy": {"authority": "<what the user asked and this host permits>",
                                           "privacy": "<what may leave this machine>",
                                           "reversible": "<which actions are, and which are not>",
@@ -61,8 +65,23 @@ one is a review of nothing.
 ## Where this page sits
 
 The page after this one is **`research`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
 grounds that the artifact already exists. A page that was read but not acted on is not progress.
 
-Call `ctt_workflow(action="next", page_id="policy")` and the next page arrives with
 the response.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

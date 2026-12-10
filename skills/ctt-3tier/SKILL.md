@@ -40,36 +40,49 @@ If every row in the family is a `gate` rather than a `workflow`, that family is 
 that file and repeat this move one level down. If no workflow in the family fits, say so in one line
 in the mission file and use the family's fallback row; do not invent a workflow.
 
-## Move 3 — walk the workflow's nodes, one at a time
+## Move 3 — walk the workflow's nodes, in order, once each
 
 The workflow file is small on purpose. It holds a numbered table: `#`, `step`, `node`, `open when`.
-That table is the whole plan, and the walk is the plan executed — not summarised, not reordered.
+That table is the whole plan, and the walk is the plan executed — not summarised, not reordered, not
+compressed. **The row numbers are the order.** The mission file records each row under its number, so
+the numbers in your file are the evidence of whether you followed it.
 
-For each numbered row, in order:
+For each numbered row, ascending:
 
-1. Read the `open when` condition. If it is true, open `md-catalog/<node>/guide.md` and do what it
-   says. If it is false, write in the mission file which condition failed and move to the next row.
-   Never skip a row silently — a skipped row with a stated reason is part of the record.
-2. Do the work the node asks for, and write what you did and what you observed into the mission file
-   under a heading for that step, before opening the next node.
-3. Open only that one node. The workflow file says why: a node opened early is tokens spent on advice
-   for work not yet done, and it crowds out the artifact.
+1. **Read your own last mission-file heading first.** If the number you are about to write is lower
+   than the block above it, the walk broke: a later row is already done while this one is not. Do this
+   row's work now and write its block with `gap:` naming the row you skipped. Never reorder the rows to
+   make the file look tidy, and never delete a block that reveals the break.
+2. Read the `open when` condition. If it is true, open `md-catalog/<node>/guide.md` and do what it says.
+   If it is false, write the block anyway and say which condition failed.
+3. Do the work, then write what you did and what you observed into the mission file **under that row's
+   number and name**, before opening the next node. A row with no block is a row that did not happen.
+4. Open only that one node. A node opened early is tokens spent on advice for work not yet done, and it
+   crowds out the artifact.
 
-The nine `nodes/required/` nodes are the non-negotiable spine — `authority`, `policy`,
-`design-plan`, `review-input`, `build-write`, `build-verify`, `review-output`, `delivery`,
-`workflow-audit`. Every workflow carries them. If a workflow file you chose does not name one of
-them, open it anyway at its natural place in the sequence and say so in the mission file: that is a
-defect in the workflow file, and your record is how it gets found.
+**Two rows are load-bearing and neither can be reached out of turn.** Row 4 (`design-plan`) writes
+`## Criteria`; row 5 (`research-calibration`) corrects it against sources. A later row that produces
+the artifact before these two have run has skipped them, and the artifact has to be deleted and the walk
+restarted from row 4 — measured, rounds that drew first wrote criteria from memory and then delivered
+them.
+
+The `nodes/required/` nodes are the non-negotiable spine: `design-plan`, `research-calibration`,
+`review-input`, `build-write`, `build-verify`, `review-output`, `delivery-emit`, `workflow-audit`. Every
+workflow carries them. If a workflow file you chose does not name one of them, open it anyway at its
+natural place in the sequence and say so in the mission file: that is a defect in the workflow file, and
+your record is how it gets found.
+
+The brief, the rules in force and the step ladder are written before row 1 by the workflow file itself —
+no node owns them, and no run starts without them.
 
 ## The fixed rules, in every workflow
 
-`md-catalog/nodes/required/authority/guide.md` opens with the first action, and it applies here
-unchanged: write the brief before you open any other page. The rest of the fixed rules:
+The workflow file you chose opens with the same first action, and it applies unchanged: write the brief,
+the rules in force and the step ladder before you open any node. The rest of the fixed rules:
 
 1. **One mission file, and it comes first.** Create `mission/<a-name-that-says-the-task>.md` before
-   the first node — `pelican-bicycle-animated-svg.md`, not `task1.md`. Line 1 is
-   `workflow: <the workflow's id>`. Then restate the user's request in your own words. This file is
-   the only plan and the only checkpoint for this task.
+   the first node — a name taken from the task, not `task1.md`. It holds the step ladder, the brief, the
+   rules, the criteria and every node's block. This file is the only plan and the only checkpoint.
 2. **Do not read the node list in one pass.** One node, then its record, then the next. A node is
    finished when the mission file shows the work it asked for, not when you have read it.
 3. **Do not replace the rules with your own.** The workflow is the standard. Where you believe a step
@@ -78,6 +91,26 @@ unchanged: write the brief before you open any other page. The rest of the fixed
    findings. What you observed, where, and what is still wrong is a finding.
 5. **The work is finished when the workflow's own stop condition is met** — not when a file exists,
    and not when you have run out of things to say. Each workflow file states its stop condition.
+
+## The mission file is the only checkpoint
+
+`design-plan` creates `mission/<task-name>.md` with the plan in it. **Every node after that appends
+one block to that same file** — never a second file, never a per-node file:
+
+```markdown
+## <number> <node name>
+did: <what you actually did>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Append with `patch`, anchoring on the **previous block's heading**, never the file's last line — several
+blocks can end with `gap: none.` and a last-line anchor matches the wrong place. `write_file` refuses to
+overwrite a file it has not just read, and an overwrite is how a run loses every record above it. Full
+rule: `md-catalog/nodes/required/checkpoint/guide.md`.
+
+To know which node is next, look at the row **below this one** in the workflow's node table. There is
+no tool that advances the walk — the table is the plan and reading it is how you move.
 
 ## If nothing fits
 

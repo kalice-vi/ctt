@@ -1,5 +1,10 @@
 # Workflow audit: what this run had to work around
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this last, after the artifact is delivered. Its whole job is to convert what you silently
 worked around into a written list the maintainer can act on. A run that hides its friction teaches
 nothing to the next run.
@@ -35,7 +40,6 @@ then the evidence:
 
 ```
 ## Workflow audit
-- friction: review-input — page said to pass the mission ID, reviewer cannot read mission state;
   one delegated call returned an abstention. Evidence: delegate_task goal text, stdout line N.
 - contradiction: design-plan:46 vs review-input:22 — same-mission reviewer required by one page,
   declared unreachable by the other.
@@ -58,3 +62,20 @@ that change is a finding and must be listed with the file path and what you chan
 This is the last page. When the audit is written, the run is finished: deliver the artifact, state
 which criteria were met and which were not, and name the audit so the user can read it. Do not
 advance past this page, and do not reopen earlier pages to tidy the record after the fact.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

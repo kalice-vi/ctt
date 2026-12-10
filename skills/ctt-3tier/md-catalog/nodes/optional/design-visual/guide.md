@@ -1,5 +1,10 @@
 # Design: what a visual deliverable needs
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this when the deliverable is meant to be looked at — an illustration, map, poster,
 scene or UI — and before you plan the build.
 
@@ -20,7 +25,7 @@ Plan a density and integration pass for scenes:
 - worn ground or aprons where structures meet terrain
 - lighting that separates foreground from background
 
-Density is not item count. Twenty identical crates do not make a harbour busier than five
+Density is not item count. Twenty identical <items> do not make <place> busier than five
 varied ones in the right places.
 
 
@@ -29,7 +34,6 @@ varied ones in the right places.
 A visual decision made only in your head cannot be reviewed, and by build time it is invisible. Put it in
 the plan now, while it costs one call to change:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="design-visual",
              payload={"plan": {"visual": {
                  "subject": "<what the viewer must recognise, and the parts that make it recognisable>",
                  "composition": "<where it sits in the frame, and what the eye lands on first>",
@@ -37,7 +41,7 @@ the plan now, while it costs one call to change:
                  "size": "<the display size this is drawn for>"}}})
 
 The `subject` line is the one to get right: name the parts that make it identifiable - not the category
-it belongs to. "A bird" fails review; "a pelican, with the long bill and the throat pouch that hangs
+it belongs to. "A <object class>" fails review; "<the specific thing, with the parts that distinguish
 below it" can be checked against the picture.
 
 ## Where this page sits
@@ -47,15 +51,30 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="design-visual",
              payload={"plan": {"visual": ...}})
-    ctt_workflow(action="next", page_id="design-visual", source_tool_call_ids=["<the checkpoint call id>"])
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`design-projection`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

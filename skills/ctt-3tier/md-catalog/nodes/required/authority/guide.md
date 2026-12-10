@@ -1,5 +1,10 @@
 # Authority: who decides, and what a gate can and cannot do
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this once at the start of any substantial task.
 
 ## First action: write the brief
@@ -29,6 +34,38 @@ first if you need it, and write yours under `mission/`.
 
 Read it back once before you move on. If the request really is one output with no ambiguity,
 three lines is a complete brief. Short is correct; missing is not.
+
+## Same action: write the step ladder into the mission file
+
+Before you leave this node, the mission file must open with **the workflow's full step list, numbered,
+every row unticked** — copied from the workflow table you are walking. This is not a summary and not a
+paraphrase: it is the table, as a checklist, so that at any point in the run the file itself says which
+step is current.
+
+```markdown
+# Mission: <the task, in six words>
+
+## Steps
+- [ ] 1 authority
+- [ ] 2 policy
+- [ ] 3 contract
+- [ ] 4 design-plan
+- [ ] 5 research-calibration
+...
+- [ ] 13 workflow-audit
+```
+
+Then, **every time you finish a node**, you do two things in the same append: tick that row (`- [x]`) and
+append the node's block below the ladder. A `- [x]` with no block below it is a step claimed and not
+done; a block whose number is still unticked is a record that forgot to update the ladder. Either one
+tells the next reader the run skipped something.
+
+**Why the ladder is in the file:** the plan and the criteria describe what the artifact should be, and
+neither of them says how far along the run is. Without the numbered list, an artifact that exists looks
+identical whether it was built after row 5 or before row 4 — and those two are different runs. Measured,
+a file with criteria and an artifact but no ladder could not distinguish a run that followed the
+workflow from one that drew first and planned later, and the difference had to be reconstructed from the
+transcript.
 
 ## Decide the shared convention before the first shape
 
@@ -73,8 +110,6 @@ exist **in the plan** when you finish, and each has exactly one call:
 
 | what | call |
 |---|---|
-| `plan.criteria` — at least one Tier 1 and one Tier 2; write them as soon as you can name them, which is often after the first artifact draft tells you what the work actually is | `ctt_task(action="checkpoint", mission_id="<id>", event_key="plan-criteria", payload={"plan": {"criteria": [...]}})` |
-| `review_loops.input` — reviewed by an independent sub-agent (`delegate_task`) that was given the plan as **text**, since it cannot read mission state | `ctt_task(action="checkpoint", ..., event_key="review-loops", payload={"plan": {"review_loops": {"input": {...}}}})` |
 | `review_loops.output` — reviewed by an independent sub-agent that was given the **artifact and criteria as text** and looked at the artifact itself | same call, key `"review_loops": {"output": {...}}` |
 
 ### The two reviews scale to the task; the criteria never do
@@ -99,13 +134,14 @@ happen is worse than an empty one, because it claims evidence that does not exis
 
 ## Two things true at once
 
-- **No gate refuses your write, and no step is a permission.** The artifact comes first when the
-  task needs it: write it, ship it, then come back and record the plan, criteria and reviews
-  against what you built. A run that never produces the file in order to keep the bookkeeping tidy
-  has the order backwards.
+- **No gate blocks your work — but the order is yours to keep.** Nothing can refuse a `write_file`,
+  and no step is somebody else's permission. That is not licence to build first: the plan is written,
+  then research corrects it, then the artifact is built against criteria that were already checked.
+  Measured, this is the failure the whole workflow exists to prevent — rounds drew the artifact first
+  and wrote criteria afterwards from memory, and delivered them.
 - **A missing record is a gap you state, not a failure you dodge.** If turns, budget or reviewer
-  capability run out before the plan and reviews are in, deliver the artifact and say plainly what
-  was not recorded and why. That is an honest delivery. Withholding the file is not.
+  capability run out, say plainly what was not completed and why. That is an honest delivery. Do not
+  fabricate a review, and do not claim a step that did not run.
 
 ## The main model owns the work
 
@@ -144,6 +180,23 @@ exist returns nothing usable.
 
 ## Where this page sits
 
-The page after this one is **`contract` when the brief is ambiguous or asks for more than one output, otherwise `policy`**. Advance only when what this page asked for is recorded, and name that page in the `next` call — do not guess it from the table, and do not stop here on the grounds that the artifact already exists. A page read but not acted on is not progress.
 
-Call `ctt_workflow(action="next", page_id="authority")` and the next page arrives with the response.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number> <this node's name>     <- tick the row in the ladder
+
+## <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch`, anchoring on the **previous block's heading** — never the file's last line, since
+several blocks can end in `gap: none.`. `write_file` refuses to overwrite a file it has not just read,
+and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

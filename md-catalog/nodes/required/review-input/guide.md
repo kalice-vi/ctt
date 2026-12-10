@@ -1,143 +1,176 @@
-# Input review: test the plan before building
+# Input review: an independent reviewer settles the criteria before anything is built
 
-Read this after the plan is checkpointed and before any artifact exists. This review judges the criteria and plan, not implementation.
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same
+> file every node writes to, never a second one, and never a relative `mission/` path.** Anchor the
+> `patch` on the previous block's heading (a line that appears once, not the last line). Full rule:
+> `nodes/required/checkpoint/guide.md`.
 
-## Preconditions and schema
+This runs after the plan is written and before any artifact exists. It judges the **criteria**, not
+the implementation.
 
-First confirm the plan exists and has Tier 1 criteria, all tiers required by the request, and the canonical criterion fields exactly: `id`, `tier`, `statement`, `observable`, `relation_and_falsifier`, `evidence`. If the plan is missing or malformed, record `FAIL` with a `missing-plan` finding, return to `design-plan`, and do not record a pass.
+## The reviewer owns the exam, and you do not sit it
 
-## Reviewer and exact inputs
+You wrote these criteria and you will be graded against them. That is exactly why you do not get the
+final say on what they are. The reviewer may **approve**, **drop**, or **add** — and its set is the one
+that gets graded. A criterion a builder chose for itself is a preference that happens to be
+satisfiable; it is not a requirement.
 
-Use an independent sub-agent that has not seen the author's reasoning. Spawn it with `delegate_task` and give it the plan material below — never the mission ID alone. The reviewer runs in a separate session: it cannot call `ctt_task`, the mission state is not on its disk, and a goal that says only "review mission <id>" spends the whole budget discovering that and returns an abstention — one measured round paid 347 seconds for exactly that answer. The mission ID is context a human can trace, not the reviewer's means of access; the means of access is the text you paste. Do not start a new mission. Each loop uses a fresh reviewer. If `delegate_task` errors, find the cause, fix it, and report the failure — do not silently fall back. Only if independent review remains genuinely impossible, record `{ "n": 1, "reviewer": "self", "independent": false, "why": "<reason>" }` and label the review self-assessed, not independently approved.
+Say this in the delegated goal in those words. A goal that pastes the Tier 1 list and then says "do not
+grade" asks for two incompatible things, and a careful model refuses the contradiction instead of
+reviewing. Measured: one input reviewer spent 106 messages and 534 seconds returning the same sentence
+— it could not grade Tier 1 because its scope forbade grading — and returned no findings at all while
+its parent waited.
 
-State in the delegated goal what the reviewer is **for**, not only what it may not do. It is
-reviewing the criteria themselves — are they complete, correct, and free of duplication — and it
-answers with the three finding categories only. Put it that way: a goal that pastes the Tier 1
-list and then says "do not grade" is asking for two incompatible things, and a careful model
-refuses the contradiction instead of reviewing. One measured input reviewer spent 106 messages
-and 534 seconds returning the same sentence — it could not grade Tier 1 because its scope
-forbade grading — and returned no findings at all while its parent waited. The criteria are the
-object of this review, not a grading sheet, and the goal should say so.
+## Four defects this node must catch
 
-Say also that it must not call `ctt_workflow`/`ctt_task` and must not advance or begin a mission:
-it inherits this plugin, and without that boundary it sees the same walk notices you do and
-replies with workflow status instead of a review. That answer is a failed delegation, not a
-review. If a reviewer reports that its scope forbids what you asked, that is a defect in your
-prompt — fix the prompt and rerun rather than repeating the same contradictory instruction.
+Check each one yourself before delegating, and require the reviewer to check it too:
 
-## It rules on the exam, and it may rewrite it
+**1. A criterion that is too coarse to fail — reject it as a batch, not one at a time.** Measure the
+plan mechanically before delegating, and treat a failure of any line as a `FAIL` with a `too-coarse`
+finding:
 
-The reviewer is not advising you on your criteria; it is settling them. Say this plainly in its
-goal: you wrote these criteria and you will be judged by them, so it may **approve** a criterion,
-**drop** one, or **add** one you did not think of, and its set is the one that will be graded.
+| test | reject when |
+|---|---|
+| **observable named** | the criterion does not say what a second party would do to decide it — look where, run what, recompute which rows, read which passage |
+| **judgement word unbacked** | it contains *good, clean, coherent, natural, professional, readable* with no test following the word. The word is fine when backed; it is worthless alone |
+| **components listed where they exist** | the thing has components (object, assembly, schema, section list) and the criterion does not count them. A character, an argument or a beat has none — do not demand a count there |
+| **relation located** | it asserts a relation without naming where that relation is checked |
+| **falsifier is a failing instance** | its falsifier is "fails if not met" rather than a described failure — a rendering, an exit status, a non-balancing group, a passage, an out-of-range step |
+| **minimum size** | fewer than 3 Tier 1 criteria, or fewer than 2 Tier 2 |
+| **distinctness** | two criteria that one observation would settle together |
 
-This is the difference between a review and a formality. Measured: one run committed five
-criteria of its own invention and none of the task's stricter relations, so every check it ran was
-one it could pass — the reviewer was asked to comment on them and returned no findings, and the
-run closed against its own weaker exam. A criterion an arm chose for itself is not a requirement;
-it is a preference that happens to be satisfiable.
+"The <subject> is <judgement word>" fails several of those lines at once: no observable, an unbacked
+judgement, components uncounted where they exist, and a falsifier that is not an instance. It cannot be
+graded — anything at all passes it.
 
-Require the reviewer to return `criteria_review` alongside its findings — the criteria it accepts
-after its amendments, not a commentary on yours:
+Rewrite coarse criteria into **observable parts with thresholds**. Compare:
 
-```json
-"criteria_review": {"reviewer": "<same sub-agent>",
-                    "criteria": [{"id": "<id>", "tier": 1, "statement": "...", "observable": "...",
-                                  "relation_and_falsifier": "...", "evidence": "..."}],
-                    "dropped": ["<ids you claimed that it refused to accept>"],
-                    "added": ["<ids it required that you had omitted>"]}
+| coarse, unusable | specific, gradeable |
+|---|---|
+| "<subject> is recognizable" | "<part> is at least <fraction> of <reference>; <part> hangs below <reference>; <group> is a single rounded mass wider than <reference>; <appendage> has <n> visible <units>" |
+| "<moving parts> animate" | "<group A> and <group B> share a <n>s period; samples <n>s apart differ in both regions" |
+| "composition is good" | "<element> occupies the <region>; <elements> sit on a single <reference line> with no overlap; nothing clipped by <bound>" |
+
+Specific criteria are longer. That is the cost of being gradeable, and it is not optional.
+
+**2. Duplicate ids.** Two criteria with the same `id` are one criterion with two tiers, and a grader
+that resolves by id silently loses one. Found in a real plan: `vector-offline` at tier 2 and again at
+tier 1, likewise `notes`. Reject any plan where an id repeats; each id appears exactly once.
+
+**3. A missing tier.** Both Tier 1 and Tier 2 must be present and non-empty. Tier 1 without Tier 2 is
+a plan that cannot express quality; Tier 2 without Tier 1 cannot express the outcome.
+
+**4. A requirement in the brief with no criterion.** Walk the brief clause by clause. Every mandatory
+thing the user asked for maps to a criterion, including **relations** — contact, containment, sequence,
+alignment, dependency. "<A> on <B>" is a relation and fails to be captured by listing "<A>" and "<B>" separately.
+
+## The prompt
+
+Send this exact goal, filled in:
+
+```
+You are an independent reviewer of a plan's criteria. You have no CTT tools and need none.
+Everything you need is pasted below; do not go looking for it. Do not call tool_search,
+tool_describe, or terminal; do not list a directory; do not open any artifact.
+
+Your job is to settle these criteria: approve what is gradeable, drop what is not, and add what is
+missing. You are not advising me; your set is the one the work will be graded against.
+
+Judge each criterion on these seven points, and reject the plan if any criterion fails one:
+1. Does it name the observable a second party would use - look where, run what, recompute which
+   rows, read which passage? A number is not required; a decidable observable is.
+2. Are its objects' parts counted? "an <object>" must name its components, bars.
+3. Does every "X on/through Y" name where the contact is checked?
+4. Is the falsifier a concrete failing instance in this medium - a rendering, an exit status, a
+   non-balancing group, a passage, an out-of-range step - not "fails if not met"?
+5. Is every field present and non-generic: id, tier, statement, observable,
+   relation_and_falsifier, evidence?
+6. Does any id repeat, or are there fewer than 3 Tier 1 or fewer than 2 Tier 2 criteria?
+7. Walk the brief clause by clause: is every mandatory request, and every relation (contact,
+   containment, sequence, alignment, dependency), covered by a criterion?
+
+Also flag any judgement word - good, clean, coherent, natural, professional, readable - that has no
+test following it. The word is acceptable when backed by a stated check.
+
+Return only this JSON:
+{"verdict":"PASS|FAIL",
+ "criteria":[{"id":"<id>","tier":"<1|2>","statement":"...","observable":"...",
+              "relation_and_falsifier":"...","evidence":"..."}],
+ "dropped":["<ids you refused, with a one-line reason each>"],
+ "added":[{"id":"<new id>","tier":"<1|2>","statement":"...","observable":"...",
+           "relation_and_falsifier":"...","evidence":"...","why":"<which brief clause demanded it>"}],
+ "rewritten":[{"from":"<old id>","to":{...full new criterion...},"why":"<what was too coarse>"}],
+ "notes":"..."}
+
+The "criteria" array is the final accepted set, after your drops, additions and rewrites.
+
+Brief (verbatim): <paste the user's request>
+
+Criteria as written (verbatim): <paste every criterion with all six fields>
+
+Policy (verbatim): <paste the policy statement>
 ```
 
-The rule that reads it refuses to proceed without one: a workflow that places this page before the
-build will not close while the plan commits criteria this review has not ruled on, and the output
-reviewer may only grade the accepted set. Your plan's `criteria` must become that set before you
-build, so write the amendments back rather than pasting them into the notes and hope.
+Rules that decide whether this is a review or a waste of ten minutes:
 
-Give the reviewer exactly, as pasted text:
-1. The user's request verbatim.
-2. The plan as written: `core`, `frame`, `relations`, and Tier 1/Tier 2 criteria.
-3. The explicit policy statement.
+- **No steering.** Do not tell it which criteria you think are weak.
+- **No tools.** One reviewer spent 470 seconds searching for the plugin's grading tools while its goal
+  said not to; across one round, delegated reviewers consumed 61% of the arm's wall clock, and 75% in
+  the next, which is what put runs against the 1800-second ceiling. They were not slow at reviewing —
+  they were busy doing something else.
+- **If the pasted material is not enough**, it returns
+  `{"refusal":{"missing_input":"<the exact thing>"}}`. A refusal that names its missing input is an
+  answer; an empty finding list after a minute of searching is not.
+- **It must not call `ctt_workflow` or `ctt_task`.** It inherits this plugin, and without that boundary
+  it answers with workflow status instead of a review.
 
-Do not include private reasoning, confidence, drafts, artifact, or a summary that could bias the review.
+## Write the accepted set back — the plan becomes the reviewer's set
 
-## The answer comes from this prompt, not from your machine
+Copy the returned `criteria` array into the plan, replacing what you wrote. The dropped ones go, the
+added ones arrive with their six fields, the rewritten ones replace their originals.
 
-Say this in the delegated goal, in these terms: **everything you need is pasted below; do not go
-looking for it.** Do not call `tool_search`, `tool_describe`, or `terminal`; do not list a
-directory; do not open the artifact; do not parse it. An input review judges the criteria as
-written, and the criteria are in the prompt.
+**The plan must not carry a criterion this review did not accept.** Two things read that set and
+neither reads your intent:
 
-Measured, because this is not a stylistic preference. A reviewer delegated to review criteria spent
-its budget discovering the environment instead: it listed the run directory, read the brief, the
-notes and the artifact, parsed the SVG for XML validity, and then searched for the plugin's own
-grading tools - 470 seconds on that one search - while its goal said not to touch those tools.
-It returned no findings. Across one round the delegated reviewers consumed 61% of the arm's wall
-clock (village: 1827s of 3006s in six calls) and 75% in the next (city: 1618s of 2150s), which is
-what put the arms against the 1800-second ceiling. The reviewers were not slow at reviewing; they
-were busy doing something else.
+- `review-output` grades exactly these criteria. A criterion you kept outside the accepted set is
+  never graded and never satisfied.
+- A run whose plan differs from the accepted set has two exams, and the weaker one wins by default.
 
-If the material pasted below is genuinely not enough to judge the criteria, do not explore for it
-and do not return an empty finding list: return
-`"refusal": {"missing_input": "<the exact thing you needed>"}` and say which of the request, the
-criteria, or the policy was absent or unreadable. A refusal that names its missing input is an
-answer; an empty finding list after a minute of searching is not.
+A `criteria_review` that stays in the notes while the plan keeps your original coarser list is the one
+state that looks finished and cannot be graded.
 
-Ask it to compare every mandatory request with the criteria and return the following three categories, keyed by criterion ID where applicable:
+## Record the loop
 
-- **`fix`** — incorrect, vague, unmeasurable, or unfalsifiable criterion. Quote it, explain the defect, and propose a correction.
-- **`redundant`** — duplicate criteria or criteria that add no distinguishable observation.
-- **`missing`** — a request-implied requirement with no criterion. Check relations as well as objects: contact, containment, sequence, alignment, and dependency can be missing even when all parts are listed.
+Write every loop to the mission file, with what changed:
 
-Empty categories are valid only after checking the full brief and each criterion. Every fix should identify the failing field; reject schema synonyms.
-
-## Record and resolve each loop
-
-Write every loop to `plan.review_loops.input`; an answer only in the conversation is not the record. Preserve returned findings; do not silently omit disagreements—record a rebuttal alongside them. Keep `planned` and `ran` distinct and explain why they differ or why review stopped.
-
-```json
-{
-  "review_loops": {
-    "input": {
-      "planned": 2,
-      "ran": 1,
-      "why_stopped": "converged / budget ended / user stopped",
-      "loops": [
-        {
-          "n": 1,
-          "reviewer": "<distinct delegated sub-agent>",
-          "independent": true,
-          "verdict": "FAIL",
-          "fix": ["<criterion ids and corrections>"],
-          "redundant": ["<criterion ids>"],
-          "missing": ["<requirements and rationale>"],
-          "criteria_review": {
-            "reviewer": "<the same sub-agent>",
-            "criteria": [{"id": "<id>", "tier": 1, "statement": "...", "observable": "...",
-                          "relation_and_falsifier": "...", "evidence": "..."}],
-            "dropped": ["<ids it refused>"],
-            "added": ["<ids it required>"]
-          },
-          "note": "<what changed before the next loop>"
-        }
-      ]
-    }
-  }
-}
+```markdown
+## <n> review-input
+loop: 1
+did: reviewer dropped 1, rewrote 3 too-coarse criteria, added 2 relations
+saw: PASS on loop 2 - every criterion states an observable failure; ids unique; both tiers present
+gap: none
 ```
 
-Checkpoint the record on the mission that owns the criteria, in the main agent - the reviewer never writes it. A failed loop requires corrections and another fresh review; remove redundant criteria and cover missing requirements. Continue until findings converge or a stated stop reason applies. Do not begin building while known plan defects remain unresolved.
+A `FAIL` requires corrections and a fresh review with a **new** reviewer. Do not begin building while
+known plan defects remain.
 
-Then write the amendments back into `plan.criteria`: the accepted set, with the dropped ones gone
-and the added ones present, each carrying the canonical fields. Two things read that set and
-neither reads your intent — the output reviewer may only grade a criterion the input review
-accepted, and `close(status="done")` refuses while the plan commits criteria this review has not
-ruled on. A `criteria_review` that stays in the notes while `plan.criteria` keeps your original
-weaker list is the one state that looks finished and cannot be graded.
+## Where this node ends
 
-## Where this page sits
+The row below this one in the workflow table is `build-write`. It is reachable when the reviewer has
+returned `PASS`, and the plan holds exactly the set it accepted.
 
-The plan and its criteria have been reviewed and, where needed, fixed. The scope is now
-frozen: what you build must satisfy these criteria and nothing invented later.
+## Checkpoint before you leave this node
 
-Next: **build**. Call `ctt_workflow(action="next")` and the build guide arrives with the
-response. Build only what the reviewed criteria demand.
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+loop: <how many input reviews ran>
+did: <what changed - dropped, added, rewritten>
+saw: <the reviewer's final verdict and the criterion count by tier>
+gap: <any unresolved plan defect, or "none">
+```
+
+Append with `patch`, anchoring on the **previous block's heading** (a line that appears once) rather
+than the file's last line. See `nodes/required/checkpoint/guide.md`.

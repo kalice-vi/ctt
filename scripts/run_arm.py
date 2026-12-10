@@ -820,7 +820,7 @@ SKILL_SOURCES = {
     'skill': ('skill-pipeline/ctt-pipeline', 'task-pipeline'),
     # The text-only arm: three tiers of markdown and not one line of code. It carries the node
     # catalogue with it, because the skill's only job is to point at files that exist.
-    'three-tier': ('skill-3tier/ctt-3tier', 'ctt-3tier'),
+    'three-tier': ('skills/ctt-3tier', 'ctt-3tier'),
 }
 
 

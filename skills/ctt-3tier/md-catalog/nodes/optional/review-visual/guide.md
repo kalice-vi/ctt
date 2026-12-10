@@ -1,5 +1,10 @@
 # Review: reading a rendered artifact
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this when the deliverable is meant to be seen, and review it at its real display size.
 
 ## Name concrete visible defects before closing
@@ -55,7 +60,6 @@ Report it as: which two elements disagree, and what the chosen projection actual
 
 A visual claim made without looking at the rendering is a guess. Record what you actually saw:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-visual",
              payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1, "size": "<w>x<h>",
                  "verdict": "PASS|FAIL",
                  "findings": [{"id": "<criterion id>", "saw": "<what is in the rendering>",
@@ -72,9 +76,7 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-visual",
              payload={"plan": {"review_loops": ...}})
-    ctt_workflow(action="next", page_id="review-visual", source_tool_call_ids=["<the checkpoint call id>"])
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
@@ -84,14 +86,14 @@ necessary and it is not the work.
 - Review the **artifact you produced**, with an independent sub-agent (`delegate_task`), and give it
   the render: capture the picture with the browser tool. Reading the source is not looking at it —
   the best review recorded so far found a leg-phase bug in the animation and missed that the
-  bicycle had **no chain at all**, because a missing chain is invisible in code and obvious in the
+  assembly had **no fastener at all**, because a missing fastener is invisible in code and obvious in the
   image.
-- Check the **contact** a criterion names, not the presence of two objects: feet on the pedals,
-  body on the saddle, hand on the handle, plug in the socket. Two objects side by side is the
+- Check the **contact** a criterion names, not the presence of two objects: the part resting on the
+  part that supports it, the connector seated in its socket, the label attached to what it names. Two
+  objects side by side is the
   failure this rule exists to catch.
 - A verdict reached without looking is `UNVERIFIED`, not `PASS`. Then **write the loop**:
 
-      ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
                 payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1,
                            "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
                                       "artifact": "<path opened> via <tool call id>",
@@ -99,8 +101,25 @@ necessary and it is not the work.
 
 - Fix what the review finds before you deliver; an unaddressed finding is scored as a failed task.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`review-output` — the capture you just took is its first input**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

@@ -1,5 +1,10 @@
 # Build: prove the artifact works before claiming it
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 ## Leave evidence, not impressions
 
 Leave observable evidence of the write and of the check. Mark an outcome unverified until its
@@ -41,13 +46,11 @@ Use the strongest check the artifact allows, in this order:
 3. **Compare it, if it must agree with something.** Two records that should match get matched, and
    every difference gets a reason.
 
-4. **If one thing is meant to drive another, does the driver move with it?** A rider whose legs stay fixed
-   while the pedals turn, a sail that never moves in a wind that does, a lever that pulls nothing - the
-   mechanism animates and the thing operating it does not, and the reader sees immediately that no energy
-   is moving through the picture. The panel said this in exactly these words about the same artifact across
-   five consecutive rounds: **"the legs and feet remain fixed while the crank rotates"**, ten reviewers out
-   of ten in the last one. If the brief asks for a driven mechanism, the driver animates on the same loop -
-   or the mechanism is not driven by it and the brief is not met.
+4. **If one thing is meant to drive another, does the driver actually drive it?** The driven part moves and
+   the driver does not: an animation cycle with an operator that stays frozen, a callback that fires while
+   the input it should read never changes, a report whose figure is not the one the query returns, a
+   procedure whose step 4 assumes what step 2 was supposed to produce. The artifact looks finished and
+   nothing flows through it. Check the link, not just the two ends.
 
 Name which check you used. A claim with no named check is a guess in a confident voice.
 
@@ -75,28 +78,51 @@ the criterion `unverified` with the reason and what would unblock it.
 
 ## Where this page sits
 
-The page after this one is **`review-output`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The page after this one is **`review-output`**. Advance only when what this page asked for is recorded,
+and the artifact it verifies actually exists. A page that was read but not acted on is not progress.
 
-Call `ctt_workflow(action="next", page_id="build-verify")` and the next page arrives with
-the response.
+## Three questions before you call it finished
 
-## Three questions before you call a drawing finished
+A blind panel named the same three defects in a delivered artifact, in its own words. They are not taste
+and they are not about that medium: each is a question you can answer in ten seconds, and each was
+visible to a reader at delivered size. The medium column is one instance, not the rule.
 
-A blind panel named the same three defects in a delivered map, in its own words. They are not taste and
-they are not specific to maps: each is a question you can answer in ten seconds against a render, and
-each was visible to a reader at delivered size.
+**1. Does anything collide with what it sits on?**
+A label placed on the geometry it labels; a tooltip covering the control it describes; a log line
+interleaved with the record it explains; two sections of a report making the same point twice; a
+segment in a diagram crossed by a line that means something else. The reader spends attention decoding
+the collision instead of reading the thing. *If it cannot be placed without collision, move the feature
+or drop the addition.*
 
-1. **Does anything overlap what it names?** "The herbalist sign and central label are difficult to
-   read." A label sitting on the geometry it labels is worse than no label - the reader spends attention
-   decoding it. If it cannot be placed without overlap, move the feature or drop the label.
-2. **Does every connector arrive somewhere?** "Several paths end abruptly." A path whose end does not
-   meet a door, a plaza or a marked exit is decoration, and decoration makes the picture lie about where
-   it is possible to go. Every line has two ends and both of them land.
-3. **Is there one projection?** "The buildings' front-facing style weakens the top-down consistency."
-   Facades in a top-down plan are two coordinate systems in one frame, and the reader has to translate
-   between them. Whatever the brief fixes - top-down, side-on, isometric - the whole artifact uses it.
+**2. Does every connection arrive somewhere?**
+A path whose end meets nothing; a link that opens a 404; a reference to a function that does not exist;
+a citation to a source that does not say that; a heading with no content under it; a variable assigned
+and never read. Every line has two ends and both must land. *A connector that arrives nowhere is
+decoration, and decoration makes the artifact lie about what it does.*
 
-Answering these costs one render and one careful look. Not answering them costs the delivery, because a
-reader sees all three immediately and concludes the artifact was not looked at before it was sent.
+**3. Is there one frame of reference?**
+Facades drawn onto a top-down plan; two units mixed in one column; a document that switches between
+past and present tense without reason; a codebase using two coordinate conventions in one module; a
+report citing one currency and totaling in another. The reader has to translate between systems, and
+translation is where they stop trusting you. *Whatever the brief fixes, the whole artifact holds it —
+and you can name which one you used.*
+
+Answering these costs one careful look. Not answering them costs the delivery, because a reader sees
+all three immediately and concludes the artifact was not looked at before it was sent.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.

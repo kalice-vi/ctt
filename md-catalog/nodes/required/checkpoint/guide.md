@@ -1,0 +1,139 @@
+# How a node is checkpointed
+
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
+Every node in every workflow ends the same way: it adds **one block to the mission file**. There is
+one mission file for the task and there is never a second one — the plan, the node records and the
+delivery all live in it, so anyone reading it later sees what was planned and what actually happened
+in the same place.
+
+## The rule
+
+`design-plan` adds the `## Criteria` section to the mission file. Every node after it **appends** its own
+record, and appends it before opening the next node.
+
+The file is opened before row 1 and starts with the workflow copied in: the rules, the full step ladder
+unticked, and the request in the user's own words. So it reads top to bottom as: the rules that govern the
+run, every step the run will take, what was asked, what was planned, then what was done about it.
+
+The mission file lives at an absolute path, never a relative one:
+
+```
+C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md
+```
+
+`<mission-id>` is the id the run was given at intake. Never write to `mission/` relative to the current
+directory: measured, three rounds in a row resolved that relative path three different ways — one wrote
+beside the skill at `profiles\<profile>\skills\ctt-3tier\mission\`, and its eleven real checkpoints were
+invisible to everything that looked in the run directory.
+
+## One line is the tick and the record
+
+The record and the progress mark are **the same line**. Append this, and there is no second edit to
+forget:
+
+```markdown
+- [x] <n> <name>
+did: <what you actually did, in one sentence>
+saw: <what you observed - the check that told you it landed>
+gap: <what is still open, or "none">
+```
+
+`<n>` and `<name>` are the number and name in the workflow's node table, exactly as that table writes them.
+So a run working `creative-asset` accumulates:
+
+```markdown
+- [x] 1 design-plan
+did: wrote three Tier 1 and two Tier 2 criteria from the request
+saw: every criterion has an observable and a falsifier naming a concrete failing instance
+gap: unsourced until research runs
+
+- [x] 2 research-calibration
+did: opened two references and recorded four facts
+saw: corrected two criteria that were too coarse; both now carry from:
+gap: species proportions left to the illustration
+```
+
+**The head of the file stays untouched.** The ladder written before row 1 is the plan — what the run will
+do, in order, all unticked. It is written once and never edited. Progress lives in the body, as these
+ticked lines, in order.
+
+**Why one line and not two:** the earlier design had a checkbox ladder at the top and separate blocks
+below, and required two edits per node. Measured across rounds: one run ticked all eleven rows before doing
+anything, three runs wrote ten blocks and ticked nothing, one wrote five blocks in jumbled order. Every one
+of those failures is a model correctly appending a record and forgetting a second edit it was told to make
+somewhere else. One edit cannot be half-done.
+
+## The order is visible in the file
+
+Because the file is append-only, the ticked lines appear in the order the nodes ran. Read them:
+
+- **Increasing `[x]` numbers** — the workflow was followed.
+- **A lower number after a higher one** — the order broke. You are doing row 5 after row 13, or row 6 after
+  row 10. Do the skipped row's work before anything else, and say so in `gap:` of the line you write.
+  Deleting the out-of-order line hides the break and is worse than the break.
+- **The same number twice** — one row was entered twice, or two rows were confused. Keep both, and say in
+  `gap:` why there are two.
+- **A row missing from the middle** — that step did not happen. Nothing downstream can claim it did.
+
+Measured: one run appended `6 review-input` and `5 research-calibration` after `13 workflow-audit`, and did
+research twice. The artifact had already been drawn and audited. Everything the research was supposed to
+correct was already wrong and already delivered — and the only sign was the numbers, which nothing had been
+told to read.
+
+## Appending, without losing what is there
+
+`write_file` refuses to overwrite a file whose current content it has not read in this task, and that
+refusal is correct — an overwrite is how a mission file loses ten node records at once.
+
+So append with `patch`: anchor on a line that is **unique** in the file — the previous block's heading
+(`## 7 build-verify`) — and replace it with itself plus this block. Do **not** anchor on the last line:
+if that line is `gap: none.`, and other blocks also end that way, the anchor matches the wrong place or
+duplicates the line. A duplicated `gap:` is how a block starts lying about how many times it ran.
+
+If you prefer `write_file`, read the mission file first and write the whole content back; never write
+from nothing.
+
+One block per node, in node order. A node that appends twice has done the node twice or is confused
+about which node it is in; both are worth seeing in the file.
+
+## What counts as a checkpoint that landed
+
+The block exists, and `saw:` names something observed rather than a hope. These do not count:
+
+- `saw: looks good` — that is an opinion, not an observation
+- a block written before the node's work was done
+- one block covering several nodes
+- editing an earlier block to say a later node ran
+
+If a node's work produced no observation — you read a page and decided there was nothing to do — say
+so in `gap:` rather than inventing a `saw:`.
+
+## Reading a run afterwards
+
+```bash
+grep -n '^## ' mission/<task>.md     # which nodes checkpointed, in order
+```
+
+Eleven nodes opened with four blocks means the walk read more than it recorded, and the file is how
+that becomes visible instead of being inferred from a transcript.
+
+## Checkpoint before you leave this node
+
+Append one **ticked line** to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different number in
+different workflows. Append with `patch`, anchoring on the **previous ticked line's `[x]` heading** — never
+the file's last line, since several records can end in `gap: none.`.
+
+Do not edit the unticked ladder at the top of the file. Progress lives in the body; the ladder is the plan.

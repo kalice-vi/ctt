@@ -1,5 +1,10 @@
 # Review: how to run an objective review
 
+> **Before you leave this node, append one block to the mission file at**
+> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> a relative `mission/` path.** Anchor the `patch` on the previous block's heading (a line that appears
+> once, not the last line). Full rule: `nodes/required/checkpoint/guide.md`.
+
 Read this when an artifact exists and before you claim the work is done.
 
 ## Confirm against the actual criteria
@@ -99,9 +104,7 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-    ctt_task(action="checkpoint", mission_id="<mission id>", event_key="review-process",
              payload={"plan": {"review_process": ...}})
-    ctt_workflow(action="next", page_id="review-process", source_tool_call_ids=["<the checkpoint call id>"])
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
@@ -113,7 +116,6 @@ necessary and it is not the work.
   errors, find the cause, fix it, and report what happened.
 - Then **write the loop** — a review that is not in the plan did not happen:
 
-      ctt_task(action="checkpoint", mission_id="<id>", event_key="review-loops",
                 payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": 1,
                            "loops": [{"n": 1, "reviewer": "<delegated sub-agent>",
                                       "verdict": "PASS|FAIL",
@@ -123,8 +125,25 @@ necessary and it is not the work.
 - A verdict of FAIL means fix what it named and run another pass. Ending with an unaddressed FAIL,
   or with no recorded loop, is scored as a failed task — not as a blocked one.
 
-## Where this page ends
+## Where this node ends
 
-The page after this one is **`reflection` when that row's condition holds, then `delivery`**. Advance only when what this page asked for is recorded, and
-name that page in the `next` call — do not guess it from the table, and do not stop here on the
-grounds that the artifact already exists. A page that was read but not acted on is not progress.
+The next node is the row **below this one** in the workflow's node table — open the table, take that
+row, and open its node. Do not stop here because the artifact exists or the page was read: a page read
+and not acted on is not progress.
+
+## Checkpoint before you leave this node
+
+Append one block to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: <what you actually did, in one sentence>
+saw: <what you observed, not what you expect>
+gap: <what is still open, or "none">
+```
+
+Take the number and name from the workflow's node table, since the same node sits at a different
+number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
+that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+file it has not just read, and an overwrite is how a run loses every record above it.
+See `nodes/required/checkpoint/guide.md` for the full rule.
