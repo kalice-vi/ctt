@@ -70,11 +70,11 @@ node goes looking for first.
 
 ## Start from the user's own words, not from your taste
 
-Before writing a Tier 1 line, re-read the brief and list what the user's own words make mandatory. Those
+Before writing a Tier 1 line, re-read the request and list what the user's own words make mandatory. Those
 are the floor — you may not drop, relax or silently reinterpret one. Criteria can be added later; they
 are never quietly removed, and relaxing a required one is the user's decision, not yours.
 
-**Every outcome in the brief gets a criterion.** A document followed by a code edit, a report plus a
+**Every outcome in the request gets a criterion.** A document followed by a code edit, a report plus a
 data export — additive work, unless the user offered alternatives. One routing label says where the run
 begins; it is not the whole task. For a long list, keep a compact inventory and work in batches without
 dropping items.
@@ -89,7 +89,7 @@ observation that would falsify it, or the criterion is a wish with a tier number
 - **Tier 2 - quality bar:** measurable quality conditions. Include at least one.
 - **Tier 3 - optional additions:** what the artifact would need to be genuinely usable, lawful and
   complete that the user did not ask for — proposed with its cost (time, size, risk, dependency), never
-  assumed, and never blocking. This is where a literal reading of the brief goes wrong: "build me a shop
+  assumed, and never blocking. This is where a literal reading of the request goes wrong: "build me a shop
   that takes payment" is satisfied by a demo and equally by something unlawful, and the difference lives
   entirely in Tier 3.
 
@@ -237,24 +237,12 @@ C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\missio
 ```
 
 `<mission-id>` is the id given to this run at intake. This is the only plan and the only checkpoint for
-the task; there is never a second file. Write it in this shape:
+the task; there is never a second file.
 
-```markdown
-workflow: <the workflow id you chose>
-
-## Plan
-outcome: <one sentence: what the user gets>
-deliverables: <each file, with its form>
-
-## Criteria
-- id: <slug> | tier: 1
-  statement: <one outcome>
-  observable: <where and how pass/fail is decided>
-  relation_and_falsifier: <required relation; what wrong result disproves it>
-  evidence: <what a second party can inspect>
-- id: <slug> | tier: 2
-  ...
-```
+**This section does not restate the shape — the shape is at the top of this guide, and there is exactly
+one of it.** You have already written `## Criteria` by now if you followed that section. If you have not,
+go back up and write it there; a second template here would drift from the first, and the two would
+disagree inside the same file about whether a criterion carries `from:`.
 
 Then read it back and confirm before going on. Each line here is a check you run on your own text, and
 a criterion that fails one is rewritten, not kept:
@@ -277,12 +265,29 @@ a criterion that fails one is rewritten, not kept:
 - **No id appears twice**, and both tiers are present.
 - **No criterion is two outcomes joined by "and".** Split it.
 
-Every mandatory request in the brief maps to a criterion. If a clause of the brief has no criterion,
+Every mandatory statement in the request maps to a criterion. If a clause of the request has no criterion,
 the plan is incomplete regardless of how good the criteria are.
 
 Repair the file if any of those fail. `write_file` refuses to overwrite a file it has not just read, so
 when repairing, read it first and write the corrected whole; do not append a correction below a wrong
 criterion and leave both standing.
+
+## Checkpoint before you leave this node
+
+Append one ticked line to the mission file — the same file every node writes to, never a second one:
+
+```markdown
+- [x] <this node's number in the workflow table> <this node's name>
+did: wrote <n> Tier 1 and <n> Tier 2 criteria from the request, before any artifact existed
+saw: every criterion has an observable and a falsifier naming a concrete failing case
+gap: unsourced until research-calibration runs
+```
+
+Take the number and name from the workflow's node table; the same node sits at a different number in
+different workflows. Append with `patch`, anchoring on the **previous record's ticked line** — never the
+file's last line.
+
+Do not edit the unticked ladder at the top of the file. That ladder is the plan; progress lives in the body.
 
 ## After this node
 

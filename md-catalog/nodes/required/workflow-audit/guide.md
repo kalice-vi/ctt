@@ -63,6 +63,34 @@ This is the last page. When the audit is written, the run is finished: deliver t
 which criteria were met and which were not, and name the audit so the user can read it. Do not
 advance past this page, and do not reopen earlier pages to tidy the record after the fact.
 
+## Count the records before you count the result
+
+The mission file is the only evidence of what happened. Count the ticked lines in it and compare that count
+to the number of rows in the workflow. **A run that produced a good artifact with three records out of ten
+did not follow the workflow; it followed part of it and reached a result anyway.**
+
+Measured across runs of the same task, the count tracked the quality more closely than anything else did:
+
+| records written | elapsed | criteria | what the run produced |
+|---|---|---|---|
+| 6 of 10 | 836 s | 8, each resting on a named source | contacts corrected after review, not before |
+| 1 of 10 | 140 s | 5, `from:` restating a definition | artifact drawn in one pass, no research record |
+
+Both wrote a plausible artifact. Only one of them can say why it is the way it is, and only that one can be
+corrected later — because the records name what was tried and what it changed.
+
+So record the count in `## Workflow audit`:
+
+```markdown
+## Workflow audit
+records: <n> of <rows in the workflow table>
+skipped: <rows with no record, and why - "condition false" is a reason, silence is not>
+friction: <what the guide made harder than it needed to be>
+```
+
+**A row with no record is a step that did not happen**, whatever the artifact looks like. Name it rather
+than leaving it out; the next run reads this file.
+
 ## Checkpoint before you leave this node
 
 Append one block to the mission file — the same file every node writes to, never a second one:
@@ -75,7 +103,6 @@ gap: <what is still open, or "none">
 ```
 
 Take the number and name from the workflow's node table, since the same node sits at a different
-number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
-that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
-file it has not just read, and an overwrite is how a run loses every record above it.
+number in different workflows. Append with `patch`, anchoring on the **previous ticked line** — never the
+file's last line, since several records can end in `gap: none.` so the last line is not unique.
 See `nodes/required/checkpoint/guide.md` for the full rule.

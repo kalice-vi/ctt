@@ -29,7 +29,7 @@ references:
   - <title, source, what you took from it>
 facts:
   - <part, count, value, behaviour - specifics, not impression>
-  - <what finished work of this kind contains that the brief never mentions>
+  - <what finished work of this kind contains that the request never mentions>
 ```
 
 **Why the plan stays closed:** if you read the criteria first, you search for confirmation of what is
@@ -88,10 +88,32 @@ It is not a second plan. You correct the criteria that exist, you do not rewrite
 It is not a blocker. If the research is thin, say so in `unknowns` and continue with what you have. A run
 that admits thin research and still delivers beats one that invents authority it does not have.
 
+## A `from:` with no source name is not a source
+
+`from:` says which fact the criterion rests on. It does not say *"there is a fact about this"* — it says
+*where the fact came from*, specifically enough that a second party could open it and check.
+
+Measured, this is the difference between a run that researched and a run that imitated research. Two runs,
+same task:
+
+| run that researched | run that imitated it |
+|---|---|
+| `from: <Named source> describes <the specific property, with its number or part>.` | `from: <the property> characterizes <the class of thing>` |
+| `from: <Two named sources> describe <the mechanism, and where in it the force is applied>.` | `from: <The object> is conveyed by <its parts, listed>.` |
+
+The right column is a definition restated in the passive voice. Nobody said it; it would be true with no
+research at all. The run took 140 seconds, wrote five criteria and one record, and delivered — where the run
+that actually opened sources took 836 seconds, wrote eight criteria and six records.
+
+**So: every `from:` names a source in the `references:` list, or names the user's own words as the source
+of the requirement.** If a fact came from nowhere you can point at, the criterion is resting on your
+recollection, and that goes in `gap:` rather than being dressed as a citation.
+
 ## What counts as enough
 
-- At least two references actually opened, not just searched for.
-- Every criterion carries a `from:`, and the `changed:` / `added:` / `confirmed:` lists exist.
+- At least two references actually opened, not just searched for, each named in `references:`.
+- Every criterion carries a `from:` that names one of those references or quotes the request.
+- The `changed:` / `added:` / `confirmed:` lists exist.
 - A `## Research` section that sits above a completely unchanged `## Criteria` is the failure mode: the
   report is there, the plan it was supposed to correct is not.
 
