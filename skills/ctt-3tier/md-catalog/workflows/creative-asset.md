@@ -161,9 +161,13 @@ line naming the force-transmitting member the plan had missed — then reached `
 criteria still `pending`. The criterion the research asked for was never in the set, so it was never built
 and never graded.
 
-**If either is missing at row 4, the run is out of order.** Go back, do the missing row, and record in
-row 4's block what was missing and what it changed. Do not build and fix the plan afterwards: a plan
-corrected after the artifact exists cannot correct the artifact, only describe it.
+**If either is missing at row 4, the run is out of order and you are already past the point of repair.**
+Do the missing row's work now — not a record of it — then redo row 4 from the start, discarding whatever you
+built before. A plan corrected after the artifact exists cannot correct the artifact, only describe it.
+
+Measured: a run ticked `1, 2, 5, 6, 7, 3, 4, 5, 7, 8` — building, verifying and reviewing twice before it
+reviewed the criteria. Writing the two missing records at the end would have made the ladder read 1–10 while
+the work inside it was still done in the wrong order.
 
 ## Also covers
 

@@ -72,9 +72,15 @@ somewhere else. One edit cannot be half-done.
 Because the file is append-only, the ticked lines appear in the order the nodes ran. Read them:
 
 - **Increasing `[x]` numbers** — the workflow was followed.
-- **A lower number after a higher one** — the order broke. You are doing row 5 after row 13, or row 6 after
-  row 10. Do the skipped row's work before anything else, and say so in `gap:` of the line you write.
-  Deleting the out-of-order line hides the break and is worse than the break.
+- **A lower number after a higher one** — the order broke, and the run you are in has already spent work in
+  the wrong place. You are in row 5 with row 3 unfinished. **Do not write the missing row's record now and
+  carry on.** Stop the later row, do the earlier row's actual work — not its paperwork — then do the later
+  row again from where it stopped. Record both attempts. Deleting the out-of-order line hides the break and
+  is worse than the break.
+
+  Measured: a run ticked `1, 2, 5, 6, 7, 3, 4, 5, 7, 8`. It built, verified and reviewed the artifact twice
+  before it ran the review of the criteria that were supposed to govern it, then ran that review and resumed
+  where it had been. The numbers are the only record that the plan was graded after the artifact existed.
 - **The same number twice** — one row was entered twice, or two rows were confused. Keep both, and say in
   `gap:` why there are two.
 - **A row missing from the middle** — that step did not happen. Nothing downstream can claim it did.

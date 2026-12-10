@@ -137,6 +137,17 @@ Rules that decide whether this is a review or a waste of ten minutes:
 Copy the returned `criteria` array into the plan, replacing what you wrote. The dropped ones go, the
 added ones arrive with their six fields, the rewritten ones replace their originals.
 
+**Keep `from:` when you copy, and keep the six-field layout — one field per line, in the plan's own
+format.** A reviewer returns criteria to you in whatever shape its reply used, and a run that pastes that
+shape straight into the plan loses `from:` without noticing: measured, a plan came back with all nine
+criteria on one line each carrying `| statement:`, `| observable:`, `| relation_and_falsifier:` and
+`| evidence:` inline, and no `from:` field anywhere. The criteria were correct, the sources were named in
+`## Research` two hundred lines above, and nothing connected them — so `review-output` graded nine
+criteria that no longer said what they rested on.
+
+So after pasting: count `from:` in the plan. The count must equal the number of criteria. If it is lower,
+the paste dropped them, and you repair before recording this row.
+
 **The plan must not carry a criterion this review did not accept.** Two things read that set and
 neither reads your intent:
 
