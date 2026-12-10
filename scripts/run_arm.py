@@ -40,6 +40,8 @@ PROFILES = {
     # the profile whose runs finish: measured, the skill arm ended in 152.77 s where the plugin arm
     # spent its whole budget and left no record.
     'cttskill': 'bmskillsol',
+    # Same profile: this arm carries text and nothing else, so the profile must carry no plugin.
+    'three-tier': 'bmskillsol',
 }
 PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
@@ -321,7 +323,7 @@ def main():
     # The `skill` comparator carries `task-pipeline`, not `ctt-pipeline`, and nothing synced or
     # hashed it: its skill_sha256 stayed empty, the manifest skips comparison on an empty digest, and
     # two runs of the same arm could silently use different skill text. An auditor called this high.
-    skill_sha = sync_skill(profile_dir) if treatment in ('cttskill', 'skill') else ''
+    skill_sha = sync_skill(profile_dir, treatment) if treatment in ('cttskill', 'skill', 'three-tier') else ''
     version = plugin_version(profile_dir)
     # The repository state as it was when the code was copied, not after the run. Freezing the
     # manifest before this existed is why every manifest arm entry recorded `repo_commit: null` while
@@ -446,6 +448,10 @@ def main():
         prompt += ("\n\nUse the `ctt-pipeline` skill: call skill_view(name='ctt-pipeline') before "
                    "you start, and follow its eleven nodes in order. It tells you which two files to "
                    "write beside the artifact, and the completion gate reads them.")
+    if treatment == 'three-tier':
+        prompt += ("\n\nUse the `ctt-3tier` skill: call skill_view(name='ctt-3tier') before you "
+                   "start. It tells you which branch file to open, which workflow inside it, and then "
+                   "to walk that workflow's nodes one at a time, checkpointing into a mission file.")
     if treatment == 'skill':
         # The arm carries the nine stages as a skill and nothing else - no plugin, no runtime.
         # The prompt has to name it, because a skill is offered by name and description and the
@@ -808,16 +814,34 @@ def skill_digest(root: Path) -> str:
     return h.hexdigest()
 
 
-def sync_skill(profile_dir: Path) -> str:
+SKILL_SOURCES = {
+    # treatment -> (skill directory in the repo, skill name in the profile)
+    'cttskill': ('skill-pipeline/ctt-pipeline', 'ctt-pipeline'),
+    'skill': ('skill-pipeline/ctt-pipeline', 'task-pipeline'),
+    # The text-only arm: three tiers of markdown and not one line of code. It carries the node
+    # catalogue with it, because the skill's only job is to point at files that exist.
+    'three-tier': ('skill-3tier/ctt-3tier', 'ctt-3tier'),
+}
+
+
+def sync_skill(profile_dir: Path, treatment: str = 'cttskill') -> str:
     """Copy the skill from the repository into the profile, and return what was copied."""
-    src = Path(__file__).resolve().parents[1] / 'skill-pipeline' / 'ctt-pipeline'
+    rel, name = SKILL_SOURCES.get(treatment, SKILL_SOURCES['cttskill'])
+    root = Path(__file__).resolve().parents[1]
+    src = root / rel
     if not src.is_dir():
-        sys.exit('the skill treatment was asked for but %s does not exist' % src)
-    dst = profile_dir / 'skills' / 'ctt-pipeline'
+        sys.exit('the %s treatment was asked for but %s does not exist' % (treatment, src))
+    dst = profile_dir / 'skills' / name
     if dst.exists():
         shutil.rmtree(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, dst)
+    # The 3-tier skill points at `md-catalog/` beside its own directory, so the catalogue travels
+    # with it - a skill whose only content is a pointer is only useful if what it points at is there.
+    if treatment == 'three-tier':
+        catalog = root / 'md-catalog'
+        if catalog.is_dir():
+            shutil.copytree(catalog, dst / 'md-catalog', dirs_exist_ok=True)
     return skill_digest(dst)
 
 
