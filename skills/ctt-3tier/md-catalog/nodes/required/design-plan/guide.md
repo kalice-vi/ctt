@@ -34,6 +34,10 @@ Minimum: **3 Tier 1 and 2 Tier 2**, each id used once. A plan that reads well bu
 `id: ... | tier: N` entries is a plan this run will not be graded against — the reviewer grades entries,
 not paragraphs.
 
+**Write the criteria under the `## Criteria` heading, and leave nothing between them.** The heading is
+not a title for a section you will fill later; `## Criteria` followed directly by `## Research` is an
+empty section, and the next node will append a second heading rather than fill the first.
+
 **At this node `from:` is a placeholder and it is allowed to be empty.** Filling it here would mean claiming
 research you have not done: the next node is what opens sources. What matters now is that each criterion is
 *governed by something other than the request's own vocabulary* — that the thing has the property the

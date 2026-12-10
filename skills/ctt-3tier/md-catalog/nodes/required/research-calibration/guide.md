@@ -111,6 +111,11 @@ So `patch` `## Criteria` before you append the record:
   `observable`, `relation_and_falsifier` and `evidence`
 - every criterion listed under `confirmed:` still exists and still says what was confirmed
 
+**A `## Criteria` with no criteria under it is a heading with a hole in it, and it is not where the
+criteria live.** Measured: a plan was written with `## Criteria` followed immediately by `## Research`, so
+the criteria never had a home; the run then appended a second `## Criteria` at the end of the file, which
+is where they ended up. The first heading stayed empty and the ladder read two sets.
+
 **Edit the section that is there; do not add a second one.** `patch` replaces text inside the existing
 `## Criteria`. Appending a fresh `## Criteria` below the old one leaves two sets in the file, the grader
 cannot tell which governs, and the plan's ids appear twice with different text. Measured, a run did exactly

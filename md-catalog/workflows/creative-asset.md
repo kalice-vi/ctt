@@ -177,8 +177,15 @@ These entries had this exact plan. Use this file for them; do not create a secon
 
 ## Stop conditions
 
-Work is finished when the deliverable answers the request and the review has been read against the result.
-Item count is not the finish line.
+Work is finished when the last row is recorded **and** the artifact carries the verdict that row produced.
+"Item count is not the finish line" means do not pad rows to look thorough; it does not mean you may stop
+early because the artifact already exists.
+
+Measured: a run wrote the artifact, rendered it, said honestly *"I can't claim the illustration fully meets
+the riding-action criterion"* — and stopped at row 3 of 10. It was right about the artifact and wrong about
+being finished. **A run that knows the artifact is not good enough has the most left to do, not the least.**
+Rows 5 to 8 exist to turn that knowledge into a repair; skipping them delivers a known defect with a note
+attached.
 
 ## If nothing here fits
 
