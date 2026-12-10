@@ -84,6 +84,12 @@ def catalog_mode(profile_dir):
     CTT_CATALOG wins, then a `catalog` marker file under the profile's plugin-data, then the
     plugin's own default. Round 10 pinned CTT_CATALOG=markdown in its launcher and never recorded
     it in the receipts, so its numbers cannot be reproduced from the JSON alone.
+
+    The default is `markdown`, because that is what the plugin is. It was `json` while a
+    generated catalogue existed beside the markdown one; that builder is gone, so a run
+    resolving to `json` reads a catalogue nobody ships, and `sync_catalog` skips its copy in
+    that mode - which is how every round from 470 to 511 ran with `catalog_sha256: None` and a
+    catalogue it never refreshed. Asking for `json` explicitly still works and the receipt says so.
     """
     env = (os.environ.get('CTT_CATALOG') or '').strip().lower()
     if env in ('json', 'markdown'):
@@ -96,7 +102,7 @@ def catalog_mode(profile_dir):
                 return value, 'marker'
     except OSError:
         pass
-    return 'json', 'default'
+    return 'markdown', 'default'
 
 
 def sync_catalog(profile_dir, mode):
@@ -139,88 +145,50 @@ def sync_catalog(profile_dir, mode):
 
 
 def sync_plugin_code(profile_dir):
-    """Make the profile load the plugin code this repo has, and record which bytes those are.
+    """Make the profile load the plugin declaration this repo has, and record which bytes those are.
 
-    `sync_catalog` fixed the guides but not the behaviour modules, so an arm could run
-    <profile>/plugins/ctt/.hermes-plugin/ctt_*.py while the receipt named a repository commit -
-    two different programs under one version string. An independent process review found exactly
-    that: the bmcttsol copy and the repository both say 3.4.10, while their ctt_host.py,
-    ctt_runtime.py and ctt_workflow_service.py differ. A commit sha alone therefore does not say
-    what the arm ran; this digest does.
+    The plugin is guidance: `register()` is a no-op and `provides_tools` is empty, so the only
+    file that can differ between the repository and a profile copy is the declaration itself.
+    This used to sync `ctt_*.py` and `catalog_contract.py` as well - the runtime - and it kept
+    doing so for a while after those files were deleted, which is how a dry run found it copying
+    nothing but `plugin.yaml` and still calling itself a code sync.
 
-    Returns a digest over (relative path, sha256) of every synced module, or None when this repo
-    is not the source the profile should be reading.
+    Returns a digest over the synced files, or None when there is nothing to sync.
     """
     if not PLUGIN.is_dir():
         return None
     dst = profile_dir / 'plugins/ctt/.hermes-plugin'
     if not dst.is_dir():
         return None
-    # Source from the repository, not from the shared install. Round 64 produced two arms in one
-    # round that recorded the same repo_commit (6b3e108) while running different code: village-ctt
-    # started before that revision was synced, and its digest 6399c172... matches neither tree
-    # afterwards, while city-ctt's 54be1baf... matches both. `git rev-parse HEAD` answers "what is
-    # HEAD now", which is not the question a receipt has to answer. Copying from the repo makes
-    # the code and the named revision agree by construction.
     repo = Path(__file__).resolve().parents[1]
-    source = repo if list(repo.glob('ctt_*.py')) else PLUGIN
-    # The shared install is a second place Hermes may load the plugin from, and it was stale by
-    # two hours of edits: the profile copy held the arming code and the arms still produced zero
-    # `goal_armed` rows, because the code that ran came from here. Sync it too, drop its bytecode
-    # cache, and then verify all three trees agree - a copy nobody checks is how an arm records a
-    # commit it never ran.
+    source = repo if (repo / 'plugin.yaml').is_file() else PLUGIN
     global_dst = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
     targets = [dst] + ([global_dst] if global_dst.is_dir() else [])
     synced = []
-    for src in sorted(source.glob('ctt_*.py')) + [source / 'catalog_contract.py',
-                                                  source / 'plugin.yaml',
-                                                  # The goal reads its gates from this declaration. It was not
-                                                  # copied, so `arm()` raised inside every arm while the receipt
-                                                  # still named the repository commit -- the goal module was
-                                                  # shipped and its input was not.
-                                                  source / 'ctt-goal.md']:
-        if not src.is_file():
-            continue
-        for target_dir in targets:
-            target = target_dir / src.name
-            shutil.copy2(src, target)
-            # The receipt digest covers the profile copy only, so it stays comparable with the
-            # digests earlier rounds recorded.
-            if target_dir == dst:
-                synced.append(target)
+    src = source / 'plugin.yaml'
+    if not src.is_file():
+        return None
+    for target_dir in targets:
+        target = target_dir / src.name
+        # Windows holds a file for a moment after the writer closes it, and a dry run died here
+        # on `WinError 32` with no other process in the process list to blame. Retrying is the
+        # honest handling of a lock that expires; failing a round because an indexer was reading
+        # a markdown file is not.
+        for attempt in range(6):
+            try:
+                shutil.copy2(src, target)
+                break
+            except OSError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.5)
+        if target_dir == dst:
+            synced.append(target)
     for target_dir in targets:
         shutil.rmtree(target_dir / '__pycache__', ignore_errors=True)
-    # The gate scripts are `{repo}`-relative: the declaration says
-    # `python {repo}/scripts/goal_gates.py ...`, {repo} is the plugin root, and only three of the
-    # repo's scripts were ever installed. So every goal gate answered "does not name an existing
-    # script file" and the goal could not judge anything - it armed, it ticked, and its verdict was
-    # permanently `continue` with a configuration error nobody read.
-    gate_script = source / 'scripts' / 'goal_gates.py'
-    if gate_script.is_file():
-        for target_dir in targets:
-            local = target_dir / 'scripts'
-            local.mkdir(parents=True, exist_ok=True)
-            # The gate declares its own runner, so shipping the gate alone is not enough: the
-            # first run then failed with "can't open file .../scripts/sandboxed_gate.py". Every
-            # script the declaration can name is copied, not just the one that appeared first.
-            for name in ('goal_gates.py', 'sandboxed_gate.py', 'appcontainer_gate.py'):
-                if (source / 'scripts' / name).is_file():
-                    shutil.copy2(source / 'scripts' / name, local / name)
-    # Fail loudly rather than run a different program: every copy must carry the same bytes as
-    # the repository, normalised for line endings.
-    def _norm(p):
-        return hashlib.sha256(p.read_text(encoding='utf-8', errors='replace')
-                              .replace(chr(13) + chr(10), chr(10)).encode('utf-8')).hexdigest()
-    for src in sorted(source.glob('ctt_*.py')):
-        want = _norm(src)
-        for target_dir in targets:
-            got = _norm(target_dir / src.name)
-            if got != want:
-                raise RuntimeError('%s differs between the repository and %s (%s != %s)'
-                                   % (src.name, target_dir, got[:12], want[:12]))
     # Digest with line endings normalised: the repository holds CRLF where the synced copies hold
-    # LF, so raw bytes differ between two copies of the same program and the field would fail at
-    # the one comparison it exists for - which copy is running.
+    # LF, so raw bytes differ between two copies of the same file and the field would fail at the
+    # one comparison it exists for - which copy is running.
     h = hashlib.sha256()
     for p in sorted(synced, key=lambda q: q.name):
         h.update(p.name.encode())
