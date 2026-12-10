@@ -39,6 +39,7 @@ finding:
 | **falsifier is a failing instance** | its falsifier is "fails if not met" rather than a described failure — a rendering, an exit status, a non-balancing group, a passage, an out-of-range step |
 | **minimum size** | fewer than 3 Tier 1 criteria, or fewer than 2 Tier 2 |
 | **distinctness** | two criteria that one observation would settle together |
+| **`from:` filled** | any criterion still says `from: pending`, or its `from:` quotes only the request for a criterion about the subject's form. Those two failures mean `research-calibration` did not run against this criterion |
 
 "The <subject> is <judgement word>" fails several of those lines at once: no observable, an unbacked
 judgement, components uncounted where they exist, and a falsifier that is not an instance. It cannot be
@@ -61,9 +62,15 @@ tier 1, likewise `notes`. Reject any plan where an id repeats; each id appears e
 **3. A missing tier.** Both Tier 1 and Tier 2 must be present and non-empty. Tier 1 without Tier 2 is
 a plan that cannot express quality; Tier 2 without Tier 1 cannot express the outcome.
 
-**4. A requirement in the brief with no criterion.** Walk the brief clause by clause. Every mandatory
+**4. A requirement in the request with no criterion.** Walk the request clause by clause. Every mandatory
 thing the user asked for maps to a criterion, including **relations** — contact, containment, sequence,
 alignment, dependency. "<A> on <B>" is a relation and fails to be captured by listing "<A>" and "<B>" separately.
+
+**5. A `pending` that survived research.** Send the plan back to `research-calibration` before reviewing it.
+A criterion saying `from: pending` at this point means the node that fills it did not write to `## Criteria`
+— it wrote a ledger entry instead. Reviewing it would grade a plan whose sources were never applied, and
+every downstream step inherits that: measured, a run reached `build-write` with five of seven criteria still
+`pending`, and the criterion its own research had asked for was never added to the set.
 
 ## The prompt
 

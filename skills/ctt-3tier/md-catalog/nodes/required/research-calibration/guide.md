@@ -95,13 +95,29 @@ confirmed:
 unknowns: <what you could not establish, and what you will do about it>
 ```
 
-Every criterion ends up carrying the fact it rests on:
+**Then go back and edit `## Criteria` itself.** This is the step that gets skipped, and writing `changed:` is
+not it. The lists above are the ledger; `## Criteria` is the record. A run that writes `changed:` and leaves
+the criteria untouched has produced a note saying what it meant to do.
+
+Measured, a run researched the subject properly — two named sources, a full parts list, `added:` naming a part the plan had
+missed, with the reasoning — then left five of seven criteria saying `from: pending` and shipped. The research was
+correct and had no effect on what got built or graded.
+
+So `patch` `## Criteria` before you append the record:
+
+- every `from: pending` is replaced by the fact, and the fact names its source
+- every criterion listed under `changed:` shows its **new** text in `## Criteria`, not only in the ledger
+- every criterion listed under `added:` **exists in `## Criteria`**, with its own `id`, `statement`,
+  `observable`, `relation_and_falsifier` and `evidence`
+- every criterion listed under `confirmed:` still exists and still says what was confirmed
+
+After the edit, no criterion may say `pending`. If one does, the research did not land on it.
 
 ```markdown
-- id: <slug> | tier: <1|2> | from: "<the sourced fact>"
+- id: <slug> | tier: <1|2> | from: <the sourced fact, naming its source>
 ```
 
-A criterion with no `from:` was never checked against anything.
+A criterion with no `from:`, or with `pending` in it, was never checked against anything.
 
 ## What this looks like when it works, and when it does not
 

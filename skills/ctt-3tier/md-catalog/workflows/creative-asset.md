@@ -154,6 +154,13 @@ section sitting above criteria that did not change is the failure mode — the r
 correction is not. A criterion still saying `<subject> is recognizable` after research found the counts and
 values is the same failure wearing a citation.
 
+**Grep for `pending` before row 4. One hit is a stop.** `from: pending` is what `design-plan` leaves; only
+`research-calibration` clears it, and it clears it by editing `## Criteria`, not by writing a ledger of what
+it intended to change. Measured, a run researched properly — two named sources, a full parts list, an `added:`
+line naming the force-transmitting member the plan had missed — then reached `build-write` with five of seven
+criteria still `pending`. The criterion the research asked for was never in the set, so it was never built
+and never graded.
+
 **If either is missing at row 4, the run is out of order.** Go back, do the missing row, and record in
 row 4's block what was missing and what it changed. Do not build and fix the plan afterwards: a plan
 corrected after the artifact exists cannot correct the artifact, only describe it.
