@@ -1,7 +1,7 @@
 # Review: reading a rendered artifact
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -15,7 +15,7 @@ Read this when the deliverable is meant to be seen, and review it at its real di
 - dead zones the brief expected to be used
 - paths or routes that stop short, or cut through structures
 - inconsistent depth or lighting
-- parts that must meet but do not: a rider that never touches the vehicle, a limb with no
+- parts that must meet but do not: a figure that never touches what it is meant to hold, a limb with no
   body, a connector that does not reach its surface, an arrow that stops beside its target, a
   label sitting off the thing it names, a joint drawn open where the drawing implies contact
 
@@ -60,10 +60,6 @@ Report it as: which two elements disagree, and what the chosen projection actual
 
 A visual claim made without looking at the rendering is a guess. Record what you actually saw:
 
-             payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1, "size": "<w>x<h>",
-                 "verdict": "PASS|FAIL",
-                 "findings": [{"id": "<criterion id>", "saw": "<what is in the rendering>",
-                               "expected": "<what the criterion asks>"}]}}}})
 
 Open the artifact at the size the user will see it, not at the size that makes it look right. Copy the
 findings in as `saw` and `expected` side by side: a finding with no `saw` is an opinion about a file you
@@ -76,7 +72,6 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-             payload={"plan": {"review_loops": ...}})
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
@@ -115,10 +110,6 @@ necessary and it is not the work.
 
 - Then **write the loop**, and put the render path in `artifact` so the loop is checkable:
 
-                payload={"plan": {"review_loops": {"output": {"planned": 1, "ran": 1,
-                           "loops": [{"n": 1, "reviewer": "<sub-agent>", "verdict": "PASS|FAIL|UNVERIFIED",
-                                      "artifact": "<path opened> via <tool call id>",
-                                      "findings": [...], "repaired": [...]}]}}}})
 
 - Fix what the review finds before you deliver; an unaddressed finding is scored as a failed task.
 

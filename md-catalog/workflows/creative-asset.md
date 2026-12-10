@@ -20,10 +20,14 @@ never missing anything.
 part of the request and it is never replaced. **No brief is owed and none is requested:** if there is no
 such file, the request is the message itself and nothing is missing.
 
-**Open the mission file, and start it with this workflow, copied.** The plan is the one document read at
-every step of the run, so it carries the workflow inside it: the rules, the order, and the table. Copy them
-in verbatim — not a summary, not a link. A run that has to re-open the workflow file to remember step 7
-will, sooner or later, not re-open it.
+**Open the mission file where the work is, and start it with this workflow, copied.** The mission file
+lives in the **same directory as the artifact you are about to build** — a `mission/` folder beside it,
+never a path inside the plugin's own install tree and never a path the brief forbids writing to. One
+mission file per run, opened once, written by every node.
+
+The plan is the one document read at every step of the run, so it carries the workflow inside it: the
+rules, the order, and the table. Copy them in verbatim — not a summary, not a link. A run that has to
+re-open the workflow file to remember step 7 will, sooner or later, not re-open it.
 
 ```markdown
 # Mission: <the task, in six words>

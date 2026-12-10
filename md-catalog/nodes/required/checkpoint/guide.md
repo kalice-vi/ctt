@@ -1,7 +1,7 @@
 # How a node is checkpointed
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -22,7 +22,7 @@ run, every step the run will take, what was asked, what was planned, then what w
 The mission file lives at an absolute path, never a relative one:
 
 ```
-C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md
+<the mission file you opened in row 1, beside the artifact>
 ```
 
 `<mission-id>` is the id the run was given at intake. Never write to `mission/` relative to the current

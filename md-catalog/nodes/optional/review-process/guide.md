@@ -1,7 +1,7 @@
 # Review: how to run an objective review
 
 > **Before you leave this node, append one block to the mission file at**
-> `C:\Users\Admin\AppData\Local\hermes\plugin-data\ctt\missions\<mission-id>\mission.md` — **the same file every node writes to, never a second one, and never
+> `<the mission file you opened in row 1, beside the artifact>` — **the same file every node writes to, never a second one, and never
 > a relative `mission/` path.** Anchor the `patch` on the previous record's ticked line — `- [x] <n> <name>`, which
 > appears once — never the file's last line. Full rule: `nodes/required/checkpoint/guide.md`.
 
@@ -104,7 +104,6 @@ step, and the work of this step is what the text above asks for — nothing more
 
 When you have done what this page asks, advance - and record it in the same mission:
 
-             payload={"plan": {"review_process": ...}})
 
 An advance with an empty `source_tool_call_ids` is a page you read and did not act on. Reading is
 necessary and it is not the work.
@@ -116,11 +115,6 @@ necessary and it is not the work.
   errors, find the cause, fix it, and report what happened.
 - Then **write the loop** — a review that is not in the plan did not happen:
 
-                payload={"plan": {"review_loops": {"input": {"planned": 1, "ran": 1,
-                           "loops": [{"n": 1, "reviewer": "<delegated sub-agent>",
-                                      "verdict": "PASS|FAIL",
-                                      "findings": ["<criterion id>: <what it found>"],
-                                      "disposition": "<what you changed, or why you rebutted it>"}]}}}})
 
 - A verdict of FAIL means fix what it named and run another pass. Ending with an unaddressed FAIL,
   or with no recorded loop, is scored as a failed task — not as a blocked one.
