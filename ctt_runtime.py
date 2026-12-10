@@ -1169,7 +1169,16 @@ class Registry:
         lifecycle = dict(current) if isinstance(current, dict) else {}
         lifecycle['turns_used'] = int(lifecycle.get('turns_used') or 0) + 1
         if not lifecycle.get('max_turns'):
-            lifecycle['max_turns'] = 20  # ctt_goal.DEFAULT_MAX_TURNS, restated where the tick runs
+            # Imported, not restated. This line held a literal 20 next to the comment
+            # "ctt_goal.DEFAULT_MAX_TURNS, restated where the tick runs", and when the goal's own
+            # ceiling was raised to 40 the tick kept handing out 20: a duplicated constant that
+            # diverges the moment one copy moves is worse than a missing one, because the code reads
+            # as if it agrees.
+            try:
+                from ctt_goal import DEFAULT_MAX_TURNS as _default_turns
+            except Exception:
+                _default_turns = 20
+            lifecycle['max_turns'] = _default_turns
         try:
             progress = goal_progress(state, (state.get('pyramid') or {}).get('current_page'))
         except Exception:
