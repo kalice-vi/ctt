@@ -407,12 +407,18 @@ def main():
         # This states the same condition the gates check, so "done" means the same thing inside the
         # run as it does outside it. It is an approximation of an interactive session where the
         # human holds that bar, and is reported as one.
-        prompt += ("\n\nThis run is judged by the CTT walk, not by the artifact alone. It is complete "
-                   "when ctt_workflow reports the goal met: every page of the workflow you chose "
-                   "cleared with the tool call that did the work, every tier-1 criterion graded "
-                   "%s by an independent reviewer's settled set, and the output reviewer's grades "
-                   "recorded. Writing the file is one step; keep walking the pages until that is "
-                   "true, and do not stop at the first artifact." % 'done-review')
+        prompt += ("\n\nThis run is judged by the CTT walk, not by the artifact alone. Three files beside the "
+                   "artifact are the evidence, and the gate reads them:\n"
+                   "  - `PAGES.md`: one block per page of the workflow you chose, opening with the exact "
+                   "page id, holding a verbatim sentence of at least fifteen words from that page, and "
+                   "the tool call that read it;\n"
+                   "  - `reviewers.json`: one entry per independent reviewer - the input reviewer that "
+                   "settles the criteria before the build (its `criteria_review`), and the output "
+                   "reviewer that grades the finished artifact (`grades`);\n"
+                   "  - the criteria tiers themselves: every tier-1 criterion graded `done-review` with "
+                   "an observed tool-call handle, and the tier-2 criteria the walk names.\n"
+                   "Writing the file is one step; keep walking the pages until ctt_workflow reports the "
+                   "goal met, and do not stop at the first artifact.")
     if treatment == 'cttskill':
         prompt += ("\n\nUse the `ctt-pipeline` skill: call skill_view(name='ctt-pipeline') before "
                    "you start, and follow its eleven nodes in order. It tells you which two files to "
