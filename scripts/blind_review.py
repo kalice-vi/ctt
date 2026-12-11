@@ -27,6 +27,7 @@ import os
 import random
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 COHORT = Path(os.environ.get(
@@ -100,6 +101,9 @@ def main(argv=None):
     ap.add_argument('--arms', nargs='+', required=True)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--reviewers', type=int, default=10)
+    ap.add_argument('--allow-missing', action='store_true',
+                    help='review the artifacts that exist and record which arms are absent;'
+                         ' without this a missing arm stops the review')
     ap.add_argument('--per-topic', action='store_true',
                     help='one goal per reviewer per topic, so each sees only that topic')
     args = ap.parse_args(argv)
@@ -113,13 +117,28 @@ def main(argv=None):
     private.mkdir(parents=True, exist_ok=True)
 
     found = []
+    absent = []
     for topic in args.topics:
         for arm in args.arms:
             svg = root / 'runs' / ('%s-%s' % (topic, arm)) / ARTIFACT[topic]
             if svg.is_file() and svg.stat().st_size > 0:
                 found.append((topic, arm, svg))
             else:
+                absent.append('%s-%s' % (topic, arm))
                 print('skip %s-%s: no usable %s' % (topic, arm, ARTIFACT[topic]))
+
+    # A missing arm must stop the review, not quietly shrink it. The claim this script exists to test
+    # is that one arm beat the others; presented with two of three artifacts it can still produce a
+    # ranking, and that ranking is between the two that happened to run. Round 520 lost its
+    # three-tier arm to a dead provider, and the first version of this check rebuilt it as a
+    # two-arm comparison without ever saying so - the mapping simply held two names and every
+    # downstream number looked normal. Silence there is the most expensive kind: the ruler reports a
+    # winner and the arm that failed to produce anything is not in the table to be seen.
+    if absent and not args.allow_missing:
+        sys.exit('refusing to review an incomplete set: %d of %d artifacts missing (%s).\n'
+                 'Fix the run, or pass --allow-missing to review a smaller set on purpose and have '
+                 'the mapping record which arms are absent.'
+                 % (len(absent), len(args.topics) * len(args.arms), ', '.join(absent)))
 
     rng = random.Random(args.seed)
     letters = list(LETTERS[:len(found)])
@@ -164,6 +183,8 @@ def main(argv=None):
 
     (private / 'MAPPING.json').write_text(json.dumps(
         {'round': args.round, 'seed': args.seed, 'arm_to_letter': mapping,
+         'absent_arms': absent,
+         'complete_set': not absent,
          'decision_rule': DECISION_RULE,
          'note': 'private: never readable from the reviewer packages'}, indent=2), encoding='utf-8')
 
