@@ -56,11 +56,10 @@ PROVIDER = 'vilao'
 # finding was deepseek's, and re-measuring it here is a separate probe, not an assumption to carry.
 REASONING = 'ultra'
 
-# The budget is a kill timer on the child process, not a stop instruction to the model: when a round
-# ends early it is because the model decided it was done, and raising this changes nothing about
-# that. Round 522 spent 1,676 s of a 3,600 s budget and stopped at row 5 of 10 by declaring the task
-# complete, so the default is raised for the headroom a longer run could need - not as a fix for a
-# run that stops early, which no number here can fix.
+# Apply this budget explicitly to the agent as well as the outer child-process timer.
+# The agent gives a wrap-up notice at 80%; the subprocess timer is the hard ceiling.
+# Older rounds recorded the outer budget but inherited a separate 1800s profile budget.
+# Their early endings therefore cannot be attributed to workflow guidance alone.
 RUN_BUDGET = 5400
 
 # The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
@@ -441,9 +440,12 @@ def main():
         # agent chooses whether to load it; a test that hopes it gets chosen measures luck.
         prompt += ("\n\nUse the `task-pipeline` skill: call skill_view(name='task-pipeline') "
                    "before you start, and follow its nine stages in order.")
-    cmd = [str(HERMES), '-z', prompt, '--yolo', '--in', str(work),
-           '-m', MODEL, '--provider', PROVIDER,
-           '--reasoning', REASONING]
+    # Both limits must reach the agent, not just its receipt and outer process timer.
+    # A profile-level 1800s run budget otherwise injects an early wrap-up notice even
+    # when this harness promises 5400s. Keep the model's limits explicit per launch.
+    cmd = [str(HERMES), 'chat', '--oneshot', '-q', prompt, '--yolo', '--in', str(work),
+           '-m', MODEL, '--provider', PROVIDER, '--reasoning', REASONING,
+           '--max-turns', str(args.max_turns), '--run-budget', str(args.budget)]
 
     started = time.time()
     timed_out = False

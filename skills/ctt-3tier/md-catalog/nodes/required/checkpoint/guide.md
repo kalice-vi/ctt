@@ -113,15 +113,9 @@ about which node it is in; both are worth seeing in the file.
 
 ## A row is not the end of the run
 
-The block you just wrote is one row of ten, and the node's own page says what comes next: the row
-below this one. Writing a record and then answering the user is the most expensive way to get this
-wrong, because the record is what makes it look finished.
-
-Measured: a run wrote `- [x] 5 build-verify` of a ten-row ladder, recorded
-`verdict: initial-render bicycle-assembly fail (pedals unclear)` and `residual: the revised SVG was
-not re-rendered`, and answered. Rows 6 to 10 — the review of the output, the delivery, the audit —
-never ran, and it had 1,924 s of budget left when it stopped. The `verdict: fail` was in its own
-record while it called the work done.
+The block you just wrote is one row of the selected workflow. Its own table identifies what comes
+next. A completed artifact or one completed row is not the completion of the entire sequence.
+A failed or unverified check remains an open repair or verification task, not a completion claim.
 
 So after every block, two lines, before anything else:
 
@@ -153,7 +147,7 @@ so in `gap:` rather than inventing a `saw:`.
 ## Reading a run afterwards
 
 ```bash
-grep -n '^## ' mission/<task>.md     # which nodes checkpointed, in order
+grep -n '^- \[x\] ' mission/<task>.md     # completed records, in observed order
 ```
 
 Eleven nodes opened with four blocks means the walk read more than it recorded, and the file is how

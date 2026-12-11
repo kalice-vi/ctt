@@ -1,5 +1,11 @@
 # Round 524: full matrix, and no treatment wins every topic
 
+> **Correction: the rankings and repair ratios below are not accepted comparative evidence.**
+> The CTT village screenshot was cropped; a full-viewport 10-reviewer panel is pending.
+> Of its 14 patch calls, 12 affected the mission, one affected the SVG and one affected NOTES.
+> Message-position fractions are not elapsed budget fractions. All profiles had a hidden 1800s
+> internal run budget. See `measurement-corrections.md`. Original text is retained for audit.
+
 Three topics × three treatments, one model (`gpt-6-luna-silicloud`, `vilao`, `ultra`), one brief per
 topic sha-pinned by the harness, 5,400 s budget each, run sequentially so no two arms shared the clock.
 

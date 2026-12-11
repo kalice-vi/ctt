@@ -60,15 +60,13 @@ catch, and it is cheaper to catch here. If something is missing, either produce 
 The run is finished when every row is recorded and the artifact carries the verdict the last row
 produced. Your sense that the artifact is finished is not one of those two conditions.
 
-Measured: a run reached row 5 of 10 with rows 6 to 10 untouched, had a `build-verify` record reading
-`verdict: initial-render bicycle-assembly fail (pedals unclear)` and `residual: ... the revised SVG
-was not re-rendered`, and answered the user anyway. It had budget left — 1,676 s spent of 3,600 s —
-and time on the clock is not permission to stop. The artifact it handed over carried a defect it had
-written down and not repaired, and five rows meant to repair it never ran.
+A check reporting a failed criterion and an unverified repair cannot support completion. Continue
+the repair and independent review when permitted resources remain. If an actual limit prevents
+further work, report partial status and the exact outstanding actions, without false ticks.
 
-So, before any answer: **read the ladder at the top of the mission file and count what is unticked.**
-An unticked row is work you have not done, and the answer is either to do it or to say plainly that
-you are stopping with N rows left and why. What is not available is a delivery that says the task is
+Before a final answer, compare the numbered workflow index with its observed body records. The index
+has no checkboxes: missing, unfinished or repeated record IDs must be checked explicitly. Do remaining
+required work if feasible; otherwise name the exact unfinished rows and the actual blocker. What is not available is a delivery that says the task is
 done while the ladder says it is not. Do not tick rows you did not run to close the gap — that trades
 one false claim for a worse one.
 
@@ -93,8 +91,8 @@ gap: <what is still open, or "none">
 ```
 
 Take the number and name from the workflow's node table, since the same node sits at a different
-number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
-that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+number in different workflows. Append with `patch` using a unique complete previous record, never
+a shared final line, so earlier records are never truncated: `write_file` refuses to overwrite a
 file it has not just read, and an overwrite is how a run loses every record above it.
 See `nodes/required/checkpoint/guide.md` for the full rule.
 

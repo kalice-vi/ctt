@@ -1,5 +1,11 @@
 # Round 525: three changes, three runs, and what they did
 
+> **Correction: the causal conclusions below are withdrawn.** The profiles supplied an
+> internal `agent.run_budget_seconds: 1800` even when the harness receipt said 5400.
+> This produces a wrap-up instruction at 80% and caps implicit provider stale timeouts.
+> `agent.gateway_timeout` is an inactivity watchdog, not the wall-clock ceiling asserted here.
+> See `measurement-corrections.md` for source-backed evidence. Original text is retained for audit.
+
 Changes under test, all committed before the runs (`047ecd8`, `f46e565`, `5806df1`):
 
 1. **Artifact before half the run** — `creative-asset` and `build-write` now require a whole first

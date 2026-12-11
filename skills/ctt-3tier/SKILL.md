@@ -67,15 +67,14 @@ For each numbered row, ascending:
 4. Open only that one node. A node opened early is tokens spent on advice for work not yet done, and it
    crowds out the artifact.
 
-**Two rows are load-bearing and neither can be reached out of turn.** Row 4 (`design-plan`) writes
-`## Criteria`; row 5 (`research-calibration`) corrects it against sources. A later row that produces
-the artifact before these two have run has skipped them, and the artifact has to be deleted and the walk
-restarted from row 4 — measured, rounds that drew first wrote criteria from memory and then delivered
-them.
+**Planning and research are load-bearing prerequisites.** `design-plan` writes `## Criteria`;
+`research-calibration` corrects it against sources. Take their row numbers from the selected workflow,
+not from a fixed number in this skill. If a prerequisite was skipped, do its actual work and recheck
+or rebuild dependent output; record the deviation without inventing approval or deleting evidence.
 
-The `nodes/required/` nodes are the non-negotiable spine: `design-plan`, `research-calibration`,
-`review-input`, `build-write`, `build-verify`, `review-output`, `delivery-emit`, `workflow-audit`. Every
-workflow carries them. If a workflow file you chose does not name one of them, open it anyway at its
+The non-negotiable spine is `design-plan`, `research-calibration`, `review-input`, `build-write`,
+`build-verify`, `review-output`, delivery and `workflow-audit`. Delivery may be named `delivery-emit`
+and live under `nodes/optional/`; use the actual node path in the selected workflow table. If a workflow file you chose does not name one of them, open it anyway at its
 natural place in the sequence and say so in the mission file: that is a defect in the workflow file, and
 your record is how it gets found.
 
@@ -105,13 +104,16 @@ the rules in force and the step ladder before you open any node. The rest of the
 one block to that same file** — never a second file, never a per-node file:
 
 ```markdown
-## <number> <node name>
+- [x] <number from the selected workflow table> <exact step name>
 did: <what you actually did>
 saw: <what you observed, not what you expect>
 gap: <what is still open, or "none">
 ```
 
-Append with `patch`, anchoring on the **previous block's heading**, never the file's last line — several
+Use `- [ ]` for work that remains unfinished. `build-verify` uses its own
+`ran: / output: / verdict: / residual:` fields. The top index is not ticked.
+
+Append with `patch`, anchoring on a unique complete previous record, never a shared final line — several
 blocks can end with `gap: none.` and a last-line anchor matches the wrong place. `write_file` refuses to
 overwrite a file it has not just read, and an overwrite is how a run loses every record above it. Full
 rule: `md-catalog/nodes/required/checkpoint/guide.md`.

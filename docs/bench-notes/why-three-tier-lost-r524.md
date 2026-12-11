@@ -1,5 +1,11 @@
 # Why the three-tier arm loses to no treatment, measured
 
+> **Correction: the rankings and repair ratios below are not accepted comparative evidence.**
+> The CTT village screenshot was cropped; a full-viewport 10-reviewer panel is pending.
+> Of its 14 patch calls, 12 affected the mission, one affected the SVG and one affected NOTES.
+> Message-position fractions are not elapsed budget fractions. All profiles had a hidden 1800s
+> internal run budget. See `measurement-corrections.md`. Original text is retained for audit.
+
 Round 524, topic `village`, three arms, one model (`gpt-6-luna-silicloud`), one brief, 5,400 s each.
 The CTT arm scored 9/7/9 by a blind visual rubric. The `none` arm scored 9/8/9. CTT cost 6.6× the
 messages and lost.

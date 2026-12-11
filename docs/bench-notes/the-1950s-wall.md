@@ -1,5 +1,11 @@
 # The 1,950-second wall
 
+> **Correction: the causal conclusions below are withdrawn.** The profiles supplied an
+> internal `agent.run_budget_seconds: 1800` even when the harness receipt said 5400.
+> This produces a wrap-up instruction at 80% and caps implicit provider stale timeouts.
+> `agent.gateway_timeout` is an inactivity watchdog, not the wall-clock ceiling asserted here.
+> See `measurement-corrections.md` for source-backed evidence. Original text is retained for audit.
+
 Five CTT runs died with `returncode 2` and `no_artifact_written`. Every one reported the same message:
 `Provider has been unresponsive (no response received) for 5 consecutive stale attempts`. Read
 individually that reads as a flaky provider. Read together with the elapsed times it is not.

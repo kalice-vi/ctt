@@ -168,9 +168,10 @@ wrong on screen, and the screen is what was asked for.
    file once.
 
    ```bash
-   "/c/Program Files/Google/Chrome/Application/chrome.exe" \
+   "<verified absolute path to browser executable>" \
      --headless=new --disable-gpu --hide-scrollbars \
-     --window-size=440,440 --screenshot=<out>.png "file:///<absolute path to artifact>"
+     --window-size=<full-artwork-width>,<full-artwork-height> \
+     --screenshot="<absolute native output path>" "file:///<absolute path to artifact>"
    ```
 
    `msedge.exe` under `/c/Program Files (x86)/Microsoft/Edge/Application/` takes the same flags. Check
@@ -192,25 +193,15 @@ is subtly corrupted, which reads fine as a string and wrong as pixels.
 If the deliverable moves — an animation, a transition — capture at least the first, middle and last
 frame. One frame proves a still, not an animation.
 
-### Count your looks against your repairs
+### Verify each artifact-repair batch
 
-Every edit to a drawing needs a render after it, or the edit was text surgery. Measured, same brief,
-same model, two runs: one made **3 looks and 2 repairs** and its artifact was graded higher; the other
-made **1 look and 14 repairs** and handed over the same two defects it started with, because after the
-first look it stopped looking and edited a picture it could no longer see.
+Name the defect, make a coherent batch of changes to the artifact, then render the changed bytes
+and inspect the affected regions. Record the observed before/after result; if the defect persists,
+repair again rather than treating the diff as proof. Mission-file and companion-note edits do not
+count as artifact repairs. One inspection can verify several changes in a batch.
 
-Keep the two numbers yourself as you work:
-
-- **look counter** — how many times you have rendered and inspected the result.
-- **repair counter** — how many times you have edited the artifact's source.
-
-At every point from the second edit onward, `looks >= repairs`. If repairs overtake looks, stop editing
-and render — you have changed bytes without learning anything about the picture, and the next edit will
-be made on a mental model of the artifact rather than on the artifact.
-
-This is not a limit on how many repairs you may make. It is a limit on making them blind: the budget is
-in pairs, one edit followed by one look, and a run that spends its edits without its looks has spent
-them on nothing.
+The requirement is freshness and coverage, not a numerical ratio of tool calls. Do not manufacture
+extra screenshots to balance a counter. A changed artifact with no subsequent look remains unverified.
 
 ### Draw something whole before you draw it well
 
@@ -218,9 +209,9 @@ A first complete pass at any quality beats a perfect fragment, because every lat
 repair, review — needs a whole artifact to operate on. If the drawing is not there, none of the
 downstream rows have anything to grade and the run has to fill the time with more planning.
 
-So: rough composition, all required parts present, on disk, then improve. The measured failure is an
-artifact first written at 83% of the run — leaving 17% for drawing, rendering, looking and repairing,
-which is enough to do each of them once and not enough to do any of them twice.
+So: after the planning prerequisites, put a rough complete composition with all required parts on
+disk, then improve it. Use elapsed time against the actual allowed run time when allocating effort;
+fractions of message count do not measure time remaining.
 
 ### When the artifact has depth, projection is a decision, not an accident
 
@@ -240,16 +231,10 @@ Decide the frame **once, before the first element**, name it in the plan, and ho
 
 ## This is not the end of the task
 
-The page after this one is `review-output`: review what you just produced before you deliver.
-Ending the run here — artifact written, no output review — fails this task, and in a measured
-round it was the difference between a 6.5 and a 3 out of 10. After the artifact exists:
-
-1. read `review-output` and do what it says, with an independent sub-agent (`delegate_task`) handed the artifact and criteria as text,
-   and give it the render: capture the artifact with the browser tool and look at the image, because
-   a missing connector is invisible in source and obvious in the picture;
-2. `checkpoint` the loop into `plan.review_loops.output` — a review that is not written is scored
-   as a review that never ran;
-3. fix what the review finds, then deliver.
+After writing, finish this row's real checkpoint and follow the next row in the selected workflow
+table. Do not jump directly to delivery or output review. For a creative workflow, build-verify and
+visual inspection precede independent output review. The reviewer receives the current artifact and
+render; repairs require fresh verification. Record real reviews without inventing missing verdicts.
 
 ## Write the artifact, then say what you wrote
 
@@ -282,7 +267,7 @@ gap: <what is still open, or "none">
 ```
 
 Take the number and name from the workflow's node table, since the same node sits at a different
-number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
-that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+number in different workflows. Append with `patch` using a unique complete previous record, never
+a shared final line, so earlier records are never truncated: `write_file` refuses to overwrite a
 file it has not just read, and an overwrite is how a run loses every record above it.
 See `nodes/required/checkpoint/guide.md` for the full rule.

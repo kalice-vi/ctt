@@ -1,85 +1,60 @@
-# Rendering a vector artifact so you can look at it
+# Render the whole artifact and inspect exact animation times
 
-The rules say the artifact must render offline. They do not say how to produce that render on this
-machine, and the wrong command does not fail loudly — it hangs, exits with no file, and leaves a run
-to conclude that rendering is unavailable. It is available. The command is the problem.
+Use this node when a visual artifact needs an actual rendered check. Source validity and a successful
+screenshot command do not prove readable composition or working motion.
 
-Measured: a run wrote `Chrome headless screenshot attempt with --virtual-time-budget=0/400/800`,
-recorded `Headless command timed out after 90 seconds and emitted no PNG`, and left nine criteria
-`unverified` with `residual: visual review and frame-to-frame animation sampling remain incomplete`.
-The same file, the same machine, the same headless Chrome, renders in 0.83 s with the command below.
+## 1. Frame the whole document
 
-## 1. Render with one fixed command, and copy it exactly
+Read the root dimensions and `viewBox`. Capture the entire artwork at its intended size or scale its
+root explicitly for a smaller comparison. A fixed-width document inside a narrower browser window is
+cropped; enlarging device scale gives sharper pixels, not more visible content.
 
-```bash
-"C:/Program Files/Google/Chrome/Application/chrome.exe" \
-  --headless=new --disable-gpu --hide-scrollbars \
-  --force-device-scale-factor=3 --window-size=400,400 \
-  --screenshot="<absolute path>/f0.png" \
-  "file:///<absolute path>/<file>.svg"
+Use a browser tool or a verified local browser executable. On Windows, give native programs absolute
+`C:/...` paths rather than `/c/...` arguments. Inspect the PNG and confirm all four artwork edges before
+grading. Separate intentional off-map exits from accidental viewport clipping.
+
+## 2. Control motion preference and time
+
+Use the same motion preference for every compared artifact. For ordinary playback emulate
+`prefers-reduced-motion: no-preference`; test `reduce` separately if required. Do not infer the browser's
+preference from its name or headless mode: read `matchMedia` or set it explicitly.
+
+For SVG-native SMIL, evaluate this on the loaded SVG root:
+
+```javascript
+const svg = document.documentElement;
+svg.pauseAnimations();
+svg.setCurrentTime(0.37);
+svg.getCurrentTime();
 ```
 
-Paths are absolute and forward-slash. `--window-size` is the artifact's own display size, not a
-convenience: a 400×400 drawing rendered into a 1200×800 window is mostly empty margin and hides
-overflow at the edge. `--force-device-scale-factor=3` gives 1200×1200 pixels, which is what makes a
-2 px defect visible when you look.
+Capture after the requested time is confirmed. Repeat at non-equivalent phases of the actual period.
+Changing `begin="0.37s"` delays the animation; it does not seek to 0.37 seconds. Do not edit the
+artifact's animation attributes to manufacture a frame.
 
-**Check:** the command returns in under two seconds and prints
-`N bytes written to file <path>`. If it prints nothing and takes longer than a few seconds, it is
-hang-blocked; kill it and read step 2.
+For CSS/Web Animations, pause the relevant `document.getAnimations()` entries and set their
+`currentTime` in milliseconds, or use controlled browser playback. Record which timeline was sampled.
 
-## 2. The flags that hang, and what to use instead
+## 3. Compare pixels, then judge the motion
 
-- `--virtual-time-budget` slows to a stop on files with SMIL or `requestAnimationFrame`. It exists to
-  advance virtual time before capture and it deadlocks on an animation that never becomes idle. Omit
-  it; the default capture already renders the first frame.
-- `--headless` without `=new` is the old headless and drops SVG filters silently.
-- `--no-sandbox`, `--single-process`, `--disable-dev-shm-usage` are Linux-container workarounds. On
-  this machine they cost startup time and change nothing.
-- A `--user-data-dir` pointed at a profile that is already open makes the new process wait on a lock
-  it can never take. Use no `--user-data-dir` at all, or one in a fresh temp directory.
+Keep the original deliverable untouched. Capture initial and at least two other meaningful phases,
+using identical viewport, scale and preference. Compare decoded pixels in the regions that should
+move; also inspect static anchors and attachment points. Distinct hashes establish different frames,
+not correct motion. Identical frames can be equal phases, reduced motion or a rendering error, not
+necessarily a missing animation.
 
-**Check:** if the previous attempt timed out, the new one must differ by removing a flag, not by
-adding a longer timeout. A 90 s timeout on a hang is 90 s spent to learn the same thing.
+Inspect the pictures themselves for clipping, legibility, contact, layering and intended movement.
+A coordinate check settles geometry; an image check settles what the geometry communicates.
 
-## 3. Frames, not one picture, when the deliverable moves
+## 4. Repair and look again
 
-An animation that parses is not an animation that runs. Sample the motion by freezing time in the
-document rather than by waiting:
+After a coherent artifact-repair batch, capture the changed artifact and inspect the affected regions.
+One new capture may cover several changes. Mission and companion-note edits do not count as repairs
+to the artwork. Record the real command or browser action, returned evidence, verdict and residual.
 
-```bash
-# render at t=0, then at a chosen phase, by pinning the document timeline
-"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu \
-  --hide-scrollbars --force-device-scale-factor=3 --window-size=400,400 \
-  --screenshot="<absolute>/f1.png" \
-  "file:///<absolute>/<file>.svg"
-```
+## 5. If capture fails
 
-For SMIL, each `<animate>`'s `begin` offset pins a phase: a second copy of the file with
-`begin="0.4s"` on the elements you are checking renders that instant. Keep the copies under a scratch
-name, never overwrite the deliverable.
-
-**Check:** two frames of a moving part differ in the pixels the motion claims to affect. Compare them
-with an actual pixel diff — count changed pixels in the region the part occupies. Two frames that are
-byte-identical mean the animation never started; two that differ everywhere mean you captured a
-transition rather than a pose.
-
-## 4. What the render is for, and what it cannot tell you
-
-The render answers: does it read as the thing, is anything clipped or off-canvas, do parts that must
-meet actually touch, does the eye follow the intended path. It does not answer whether the geometry is
-correct — coordinates decide that, and source decides coordinates.
-
-**Check:** for every defect you name from the image, say which region you looked at and what you saw
-there. `the legs read as tubes` is an opinion until it is `the leg outline at x 168–207 is a straight
-line from root to tip with no change in width across 46 px`.
-
-## 5. When the render genuinely fails
-
-Then it is a `gap:` with the exact command that failed and its exact output — not a conclusion that
-rendering is unavailable. Try a different renderer before writing that gap: a browser through a
-browser-automation tool, an SVG rasteriser, or opening the file in the desktop browser and capturing
-the window. One command failing is news about the command.
-
-**Check:** a `residual:` saying visual review did not happen is acceptable only if it names two
-renderers that were tried and how each failed.
+Record the exact command and returned error. Try a materially different available path, such as a
+browser automation tool after a CLI screenshot failure. Do not assert one flag causes all timeouts,
+raise timeouts repeatedly without diagnosis, or call rendering unavailable after one failed attempt.
+If no permitted renderer works, report visual checks unverified and keep the task partial.

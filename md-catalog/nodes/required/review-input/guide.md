@@ -184,36 +184,25 @@ saw: PASS on loop 2 - every criterion states an observable failure; ids unique; 
 gap: none
 ```
 
-A `FAIL` requires corrections and a fresh review with a **new** reviewer. Do not begin building while
-known plan defects remain.
+A `FAIL` requires concrete corrections, not another unchanged submission.
+Use at most two independent input reviews: apply supported findings after the first, then obtain
+one fresh review of the revised criteria. After the second, apply supported remaining corrections,
+record unresolved disagreements and the actual verdict, and continue permitted building work.
+There is no third input-review spawn and no automatic conversion of `FAIL` into `PASS`.
 
-**Two loops is the limit, and the third answer is `PASS` or a recorded disagreement.** A reviewer that
-keeps returning `FAIL` is not necessarily right, and a run that keeps asking it is not improving the
-plan — it is consuming the run in the row that comes before the artifact exists.
+A changed finding does not by itself prove the reviewer is moving the target. Compare its evidence
+with the request and sources. Preserve source links and both criterion tiers; do not remove an
+essential requirement merely to obtain approval. Unresolved safety or authorization constraints
+still bound the affected actions, while ordinary review disagreement does not prohibit safe work.
 
-- **Loop 1.** `FAIL` is normal and useful: correct what it named and re-review.
-- **Loop 2.** `FAIL` again is a signal. Compare the two verdicts. If they name the same defect, your
-  correction did not address it and loop 3 is worth one more attempt with the specific fix written
-  down. If they name **different** defects each time, the reviewer is moving the target and further
-  loops will not converge.
-- **After loop 2 you proceed regardless.** Write the loop count, the outstanding disagreement, and
-  which criteria you are keeping, in the `gap:` line — then run `build-write`.
-
-Measured: a run spent **three consecutive `FAIL` reviews and 1,948 s at this row**, never reached
-`build-write`, and produced no artifact. The reviews were doing their job; the row had no exit, so the
-run stayed in it until the budget was gone. The judge of the plan is not the judge of the picture, and
-the picture does not exist yet.
-
-**Being wrong here is affordable; never building is not.** A plan with one criterion the reviewer still
-dislikes, delivered with that dislike written down, is a finished task with a known limitation. A
-perfect plan with no artifact is an unfinished task with an expensive excuse.
+A bounded input review can finish with recorded disagreement; that does not complete the user task.
+Carry the real criteria and limitations through building, verification and independent output review.
 
 ## Where this node ends
 
 The row below this one in the workflow table is `build-write`. It is reachable when the reviewer has
-returned `PASS` **or** when two loops have run and the disagreement is recorded. It is not reachable on
-loop 3 and beyond: at that point the correct action is to build and carry the disagreement forward, not
-to ask again.
+returned `PASS` **or** when two loops have run and the disagreement is recorded. After the second
+review, build with the corrected criteria and real limitations; do not spawn a third input reviewer.
 
 ## Checkpoint before you leave this node
 

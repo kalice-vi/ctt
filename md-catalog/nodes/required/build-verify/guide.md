@@ -29,10 +29,9 @@ user-visible improvement.
 ## If the deliverable is meant to be seen
 
 Open the final artifact at its real display size — the real player, page or export — and
-repair visible defects before delivery. The exact command that works on this machine, the flags that
-hang it, and how to pin a frame of an animation are in `nodes/optional/render-and-look`; open that
-before inventing a renderer, because a timeout on a bad flag reads exactly like a machine that cannot
-render and it is not the same thing:
+repair visible defects before delivery. Open `nodes/optional/render-and-look` for full-document
+framing, explicit motion preferences and exact animation-time sampling. A failed capture is evidence
+about that attempt, not proof that no permitted renderer exists:
 
 - text clipped by an edge, or unreadable over art
 - routes or markers crossing structures they should avoid
@@ -163,11 +162,8 @@ are required:
   not at an edit. An edited source with no new look is an unverified change, and it is the exact state
   that gets delivered as if it were repaired.
 
-Measured: a run recorded `verdict: initial-render bicycle-assembly fail (pedals unclear)`, added pedal
-bars, a saddle cap and a reshaped wingtip, wrote `residual: the revised SVG was not re-rendered`, then
-answered the user and stopped — five rows short of the delivery, with the failing verdict still
-sitting in its own record. Its budget had 1,924 s left. The failure was not that it could not finish;
-it was that a fail was treated as a closing remark.
+A source edit after a failed render does not establish a repair. Capture the changed artifact and
+inspect the failed criterion again; record the new evidence before marking it verified.
 
 If the repair cannot be made within the row's budget, the row stays unticked and the `residual:` says
 what a later row would need. That is an honest unfinished row and the next row is where it gets
@@ -190,7 +186,7 @@ residual: <what is still open after this row, or "none">
 A block here without `ran:` and `output:` is the intention this node exists to replace.
 
 Take the number and name from the workflow's node table, since the same node sits at a different
-number in different workflows. Append with `patch` (anchor on the file's last line and replace it with
-that line plus this block) so earlier records are never truncated: `write_file` refuses to overwrite a
+number in different workflows. Append with `patch` using a unique complete previous record, never
+a shared final line, so earlier records are never truncated: `write_file` refuses to overwrite a
 file it has not just read, and an overwrite is how a run loses every record above it.
 See `nodes/required/checkpoint/guide.md` for the full rule.
