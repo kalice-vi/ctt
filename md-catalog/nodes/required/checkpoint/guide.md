@@ -149,6 +149,15 @@ so in `gap:` rather than inventing a `saw:`.
 ```bash
 grep -n '^- \[x\] ' mission/<task>.md     # completed records, in observed order
 
+**One block per row, and a row that produces analysis first edits its own block rather than adding a
+second.** Measured: a run wrote `- [x] 9 level-up` with a `found:` / `missed_because:` analysis, then
+wrote a second `- [x] 9 level-up` with the `did:` / `saw:` account of the same work. Ten rows became a
+count of eleven, and any check that counts records to prove the ladder ran read the wrong number.
+
+The rule: the analysis and the action are one record. Write the block once — with `did:`, `saw:`,
+`gap:` — and if you have more to say about the same row, `patch` that block. A second ticked line for a
+row already recorded is a duplicated record, and it is a defect in the run even when the work was real.
+
 **Read the mission file once per row, not once per question.** Measured: a run read the same mission
 file 14 times in one walk. Each read is a model call, and at this model a call costs tens of seconds,
 so re-reading to re-answer something you already read is the single largest avoidable cost in a long
