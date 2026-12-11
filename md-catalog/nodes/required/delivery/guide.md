@@ -41,12 +41,39 @@ The presentation itself — what to list, in what order, with which handles — 
 
 ## Check the whole request, not the artifact in front of you
 
-Delivery is where a partial result gets called complete. Before you present anything:
+Delivery is where a partial result gets called complete. Before you present anything, write the two
+lists out and walk them against each other:
 
+```markdown
+asked:   <each outcome the user asked for, in their words>
+present: <the file, line or fact that answers each one>
+missing: <what has no answer yet, and why>
+verdict: complete|partial
+```
 
-`asked` and `present` are two lists on purpose - walk them against each other. A `missing` entry left in
-a delivery declared `complete` is the one thing the output reviewer will catch, and it is cheaper to
-catch here. If something is missing, either produce it now or say `partial` and name it.
+A `missing` entry left in a delivery declared `complete` is the one thing the output reviewer will
+catch, and it is cheaper to catch here. If something is missing, either produce it now or say
+`partial` and name it.
+
+## The ladder decides when you are done, not your judgement
+
+The run is finished when every row is recorded and the artifact carries the verdict the last row
+produced. Your sense that the artifact is finished is not one of those two conditions.
+
+Measured: a run reached row 5 of 10 with rows 6 to 10 untouched, had a `build-verify` record reading
+`verdict: initial-render bicycle-assembly fail (pedals unclear)` and `residual: ... the revised SVG
+was not re-rendered`, and answered the user anyway. It had budget left — 1,676 s spent of 3,600 s —
+and time on the clock is not permission to stop. The artifact it handed over carried a defect it had
+written down and not repaired, and five rows meant to repair it never ran.
+
+So, before any answer: **read the ladder at the top of the mission file and count what is unticked.**
+An unticked row is work you have not done, and the answer is either to do it or to say plainly that
+you are stopping with N rows left and why. What is not available is a delivery that says the task is
+done while the ladder says it is not. Do not tick rows you did not run to close the gap — that trades
+one false claim for a worse one.
+
+If a row genuinely cannot be run, say which and what it needed; that is an honest `gap:`, not a
+finished run.
 
 ## Where this node ends
 

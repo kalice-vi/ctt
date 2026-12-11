@@ -148,16 +148,43 @@ that rendered once did not repair, and the run that followed them did not render
 **A `gap:` saying you did not look is not a check, it is a confession with a tick beside it.** If the
 render did not happen, the row is not done.
 
+## A failing verdict blocks the tick, and schedules the repair
+
+`verdict: fail` is not a note you attach to a row you are closing. It has two consequences and both
+are required:
+
+- **The tick comes off.** A row whose own record says a criterion failed is not `- [x]`, and a ladder
+  that shows it ticked is a ladder that lies. Write the block without the tick, name the failed
+  criterion in `verdict:` and what repair it needs in `residual:`.
+- **Step 3 runs before you consider the row finished.** The repair loop above ends at a second render,
+  not at an edit. An edited source with no new look is an unverified change, and it is the exact state
+  that gets delivered as if it were repaired.
+
+Measured: a run recorded `verdict: initial-render bicycle-assembly fail (pedals unclear)`, added pedal
+bars, a saddle cap and a reshaped wingtip, wrote `residual: the revised SVG was not re-rendered`, then
+answered the user and stopped — five rows short of the delivery, with the failing verdict still
+sitting in its own record. Its budget had 1,924 s left. The failure was not that it could not finish;
+it was that a fail was treated as a closing remark.
+
+If the repair cannot be made within the row's budget, the row stays unticked and the `residual:` says
+what a later row would need. That is an honest unfinished row and the next row is where it gets
+picked up. What is not available is a ticked row whose `verdict:` reads `fail`.
+
 ## Checkpoint before you leave this node
 
-Append one block to the mission file — the same file every node writes to, never a second one:
+Append one block to the mission file — the same file every node writes to, never a second one. This
+node's block carries the four lines `verify-claim` defines, because the checks above are what makes
+them fillable:
 
 ```markdown
 - [x] <this node's number in the workflow table> <this node's name>
-did: <what you actually did, in one sentence>
-saw: <what you observed, not what you expect>
-gap: <what is still open, or "none">
+ran: <the command, render or inspection that produced the evidence>
+output: <what it returned — counts, ids, exact strings, never a summary like "looks correct">
+verdict: <pass|fail> <which criterion ids, and for a fail what defect was named>
+residual: <what is still open after this row, or "none">
 ```
+
+A block here without `ran:` and `output:` is the intention this node exists to replace.
 
 Take the number and name from the workflow's node table, since the same node sits at a different
 number in different workflows. Append with `patch` (anchor on the file's last line and replace it with

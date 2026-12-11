@@ -111,6 +111,30 @@ from nothing.
 One block per node, in node order. A node that appends twice has done the node twice or is confused
 about which node it is in; both are worth seeing in the file.
 
+## A row is not the end of the run
+
+The block you just wrote is one row of ten, and the node's own page says what comes next: the row
+below this one. Writing a record and then answering the user is the most expensive way to get this
+wrong, because the record is what makes it look finished.
+
+Measured: a run wrote `- [x] 5 build-verify` of a ten-row ladder, recorded
+`verdict: initial-render bicycle-assembly fail (pedals unclear)` and `residual: the revised SVG was
+not re-rendered`, and answered. Rows 6 to 10 — the review of the output, the delivery, the audit —
+never ran, and it had 1,924 s of budget left when it stopped. The `verdict: fail` was in its own
+record while it called the work done.
+
+So after every block, two lines, before anything else:
+
+- Count the rows below this one. If the count is not zero, the next action is the next row, not a
+  message to the user. The only exception is a row you cannot run at all, and then you say which row
+  and what it needed.
+- If this block carries `verdict: fail` or a `residual:` that names unfinished work, the run has more
+  to do than it had before it started the row, not less. A row that fails is a repair to schedule,
+  and the rows below it are where the repair lives.
+
+Running out of budget is a legitimate stop and is recorded in `gap:` as one. Deciding the artifact
+looks finished enough is not, and no record was ever written that says it was.
+
 ## What counts as a checkpoint that landed
 
 The block exists, and `saw:` names something observed rather than a hope. These do not count:
