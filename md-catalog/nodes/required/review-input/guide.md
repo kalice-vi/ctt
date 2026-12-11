@@ -146,7 +146,34 @@ Rules that decide whether this is a review or a waste of ten minutes:
   that boundary it answers with workflow status instead of a review, and the row you needed comes back
   as a summary of what the run intends to do.
 
-## Write the accepted set back — the plan becomes the reviewer's set
+## Every explicit item in the brief keeps a criterion, including the ones a reviewer rewrites away
+
+A rewrite may improve a criterion's observability. It may not delete the requirement it was covering.
+The most expensive loss is a phrase: a brief that asks for "a legend or labels" becomes a criterion
+about "a consistent label system", the legend disappears, and three runs in a row ship a map with no
+legend while every check passes.
+
+Measured across three consecutive runs of one task: the brief's clause was "Include a small integrated
+legend or labels so a player can locate the key places". Each run's criteria required labels. None
+required a legend. Two of the three delivered files contained no legend at all — eleven and seven
+`<text>` nodes respectively, all place names — and the runs' own verification passed, because it
+checked the criteria they had written rather than the brief they were given.
+
+So before you accept a reviewer's revised set, do this:
+
+1. **List the brief's explicit items**, each one as a short phrase in the brief's own words — every
+   object, every attribute, every "include", every "must", every deliverable.
+2. **Map each to a criterion id.** A phrase with no criterion is a requirement the run cannot fail,
+   which means it cannot be built on purpose either.
+3. **Re-check after any rewrite.** A reviewer tightening a criterion for observability is exactly where
+   a noun goes missing, because "legend or labels" is harder to observe than "labels at 12 units".
+4. **Merging is allowed; dropping is not.** One criterion may cover two brief items if its `observable:`
+   tests both. It may not cover one and silently discard the other.
+
+If a brief item genuinely cannot be judged from the artifact, say so in `unknowns:` — do not delete it
+from the set. An item recorded as unjudgeable is honest; an item that vanished is a hole.
+
+## Use at most two independent input reviews
 
 Copy the returned `criteria` array into the plan, replacing what you wrote. The dropped ones go, the
 added ones arrive with their six fields, the rewritten ones replace their originals.
