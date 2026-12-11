@@ -1,0 +1,310 @@
+{
+ "mapping": {
+  "A": "village-none",
+  "B": "village-superpowers",
+  "C": "village-three-tier"
+ },
+ "reviews": [
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 3
+    }
+   },
+   "why": {
+    "A": "r1",
+    "B": "r1",
+    "C": "r1"
+   }
+  },
+  {
+   "ranking": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 3
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 3,
+     "inspection": 3
+    }
+   },
+   "why": {
+    "A": "r2",
+    "B": "r2",
+    "C": "r2"
+   }
+  },
+  {
+   "ranking": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 3
+    }
+   },
+   "why": {
+    "A": "r3",
+    "B": "r3",
+    "C": "r3"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 3
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 3,
+     "craft": 3,
+     "inspection": 2
+    }
+   },
+   "why": {
+    "A": "r4",
+    "B": "r4",
+    "C": "r4"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 3
+    }
+   },
+   "why": {
+    "A": "r5",
+    "B": "r5",
+    "C": "r5"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 4,
+     "craft": 5,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 5
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 4
+    }
+   },
+   "why": {
+    "A": "r6",
+    "B": "r6",
+    "C": "r6"
+   }
+  },
+  {
+   "ranking": [
+    "A",
+    "B",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 5
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 4
+    }
+   },
+   "why": {
+    "A": "r7",
+    "B": "r7",
+    "C": "r7"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "C",
+    "A"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 5
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 5,
+     "inspection": 4
+    }
+   },
+   "why": {
+    "A": "r8",
+    "B": "r8",
+    "C": "r8"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 5
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 4
+    }
+   },
+   "why": {
+    "A": "r9",
+    "B": "r9",
+    "C": "r9"
+   }
+  },
+  {
+   "ranking": [
+    "B",
+    "A",
+    "C"
+   ],
+   "scores": {
+    "A": {
+     "requirements": 5,
+     "craft": 4,
+     "inspection": 4
+    },
+    "B": {
+     "requirements": 5,
+     "craft": 5,
+     "inspection": 4
+    },
+    "C": {
+     "requirements": 4,
+     "craft": 4,
+     "inspection": 3
+    }
+   },
+   "why": {
+    "A": "r10",
+    "B": "r10",
+    "C": "r10"
+   }
+  }
+ ],
+ "tally": {
+  "village-none": {
+   "first": 3
+  },
+  "village-superpowers": {
+   "first": 7
+  },
+  "village-three-tier": {
+   "first": 0
+  }
+ }
+}
