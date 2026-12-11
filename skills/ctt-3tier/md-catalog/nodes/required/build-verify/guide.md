@@ -72,6 +72,51 @@ Use the strongest check the artifact allows, in this order:
 
 Name which check you used. A claim with no named check is a guess in a confident voice.
 
+## The criteria list is the only complete inventory of checks
+
+Write your checks by walking the criteria, one observed result per criterion id. Do not assemble a
+checklist from what the artifact happens to contain.
+
+Measured: a run's `output:` line read `XML parse: PASS; canvas: 1200x800; nodes: 318; external=0;
+unresolved_local=0; key-place labels INN,SMITHY,HERBALIST,TRADER,QUEST,COMMONS; minimum font 10 CSS px;
+primary road 66 px ...`. Every check passed, and it was detailed and specific. The criteria set also
+required a legend; the delivered file had eleven `<text>` nodes and no legend at all. Not one check in
+that list could have failed, because every check was chosen from what the run already knew it had built.
+
+That is the failure mode this section exists to prevent: **a verification built from the artifact instead
+of from the criteria always passes, and it passes in the voice of rigour.** A check that cannot fail is
+not evidence, it is decoration.
+
+So:
+
+- take the criterion ids from `## Criteria` in the mission file and list them;
+- for each, write the observation that would falsify it, then run that observation;
+- a criterion you did not observe is `unverified` in `verdict:` — not absent, and not passed by silence;
+- count them: the number of criterion ids and the number of observed results must be equal.
+
+`output:` then names the criterion id beside each result, so a reader can see the whole set was covered
+rather than a plausible subset.
+
+## A review loop closes on a render, never on an edit
+
+When a review returns findings, the loop is findings, edits, **and a fresh render of the edited
+artifact**. Ending after the edits leaves an unverified change in place of a verified one, and the file
+you ship is the one you never looked at.
+
+Measured, on one artifact, graded by the same reviewer before and after its final review-driven edits:
+
+| version | requirements | craft | close inspection |
+|---|---|---|---|
+| before the reviewer-driven edits | 4 | 4 | 4 |
+| delivered, after those edits | 3 | 4 | **2** |
+
+The run's own record says the edits "were not rendered again". They were real edits, made for a good
+reason, in response to a real finding — and they halved the close-inspection score because the last
+action of the loop was a change and nothing checked what it changed.
+
+The rule: a review loop whose final action is an edit has not closed. It has opened a new unverified
+state and stopped. Render, look, and only then is the loop finished.
+
 ## Measure the thing, do not eyeball it
 
 Where the artifact has quantities that a script can extract — label boxes, row counts, totals,
