@@ -29,7 +29,10 @@ user-visible improvement.
 ## If the deliverable is meant to be seen
 
 Open the final artifact at its real display size — the real player, page or export — and
-repair visible defects before delivery:
+repair visible defects before delivery. The exact command that works on this machine, the flags that
+hang it, and how to pin a frame of an animation are in `nodes/optional/render-and-look`; open that
+before inventing a renderer, because a timeout on a bad flag reads exactly like a machine that cannot
+render and it is not the same thing:
 
 - text clipped by an edge, or unreadable over art
 - routes or markers crossing structures they should avoid
