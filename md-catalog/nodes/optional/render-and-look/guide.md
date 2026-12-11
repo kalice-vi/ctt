@@ -35,6 +35,25 @@ artifact's animation attributes to manufacture a frame.
 For CSS/Web Animations, pause the relevant `document.getAnimations()` entries and set their
 `currentTime` in milliseconds, or use controlled browser playback. Record which timeline was sampled.
 
+## 2b. A crop that came out blank is a failed check
+
+A detail crop exists to show a region closely. If it is blank, you have cropped into empty canvas and
+learned nothing — and the failure is silent, because the file exists, has a `.png` extension and is not
+zero bytes. Measured: a run produced `render.png` at 497,829 B and `detail.png` at 3,280 B; the crop was
+white with a sliver of border and contained no map at all.
+
+Check the crop before you look at it:
+
+- **Size against the full render.** A crop of a dense illustration that is under about 5% of the full
+  render's bytes, or under 20 KB outright, is probably empty.
+- **Crop in artwork coordinates.** `viewBox` scaling and `preserveAspectRatio` mean a screen pixel is not
+  an artwork unit. Compute the crop from the rendered image, not from viewport offsets.
+- **Name the region you intended** in artwork coordinates, and confirm the crop contains content that
+  belongs to that region.
+
+If the crop is blank, that is not a clean area of the drawing — it is a failed inspection. Re-crop and
+check again. Never write a `saw:` line from a crop that failed this test.
+
 ## 3. Compare pixels, then judge the motion
 
 Keep the original deliverable untouched. Capture initial and at least two other meaningful phases,

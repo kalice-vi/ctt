@@ -46,7 +46,11 @@ PROFILES = {
 PLUGIN = HERMES_HOME_DIR / 'plugins/ctt/.hermes-plugin'
 HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
 
-MAX_TURNS = 100
+# A ten-row workflow costs roughly 25 tool iterations per row at this model: r527 completed four
+# rows in 100 iterations and 2,439 s of a 5,400 s budget, then stopped on the iteration cap with
+# six rows and the whole output-review half of the ladder unrun. The cap now sits above what a
+# full walk needs, so the budget - which is time - is what bounds a run, not a turn counter.
+MAX_TURNS = 320
 
 MODEL = 'gpt-6-luna-silicloud'
 PROVIDER = 'vilao'

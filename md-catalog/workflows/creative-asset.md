@@ -67,6 +67,12 @@ Research concrete unresolved questions rather than repeatedly rewriting settled 
 supported input-review corrections and carry documented disagreements forward as that node allows;
 do not wait for a preferred approval label before doing safe permitted work.
 
+A ten-row walk is expensive in iterations, not only in minutes: measured, one run spent about 25 tool
+iterations per row and reached an iteration ceiling after four rows, leaving the entire output-review
+half unrun. If an iteration limit applies it binds before a generous time budget does — do not spend
+iterations re-reading pages you have already read, and keep each row's work in as few tool calls as
+the row allows.
+
 Produce a complete first pass at build-write, then improve it. After each coherent artifact-repair
 batch, render the changed artifact and inspect the affected regions before claiming improvement.
 Mission edits and companion-note edits are not artifact repairs; raw patch counts are not a quality
