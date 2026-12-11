@@ -56,7 +56,12 @@ PROVIDER = 'vilao'
 # finding was deepseek's, and re-measuring it here is a separate probe, not an assumption to carry.
 REASONING = 'ultra'
 
-RUN_BUDGET = 1200
+# The budget is a kill timer on the child process, not a stop instruction to the model: when a round
+# ends early it is because the model decided it was done, and raising this changes nothing about
+# that. Round 522 spent 1,676 s of a 3,600 s budget and stopped at row 5 of 10 by declaring the task
+# complete, so the default is raised for the headroom a longer run could need - not as a fix for a
+# run that stops early, which no number here can fix.
+RUN_BUDGET = 5400
 
 # The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
 # the comparison would silently stop being matched.
