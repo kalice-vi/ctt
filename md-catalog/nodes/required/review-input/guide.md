@@ -187,10 +187,33 @@ gap: none
 A `FAIL` requires corrections and a fresh review with a **new** reviewer. Do not begin building while
 known plan defects remain.
 
+**Two loops is the limit, and the third answer is `PASS` or a recorded disagreement.** A reviewer that
+keeps returning `FAIL` is not necessarily right, and a run that keeps asking it is not improving the
+plan — it is consuming the run in the row that comes before the artifact exists.
+
+- **Loop 1.** `FAIL` is normal and useful: correct what it named and re-review.
+- **Loop 2.** `FAIL` again is a signal. Compare the two verdicts. If they name the same defect, your
+  correction did not address it and loop 3 is worth one more attempt with the specific fix written
+  down. If they name **different** defects each time, the reviewer is moving the target and further
+  loops will not converge.
+- **After loop 2 you proceed regardless.** Write the loop count, the outstanding disagreement, and
+  which criteria you are keeping, in the `gap:` line — then run `build-write`.
+
+Measured: a run spent **three consecutive `FAIL` reviews and 1,948 s at this row**, never reached
+`build-write`, and produced no artifact. The reviews were doing their job; the row had no exit, so the
+run stayed in it until the budget was gone. The judge of the plan is not the judge of the picture, and
+the picture does not exist yet.
+
+**Being wrong here is affordable; never building is not.** A plan with one criterion the reviewer still
+dislikes, delivered with that dislike written down, is a finished task with a known limitation. A
+perfect plan with no artifact is an unfinished task with an expensive excuse.
+
 ## Where this node ends
 
 The row below this one in the workflow table is `build-write`. It is reachable when the reviewer has
-returned `PASS`, and the plan holds exactly the set it accepted.
+returned `PASS` **or** when two loops have run and the disagreement is recorded. It is not reachable on
+loop 3 and beyond: at that point the correct action is to build and carry the disagreement forward, not
+to ask again.
 
 ## Checkpoint before you leave this node
 
