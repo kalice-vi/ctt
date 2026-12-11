@@ -243,6 +243,26 @@ be met, the run is not finished: say which criterion, say what you tried, and de
 passed. **"Could not be met" and "was never graded" are the same verdict here** — both are not `done`,
 and neither opens the row below.
 
+**But a round closes on a verdict about the whole artifact, and after the second round remaining
+findings become residuals.** A round is one reviewer, one artifact, one verdict — not one narrow
+question. Measured: a run spent fifteen `delegate_task` calls on review, eleven of them separate narrow
+questions ("inspect the PNG for the three prior repairs", "verify the stream is below the bridge deck",
+"can a player trace a route into the merchant opening"), each answered with something new to check. The
+artifact it produced was the best of the set — and it stopped at row 7 with 2,395 s unspent, because
+the loop had no closing condition and the rows that give a verdict on the whole — delivery, level-up,
+audit — never began.
+
+So:
+
+- **Spawn a reviewer once per round, with the whole criteria set and the whole artifact.** Do not split
+  the exam into per-feature questions; a per-feature answer cites a per-feature defect, and there is
+  always one more feature.
+- **Round 3 onward is for Tier 1 blockers only.** A Tier 1 not `done` keeps the loop open, as before.
+  A Tier 2 deduction, a cosmetic defect, or a fresh detail noticed late goes into `residual:` and into
+  the delivery's Tier 2 line — it does not buy another round.
+- **If you find yourself spawning a fifth reviewer, that is the signal that the previous four were
+  asking too narrowly.** Stop, spawn one full-set reviewer, take its verdict, and advance.
+
 Record the loop count and each reviewer's verdicts in the mission file, so the number of rounds is
 visible rather than remembered:
 
