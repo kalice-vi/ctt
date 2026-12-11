@@ -148,6 +148,12 @@ so in `gap:` rather than inventing a `saw:`.
 
 ```bash
 grep -n '^- \[x\] ' mission/<task>.md     # completed records, in observed order
+
+**Read the mission file once per row, not once per question.** Measured: a run read the same mission
+file 14 times in one walk. Each read is a model call, and at this model a call costs tens of seconds,
+so re-reading to re-answer something you already read is the single largest avoidable cost in a long
+walk. When you need the next row, take the record you just wrote and read one line below it. When you
+need a criterion, `grep` for its id instead of reading the whole file again.
 ```
 
 Eleven nodes opened with four blocks means the walk read more than it recorded, and the file is how

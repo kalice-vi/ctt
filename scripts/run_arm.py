@@ -64,7 +64,11 @@ REASONING = 'ultra'
 # The agent gives a wrap-up notice at 80%; the subprocess timer is the hard ceiling.
 # Older rounds recorded the outer budget but inherited a separate 1800s profile budget.
 # Their early endings therefore cannot be attributed to workflow guidance alone.
-RUN_BUDGET = 5400
+# Measured: a 10-row walk at this model ran 4,538 s and still had rows 5 and 6 open when the 80%
+# wrap-up notice fired at 4,387 s of a 5,400 s budget. 5,400 s is not enough for the ladder; 9,000 s
+# gives the review half of the ladder the room the build half consumed, which is roughly what r528
+# spent on rows 1-4 alone.
+RUN_BUDGET = 9000
 
 # The brief hashes round 10 was measured against. A mismatch means someone edited the brief and
 # the comparison would silently stop being matched.
