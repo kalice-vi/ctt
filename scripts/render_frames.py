@@ -27,6 +27,7 @@ import base64
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -51,6 +52,33 @@ def find_browser() -> str:
         if found:
             return found
     raise SystemExit("no browser found; looked at %s and PATH" % ", ".join(CHROME_CANDIDATES))
+
+
+def fit_viewport(svg_path, box_w=1200, box_h=800):
+    """The layout viewport a document needs so that nothing is cut off.
+
+    A document that declares `width="1200" height="800"` lays out at 1200x800 whatever the window is; if
+    the viewport is smaller the render is cropped, and a legend at the bottom of the drawing disappears.
+    A document that declares only `viewBox` scales to fill instead, so the two are not comparable: the
+    first loses its edges and the second does not. Round 531 measured exactly that - the artifact with a
+    fixed width rendered 1184x705 and lost its legend box, and the panel reported "no legend" for an
+    artifact that has one, twenty pixels below the crop.
+
+    So the viewport is derived from the document's own viewBox, fitted into the standard box and never
+    larger than it. Same box for every artifact, same scale factor, and each document shown whole.
+    """
+    try:
+        head = pathlib.Path(svg_path).read_text(encoding='utf-8', errors='replace')[:4000]
+    except OSError:
+        return box_w, box_h
+    m = re.search(r'viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', head)
+    if not m:
+        return box_w, box_h
+    w, h = float(m.group(1)), float(m.group(2))
+    if w <= 0 or h <= 0:
+        return box_w, box_h
+    scale = min(box_w / w, box_h / h)
+    return max(1, round(w * scale)), max(1, round(h * scale))
 
 
 class Devtools:
@@ -94,13 +122,17 @@ class Devtools:
             if raw.get("method") == method and raw.get("sessionId") == session:
                 return raw.get("params") or {}
 
-    async def shoot(self, svg_uri, png: pathlib.Path, ms: int):
+    async def shoot(self, svg_uri, png: pathlib.Path, ms: int, view=None):
         t = await self.send("Target.createTarget", {"url": "about:blank"})
         target = t["targetId"]
         a = await self.send("Target.attachToTarget", {"targetId": target, "flatten": True})
         session = a["sessionId"]
         try:
             await self.send("Page.enable", {}, session)
+            if view:
+                await self.send("Emulation.setDeviceMetricsOverride", {
+                    "width": int(view[0]), "height": int(view[1]),
+                    "deviceScaleFactor": 1, "mobile": False}, session)
             # the whole point of the script
             await self.send("Emulation.setEmulatedMedia", {
                 "features": [{"name": "prefers-reduced-motion", "value": "no-preference"}]}, session)
@@ -126,10 +158,11 @@ async def render(svg: pathlib.Path, out: pathlib.Path, instants, browser: str):
     try:
         dev = Devtools(port)
         await dev.connect()
+        view = fit_viewport(svg)
         files, hashes = [], []
         for ms in instants:
             png = out / ("%s-%d.png" % (svg.stem, ms))
-            await dev.shoot(svg.resolve().as_uri(), png, ms)
+            await dev.shoot(svg.resolve().as_uri(), png, ms, view)
             files.append(png)
             hashes.append(hashlib.sha256(png.read_bytes()).hexdigest()[:12])
         return files, hashes
