@@ -57,6 +57,38 @@ The rows run in this order, once each:
 tick is one place too many — measured, runs holding a checklist *and* a record list ticked one and
 forgot the other, and a run holding neither wrote its first row as a bare heading with no tick at all.
 
+## The artifact must exist before you are half done, and it must be looked at after every repair
+
+Rows 1 to 3 — plan, research, the input review — produce documents *about* the artifact. They are
+worth doing and they are not the thing being graded. The measure that decides whether a run has any
+time left to get it right is how long it waited to draw:
+
+| arm (same brief, same model) | first artifact at | % of run spent first | looks | repairs | looks per repair |
+|---|---|---|---|---|---|
+| no guidance | msg 10 of 36 | 28% | 3 | 2 | 1.50 |
+| guidance, no ordering rule | msg 79 of 95 | **83%** | **1** | **14** | **0.07** |
+
+Both artifacts were graded. The one that started at 28% scored higher. The one that started at 83% had
+17% of its run left to draw, render, look and repair, and it did all four once each and stopped.
+
+Two rules follow, and they are the only two this page adds to the order:
+
+**Write a first whole artifact before spending half the run.** Write it as early as the criteria allow
+— after row 3 at the latest, and earlier if you can sketch the composition from the request alone. It
+does not have to be good. It has to exist, because everything from row 5 onward is work on a thing
+that exists, and none of it can start without one. Rows 1 to 3 are planning; when a plan costs more
+than the drawing, the plan is what gets delivered and it is not what was asked for.
+
+**Every repair is followed by a fresh look at the render, and the count matters.** A `patch` to a
+drawing you have not re-rendered is text editing, not repair — you changed bytes and learned nothing
+about the picture. Measured: 14 repairs against 1 look, and the artifact came back with the same two
+defects it started with. Hold looks at or above repairs for the whole run; if repairs outnumber looks,
+you are working blind and should stop editing and render.
+
+Neither rule caps the plan rows or forbids research. They say where the artifact has to be by the
+halfway point and what has to happen after each edit, which are the two things the measured runs got
+wrong.
+
 
 ## The request
 <the user's own words, quoted or closely paraphrased - not your interpretation of them>

@@ -192,6 +192,36 @@ is subtly corrupted, which reads fine as a string and wrong as pixels.
 If the deliverable moves — an animation, a transition — capture at least the first, middle and last
 frame. One frame proves a still, not an animation.
 
+### Count your looks against your repairs
+
+Every edit to a drawing needs a render after it, or the edit was text surgery. Measured, same brief,
+same model, two runs: one made **3 looks and 2 repairs** and its artifact was graded higher; the other
+made **1 look and 14 repairs** and handed over the same two defects it started with, because after the
+first look it stopped looking and edited a picture it could no longer see.
+
+Keep the two numbers yourself as you work:
+
+- **look counter** — how many times you have rendered and inspected the result.
+- **repair counter** — how many times you have edited the artifact's source.
+
+At every point from the second edit onward, `looks >= repairs`. If repairs overtake looks, stop editing
+and render — you have changed bytes without learning anything about the picture, and the next edit will
+be made on a mental model of the artifact rather than on the artifact.
+
+This is not a limit on how many repairs you may make. It is a limit on making them blind: the budget is
+in pairs, one edit followed by one look, and a run that spends its edits without its looks has spent
+them on nothing.
+
+### Draw something whole before you draw it well
+
+A first complete pass at any quality beats a perfect fragment, because every later step — render, look,
+repair, review — needs a whole artifact to operate on. If the drawing is not there, none of the
+downstream rows have anything to grade and the run has to fill the time with more planning.
+
+So: rough composition, all required parts present, on disk, then improve. The measured failure is an
+artifact first written at 83% of the run — leaving 17% for drawing, rendering, looking and repairing,
+which is enough to do each of them once and not enough to do any of them twice.
+
 ### When the artifact has depth, projection is a decision, not an accident
 
 A map, a room, a board, a field, a landscape, a 3D scene: anything where things sit on a surface and
