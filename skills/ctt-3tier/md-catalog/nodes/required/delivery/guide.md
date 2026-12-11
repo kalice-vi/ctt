@@ -66,9 +66,10 @@ further work, report partial status and the exact outstanding actions, without f
 
 Before a final answer, compare the numbered workflow index with its observed body records. The index
 has no checkboxes: missing, unfinished or repeated record IDs must be checked explicitly. Do remaining
-required work if feasible; otherwise name the exact unfinished rows and the actual blocker. What is not available is a delivery that says the task is
-done while the ladder says it is not. Do not tick rows you did not run to close the gap — that trades
-one false claim for a worse one.
+required work if feasible; otherwise name the exact unfinished rows and the actual blocker.
+
+What is not available is a delivery that says the task is done while the ladder says it is not. Do
+not tick rows you did not run to close the gap — that trades one false claim for a worse one.
 
 If a row genuinely cannot be run, say which and what it needed; that is an honest `gap:`, not a
 finished run.
@@ -104,7 +105,8 @@ The delivery **must** contain a line of exactly this shape, taken from the revie
 Tier 2: <done>/<total> done — not done: <id> (reviewer's reason); <id> (reason)
 ```
 
-If every Tier 2 criterion passed, write `Tier 2: 6/6 done`. A delivery without this line is incomplete,
+If every Tier 2 criterion passed, write `Tier 2: <n>/<n> done` with the criterion count this run
+actually has. A delivery without this line is incomplete,
 and "Tier 2 mostly met", or naming a shortfall only inside a limitations paragraph, does not satisfy it.
 The score is the whole point of having Tier 2: it makes the quality gap visible where the user reads,
 not buried in a mission file.
@@ -112,8 +114,9 @@ not buried in a mission file.
 Do not argue with the reviewer's Tier 2 verdicts here either. You may report them; you may not overwrite
 one with your own check.
 
-The delivery states the reviewer's Tier 2 score as a number, not an impression: `Tier 2: 4/6 done`,
-with the unmet ones named in one line each. That is the deduction the score exists to make visible. A
+The delivery states the reviewer's Tier 2 score as a number, not an impression — for example
+`Tier 2: 4/6 done` when a run has six Tier 2 criteria and two are unmet — with the unmet ones named in
+one line each. That is the deduction the score exists to make visible. A
 delivery that omits it, or says "Tier 2 mostly met", is hiding a result the reviewer already reported.
 
 Tier 1 needs no score line: every Tier 1 criterion is `done` by definition, or this node was never
