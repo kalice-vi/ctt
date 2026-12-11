@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Mossbell Hollow — a starter village map</title>
+  <desc id="desc">An illustrated top-down fantasy village. A broad footpath runs from the southwest arrival road through the central Wellsong Bell plaza to a northeast bridge and road exit. The Lanternroot Inn, Moth &amp; Mint apothecary, Copper Kettle smithy, market stall, homes, forest and blueglass stream are marked.</desc>
+  <defs>
+    <linearGradient id="meadow" x2="0" y2="1"><stop stop-color="#91aa68"/><stop offset=".52" stop-color="#849e60"/><stop offset="1" stop-color="#748d54"/></linearGradient>
+    <radialGradient id="sunwash"><stop stop-color="#f5d69a" stop-opacity=".30"/><stop offset="1" stop-color="#f5d69a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#438d9a"/><stop offset=".45" stop-color="#69b6b0"/><stop offset="1" stop-color="#b5d59f"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#bd7049"/><stop offset="1" stop-color="#8e493c"/></linearGradient>
+    <linearGradient id="roofBlue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#627d71"/><stop offset="1" stop-color="#405a50"/></linearGradient>
+    <linearGradient id="canvas" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f3d28b"/><stop offset="1" stop-color="#d59e5d"/></linearGradient>
+    <pattern id="grassSpeckle" width="38" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="9" r="1.2" fill="#d4d898" opacity=".27"/><circle cx="26" cy="22" r="1.5" fill="#536f48" opacity=".20"/>
+      <path d="M12 29l3-4m0 4l-3-4M33 7l2-3m0 3l-2-3" stroke="#d9d59a" stroke-width="1" opacity=".22"/>
+    </pattern>
+    <pattern id="roofLines" width="12" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-12)">
+      <path d="M1 0v10M7 0v10" stroke="#f2bd83" stroke-width="1" opacity=".25"/>
+    </pattern>
+    <filter id="softShadow" x="-.25" y="-.25" width="1.5" height="1.6"><feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".26"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glow" x="-.8" y="-.8" width="2.6" height="2.6"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="pine">
+      <ellipse cx="3" cy="16" rx="24" ry="12" fill="#41583e" opacity=".24"/>
+      <path d="M0 4l-20 25h40z" fill="#3c6249"/><path d="M0-7l-17 24h34z" fill="#52794d"/><path d="M0-16l-13 19h26z" fill="#6c8953"/>
+      <path d="M0-18l-2 46" stroke="#324d3c" stroke-width="2" opacity=".55"/>
+      <path d="M-8 0l8-15 8 15" fill="none" stroke="#a6ae6b" stroke-width="1.6" opacity=".45"/>
+    </g>
+    <g id="broadleaf">
+      <ellipse cx="3" cy="14" rx="22" ry="10" fill="#43583e" opacity=".23"/>
+      <circle cx="-8" cy="4" r="13" fill="#55764a"/><circle cx="8" cy="2" r="15" fill="#6e8b52"/>
+      <circle cx="0" cy="-8" r="13" fill="#80965a"/><circle cx="-10" cy="-8" r="7" fill="#9ca76a" opacity=".78"/>
+      <path d="M0 0v20" stroke="#725b3d" stroke-width="3"/>
+    </g>
+    <g id="flower">
+      <path d="M0 0v9" stroke="#526b41" stroke-width="1.3"/><circle cy="-2" r="2.4" fill="#f3d47f"/>
+      <circle cy="-5" r="2" fill="#eee0c0"/><circle cx="3" cy="-2" r="2" fill="#eee0c0"/><circle cy="1" r="2" fill="#eee0c0"/><circle cx="-3" cy="-2" r="2" fill="#eee0c0"/>
+    </g>
+    <g id="stone"><path d="M-10 3l3-8 11-3 8 6-2 8-12 3z" fill="#9a987b" stroke="#676c5c" stroke-width="1.5"/><path d="M-5-3l8-3" stroke="#cebea0" stroke-width="1.5" opacity=".7"/></g>
+    <g id="signpost">
+      <path d="M0 0v27" stroke="#684c35" stroke-width="4"/><path d="M-15 1h30l-3 13h-27z" fill="#e2c58c" stroke="#76573b" stroke-width="2"/><path d="M-10 6h17" stroke="#8b6540" stroke-width="1.5"/>
+    </g>
+    <g id="lamp">
+      <path d="M0 0v18" stroke="#644e3a" stroke-width="3"/><path d="M-5-2h10l-1 11h-8z" fill="#f6ce76" stroke="#76583b" stroke-width="1.5"/><circle cy="3" r="2" fill="#fff0b2"/>
+    </g>
+    <style>
+      text{font-family:Georgia,serif;fill:#473c2e}
+      .label{font-family:Georgia,serif;font-size:13px;font-weight:bold;letter-spacing:.25px;fill:#45392d}
+      .small{font-family:Georgia,serif;font-size:10px;fill:#695945;letter-spacing:.65px}
+      .roadEdge{fill:none;stroke:#95754f;stroke-width:58;stroke-linecap:round;stroke-linejoin:round}
+      .road{fill:none;stroke:#dfc895;stroke-width:48;stroke-linecap:round;stroke-linejoin:round}
+      .roadLight{fill:none;stroke:#f1dfb6;stroke-width:2;stroke-linecap:round;stroke-dasharray:2 12;opacity:.8}
+      .branchEdge{fill:none;stroke:#a4835a;stroke-width:34;stroke-linecap:round;stroke-linejoin:round}
+      .branch{fill:none;stroke:#e6d1a1;stroke-width:27;stroke-linecap:round;stroke-linejoin:round}
+      .tag{fill:#f5e7c6;stroke:#876847;stroke-width:1.5}
+      .plaque{fill:#ead9b4;stroke:#76583c;stroke-width:1.5}
+    </style>
+  </defs>
+
+  <!-- Meadow and the softly lit village bowl -->
+  <rect width="1200" height="800" fill="url(#meadow)"/>
+  <rect width="1200" height="800" fill="url(#grassSpeckle)"/>
+  <ellipse cx="586" cy="380" rx="470" ry="380" fill="url(#sunwash)"/>
+  <path d="M0 78Q95 20 214 49T424 25M0 570Q72 525 138 565T250 546M830 0q70 70 154 28t143 17" fill="none" stroke="#bac189" stroke-width="2" opacity=".3"/>
+
+  <!-- Blueglass Run: a living boundary, with layered banks and a fordless bridge -->
+  <path d="M1148-20C1072 55 1117 112 1072 174S1011 266 1068 319s36 95 15 145 48 104 5 164-20 104-41 188" fill="none" stroke="#4b634d" stroke-width="92" opacity=".42"/>
+  <path d="M1148-20C1072 55 1117 112 1072 174S1011 266 1068 319s36 95 15 145 48 104 5 164-20 104-41 188" fill="none" stroke="#c4bd88" stroke-width="80"/>
+  <path d="M1148-20C1072 55 1117 112 1072 174S1011 266 1068 319s36 95 15 145 48 104 5 164-20 104-41 188" fill="none" stroke="url(#water)" stroke-width="66"/>
+  <path d="M1138 3C1095 55 1123 108 1084 163s-49 96-2 143 28 89 9 140 42 99 4 153-22 94-35 158" fill="none" stroke="#d9edc0" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 30" opacity=".72"/>
+  <g fill="#d9e1ad" opacity=".8"><ellipse cx="1107" cy="245" rx="12" ry="4" transform="rotate(-35 1107 245)"/><ellipse cx="1092" cy="420" rx="14" ry="4" transform="rotate(24 1092 420)"/><ellipse cx="1080" cy="570" rx="10" ry="3" transform="rotate(-28 1080 570)"/></g>
+  <g opacity=".85"><use href="#stone" transform="translate(1036 289) scale(.7) rotate(24)"/><use href="#stone" transform="translate(1105 355) scale(.8) rotate(-12)"/><use href="#stone" transform="translate(1062 490) scale(.68)"/><use href="#stone" transform="translate(1112 695) scale(.75)"/></g>
+
+  <!-- The footways: one readable through-route and short spurs to each door -->
+  <path class="roadEdge" d="M-18 728C112 708 184 650 269 598s142-53 207-94 80-93 146-98 111-53 177-83 120-27 182-74 109-91 251-150"/>
+  <path class="road" d="M-18 728C112 708 184 650 269 598s142-53 207-94 80-93 146-98 111-53 177-83 120-27 182-74 109-91 251-150"/>
+  <path class="roadLight" d="M-18 728C112 708 184 650 269 598s142-53 207-94 80-93 146-98 111-53 177-83 120-27 182-74 109-91 251-150"/>
+  <path class="branchEdge" d="M462 510C418 468 385 419 352 379s-52-47-78-57"/><path class="branch" d="M462 510C418 468 385 419 352 379s-52-47-78-57"/>
+  <path class="branchEdge" d="M570 418C550 363 536 315 537 264"/><path class="branch" d="M570 418C550 363 536 315 537 264"/>
+  <path class="branchEdge" d="M653 452C715 477 758 522 810 548s78 34 104 31"/><path class="branch" d="M653 452C715 477 758 522 810 548s78 34 104 31"/>
+  <path class="branchEdge" d="M817 319C803 307 788 299 773 290"/><path class="branch" d="M817 319C803 307 788 299 773 290"/>
+  <path class="branchEdge" d="M674 668L674 687Q703 691 728 669T760 610Q771 574 786 538"/><path class="branch" d="M674 668L674 687Q703 691 728 669T760 610Q771 574 786 538"/>
+  <path class="branchEdge" d="M569 426C615 400 643 379 676 365"/><path class="branch" d="M569 426C615 400 643 379 676 365"/>
+  <path class="roadLight" d="M-18 728C112 708 184 650 269 598s142-53 207-94 80-93 146-98 111-53 177-83 120-27 182-74 109-91 251-150"/>
+  <path d="M63 715l21-4" stroke="#92734b" stroke-width="2" opacity=".65"/><path d="M1131 83l22-15" stroke="#92734b" stroke-width="2" opacity=".65"/>
+
+  <!-- Forest edge: overlapping crowns make a soft boundary, not a wall -->
+  <g opacity=".98">
+    <use href="#pine" transform="translate(42 93) scale(1.2)"/><use href="#broadleaf" transform="translate(106 76) scale(1.1)"/><use href="#pine" transform="translate(171 92) scale(.88)"/>
+    <use href="#pine" transform="translate(32 218) scale(1.25)"/><use href="#broadleaf" transform="translate(91 191) scale(.92)"/><use href="#pine" transform="translate(67 341) scale(1.08)"/>
+    <use href="#broadleaf" transform="translate(35 466) scale(.95)"/><use href="#pine" transform="translate(92 555) scale(1.15)"/><use href="#broadleaf" transform="translate(37 620) scale(.9)"/>
+    <use href="#pine" transform="translate(134 770) scale(1.05)"/><use href="#broadleaf" transform="translate(225 774) scale(.9)"/><use href="#pine" transform="translate(319 775) scale(.88)"/>
+    <use href="#broadleaf" transform="translate(440 770) scale(1.05)"/><use href="#pine" transform="translate(548 777) scale(.94)"/><use href="#broadleaf" transform="translate(657 774) scale(.88)"/>
+    <use href="#pine" transform="translate(767 775) scale(1.02)"/><use href="#broadleaf" transform="translate(858 772) scale(.92)"/>
+    <use href="#pine" transform="translate(1180 266) scale(.72)"/><use href="#broadleaf" transform="translate(1173 396) scale(.74)"/><use href="#pine" transform="translate(1177 540) scale(.8)"/>
+    <use href="#broadleaf" transform="translate(1178 674) scale(.82)"/>
+  </g>
+  <g opacity=".85"><use href="#flower" transform="translate(146 126) scale(1.1)"/><use href="#flower" transform="translate(129 488)"/><use href="#flower" transform="translate(173 725)"/><use href="#flower" transform="translate(786 727) scale(.8)"/><use href="#flower" transform="translate(1006 626) scale(1.2)"/><use href="#flower" transform="translate(992 291)"/><use href="#flower" transform="translate(744 110) scale(.8)"/><use href="#flower" transform="translate(420 125)"/></g>
+
+  <!-- Bridge laid over the stream on the northeast through-route -->
+  <g filter="url(#softShadow)">
+    <path d="M1031 187L1100 99" stroke="#644b35" stroke-width="38" stroke-linecap="round"/>
+    <path d="M1031 187L1100 99" stroke="#a97748" stroke-width="29" stroke-linecap="round"/>
+    <path d="M1022 193L1091 105M1040 181L1109 93" stroke="#664b34" stroke-width="5" stroke-linecap="round"/>
+    <path d="M1034 179l10 8m3-24l10 8m3-24l10 8m3-24l10 8m3-24l10 8" stroke="#d4aa70" stroke-width="3"/>
+  </g>
+
+  <!-- Old stump-ring cottages and the common lawn -->
+  <path d="M243 492q54-28 111-8t84-10q8 40-30 66t-103 2q-50-2-62-50z" fill="#708954" opacity=".42"/>
+  <g transform="translate(285 209)" filter="url(#softShadow)">
+    <path d="M355 393h78v66h-78z" fill="#d8bc8b" stroke="#70563d" stroke-width="3"/>
+    <path d="M345 404l48-43 49 43v18h-97z" fill="url(#roofBlue)" stroke="#354d43" stroke-width="3"/>
+    <path d="M345 404l48-43 49 43v7h-97z" fill="url(#roofLines)" opacity=".85"/>
+    <rect x="380" y="423" width="17" height="36" rx="2" fill="#65452f"/><circle cx="393" cy="442" r="1.5" fill="#f4d18c"/>
+    <rect x="407" y="415" width="13" height="13" fill="#b6d0ba" stroke="#775a3d" stroke-width="2"/>
+    <path d="M366 461h60" stroke="#b28a57" stroke-width="4"/>
+  </g>
+  <g filter="url(#softShadow)">
+    <path d="M730 221h85v70h-85z" fill="#d9c397" stroke="#70563d" stroke-width="3"/>
+    <path d="M721 235l51-48 52 48v15H721z" fill="#667d5e" stroke="#3f5845" stroke-width="3"/>
+    <path d="M721 235l51-48 52 48v7H721z" fill="url(#roofLines)" opacity=".85"/>
+    <rect x="764" y="254" width="18" height="37" rx="2" fill="#694832"/>
+    <rect x="738" y="248" width="13" height="13" fill="#b7d1bd" stroke="#73583b" stroke-width="2"/>
+    <path d="M746 291h52" stroke="#b28a57" stroke-width="4"/>
+  </g>
+  <g fill="#705640"><circle cx="334" cy="466" r="4"/><circle cx="445" cy="384" r="4"/><circle cx="706" cy="282" r="3.5"/><circle cx="837" cy="343" r="4"/></g>
+
+  <!-- Lanternroot Inn: longhouse with visible south door and a tiny lantern porch -->
+  <g filter="url(#softShadow)">
+    <path d="M213 257h143v87H213z" fill="#d8bd8b" stroke="#70543b" stroke-width="3"/>
+    <path d="M197 268l84-91 92 91v22H197z" fill="url(#roof)" stroke="#713e36" stroke-width="4"/>
+    <path d="M197 268l84-91 92 91v12H197z" fill="url(#roofLines)" opacity=".86"/>
+    <path d="M212 272h145" stroke="#e29a62" stroke-width="3" opacity=".7"/>
+    <rect x="235" y="283" width="19" height="20" fill="#b3d0b2" stroke="#795a3b" stroke-width="2"/><path d="M244.5 284v18m-9-9h19" stroke="#795a3b" stroke-width="1.5"/>
+    <rect x="316" y="283" width="19" height="20" fill="#b3d0b2" stroke="#795a3b" stroke-width="2"/><path d="M325.5 284v18m-9-9h19" stroke="#795a3b" stroke-width="1.5"/>
+    <path d="M270 304h30v40h-30z" fill="#63432f" stroke="#8e6841" stroke-width="2"/><circle cx="294" cy="325" r="2" fill="#f1cb70"/>
+    <path d="M262 345h47l-7 13h-33z" fill="#9a744d" stroke="#70543b" stroke-width="2"/>
+    <path d="M257 358h56" stroke="#d1b27c" stroke-width="3"/>
+    <path d="M271 269q10-12 20 0" fill="none" stroke="#f3d27b" stroke-width="3"/>
+    <use href="#lamp" transform="translate(309 305) scale(.7)"/>
+  </g>
+  <g><rect class="tag" x="207" y="161" width="163" height="25" rx="12"/><text class="label" x="288.5" y="178" text-anchor="middle">LANTERNROOT INN</text></g>
+
+  <!-- Moth & Mint apothecary: herb-drying roof, pots and clear approach -->
+  <g filter="url(#softShadow)">
+    <path d="M475 202h119v66H475z" fill="#ddc99a" stroke="#70563d" stroke-width="3"/>
+    <path d="M463 213l70-77 74 77v18H463z" fill="url(#roofBlue)" stroke="#354e45" stroke-width="4"/>
+    <path d="M463 213l70-77 74 77v10H463z" fill="url(#roofLines)" opacity=".83"/>
+    <path d="M492 216v-25m13 25v-31m12 31v-37m14 37v-30m13 30v-39m13 39v-27m12 27v-34" stroke="#d7c18a" stroke-width="2"/>
+    <rect x="522" y="232" width="24" height="36" rx="2" fill="#664833"/><circle cx="541" cy="250" r="1.7" fill="#f4d17e"/>
+    <rect x="482" y="230" width="15" height="15" fill="#b7d2bb" stroke="#72583b" stroke-width="2"/>
+    <path d="M493 269h71" stroke="#c19c64" stroke-width="4"/>
+  </g>
+  <g><rect class="tag" x="458" y="114" width="150" height="24" rx="12"/><text class="label" x="533" y="131" text-anchor="middle">MOTH &amp; MINT</text></g>
+  <g><path d="M480 276q-6 10-2 17h14q4-7-2-17z" fill="#aa754e" stroke="#674c37" stroke-width="1.5"/><path d="M486 276q-2-12 5-16m-5 16q-8-13-15-9m15 9q2-14 11-16" fill="none" stroke="#55784b" stroke-width="3"/><path d="M562 276q-6 10-2 17h14q4-7-2-17z" fill="#aa754e" stroke="#674c37" stroke-width="1.5"/><path d="M568 276q-2-12 5-16m-5 16q-8-13-15-9m15 9q2-14 11-16" fill="none" stroke="#55784b" stroke-width="3"/></g>
+
+  <!-- Copper Kettle smithy: open forge-side chimney and broad south-facing doorway -->
+  <g filter="url(#softShadow)">
+    <path d="M831 474h151v98H831z" fill="#c8aa78" stroke="#6a4c35" stroke-width="3.5"/>
+    <path d="M818 487l75-78 86 78v22H818z" fill="url(#roof)" stroke="#713e36" stroke-width="4"/>
+    <path d="M818 487l75-78 86 78v12H818z" fill="url(#roofLines)" opacity=".85"/>
+    <path d="M917 422h25v-35h-25z" fill="#79614b" stroke="#544432" stroke-width="3"/><path d="M914 387h31l-4-9h-23z" fill="#554a3a"/>
+    <rect x="851" y="498" width="19" height="19" fill="#ffc77a" stroke="#73533a" stroke-width="2"/><path d="M860.5 499v17m-9-8.5h18" stroke="#73533a" stroke-width="1.5"/>
+    <path d="M903 531h31v41h-31z" fill="#593d2d" stroke="#86613f" stroke-width="2"/><circle cx="927" cy="552" r="2" fill="#f2cf7d"/>
+    <path d="M892 574h53" stroke="#c19a62" stroke-width="4"/>
+    <path d="M953 512q15-15 25 0v24h-25z" fill="#6b5842" stroke="#493f34" stroke-width="2"/><path d="M958 517q7-9 14 0" fill="none" stroke="#f3a65c" stroke-width="3"/>
+  </g>
+  <g><rect class="tag" x="824" y="383" width="166" height="25" rx="12"/><text class="label" x="907" y="400" text-anchor="middle">COPPER KETTLE</text></g>
+  <g><path d="M986 547l21-9" stroke="#674f38" stroke-width="3"/><path d="M999 531l10 8-7 11-11-9z" fill="#bc8c5d" stroke="#725235" stroke-width="1.5"/></g>
+
+  <!-- Gathering green: flagstones and circular Wellsong Bell quest landmark -->
+  <path d="M492 378q29-55 96-67 79-17 134 30t17 103q-27 55-103 72-83 19-136-25-48-40-8-113z" fill="#cbb88b" stroke="#8d7957" stroke-width="4"/>
+  <path d="M510 388q37-49 89-57 63-11 107 28t12 78q-23 43-89 57-69 14-110-20-41-32-9-86z" fill="#e3d1a7" stroke="#f2dfb4" stroke-width="2"/>
+  <g fill="none" stroke="#b5a17b" stroke-width="2" opacity=".8">
+    <path d="M514 418l34 5 14 25-34 12m31-104l24 17-3 27-26 9m90-50l-3 28 22 20 28-3m-26 64l-20-19 2-25 25-13m-109 49l23-17 26 3 12 20"/>
+    <path d="M577 351l-4 17m-49 81l18 5m116-93l13 14m-31 84l19-8"/>
+  </g>
+  <g filter="url(#glow)">
+    <circle cx="585" cy="423" r="40" fill="#e8bd69" opacity=".22"/>
+    <path d="M552 421q4-11 14-13h38q11 4 14 13l-5 25h-56z" fill="#80775f" stroke="#4f5144" stroke-width="3"/>
+    <ellipse cx="585" cy="421" rx="33" ry="10" fill="#abc9a0" stroke="#495745" stroke-width="3"/>
+    <ellipse cx="585" cy="421" rx="22" ry="6" fill="#4d9992"/><circle cx="585" cy="421" r="4" fill="#f3d989"/>
+    <path d="M584 378v-24q0-10 9-10t9 10v18m-22 0h24" fill="none" stroke="#80613c" stroke-width="5"/>
+    <path d="M594 352q7 3 0 11-7-7 0-11z" fill="#ffd982"/>
+  </g>
+  <g fill="#6c725d" stroke="#f1dfb6" stroke-width="2"><circle cx="535" cy="421" r="5"/><circle cx="635" cy="421" r="5"/><circle cx="585" cy="371" r="5"/><circle cx="585" cy="473" r="5"/></g>
+  <g><rect class="tag" x="509" y="489" width="163" height="25" rx="12"/><text class="label" x="590.5" y="506" text-anchor="middle">WELLSONG BELL · QUEST</text></g>
+  <path d="M670 432q12-17 24-8t-5 20q-14 8-19-12z" fill="#aa7651" stroke="#755238" stroke-width="2"/><path d="M682 430l7-7" stroke="#e0c78c" stroke-width="2"/>
+
+  <!-- Merchant's awning in the plaza; open sides and front counter signal approach -->
+  <g filter="url(#softShadow)">
+    <path d="M668 332h87v49h-87z" fill="#9a7650" stroke="#684a34" stroke-width="2.5"/>
+    <path d="M659 330l10-25h85l9 25z" fill="url(#canvas)" stroke="#76553a" stroke-width="2.5"/>
+    <path d="M670 306l11 24h14l-7-24m22 0v24h14v-24m18 0l-3 24h14l8-24" fill="#bd7852" opacity=".83"/>
+    <path d="M672 334v47m80-47v47" stroke="#664a35" stroke-width="4"/>
+    <path d="M676 349h72v24h-72z" fill="#bc925e" stroke="#73553c" stroke-width="2"/>
+    <path d="M683 346v-8h13v8m9 0v-9h13v9m10 0v-8h13v8" fill="#e2c17d" stroke="#76553a" stroke-width="1.5"/>
+    <circle cx="686" cy="321" r="4" fill="#eed789"/><circle cx="741" cy="321" r="4" fill="#f6e7b0"/>
+  </g>
+  <g><rect class="tag" x="663" y="276" width="97" height="23" rx="11"/><text class="label" x="711.5" y="292" text-anchor="middle">MARKET STALL</text></g>
+  <g><path d="M764 380q18-14 31-3l-4 21h-26z" fill="#718b54" stroke="#536747" stroke-width="2"/><path d="M767 379q5-18 11-19m0 20q1-19 9-21m-9 19q11-14 17-12" fill="none" stroke="#557849" stroke-width="3"/><circle cx="778" cy="378" r="3" fill="#d9a75b"/><circle cx="790" cy="376" r="3" fill="#d9a75b"/></g>
+
+  <!-- Warm wayfinding, doorstep lights, and sign to the far road -->
+  <g><use href="#lamp" transform="translate(390 462) scale(.85)"/><use href="#lamp" transform="translate(715 485) scale(.72)"/><use href="#lamp" transform="translate(806 326) scale(.72)"/><use href="#lamp" transform="translate(458 343) scale(.65)"/></g>
+  <g transform="translate(979 205) rotate(36)"><use href="#signpost"/><path d="M-4 7h8" stroke="#815a38" stroke-width="1.5"/></g>
+  <g><rect class="plaque" x="1015" y="60" width="142" height="26" rx="13"/><text class="small" x="1086" y="77" text-anchor="middle">NORTH ROAD  →</text></g>
+  <g><rect class="plaque" x="24" y="680" width="116" height="24" rx="12"/><text class="small" x="82" y="696" text-anchor="middle">ARRIVAL WAY</text></g>
+
+  <!-- Map title, hand-inked frame and compact trail key -->
+  <g filter="url(#softShadow)">
+    <path d="M28 28h275v96H28z" fill="#f1e2bd" stroke="#775b3d" stroke-width="2.5"/>
+    <path d="M37 37h257v78H37z" fill="none" stroke="#b09262" stroke-width="1.2"/>
+    <path d="M48 48h5m-5 10h5m-5 10h5m236-20h5m-5 10h5m-5 10h5" stroke="#9d7950" stroke-width="1.5"/>
+    <text x="64" y="68" font-size="25" font-weight="bold" letter-spacing="1.1">MOSSBELL HOLLOW</text>
+    <text class="small" x="65" y="91">THE HEARTHWARD CROSSING</text>
+    <path d="M66 101h130" stroke="#b09362" stroke-width="1.2"/>
+    <circle cx="266" cy="75" r="15" fill="#e4c787" stroke="#8b6845" stroke-width="1.5"/><path d="M266 61l-4 13 4-2 4 2z" fill="#76573a"/><text class="small" x="266" y="99" text-anchor="middle">N</text>
+  </g>
+  <g filter="url(#softShadow)">
+    <path d="M846 646h203v116H846z" fill="#f1e3c4" stroke="#765a3e" stroke-width="2.5"/>
+    <path d="M855 655h185v98H855z" fill="none" stroke="#b09262" stroke-width="1.2"/>
+    <text x="865" y="675" font-size="13" font-weight="bold" letter-spacing="1">WAYFINDER</text>
+    <path d="M867 690h28" stroke="#b18b58" stroke-width="7" stroke-linecap="round"/><path d="M867 690h28" stroke="#e5d0a3" stroke-width="4" stroke-linecap="round"/><text class="small" x="905" y="694">FOOTPATH</text>
+    <path d="M867 710q12-7 28 0" fill="none" stroke="#5c9fa3" stroke-width="7" stroke-linecap="round"/><text class="small" x="905" y="714">BLUEGLASS RUN</text>
+    <path d="M870 729l10-13 10 13" fill="none" stroke="#8c603d" stroke-width="3"/><text class="small" x="905" y="735">BRIDGE TO OLD ROAD</text>
+  </g>
+
+  <!-- A few low foreground details finish the playable clearing -->
+  <g opacity=".9">
+    <use href="#stone" transform="translate(448 576) scale(.8)"/><use href="#stone" transform="translate(766 437) scale(.6)"/><use href="#stone" transform="translate(437 298) scale(.65)"/>
+    <use href="#flower" transform="translate(473 579) scale(.9)"/><use href="#flower" transform="translate(794 393) scale(.8)"/><use href="#flower" transform="translate(632 528) scale(.9)"/>
+    <path d="M173 391q14-18 29-3t-8 23q-18 3-21-20z" fill="#69884f"/><path d="M178 394q8-16 19-13m-10 17q-1-15 9-20" fill="none" stroke="#8ca161" stroke-width="2"/>
+    <path d="M757 596q18-16 29 0t-10 18q-13 0-19-18z" fill="#718b50"/><path d="M765 595q7-17 18-15m-8 17q-2-13 8-18" fill="none" stroke="#9aab68" stroke-width="2"/>
+  </g>
+  <rect x="10" y="10" width="1180" height="780" rx="16" fill="none" stroke="#5d6247" stroke-width="4" opacity=".58"/>
+</svg>

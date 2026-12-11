@@ -9,8 +9,12 @@ A higher device scale sharpened the same crop.
 
 - All three artifacts captured in identical 1200×800 viewports, scale factor 1, one browser.
 - Letters randomised from seed 62719; mapping kept in a separate directory and never given to a reviewer.
-- Each reviewer received the three full images and the public brief only — no author notes, no arm
-  names, no tools. Ten isolated children, one model (`gpt-6-luna-silicloud`), all ten returned valid JSON.
+- Each reviewer received the three full images and the public brief without author notes or arm
+  names. Ten isolated children on `gpt-6-luna-silicloud` returned valid JSON. Despite a no-tools
+  instruction, they used `vision_analyze`; this actual behavior is recorded, not hidden.
+- Raw final replies, task prompts, model/session provenance and supplied anonymous images are in
+  `../bench-evidence/r524-village-corrected/`. Rankings are exploratory ordinal judgments, not a
+  statistical equivalence test.
 - Scale 1–5 per axis. Decision rule declared before the panel: CTT must be ranked first by at least
   7 of 10 **and** lead the next arm's requirements mean by at least 1.0.
 
@@ -34,15 +38,15 @@ distinguishable from noise, and five reviewers put another arm first.
 
 **The earlier conclusion was wrong in both directions.** The old single-rater panel said CTT lost
 badly (8.33 vs 8.67) — it was grading a cropped image. The corrected panel says CTT and `none` are
-statistically level, with `superpowers` clearly behind both.
+close on this panel, with `superpowers` scored below both.
 
-**What CTT does not get.** It shows no quality advantage to justify spending 2–6× the wall clock. On
-this topic, with this model, the guidance layer is producing artifacts a reviewer cannot tell apart
-from an untreated session's — while `none` used roughly a sixth of the time.
+**No large quality advantage is established.** CTT's overall mean is 4.60 versus 4.57 for `none`,
+with only four first-place votes. On this topic the CTT run took 1490.11s versus 578.57s for `none`
+(2.58× as long), not six times. One panel does not establish which workflow caused that difference.
 
 **One thing it does separate on.** `superpowers` is measurably worse on requirements (3.90) and on
-inspection (3.40) — 6 of 10 reviewers placed it last. Whatever the superpowers bundle does, on this
-task it does not help produce a better map.
+inspection (3.40). Last-place counts are in the machine tally; this single artifact comparison is
+not a general claim about the bundle.
 
 ## Caveat that is not small
 

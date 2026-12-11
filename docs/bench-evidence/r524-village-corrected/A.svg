@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Briarwick — Village of the Lantern Ford</title>
+  <desc id="desc">A top-down fantasy starter village with a central lantern plaza, three marked ways out, four services, a quest bellstone, a forest edge, and the Silverwash stream.</desc>
+  <defs>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#a9bd7b"/><stop offset="0.52" stop-color="#8fa769"/><stop offset="1" stop-color="#738e5e"/></linearGradient>
+    <linearGradient id="track" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ead09a"/><stop offset="1" stop-color="#c79b64"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="0.4"><stop stop-color="#2f7781"/><stop offset="0.47" stop-color="#55a6a0"/><stop offset="1" stop-color="#327b83"/></linearGradient>
+    <linearGradient id="roofAmber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d99b58"/><stop offset="0.58" stop-color="#bd7543"/><stop offset="1" stop-color="#9d5c3a"/></linearGradient>
+    <linearGradient id="roofSlate" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#82968b"/><stop offset="1" stop-color="#526e68"/></linearGradient>
+    <linearGradient id="roofSage" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a2b474"/><stop offset="1" stop-color="#648558"/></linearGradient>
+    <radialGradient id="lanternGlow"><stop stop-color="#fff2b4" stop-opacity=".95"/><stop offset=".38" stop-color="#ffd47a" stop-opacity=".56"/><stop offset="1" stop-color="#f8c458" stop-opacity="0"/></radialGradient>
+    <pattern id="grassgrain" width="29" height="25" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="7" r="1.2" fill="#536f4d" opacity=".22"/><circle cx="19" cy="17" r="1" fill="#e5d69a" opacity=".4"/>
+      <path d="M10 22l2-4m1 4l2-3" stroke="#506f4c" stroke-width="1" opacity=".24"/>
+    </pattern>
+    <clipPath id="innerGround"><path d="M31 86Q34 31 96 24L1094 24Q1168 27 1176 92L1174 706Q1169 772 1108 777L91 776Q30 771 25 712Z"/></clipPath>
+    <clipPath id="innRoof"><rect x="167" y="158" width="178" height="130" rx="17"/></clipPath>
+    <clipPath id="smithRoof"><rect x="754" y="158" width="168" height="126" rx="16"/></clipPath>
+    <clipPath id="herbRoof"><rect x="238" y="558" width="160" height="103" rx="18"/></clipPath>
+    <g id="pine">
+      <ellipse cx="7" cy="10" rx="25" ry="21" fill="#304f42" opacity=".34"/>
+      <path d="M0-23L-19 1L-13 0L-25 14L-12 11L-18 22L0 18L18 22L12 11L25 14L13 0L19 1Z" fill="#2f5c48" stroke="#294b40" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M0-18L-12 2L-5 0L-16 12L-4 9L0 16L5 9L16 12L5 0L12 2Z" fill="#4b7954"/>
+      <path d="M-5-7L0-17L4-6" fill="none" stroke="#82a86b" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <circle cx="-8" cy="5" r="2" fill="#a9c07a" opacity=".7"/>
+    </g>
+    <g id="roundTree">
+      <ellipse cx="8" cy="11" rx="29" ry="23" fill="#304b3f" opacity=".32"/>
+      <circle cx="-10" cy="-5" r="19" fill="#3c704d" stroke="#315c47" stroke-width="2"/>
+      <circle cx="11" cy="-9" r="20" fill="#4b8054" stroke="#315c47" stroke-width="2"/>
+      <circle cx="0" cy="8" r="22" fill="#5b8c59" stroke="#315c47" stroke-width="2"/>
+      <path d="M-12-10q8-12 17-7M1 2q9-12 17-7" fill="none" stroke="#a9c778" stroke-width="2" stroke-linecap="round" opacity=".82"/>
+      <circle cx="-8" cy="8" r="2.5" fill="#e6c56e"/><circle cx="13" cy="-1" r="2" fill="#d8a968"/>
+    </g>
+    <g id="shrub">
+      <ellipse cx="4" cy="5" rx="13" ry="9" fill="#344f3c" opacity=".34"/>
+      <circle cx="-5" cy="-1" r="8" fill="#527c4e"/><circle cx="5" cy="-4" r="8" fill="#6c9356"/><circle cx="8" cy="3" r="7" fill="#3f6e4b"/>
+      <circle cx="-6" cy="-3" r="1.5" fill="#c1ce81"/>
+    </g>
+    <g id="lamp">
+      <ellipse cx="4" cy="8" rx="11" ry="7" fill="#273c34" opacity=".3"/>
+      <circle cx="0" cy="0" r="13" fill="url(#lanternGlow)"/>
+      <path d="M-5-4L0-8L5-4V4L0 8L-5 4Z" fill="#e9bd61" stroke="#815e3b" stroke-width="1.5"/>
+      <path d="M-3-3L0-5L3-3V3L0 5L-3 3Z" fill="#fff0aa"/>
+      <path d="M0-9V-12M0 8V11" stroke="#71543b" stroke-width="1.5"/>
+    </g>
+    <g id="stone">
+      <ellipse cx="4" cy="6" rx="14" ry="8" fill="#3a4f3e" opacity=".25"/>
+      <path d="M-10 2L-7-7L0-11L8-7L11 1L6 8L-5 8Z" fill="#c0b78f" stroke="#716e59" stroke-width="1.8"/>
+      <path d="M-5-5L0-8L4-4L3 2L-2 4L-5 0Z" fill="#d9d0aa" opacity=".8"/>
+    </g>
+    <style>
+      .ink{stroke:#425640;stroke-linejoin:round;stroke-linecap:round}
+      .pathEdge{fill:none;stroke:#73583d;stroke-width:53;stroke-linecap:round;stroke-linejoin:round}
+      .pathMid{fill:none;stroke:url(#track);stroke-width:43;stroke-linecap:round;stroke-linejoin:round}
+      .pathFine{fill:none;stroke:#f0d8a4;stroke-width:2;stroke-linecap:round;stroke-dasharray:2 18;opacity:.75}
+      .spurEdge{fill:none;stroke:#76583d;stroke-width:31;stroke-linecap:round;stroke-linejoin:round}
+      .spurMid{fill:none;stroke:#d9b47c;stroke-width:23;stroke-linecap:round;stroke-linejoin:round}
+      .spurFine{fill:none;stroke:#f2d99f;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 13;opacity:.8}
+      .plate{fill:#f1e2b7;stroke:#725b41;stroke-width:1.7}
+      .label{font-family:serif;font-size:14px;font-weight:bold;letter-spacing:.45px;fill:#34463b}
+      .micro{font-family:serif;font-size:10px;letter-spacing:.7px;fill:#465841}
+      .tiny{font-family:serif;font-size:8.5px;letter-spacing:.7px;fill:#465841}
+      .roofLine{fill:none;stroke:#724b35;stroke-width:1.3;opacity:.56}
+    </style>
+  </defs>
+
+  <!-- dark carved board and meadow ground -->
+  <rect width="1200" height="800" fill="#203c37"/>
+  <rect x="10" y="10" width="1180" height="780" rx="37" fill="#d1b47a" stroke="#142f30" stroke-width="5"/>
+  <path d="M31 86Q34 31 96 24L1094 24Q1168 27 1176 92L1174 706Q1169 772 1108 777L91 776Q30 771 25 712Z" fill="url(#meadow)" stroke="#425f49" stroke-width="5"/>
+  <g clip-path="url(#innerGround)">
+    <path d="M20 100Q240 18 450 75T850 81Q1090 24 1200 129L1200 800L0 800Z" fill="url(#grassgrain)" opacity=".82"/>
+    <path d="M41 153Q115 107 207 136T316 187Q251 235 176 222T52 253Z" fill="#a9b97a" opacity=".45"/>
+    <path d="M615 92Q734 51 851 88T929 150Q843 176 727 146T615 92Z" fill="#b5bd7d" opacity=".32"/>
+    <path d="M47 566Q142 511 206 563T304 635Q205 681 90 642Z" fill="#6f8e5d" opacity=".42"/>
+    <path d="M641 641Q762 586 879 630T976 703Q860 745 749 704Z" fill="#a9b77a" opacity=".34"/>
+    <path d="M72 733Q256 700 400 744M696 745Q853 707 958 746" fill="none" stroke="#d5d398" stroke-width="2" opacity=".4"/>
+    <!-- stream banks and Silverwash -->
+    <path d="M1028-25C951 103 1088 169 1035 283C984 391 1092 432 1038 527C987 625 1090 698 1045 827" fill="none" stroke="#466e53" stroke-width="119"/>
+    <path d="M1028-25C951 103 1088 169 1035 283C984 391 1092 432 1038 527C987 625 1090 698 1045 827" fill="none" stroke="#c8bd83" stroke-width="100" opacity=".8"/>
+    <path d="M1028-25C951 103 1088 169 1035 283C984 391 1092 432 1038 527C987 625 1090 698 1045 827" fill="none" stroke="url(#water)" stroke-width="83"/>
+    <path d="M1010 66q-14 10-15 23m38 46q-18 10-21 25m14 82q-18 10-22 27m40 62q-15 8-18 23m15 80q-18 9-20 24m39 70q-15 8-19 24m-2 65q-18 9-19 24m40 45q-15 8-19 21" fill="none" stroke="#b2e3cf" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+    <path d="M994 183q13-7 23-1m12 174q12-7 24-1m-16 192q12-6 23 0m-10 173q12-7 22 0" fill="none" stroke="#23646f" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+    <!-- fern islands and grass tufts -->
+    <g fill="none" stroke="#4f754e" stroke-width="2" opacity=".55"><path d="M90 353q8-15 15-25m-15 25q-2-15-8-22m8 22q11-10 18-11"/><path d="M901 330q7-14 14-20m-14 20q-1-13-7-18m7 18q10-8 17-9"/><path d="M660 590q8-16 15-22m-15 22q-2-13-8-19m8 19q11-9 18-10"/><path d="M165 496q7-14 13-21m-13 21q-2-11-7-16m7 16q9-8 15-8"/></g>
+  </g>
+  <path d="M31 86Q34 31 96 24L1094 24Q1168 27 1176 92L1174 706Q1169 772 1108 777L91 776Q30 771 25 712Z" fill="none" stroke="#294b40" stroke-width="3"/>
+
+  <!-- surrounding old forest, kept to the playfield edge -->
+  <g opacity=".96">
+    <use href="#pine" transform="translate(65 98) scale(1.05)"/><use href="#pine" transform="translate(112 72) scale(.78)"/><use href="#roundTree" transform="translate(156 90) scale(.78)"/>
+    <use href="#pine" transform="translate(263 75) scale(.76)"/><use href="#roundTree" transform="translate(361 91) scale(.7)"/><use href="#pine" transform="translate(744 73) scale(.83)"/><use href="#roundTree" transform="translate(827 84) scale(.78)"/>
+    <use href="#pine" transform="translate(904 91) scale(.7)"/><use href="#pine" transform="translate(118 315) scale(.8)"/><use href="#roundTree" transform="translate(88 545) scale(.8)"/>
+    <use href="#pine" transform="translate(74 679) scale(.93)"/><use href="#roundTree" transform="translate(135 716) scale(.72)"/><use href="#pine" transform="translate(387 742) scale(.8)"/>
+    <use href="#roundTree" transform="translate(491 744) scale(.66)"/><use href="#pine" transform="translate(680 744) scale(.72)"/><use href="#roundTree" transform="translate(911 738) scale(.82)"/>
+    <use href="#pine" transform="translate(1148 699) scale(.88)"/><use href="#roundTree" transform="translate(1161 598) scale(.75)"/><use href="#pine" transform="translate(1160 322) scale(.72)"/>
+    <use href="#shrub" transform="translate(89 269) scale(1.25)"/><use href="#shrub" transform="translate(170 128) scale(1.3)"/><use href="#shrub" transform="translate(292 111) scale(1.1)"/>
+    <use href="#shrub" transform="translate(927 157) scale(1.2)"/><use href="#shrub" transform="translate(1128 185) scale(1.2)"/><use href="#shrub" transform="translate(1167 652) scale(1.1)"/>
+    <use href="#shrub" transform="translate(205 714) scale(1.15)"/><use href="#shrub" transform="translate(607 740) scale(1.05)"/><use href="#shrub" transform="translate(100 622) scale(1.1)"/>
+  </g>
+
+  <!-- walkable tracks: dark edges, warm earth, worn center -->
+  <g>
+    <path class="pathEdge" d="M-12 445C123 438 227 458 326 441C389 431 433 421 470 421"/>
+    <path class="pathMid" d="M-12 445C123 438 227 458 326 441C389 431 433 421 470 421"/>
+    <path class="pathFine" d="M-12 445C123 438 227 458 326 441C389 431 433 421 470 421"/>
+    <path class="pathEdge" d="M554 333C543 293 523 251 520 209C516 153 506 110 500 45"/>
+    <path class="pathMid" d="M554 333C543 293 523 251 520 209C516 153 506 110 500 45"/>
+    <path class="pathFine" d="M554 333C543 293 523 251 520 209C516 153 506 110 500 45"/>
+    <path class="pathEdge" d="M647 430C706 419 755 425 806 444C876 469 923 472 982 480C1051 489 1119 496 1210 501"/>
+    <path class="pathMid" d="M647 430C706 419 755 425 806 444C876 469 923 472 982 480C1051 489 1119 496 1210 501"/>
+    <path class="pathFine" d="M647 430C706 419 755 425 806 444C876 469 923 472 982 480C1051 489 1119 496 1210 501"/>
+    <path class="spurEdge" d="M326 441C323 402 303 355 264 291"/><path class="spurMid" d="M326 441C323 402 303 355 264 291"/><path class="spurFine" d="M326 441C323 402 303 355 264 291"/>
+    <path class="spurEdge" d="M725 433C755 392 805 344 838 285"/><path class="spurMid" d="M725 433C755 392 805 344 838 285"/><path class="spurFine" d="M725 433C755 392 805 344 838 285"/>
+    <path class="spurEdge" d="M349 440C369 472 362 509 319 557"/><path class="spurMid" d="M349 440C369 472 362 509 319 557"/><path class="spurFine" d="M349 440C369 472 362 509 319 557"/>
+    <path class="spurEdge" d="M817 447C826 480 829 515 827 546"/><path class="spurMid" d="M817 447C826 480 829 515 827 546"/><path class="spurFine" d="M817 447C826 480 829 515 827 546"/>
+    <path class="spurEdge" d="M460 423C442 385 433 346 431 307"/><path class="spurMid" d="M460 423C442 385 433 346 431 307"/><path class="spurFine" d="M460 423C442 385 433 346 431 307"/>
+    <path class="spurEdge" d="M522 259C549 249 576 243 600 239"/><path class="spurMid" d="M522 259C549 249 576 243 600 239"/><path class="spurFine" d="M522 259C549 249 576 243 600 239"/>
+    <path class="spurEdge" d="M927 472C949 442 960 414 970 385"/><path class="spurMid" d="M927 472C949 442 960 414 970 385"/><path class="spurFine" d="M927 472C949 442 960 414 970 385"/>
+  </g>
+  <!-- worn stepping stones reinforce the paths without clutter -->
+  <g fill="#f4dfad" opacity=".68">
+    <ellipse cx="110" cy="442" rx="5" ry="2.3" transform="rotate(-2 110 442)"/><ellipse cx="190" cy="448" rx="4" ry="2"/>
+    <ellipse cx="392" cy="429" rx="4" ry="2"/><ellipse cx="522" cy="186" rx="4" ry="2" transform="rotate(84 522 186)"/>
+    <ellipse cx="744" cy="429" rx="5" ry="2" transform="rotate(6 744 429)"/><ellipse cx="899" cy="472" rx="5" ry="2" transform="rotate(9 899 472)"/>
+    <ellipse cx="337" cy="401" rx="4" ry="2" transform="rotate(78 337 401)"/><ellipse cx="350" cy="501" rx="4" ry="2" transform="rotate(70 350 501)"/>
+  </g>
+
+  <!-- Loomroot: local landmark, an ancient tree whose roots hold old lantern glass -->
+  <g>
+    <ellipse cx="433" cy="246" rx="70" ry="26" fill="#334a3a" opacity=".25"/>
+    <path d="M433 256C410 278 397 294 385 304M433 256C454 276 467 290 480 303M433 256C426 282 425 298 426 312M433 256C402 253 385 258 373 270M433 256C464 251 480 259 494 273" fill="none" stroke="#795e3d" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="433" cy="231" r="46" fill="#2d5947" stroke="#244a3e" stroke-width="3"/>
+    <circle cx="408" cy="222" r="25" fill="#3d7450" stroke="#315c46" stroke-width="2"/><circle cx="454" cy="216" r="28" fill="#518453" stroke="#315c46" stroke-width="2"/>
+    <circle cx="435" cy="241" r="30" fill="#648d55" stroke="#315c46" stroke-width="2"/>
+    <path d="M418 229q7-16 18-21m9 32q9-13 17-14" fill="none" stroke="#b3c97d" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="433" cy="239" r="12" fill="#235957" stroke="#d4b568" stroke-width="3"/><circle cx="433" cy="239" r="4" fill="#f3d880"/>
+    <rect x="382" y="292" width="104" height="23" rx="11" class="plate"/><text x="434" y="308" text-anchor="middle" class="micro" font-weight="bold">LOOMROOT</text>
+  </g>
+
+  <!-- the Moth Bell, a new adventurer's first quest marker -->
+  <g>
+    <ellipse cx="614" cy="256" rx="45" ry="20" fill="#344b3e" opacity=".26"/>
+    <circle cx="612" cy="232" r="31" fill="#718271" stroke="#485c4c" stroke-width="3"/>
+    <circle cx="612" cy="232" r="23" fill="#9ea38a" stroke="#d0c49a" stroke-width="2"/>
+    <circle cx="612" cy="232" r="16" fill="#435a54" stroke="#e0c775" stroke-width="2"/>
+    <path d="M612 211Q598 218 604 232Q610 245 620 238Q629 231 620 223" fill="none" stroke="#f3d786" stroke-width="3" stroke-linecap="round"/>
+    <path d="M612 204v-9m-10 12l-6-6m26 6l6-6" stroke="#c6a75b" stroke-width="2" stroke-linecap="round"/>
+    <rect x="559" y="181" width="107" height="22" rx="11" class="plate"/><text x="612" y="196" text-anchor="middle" class="micro" font-weight="bold">MOTH BELL · QUEST</text>
+  </g>
+
+  <!-- central Lantern Plaza, a connected paved hub -->
+  <g>
+    <circle cx="558" cy="427" r="104" fill="#65734e" opacity=".2"/>
+    <circle cx="555" cy="420" r="96" fill="#c7b184" stroke="#725d43" stroke-width="5"/>
+    <circle cx="555" cy="420" r="84" fill="#d6c398" stroke="#ead8a9" stroke-width="3"/>
+    <circle cx="555" cy="420" r="69" fill="none" stroke="#9e8963" stroke-width="2" stroke-dasharray="2 8"/>
+    <g fill="#a18d68" opacity=".72">
+      <ellipse cx="494" cy="388" rx="5" ry="3"/><ellipse cx="606" cy="388" rx="4" ry="3"/><ellipse cx="501" cy="456" rx="5" ry="3"/><ellipse cx="607" cy="454" rx="4" ry="3"/>
+      <ellipse cx="553" cy="342" rx="5" ry="3"/><ellipse cx="557" cy="492" rx="5" ry="3"/>
+    </g>
+    <circle cx="555" cy="411" r="36" fill="#839370" stroke="#52684b" stroke-width="3"/>
+    <circle cx="555" cy="411" r="26" fill="#456c59" stroke="#d0b76e" stroke-width="3"/>
+    <path d="M555 390L562 403L576 408L562 416L555 431L548 416L534 408L548 403Z" fill="#efcb72" stroke="#765936" stroke-width="2"/>
+    <circle cx="555" cy="410" r="8" fill="#fff1ba"/>
+    <use href="#lamp" transform="translate(493 421) scale(.72)"/><use href="#lamp" transform="translate(617 421) scale(.72)"/>
+    <rect x="490" y="472" width="131" height="24" rx="12" class="plate"/><text x="555" y="489" text-anchor="middle" class="micro" font-weight="bold">LANTERN PLAZA</text>
+  </g>
+
+  <!-- Mosslight Inn: roof footprint, no side elevation -->
+  <g>
+    <ellipse cx="256" cy="284" rx="103" ry="25" fill="#3d503c" opacity=".18"/>
+    <rect x="177" y="171" width="178" height="130" rx="17" fill="#29443a" opacity=".32" transform="translate(9 12)"/>
+    <rect x="167" y="158" width="178" height="130" rx="17" fill="url(#roofAmber)" stroke="#704d37" stroke-width="4"/>
+    <rect x="175" y="166" width="162" height="114" rx="12" fill="none" stroke="#e8b873" stroke-width="2" opacity=".8"/>
+    <g clip-path="url(#innRoof)" class="roofLine"><path d="M168 182H345M168 196H345M168 210H345M168 224H345M168 238H345M168 252H345M168 266H345"/><path d="M185 158V288M207 158V288M229 158V288M291 158V288M313 158V288M335 158V288"/></g>
+    <path d="M258 163V281" stroke="#804e34" stroke-width="5" opacity=".7"/><path d="M258 166V278" stroke="#efc47e" stroke-width="2"/>
+    <rect x="190" y="177" width="21" height="17" rx="3" fill="#59635a" stroke="#73523a" stroke-width="2"/><path d="M193 180h15v11h-15Z" fill="#859184"/>
+    <rect x="200" y="231" width="114" height="26" rx="12" class="plate"/><text x="257" y="248" text-anchor="middle" class="micro" font-weight="bold">MOSSLIGHT INN</text>
+    <path d="M247 287H269" stroke="#493d30" stroke-width="7" stroke-linecap="round"/><path d="M249 296H268M251 302H267" stroke="#ded0aa" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="278" cy="289" r="3" fill="#f4d985"/>
+  </g>
+
+  <!-- Anvil and Acorn Smithy -->
+  <g>
+    <ellipse cx="837" cy="282" rx="99" ry="24" fill="#35483a" opacity=".2"/>
+    <rect x="764" y="170" width="168" height="126" rx="16" fill="#283f3c" opacity=".34" transform="translate(9 12)"/>
+    <rect x="754" y="158" width="168" height="126" rx="16" fill="url(#roofSlate)" stroke="#46584e" stroke-width="4"/>
+    <rect x="762" y="166" width="152" height="110" rx="11" fill="none" stroke="#b7b596" stroke-width="2" opacity=".72"/>
+    <g clip-path="url(#smithRoof)" fill="none" stroke="#435b55" stroke-width="1.7" opacity=".62"><path d="M755 177H921M755 190H921M755 203H921M755 216H921M755 229H921M755 242H921M755 255H921M755 268H921"/><path d="M778 158V284M800 158V284M876 158V284M899 158V284"/></g>
+    <path d="M837 163V279" stroke="#425851" stroke-width="5"/><path d="M837 166V276" stroke="#d5cfaa" stroke-width="2"/>
+    <rect x="775" y="224" width="127" height="25" rx="12" class="plate"/><text x="838" y="241" text-anchor="middle" class="micro" font-weight="bold">ANVIL &amp; ACORN</text>
+    <!-- overhead forge vent and glowing coal -->
+    <rect x="866" y="169" width="32" height="24" rx="5" fill="#454944" stroke="#342f2a" stroke-width="2"/><circle cx="882" cy="181" r="6" fill="#e88648"/><circle cx="882" cy="181" r="2.5" fill="#ffe194"/>
+    <path d="M827 283H848" stroke="#343936" stroke-width="7" stroke-linecap="round"/><path d="M829 292H847M831 298H846" stroke="#ded0aa" stroke-width="3" stroke-linecap="round"/>
+    <path d="M914 207l8-9m-3 14l10-2" stroke="#f4d478" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sageleaf Remedies -->
+  <g>
+    <ellipse cx="319" cy="661" rx="94" ry="21" fill="#31493b" opacity=".2"/>
+    <rect x="248" y="566" width="160" height="103" rx="18" fill="#2d473c" opacity=".34" transform="translate(9 12)"/>
+    <rect x="238" y="558" width="160" height="103" rx="18" fill="url(#roofSage)" stroke="#486347" stroke-width="4"/>
+    <rect x="246" y="566" width="144" height="87" rx="13" fill="none" stroke="#c1c88d" stroke-width="2" opacity=".78"/>
+    <g clip-path="url(#herbRoof)" fill="none" stroke="#4a694a" stroke-width="1.6" opacity=".58"><path d="M239 577H397M239 590H397M239 603H397M239 616H397M239 629H397M239 642H397"/><path d="M259 558V661M282 558V661M355 558V661M378 558V661"/></g>
+    <path d="M318 562V657" stroke="#456349" stroke-width="5"/><path d="M318 565V654" stroke="#c9d297" stroke-width="2"/>
+    <rect x="253" y="603" width="130" height="26" rx="13" class="plate"/><text x="318" y="620" text-anchor="middle" class="micro" font-weight="bold">SAGELEAF REMEDIES</text>
+    <path d="M308 558H329" stroke="#3a4434" stroke-width="7" stroke-linecap="round"/><path d="M309 550H328M311 544H326" stroke="#ddd0a8" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#f0cf79"><circle cx="262" cy="577" r="3"/><circle cx="375" cy="643" r="3"/><circle cx="371" cy="578" r="2.5"/></g>
+    <path d="M263 583q7-7 10 1q-7 7-10-1m108 45q7-7 10 1q-7 7-10-1" fill="#eff0c0" stroke="#638052" stroke-width="1"/>
+  </g>
+
+  <!-- market canopy: open on the path-facing side -->
+  <g>
+    <ellipse cx="825" cy="622" rx="88" ry="20" fill="#394c3d" opacity=".2"/>
+    <path d="M757 543Q757 533 769 533H887Q899 533 899 545V594H757Z" fill="#39483a" opacity=".3" transform="translate(8 10)"/>
+    <path d="M752 536Q752 525 765 525H888Q901 525 901 538V591H752Z" fill="#efe0b1" stroke="#75583b" stroke-width="3"/>
+    <path d="M757 538V579Q768 589 779 579V538Z" fill="#b95f43"/><path d="M779 538V579Q790 589 801 579V538Z" fill="#ead397"/>
+    <path d="M801 538V579Q812 589 823 579V538Z" fill="#b95f43"/><path d="M823 538V579Q834 589 845 579V538Z" fill="#ead397"/>
+    <path d="M845 538V579Q856 589 867 579V538Z" fill="#b95f43"/><path d="M867 538V579Q878 589 889 579V538Z" fill="#ead397"/>
+    <path d="M752 536Q752 525 765 525H888Q901 525 901 538L889 548H764Z" fill="#d7ad68" stroke="#75583b" stroke-width="3"/>
+    <path d="M766 528V543M788 527V544M810 527V544M832 527V544M854 527V544M876 527V544" stroke="#f5dd9d" stroke-width="2" opacity=".9"/>
+    <rect x="781" y="550" width="91" height="21" rx="10" class="plate"/><text x="826" y="565" text-anchor="middle" class="tiny" font-weight="bold">TINKER'S STALL</text>
+    <path d="M767 590H888" stroke="#604734" stroke-width="5" stroke-linecap="round"/><path d="M773 594H883" stroke="#b47b48" stroke-width="5"/>
+    <circle cx="782" cy="586" r="5" fill="#c96448"/><circle cx="800" cy="586" r="5" fill="#d9b954"/><circle cx="818" cy="586" r="5" fill="#79a270"/><circle cx="836" cy="586" r="5" fill="#7295a0"/>
+    <path d="M783 607h12m8 0h13m7 0h12m8 0h11" stroke="#6e7552" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Silverwash's Rainspeaker Wheel, tucked to the near bank -->
+  <g>
+    <ellipse cx="974" cy="390" rx="41" ry="20" fill="#253f3c" opacity=".26"/>
+    <circle cx="973" cy="373" r="28" fill="#8b7149" stroke="#543f32" stroke-width="4"/>
+    <circle cx="973" cy="373" r="20" fill="#c6a86b" stroke="#6d5037" stroke-width="3"/>
+    <circle cx="973" cy="373" r="6" fill="#555d4b" stroke="#e6d39c" stroke-width="2"/>
+    <path d="M973 345V401M945 373H1001M953 353L993 393M993 353L953 393" stroke="#634c36" stroke-width="4" stroke-linecap="round"/>
+    <path d="M950 355L958 359M989 386L997 391M951 391L958 385M988 360L996 355" stroke="#efcf84" stroke-width="2"/>
+    <path d="M944 403Q973 410 1002 401" fill="none" stroke="#e3eee0" stroke-width="2" opacity=".7"/>
+    <rect x="915" y="333" width="123" height="22" rx="11" class="plate"/><text x="976" y="348" text-anchor="middle" class="tiny" font-weight="bold">RAINSPEAKER WHEEL</text>
+  </g>
+
+  <!-- bridge laid across the stream at the east trail -->
+  <g>
+    <path d="M987 446L1090 455L1088 521L985 511Z" fill="#334a3d" opacity=".35" transform="translate(5 8)"/>
+    <path d="M984 440L1097 450L1094 524L982 514Z" fill="#805939" stroke="#493c2f" stroke-width="4"/>
+    <path d="M988 447L1092 456L1090 517L986 508Z" fill="#bd8a52" stroke="#e1b876" stroke-width="2"/>
+    <path d="M987 457L1091 466M986 468L1091 477M985 479L1090 488M985 490L1090 499M984 501L1090 510" stroke="#765338" stroke-width="3" opacity=".8"/>
+    <path d="M989 448L1095 457M983 507L1090 516" stroke="#e8c987" stroke-width="3"/>
+    <g fill="#f0d38f" stroke="#634a35" stroke-width="1"><circle cx="995" cy="450" r="3"/><circle cx="1085" cy="458" r="3"/><circle cx="991" cy="506" r="3"/><circle cx="1084" cy="514" r="3"/></g>
+  </g>
+
+  <!-- one continuous lantern-thread ties the village's places together -->
+  <path d="M349 434Q393 405 430 393T517 400M604 385Q673 372 733 397T819 428M872 451Q905 462 932 473" fill="none" stroke="#f0cb77" stroke-width="2" stroke-dasharray="2 12" opacity=".66"/>
+  <g opacity=".94">
+    <use href="#lamp" transform="translate(384 411) scale(.55)"/><use href="#lamp" transform="translate(458 394) scale(.52)"/><use href="#lamp" transform="translate(687 389) scale(.52)"/>
+    <use href="#lamp" transform="translate(897 463) scale(.52)"/>
+  </g>
+
+  <!-- accessible thresholds: pale step aprons meet each path -->
+  <g fill="#e8d9b4" stroke="#8d7554" stroke-width="1.5">
+    <path d="M246 292H270L276 302H241Z"/><path d="M827 287H849L855 298H821Z"/>
+    <path d="M308 549H329L335 558H302Z"/><path d="M812 543H842V552H812Z"/>
+  </g>
+  <g stroke="#a58c62" stroke-width="1.4" opacity=".8"><path d="M244 297H273M824 293H852M306 554H332M814 548H840"/></g>
+
+  <!-- path and exit markers -->
+  <g>
+    <!-- western gate posts -->
+    <path d="M30 417V461M52 416V461" stroke="#604d37" stroke-width="7" stroke-linecap="round"/><circle cx="30" cy="416" r="5" fill="#e0bf70"/><circle cx="52" cy="415" r="5" fill="#e0bf70"/>
+    <rect x="22" y="382" width="112" height="22" rx="11" class="plate"/><text x="78" y="397" text-anchor="middle" class="tiny" font-weight="bold">WEST · OLD RIDGE</text>
+    <!-- north causeway sign -->
+    <path d="M476 61V91M523 61V91" stroke="#634d35" stroke-width="5"/><path d="M466 59H533" stroke="#8c6943" stroke-width="5"/>
+    <rect x="435" y="95" width="130" height="22" rx="11" class="plate"/><text x="500" y="110" text-anchor="middle" class="tiny" font-weight="bold">NORTH CAUSEWAY</text>
+    <!-- eastward ferry trail -->
+    <path d="M1150 476V514M1172 477V515" stroke="#604d37" stroke-width="6" stroke-linecap="round"/><circle cx="1150" cy="475" r="5" fill="#e0bf70"/><circle cx="1172" cy="476" r="5" fill="#e0bf70"/>
+    <rect x="1084" y="537" width="103" height="22" rx="11" class="plate"/><text x="1135" y="552" text-anchor="middle" class="tiny" font-weight="bold">TO LOW FEN</text>
+    <path d="M1114 524l8 8 8-8" fill="none" stroke="#f2d894" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- local flora, stone markers and quiet detail -->
+  <g>
+    <use href="#roundTree" transform="translate(134 370) scale(.66)"/><use href="#roundTree" transform="translate(169 500) scale(.56)"/>
+    <use href="#shrub" transform="translate(384 341) scale(.95)"/><use href="#shrub" transform="translate(477 316) scale(.9)"/>
+    <use href="#shrub" transform="translate(692 300) scale(.92)"/><use href="#roundTree" transform="translate(922 299) scale(.58)"/>
+    <use href="#shrub" transform="translate(706 521) scale(.95)"/><use href="#shrub" transform="translate(925 544) scale(.9)"/>
+    <use href="#shrub" transform="translate(440 555) scale(.8)"/><use href="#shrub" transform="translate(464 613) scale(.9)"/>
+    <use href="#stone" transform="translate(146 391) scale(.8)"/><use href="#stone" transform="translate(675 183) scale(.9)"/><use href="#stone" transform="translate(699 599) scale(.8)"/>
+    <path d="M670 551q8-16 15-4q-6 8-15 4m10 5q8-14 14-2q-6 8-14 2" fill="#d5b768" stroke="#82633c" stroke-width="1.2"/>
+    <path d="M181 570q7-14 13-2q-6 8-13 2m9 7q8-14 14-2q-6 8-14 2" fill="#f0dfb0" stroke="#75804d" stroke-width="1.2"/>
+    <path d="M918 581q8-13 14-1q-6 8-14 1" fill="#e2cf7a" stroke="#74814b" stroke-width="1.2"/>
+    <!-- tiny top-down pack cart beside the west track -->
+    <g transform="translate(190 474) rotate(-8)"><ellipse cx="5" cy="6" rx="17" ry="9" fill="#384b3d" opacity=".25"/><rect x="-15" y="-8" width="28" height="17" rx="4" fill="#8c6543" stroke="#563e2e" stroke-width="2"/><path d="M-10-3H8M-7 2H6" stroke="#d4ac72" stroke-width="2"/><circle cx="-12" cy="11" r="3" fill="#493a30"/><circle cx="10" cy="11" r="3" fill="#493a30"/></g>
+  </g>
+
+  <!-- labels sit in the map, not in a separate prose panel -->
+  <g>
+    <rect x="903" y="578" width="151" height="23" rx="11" class="plate"/><text x="978" y="594" text-anchor="middle" class="micro" font-weight="bold">SILVERWASH STREAM</text>
+    <rect x="35" y="29" width="270" height="73" rx="16" fill="#f0e1b9" stroke="#725b41" stroke-width="2.5"/>
+    <path d="M51 48H73M51 54H67" stroke="#a47a4d" stroke-width="2"/>
+    <text x="88" y="56" font-family="serif" font-size="24" font-weight="bold" letter-spacing="1.3" fill="#34463b">BRIARWICK</text>
+    <text x="53" y="82" class="micro" letter-spacing="1.05">VILLAGE OF THE LANTERN FORD</text>
+    <circle cx="282" cy="47" r="8" fill="#e3bd6b" stroke="#80613d" stroke-width="1.5"/><path d="M282 34V29M282 65V60M269 47H264M300 47H295" stroke="#927348" stroke-width="2" stroke-linecap="round"/>
+    <!-- tiny field key -->
+    <rect x="1030" y="33" width="131" height="70" rx="13" fill="#f1e3be" fill-opacity=".94" stroke="#7d6847" stroke-width="1.6"/>
+    <text x="1042" y="49" class="tiny" font-weight="bold">FIELD MARKS</text>
+    <path d="M1042 61H1068" stroke="#d5b37b" stroke-width="8" stroke-linecap="round"/><path d="M1042 61H1068" stroke="#72583d" stroke-width="1.4" stroke-dasharray="2 5"/>
+    <text x="1077" y="64" class="tiny">walkable track</text>
+    <circle cx="1055" cy="78" r="6" fill="#f1d378" stroke="#76593a" stroke-width="1.4"/><text x="1077" y="81" class="tiny">waypoint / quest</text>
+    <path d="M1049 90H1061" stroke="#586b4a" stroke-width="4" stroke-linecap="round"/><text x="1077" y="94" class="tiny">open threshold</text>
+  </g>
+
+  <!-- hand-carved frame ticks and orientation -->
+  <g fill="none" stroke="#c8af77" stroke-width="2" opacity=".75">
+    <path d="M27 131v15M27 164v9M27 191v9M27 218v15M27 251v9M27 278v9M27 305v15M27 338v9M27 365v9M27 500v15M27 533v9M27 560v9M27 587v15M27 620v9M27 647v9"/>
+    <path d="M1173 123v15M1173 156v9M1173 183v9M1173 210v15M1173 243v9M1173 270v9M1173 297v15M1173 330v9M1173 357v9M1173 576v15M1173 609v9M1173 636v9M1173 663v15"/>
+  </g>
+  <g transform="translate(1120 682)">
+    <circle r="27" fill="#f0e1b9" stroke="#715a40" stroke-width="2"/>
+    <path d="M0-20L7 4L0 0L-7 4Z" fill="#a5533e" stroke="#684735" stroke-width="1.2"/>
+    <path d="M0 19L-5 3L0 6L5 3Z" fill="#668366" stroke="#684735" stroke-width="1.2"/>
+    <text x="0" y="-31" text-anchor="middle" class="tiny" font-weight="bold">N</text>
+  </g>
+  <text x="52" y="752" class="tiny" letter-spacing="1">THE FENWARD MARCHES · FIRST LIGHT, YEAR 27</text>
+  <text x="1151" y="752" text-anchor="end" class="tiny">FIELD MAP 01</text>
+</svg>

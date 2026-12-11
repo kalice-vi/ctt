@@ -62,9 +62,10 @@ All three files declare `viewBox="0 0 1200 800"`. CTT additionally declares fixe
 `height="800"`. The earlier 600×400 viewport scaled responsive files but cropped this fixed-size SVG;
 a higher device scale improved sharpness without increasing the visible document extent.
 
-The three final files have now been captured in identical 1200×800 viewports. Ten fresh reviewers were
-dispatched on anonymous A/B/C images without the mapping or author notes. Their results are pending.
-Until they return, the earlier single-rater village ranking and the all-topic win claim are withdrawn.
+The three final files were captured in identical 1200×800 viewports. Ten fresh reviewers returned
+valid JSON on anonymous A/B/C images without the mapping or author notes. CTT received four first-place
+votes, `none` five and `superpowers` one. Their means are 4.60, 4.57 and 3.80 respectively. The earlier
+single-rater ranking and all-topic win claim remain withdrawn; the large-margin rule is not met.
 Missing artifacts remain missing, not losses in a completed three-arm visual comparison.
 
 ## 4. Rendering instructions contained an incorrect timeline recipe

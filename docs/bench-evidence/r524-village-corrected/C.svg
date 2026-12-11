@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Brackenwake — a starter village in the Lantern Fen</title>
+  <desc id="desc">A top-down fantasy RPG village map with connected west, east and south trails, a central Waywell square, inn, smithy, healer, market, First Thaw bell, woodland and a winding stream.</desc>
+  <defs>
+    <linearGradient id="meadow" x2="0.12" y2="1"><stop stop-color="#9cae72"/><stop offset=".46" stop-color="#82985f"/><stop offset="1" stop-color="#627d51"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2=".25"><stop stop-color="#438d91"/><stop offset=".48" stop-color="#73b9ad"/><stop offset="1" stop-color="#38818a"/></linearGradient>
+    <linearGradient id="roofRed" x2=".25" y2="1"><stop stop-color="#a9503f"/><stop offset="1" stop-color="#713d38"/></linearGradient>
+    <linearGradient id="roofBlue" x2="0" y2="1"><stop stop-color="#628a83"/><stop offset="1" stop-color="#385a59"/></linearGradient>
+    <linearGradient id="roofOchre" x2="0" y2="1"><stop stop-color="#c38c49"/><stop offset="1" stop-color="#8e5d36"/></linearGradient>
+    <linearGradient id="pathGold" x2="0" y2="1"><stop stop-color="#d6b875"/><stop offset=".5" stop-color="#c8a96a"/><stop offset="1" stop-color="#b9975b"/></linearGradient>
+    <radialGradient id="plazaGlow"><stop stop-color="#f4dfa1"/><stop offset=".72" stop-color="#d9c88d"/><stop offset="1" stop-color="#a99d70"/></radialGradient>
+    <pattern id="grassSpeckle" width="34" height="27" patternUnits="userSpaceOnUse">
+      <path d="M5 18l3-5m1 8 2-4m15-9 2-4m2 9 3-3" stroke="#d0d59a" stroke-width="1.3" opacity=".32"/>
+      <circle cx="21" cy="20" r="1.1" fill="#e2cd83" opacity=".4"/><circle cx="12" cy="5" r=".9" fill="#466b4d" opacity=".35"/>
+    </pattern>
+    <pattern id="roofTiles" width="20" height="13" patternUnits="userSpaceOnUse">
+      <path d="M0 1h20M10 1v6M0 7h20M0 7v6M20 7v6" fill="none" stroke="#e8b17a" stroke-width="1" opacity=".34"/>
+    </pattern>
+    <pattern id="stonePaving" width="34" height="25" patternUnits="userSpaceOnUse">
+      <path d="M1 2h16l3 9-4 10H3L0 12zm18 0h13l2 8-5 10H17l3-9m-16-9 2 2m14 10 3 1" fill="none" stroke="#756f58" stroke-width="1.2" opacity=".45"/>
+    </pattern>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="175%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="lampGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="tree">
+      <ellipse cx="2" cy="36" rx="31" ry="13" fill="#344d3b" opacity=".32"/>
+      <path d="M-3 32l-4-20 13-6 3 25z" fill="#76573e"/>
+      <circle cx="-13" cy="4" r="21" fill="#315741"/><circle cx="10" cy="0" r="24" fill="#3c6848"/>
+      <circle cx="0" cy="-13" r="20" fill="#4f7950"/><circle cx="-23" cy="-7" r="13" fill="#456e49"/>
+      <circle cx="15" cy="-17" r="13" fill="#668653"/>
+      <path d="M-21-8q8-16 20-11M1-27q9 4 12 12M-9 13q7-8 15-3" fill="none" stroke="#96a66a" stroke-width="2" opacity=".42"/>
+      <circle cx="-20" cy="0" r="3" fill="#d5aa62"/><circle cx="12" cy="-21" r="2.5" fill="#d5aa62"/>
+    </g>
+    <g id="lamp">
+      <ellipse cx="0" cy="9" rx="11" ry="4" fill="#334a3b" opacity=".27"/>
+      <path d="M0 8V-13" stroke="#59483a" stroke-width="3"/><path d="M-8-14h16l-2-13H-6z" fill="#564637" stroke="#3d3a31" stroke-width="1.5"/>
+      <path d="M-4-16h8l-1-8h-6z" fill="#f8d989" stroke="#d49e53" stroke-width="1" filter="url(#lampGlow)"/>
+      <path d="M-9-14h18" stroke="#362f2a" stroke-width="2"/>
+    </g>
+    <g id="bush">
+      <ellipse cx="1" cy="7" rx="22" ry="8" fill="#314e3b" opacity=".25"/>
+      <circle cx="-9" cy="0" r="10" fill="#4b7045"/><circle cx="4" cy="-4" r="12" fill="#62834c"/><circle cx="15" cy="1" r="9" fill="#426543"/>
+      <circle cx="-5" cy="-5" r="2" fill="#d3b875"/><circle cx="12" cy="-1" r="1.8" fill="#e7db9b"/>
+    </g>
+    <g id="waymarker">
+      <path d="M0 0v-24" stroke="#66503a" stroke-width="3"/><path d="M0-23h27l-4 9H0z" fill="#edda9f" stroke="#75563a" stroke-width="1.5"/>
+      <circle cx="4" cy="-19" r="2" fill="#9d573b"/>
+    </g>
+    <g id="tile">
+      <path d="M0 0h14l2 7-3 8H1L-2 7z" fill="#d7c89b" stroke="#92876a" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <!-- meadow base and edge -->
+  <rect width="1200" height="800" fill="#334c3a"/>
+  <rect x="12" y="12" width="1176" height="776" rx="26" fill="url(#meadow)" stroke="#253e35" stroke-width="5"/>
+  <rect x="20" y="20" width="1160" height="760" rx="21" fill="url(#grassSpeckle)" opacity=".7"/>
+  <path d="M24 154Q73 121 116 145t88-15q49-26 89 9t79-17q50-34 91 1t80-9q47-27 89 7t74-9q42-21 78 5t78-14q45-26 82 9t82-17q50-20 105 18v48q-39-22-77 3t-78-6q-41-27-84 1t-81-4q-45-26-87 1t-78-3q-40-24-80 2t-82-7q-37-21-78 4t-77-8q-43-21-88 7t-81-10q-44-17-76 9t-79-6q-42-14-81 9z" fill="#6c8258" opacity=".58"/>
+
+  <!-- Lantern Run, its banks and marsh islets -->
+  <path d="M895 18C916 81 950 108 936 170S903 251 945 309s55 83 39 140 12 91 45 140 40 97 18 179h133V20z" fill="#315b59" opacity=".55"/>
+  <path d="M914 13C938 74 970 109 953 168s-32 83 10 137 49 81 34 139 10 91 43 142 41 96 19 188h112V13z" fill="url(#water)" stroke="#315c57" stroke-width="5"/>
+  <path d="M927 17C950 78 977 109 965 165s-27 81 11 132 48 83 34 142 11 91 42 141 39 95 19 188" fill="none" stroke="#a4d0b3" stroke-width="5" opacity=".52"/>
+  <path d="M990 73q18 5 31 25m-52 96q16 8 26 27m42 88q15 3 22 18m-8 111q16 7 23 22m-4 132q17 9 23 23" fill="none" stroke="#c2dfbd" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+  <path d="M929 224q-26-7-42 6 8 19 27 21 13-8 15-27m72 329q-30-11-44 6 8 17 32 17 11-9 12-23" fill="#627b50" stroke="#9aab70" stroke-width="3"/>
+  <g fill="#6a966e" opacity=".88"><path d="M904 213q-8-17 0-29 10 14 6 28m9 7q-3-20 7-29 8 15 0 30"/><path d="M956 565q-9-19 0-30 9 15 5 30m11 5q-3-20 8-28 7 17-1 30"/></g>
+
+  <!-- Walkable paths: dark earth edge, sun-warmed track, worn center -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#806746" stroke-width="54" opacity=".8">
+      <path d="M17 636C142 653 255 635 344 572S454 474 518 423"/>
+      <path d="M605 408C703 408 786 413 867 409S963 413 1010 413"/>
+      <path d="M590 474C584 551 572 622 573 687S571 753 565 783"/>
+      <path d="M497 410C449 385 411 365 378 339S344 309 326 296"/>
+      <path d="M568 343C565 313 560 286 557 259"/>
+      <path d="M635 365C673 333 712 307 753 280"/>
+      <path d="M677 455C723 477 765 502 801 528"/>
+      <path d="M384 544C353 552 325 566 292 578"/>
+    </g>
+    <g stroke="url(#pathGold)" stroke-width="45">
+      <path d="M17 636C142 653 255 635 344 572S454 474 518 423"/>
+      <path d="M605 408C703 408 786 413 867 409S963 413 1010 413"/>
+      <path d="M590 474C584 551 572 622 573 687S571 753 565 783"/>
+      <path d="M497 410C449 385 411 365 378 339S344 309 326 296"/>
+      <path d="M568 343C565 313 560 286 557 259"/>
+      <path d="M635 365C673 333 712 307 753 280"/>
+      <path d="M677 455C723 477 765 502 801 528"/>
+      <path d="M384 544C353 552 325 566 292 578"/>
+    </g>
+    <g stroke="#eed99a" stroke-width="2.2" stroke-dasharray="2 19" opacity=".66">
+      <path d="M17 636C142 653 255 635 344 572S454 474 518 423"/>
+      <path d="M605 408C703 408 786 413 867 409S963 413 1010 413"/>
+      <path d="M590 474C584 551 572 622 573 687S571 753 565 783"/>
+      <path d="M497 410C449 385 411 365 378 339S344 309 326 296"/>
+      <path d="M568 343C565 313 560 286 557 259"/>
+      <path d="M635 365C673 333 712 307 753 280"/>
+      <path d="M677 455C723 477 765 502 801 528"/>
+      <path d="M384 544C353 552 325 566 292 578"/>
+    </g>
+  </g>
+
+  <!-- West and south approach gates -->
+  <path d="M18 603v66m0-66 13-12m-13 12-13-12m13 66 13 12m-13-12-13 12" fill="none" stroke="#554934" stroke-width="5"/>
+  <path d="M551 779h30m-30-14 30 14-30 14" fill="none" stroke="#554934" stroke-width="4"/>
+  <g transform="translate(70 628) rotate(8)"><use xlink:href="#waymarker"/><path d="M3-18h20" stroke="#a35b3c" stroke-width="2"/></g>
+  <g transform="translate(1060 413)"><path d="M-18-20v40m36-40v40" stroke="#594b36" stroke-width="7"/><path d="M-18-14h36v28h-36z" fill="#c5a76d" stroke="#594b36" stroke-width="2"/><path d="M-11-8h22M-11 0h22M-11 8h22" stroke="#73583c" stroke-width="2"/></g>
+  <path d="M1078 413h95" stroke="#d2b778" stroke-width="45" stroke-linecap="round"/>
+  <path d="M1078 413h95" stroke="#eed99a" stroke-width="2" stroke-dasharray="2 19" stroke-linecap="round" opacity=".66"/>
+
+  <!-- Waywell square -->
+  <circle cx="589" cy="410" r="91" fill="#5b5744" opacity=".25"/>
+  <circle cx="589" cy="402" r="88" fill="url(#plazaGlow)" stroke="#7b7255" stroke-width="5"/>
+  <circle cx="589" cy="402" r="77" fill="url(#stonePaving)" stroke="#eee0aa" stroke-width="2"/>
+  <path d="M589 328v148m-74-74h148m-126-52 104 104m0-104L537 454" stroke="#9c926b" stroke-width="1.5" opacity=".35"/>
+  <g fill="#e9dcae" stroke="#958966" stroke-width="1.4">
+    <use xlink:href="#tile" transform="translate(535 357) rotate(-9)"/><use xlink:href="#tile" transform="translate(613 350) rotate(7)"/>
+    <use xlink:href="#tile" transform="translate(511 407) rotate(10)"/><use xlink:href="#tile" transform="translate(650 411) rotate(-8)"/>
+    <use xlink:href="#tile" transform="translate(550 456) rotate(4)"/><use xlink:href="#tile" transform="translate(620 448) rotate(-12)"/>
+  </g>
+  <ellipse cx="589" cy="405" rx="31" ry="19" fill="#725d43" stroke="#4d493b" stroke-width="3"/>
+  <path d="M558 403q31-31 62 0v18q-31 25-62 0z" fill="#879070" stroke="#4d493b" stroke-width="3"/>
+  <ellipse cx="589" cy="403" rx="25" ry="13" fill="#4e9b9a" stroke="#ded19b" stroke-width="3"/>
+  <path d="M575 401q14-9 28 0m-27 6q13-7 26 0" fill="none" stroke="#b9e0c2" stroke-width="2" opacity=".8"/>
+  <path d="M588 397q-8-16 1-22 9 9 0 22" fill="#f6d37d" filter="url(#lampGlow)"/>
+  <g transform="translate(515 399)"><path d="M-11 4h22v5h-22zm-7-3h36" fill="#795b3d" stroke="#4e4939" stroke-width="2"/><path d="M-13-1q13-11 26 0" fill="none" stroke="#b88855" stroke-width="2"/></g>
+  <g transform="translate(662 404) scale(-1 1)"><path d="M-11 4h22v5h-22zm-7-3h36" fill="#795b3d" stroke="#4e4939" stroke-width="2"/><path d="M-13-1q13-11 26 0" fill="none" stroke="#b88855" stroke-width="2"/></g>
+
+  <!-- The First Thaw Bell: the village's starter-quest landmark -->
+  <ellipse cx="758" cy="258" rx="68" ry="25" fill="#374f3b" opacity=".25"/>
+  <ellipse cx="758" cy="250" rx="67" ry="30" fill="#b4a47a" stroke="#756c50" stroke-width="4"/>
+  <ellipse cx="758" cy="248" rx="54" ry="22" fill="#d8c996" stroke="#e9d9a5" stroke-width="2"/>
+  <path d="M758 239v-51m-17 51h34m-27-51q10-23 20 0" fill="none" stroke="#694c37" stroke-width="5" stroke-linecap="round"/>
+  <path d="M740 190q18-22 36 0l-3 13h-30z" fill="#b26c48" stroke="#624a38" stroke-width="2"/>
+  <path d="M751 203q7 10 14 0" fill="none" stroke="#f1d281" stroke-width="3"/>
+  <circle cx="758" cy="205" r="4" fill="#f5d986" filter="url(#lampGlow)"/>
+  <path d="M758 183v-14m-12 8 12 6 12-6" fill="none" stroke="#ead392" stroke-width="2"/>
+  <path d="M723 245q-12-18-5-30m75 24q12-16 8-29" fill="none" stroke="#718b54" stroke-width="3"/>
+
+  <!-- Moonmoss Inn -->
+  <g filter="url(#softShadow)">
+    <path d="M222 191l56-41 104 13 33 36-13 75-33 31-143-7-21-43z" fill="#765d43" stroke="#4b4637" stroke-width="4"/>
+    <path d="M226 187l53-40 99 11 31 32-13 68-32 29-135-6-20-40z" fill="#bd9662" stroke="#5c4938" stroke-width="3"/>
+    <path d="M226 187l53-40 99 11 31 32-13 68-32 29-135-6-20-40z" fill="url(#roofRed)" stroke="#684239" stroke-width="3"/>
+    <path d="M226 187l53-40 99 11 31 32-13 68-32 29-135-6-20-40z" fill="url(#roofTiles)" opacity=".85"/>
+    <path d="M279 147l-2 118m101-107-14 129M226 187l183 3" fill="none" stroke="#e5aa72" stroke-width="3" opacity=".42"/>
+    <path d="M255 270l135 6-20 28-122-5z" fill="#d4b481" stroke="#604c39" stroke-width="2"/>
+    <path d="M294 279h43v24h-43z" fill="#493d33"/><path d="M300 280h31v23h-31z" fill="#775b3d"/>
+    <path d="M309 281v21m11-21v21" stroke="#bb8d58" stroke-width="2"/>
+    <path d="M306 284h18v9h-18z" fill="#f0cc77" opacity=".85"/>
+    <path d="M243 252h18v18h-18z" fill="#8e533d" stroke="#e0c58b" stroke-width="2"/><path d="M252 252v18m-9-9h18" stroke="#e0c58b" stroke-width="1.5"/>
+    <path d="M354 170l8-25 19 3-7 28z" fill="#506560" stroke="#594738" stroke-width="2"/>
+    <path d="M359 166l15 2" stroke="#d6c59a" stroke-width="2"/>
+    <path d="M275 157q-6 13-11 22m49-31q-5 12-6 20" stroke="#f5d58c" stroke-width="4" opacity=".6"/>
+  </g>
+  <path d="M314 306v11" stroke="#745c3d" stroke-width="3"/>
+  <g transform="translate(165 331)"><rect width="150" height="24" rx="7" fill="#344a3e" stroke="#d2bd82" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="#e5c778"/><text x="23" y="16" fill="#f5e8bd" font-size="12" font-family="sans-serif" font-weight="700" letter-spacing=".6">MOONMOSS INN</text></g>
+
+  <!-- Mosswife's Remedies / healer -->
+  <g filter="url(#softShadow)">
+    <path d="M461 150l46-34 104 9 30 34-10 74-31 25-131-5-19-36z" fill="#706246" stroke="#484638" stroke-width="4"/>
+    <path d="M466 148l43-31 98 8 29 31-10 67-29 25-122-5-19-34z" fill="#c9b27c" stroke="#64543c" stroke-width="3"/>
+    <path d="M466 148l43-31 98 8 29 31-10 67-29 25-122-5-19-34z" fill="url(#roofBlue)" stroke="#385753" stroke-width="3"/>
+    <path d="M466 148l43-31 98 8 29 31-10 67-29 25-122-5-19-34z" fill="url(#roofTiles)" opacity=".63"/>
+    <path d="M509 117l-1 126m98-118-11 123m-129-100 163 7" fill="none" stroke="#b2c19a" stroke-width="3" opacity=".44"/>
+    <path d="M481 220l122 5-20 27-111-5z" fill="#d6c291" stroke="#564d39" stroke-width="2"/>
+    <path d="M535 229h37v23h-37z" fill="#4e4133"/><path d="M541 230h25v22h-25z" fill="#8c6745"/>
+    <path d="M548 233h11v8h-11z" fill="#d7e4a4"/><path d="M553 229v23" stroke="#ccaa67" stroke-width="2"/>
+    <path d="M476 192h22v20h-22z" fill="#66804f" stroke="#e1d19a" stroke-width="2"/><path d="M487 192v20m-11-10h22" stroke="#e1d19a" stroke-width="1.5"/>
+    <path d="M624 155l-4-22 17-2 5 28z" fill="#a4a880" stroke="#564d39" stroke-width="2"/>
+    <path d="M632 171q-9-16 1-20 8 6-1 20" fill="#f6d186"/>
+  </g>
+  <g transform="translate(372 260)"><rect width="178" height="24" rx="7" fill="#344a3e" stroke="#d2bd82" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="#98c28a"/><text x="23" y="16" fill="#f5e8bd" font-size="10.5" font-family="sans-serif" font-weight="700" letter-spacing=".25">MOSSWIFE • HERBALIST</text></g>
+
+  <!-- Emberwheel Smithy -->
+  <g filter="url(#softShadow)">
+    <path d="M157 487l55-39 99 12 31 33-10 68-27 27-142-7-21-36z" fill="#6b4f3c" stroke="#433c31" stroke-width="4"/>
+    <path d="M162 483l50-35 93 12 29 29-10 63-26 26-134-6-19-34z" fill="#b98a58" stroke="#584536" stroke-width="3"/>
+    <path d="M162 483l50-35 93 12 29 29-10 63-26 26-134-6-19-34z" fill="url(#roofOchre)" stroke="#684735" stroke-width="3"/>
+    <path d="M162 483l50-35 93 12 29 29-10 63-26 26-134-6-19-34z" fill="url(#roofTiles)" opacity=".73"/>
+    <path d="M212 448l-2 126m93-114-11 122m-130-99 162 7" fill="none" stroke="#edc17c" stroke-width="3" opacity=".4"/>
+    <path d="M180 558l134 6-19 27-124-6z" fill="#bd9969" stroke="#554637" stroke-width="2"/>
+    <path d="M239 565h39v25h-39z" fill="#443a32"/><path d="M245 567h26v22h-26z" fill="#8a5940"/>
+    <path d="M252 567v22m12-22v22" stroke="#d8a76b" stroke-width="2"/><path d="M247 572h22" stroke="#f2bf6c" stroke-width="2"/>
+    <path d="M174 528h22v22h-22z" fill="#5b594b" stroke="#e5ca90" stroke-width="2"/><path d="M184 528v22m-10-11h22" stroke="#e5ca90" stroke-width="1.5"/>
+    <path d="M291 461l3-25 19 2 4 27z" fill="#56544a" stroke="#514539" stroke-width="2"/><path d="M296 459q-3-15 6-18 8 8-1 19" fill="#f18b4c" filter="url(#lampGlow)"/>
+    <path d="M225 459l17-2" stroke="#f4d083" stroke-width="3"/>
+  </g>
+  <g transform="translate(60 598)"><rect width="171" height="24" rx="7" fill="#344a3e" stroke="#d2bd82" stroke-width="1.5"/><circle cx="12" cy="12" r="5" fill="#ee9560"/><text x="23" y="16" fill="#f5e8bd" font-size="11.5" font-family="sans-serif" font-weight="700" letter-spacing=".45">EMBERWHEEL SMITH</text></g>
+
+  <!-- Turnip & Thread market stall -->
+  <ellipse cx="805" cy="545" rx="73" ry="15" fill="#344c3b" opacity=".25"/>
+  <path d="M748 486l111 1 14 18-9 56-17 10-102-2-11-18z" fill="#725239" stroke="#4e4738" stroke-width="3"/>
+  <path d="M748 491l111 1 10 49-14 18-101-2-10-16z" fill="#9b7144" stroke="#564737" stroke-width="2"/>
+  <path d="M744 483l11-38 93 1 15 41-17 10-18-12-19 12-19-12-19 11-18-12z" fill="#d3a762" stroke="#594936" stroke-width="3"/>
+  <path d="M755 447l17 0-3 43-18-3zm29 0h17l-2 44-18-1zm29 0h16l8 45-18-2zm29 0h17l12 39-18 3z" fill="#a54f40" opacity=".94"/>
+  <path d="M755 447l17 0-3 43-18-3zm29 0h17l-2 44-18-1zm29 0h16l8 45-18-2zm29 0h17l12 39-18 3z" fill="none" stroke="#f0cf8a" stroke-width="1.5"/>
+  <path d="M763 501h83v26h-83z" fill="#6d5238" stroke="#e0bd7b" stroke-width="2"/>
+  <path d="M771 506q6-11 12 0v12h-12zm21-2q8-12 15 0v14h-15zm25 3q6-10 12 0v12h-12zm18-1q8-13 15 0v13h-15z" fill="#97a45b" stroke="#506141" stroke-width="1"/>
+  <circle cx="789" cy="505" r="4" fill="#cf684e"/><circle cx="825" cy="509" r="4" fill="#e6bb59"/>
+  <path d="M780 537h50" stroke="#493e33" stroke-width="3"/><path d="M791 538v14m29-14v14" stroke="#493e33" stroke-width="2"/>
+  <rect x="759" y="463" width="94" height="18" rx="5" fill="#36554a" stroke="#e5cc8b" stroke-width="1.5"/>
+  <text x="806" y="476" text-anchor="middle" fill="#fff0c5" font-size="10.5" font-family="sans-serif" font-weight="700" letter-spacing=".4">TURNIP &amp; THREAD</text>
+  <path d="M801 560v7" stroke="#66523b" stroke-width="3"/>
+
+  <!-- small grove-side quest sign -->
+  <g transform="translate(838 289) rotate(-4)">
+    <path d="M0 8v42m-7 0h15" stroke="#594a36" stroke-width="4"/><path d="M-22-2h47v27h-47z" fill="#ad8050" stroke="#554638" stroke-width="2"/>
+    <path d="M-15 5h33m-33 7h28" stroke="#f0d998" stroke-width="2"/><path d="M-6-7l7 5 7-5" fill="none" stroke="#d8c184" stroke-width="2"/>
+  </g>
+
+  <!-- Stone footbridge crossing the Lantern Run to the east exit -->
+  <path d="M951 379q16-10 31 0t31 0q16-10 31 0t31 0q16-10 31 0v68q-16 10-31 0t-31 0q-16 10-31 0t-31 0q-16 10-31 0z" fill="#6e644e" stroke="#494b40" stroke-width="4"/>
+  <path d="M957 384h145v58H957z" fill="#b7a77a" stroke="#514e40" stroke-width="3"/>
+  <path d="M957 398h145m-145 15h145m-145 15h145" stroke="#83775a" stroke-width="2" opacity=".7"/>
+  <path d="M966 383v60m22-60v60m22-60v60m22-60v60m22-60v60m22-60v60m22-60v60" stroke="#d5c394" stroke-width="1.4" opacity=".65"/>
+  <path d="M952 381h157m-157 64h157" stroke="#e3d19b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M963 379v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12m-132 89v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12m22 12v-12" stroke="#69563e" stroke-width="3"/>
+
+  <!-- boundary woodland: layered crowns, set back from playable clearings -->
+  <g opacity=".98">
+    <use xlink:href="#tree" transform="translate(44 92) scale(1.17)"/><use xlink:href="#tree" transform="translate(113 74) scale(.94)"/>
+    <use xlink:href="#tree" transform="translate(190 93) scale(1.05)"/><use xlink:href="#tree" transform="translate(277 73) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(366 91) scale(1.1)"/><use xlink:href="#tree" transform="translate(443 69) scale(.86)"/>
+    <use xlink:href="#tree" transform="translate(681 79) scale(1.05)"/><use xlink:href="#tree" transform="translate(754 81) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(838 74) scale(1.07)"/><use xlink:href="#tree" transform="translate(899 98) scale(.92)"/>
+    <use xlink:href="#tree" transform="translate(1139 97) scale(1.2)"/><use xlink:href="#tree" transform="translate(1170 181) scale(.93)"/>
+    <use xlink:href="#tree" transform="translate(1166 285) scale(.86)"/><use xlink:href="#tree" transform="translate(1161 526) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(1152 665) scale(1.05)"/><use xlink:href="#tree" transform="translate(1104 741) scale(.9)"/>
+    <use xlink:href="#tree" transform="translate(926 737) scale(.9)"/><use xlink:href="#tree" transform="translate(846 752) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(734 747) scale(.84)"/><use xlink:href="#tree" transform="translate(400 742) scale(.94)"/>
+    <use xlink:href="#tree" transform="translate(310 754) scale(.84)"/><use xlink:href="#tree" transform="translate(207 743) scale(1)"/>
+    <use xlink:href="#tree" transform="translate(103 749) scale(.95)"/><use xlink:href="#tree" transform="translate(43 721) scale(1.05)"/>
+  </g>
+  <!-- meadow flowers and low plants -->
+  <g fill="#efd28a" opacity=".85">
+    <circle cx="111" cy="495" r="2.5"/><circle cx="118" cy="500" r="2"/><circle cx="105" cy="504" r="1.8"/>
+    <circle cx="424" cy="274" r="2.2"/><circle cx="430" cy="280" r="1.8"/><circle cx="415" cy="284" r="2"/>
+    <circle cx="701" cy="575" r="2.3"/><circle cx="711" cy="583" r="2"/><circle cx="695" cy="586" r="1.8"/>
+    <circle cx="890" cy="551" r="2.2"/><circle cx="896" cy="558" r="1.8"/><circle cx="884" cy="561" r="2"/>
+    <circle cx="457" cy="637" r="2"/><circle cx="463" cy="644" r="2.1"/><circle cx="451" cy="648" r="1.8"/>
+  </g>
+  <g>
+    <use xlink:href="#bush" transform="translate(429 322) scale(.85)"/><use xlink:href="#bush" transform="translate(430 553) scale(.8)"/>
+    <use xlink:href="#bush" transform="translate(701 507) scale(.82)"/><use xlink:href="#bush" transform="translate(910 288) scale(.9)"/>
+    <use xlink:href="#bush" transform="translate(890 579) scale(.82)"/><use xlink:href="#bush" transform="translate(451 679) scale(.9)"/>
+    <use xlink:href="#bush" transform="translate(108 551) scale(.75)"/><use xlink:href="#bush" transform="translate(889 215) scale(.72)"/>
+  </g>
+
+  <!-- warm lanterns and route markers -->
+  <use xlink:href="#lamp" transform="translate(476 342) scale(.85)"/><use xlink:href="#lamp" transform="translate(691 366) scale(.85)"/>
+  <use xlink:href="#lamp" transform="translate(642 510) scale(.82)"/><use xlink:href="#lamp" transform="translate(521 542) scale(.78)"/>
+  <use xlink:href="#lamp" transform="translate(871 453) scale(.8)"/>
+
+  <!-- compact in-world place key and title cartouche -->
+  <g transform="translate(35 28)">
+    <path d="M0 5q0-6 7-6h223q7 0 7 7v58q0 6-7 6H8q-8 0-8-8z" fill="#283f38" opacity=".92" stroke="#d3bd82" stroke-width="2"/>
+    <path d="M15 12h10v10H15z" fill="#e4c679"/><path d="M20 14v6m-3-3h6" stroke="#514737" stroke-width="1.5"/>
+    <text x="34" y="23" fill="#f2dfa7" font-size="20" font-family="sans-serif" font-weight="800" letter-spacing="1.5">BRACKENWAKE</text>
+    <text x="15" y="43" fill="#d8e0bc" font-size="10" font-family="sans-serif" letter-spacing="1.7">LANTERN FEN • WAYFARER'S CHART</text>
+    <path d="M16 53h205" stroke="#a88d5d" stroke-width="1"/>
+    <circle cx="22" cy="62" r="3.2" fill="#d2b674"/><text x="31" y="65" fill="#f3e7c5" font-size="9.5" font-family="sans-serif">trail</text>
+    <path d="M91 58v8m-5-4h10" stroke="#8dc0ad" stroke-width="2"/><text x="101" y="65" fill="#f3e7c5" font-size="9.5" font-family="sans-serif">stream</text>
+    <path d="M171 65l5-9 5 9z" fill="#a4b17a"/><text x="187" y="65" fill="#f3e7c5" font-size="9.5" font-family="sans-serif">wood</text>
+  </g>
+
+  <!-- functional compass and exit labels -->
+  <g transform="translate(1124 82)">
+    <circle r="31" fill="#334a3e" stroke="#d3bd82" stroke-width="2" opacity=".94"/>
+    <path d="M0-22 7 2 0-2-7 2z" fill="#f0d78e"/><path d="M0 22-6 1 0 4 6 1z" fill="#91a786"/>
+    <text x="0" y="-37" text-anchor="middle" fill="#fff0c6" font-size="10" font-family="sans-serif" font-weight="700">N</text>
+  </g>
+  <g transform="translate(26 578)"><rect x="0" y="-22" width="92" height="21" rx="6" fill="#344a3e" stroke="#d2bd82"/><text x="46" y="-8" text-anchor="middle" fill="#f6e7bb" font-family="sans-serif" font-size="10" font-weight="700" letter-spacing=".5">WEST TRAIL</text></g>
+  <g transform="translate(1070 367)"><rect x="-21" y="-20" width="92" height="21" rx="6" fill="#344a3e" stroke="#d2bd82"/><text x="25" y="-6" text-anchor="middle" fill="#f6e7bb" font-family="sans-serif" font-size="10" font-weight="700" letter-spacing=".5">EAST BRIDGE</text></g>
+  <g transform="translate(462 726)"><rect x="0" y="0" width="91" height="21" rx="6" fill="#344a3e" stroke="#d2bd82"/><text x="45.5" y="14" text-anchor="middle" fill="#f6e7bb" font-family="sans-serif" font-size="10" font-weight="700" letter-spacing=".5">SOUTH GATE</text></g>
+
+  <!-- discreet place labels on the playfield -->
+  <g transform="translate(542 439)"><rect width="94" height="18" rx="6" fill="#405344" stroke="#cdb97d" stroke-width="1.2" opacity=".96"/><text x="47" y="12.5" text-anchor="middle" fill="#fff0c4" font-size="9.5" font-family="sans-serif" font-weight="700" letter-spacing=".4">THE WAYWELL</text></g>
+  <g transform="translate(682 137)"><rect width="151" height="22" rx="7" fill="#405344" stroke="#cdb97d" stroke-width="1.3" opacity=".96"/><text x="75.5" y="15" text-anchor="middle" fill="#fff0c4" font-size="10" font-family="sans-serif" font-weight="700" letter-spacing=".45">FIRST THAW BELL • QUEST</text></g>
+
+  <!-- small scene-setter: reed bundles at the fen bank -->
+  <g stroke="#82945f" stroke-width="3" stroke-linecap="round" opacity=".9">
+    <path d="M914 314q-8-20 0-35m8 37q5-25 15-32m-7 34q-1-18 7-24"/><path d="M915 598q-5-22 4-33m6 37q-2-25 10-33m-3 34q4-17 13-22"/>
+    <path d="M915 314l-4-7m16 1 5-7m-9 16 5-8M920 602l-4-8m18 2 5-6" stroke="#9d8050" stroke-width="2"/>
+  </g>
+  <!-- frame glints -->
+  <path d="M40 22h250M40 778h230m700 0h187" stroke="#d4bd80" stroke-width="1.2" opacity=".5"/>
+</svg>
