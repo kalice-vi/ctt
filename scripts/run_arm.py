@@ -48,12 +48,12 @@ HERMES = HERMES_HOME_DIR / 'hermes-agent/venv/Scripts/hermes.EXE'
 
 MAX_TURNS = 100
 
-MODEL = 'deepseek-v4.1-flash-1017-silicloud'
+MODEL = 'gpt-6-luna-silicloud'
 PROVIDER = 'vilao'
-# `ultra` is the top level hermes accepts. The user asked for maximum reasoning and
-# explicitly not to economise on it; at this level the reasoning column comes back as prose
-# (1,064 chars on a one-turn probe) instead of the bold section-title index the same model
-# returns at `high`, so the column is finally usable to diagnose a round.
+# `ultra` is the top level hermes accepts, and it is the level this model was probed at: it answers
+# at ultra, and all three arms of the comparison run at the same level so effort is not a variable.
+# The measured wording for this level belongs to the model that produced it — the prose-vs-titles
+# finding was deepseek's, and re-measuring it here is a separate probe, not an assumption to carry.
 REASONING = 'ultra'
 
 RUN_BUDGET = 1200
