@@ -1,0 +1,9 @@
+# Remaining arms for round 534.
+# Comparators first so the cheap data lands early; the expensive arm last.
+village-none
+village-superpowers
+harbour-none
+harbour-superpowers
+pelican-none
+pelican-superpowers
+pelican-three-tier

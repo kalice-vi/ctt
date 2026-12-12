@@ -123,6 +123,36 @@ it last in nine readings out of ten, naming *pieces visibly overlapping where th
 in that set could see the defect, because every criterion asked whether something was present and none
 asked how many parts it took.
 
+## A third count: is the join covered by the thing it joins
+
+A through-line that reaches its destination can still be invisible there. Three rounds in a row passed
+the "does it arrive" test and still showed a seam, because arrival has two halves and only one of them
+is geometry:
+
+1. **The end lies inside the destination.** Measurable from coordinates: the endpoint is contained by
+   the destination's boundary.
+2. **The end is not painted over by the destination.** Measurable from document order: the connector is
+   drawn after the destination, or the destination is not opaque where they meet.
+
+Check both. The one that gets forgotten is the second, because it is not about the drawing's content at
+all — it is about the sequence in which the content is laid down. An endpoint buried under an opaque
+surface is geometrically inside and visually absent, and the eye reports exactly what a missing road
+reports.
+
+Count it directly when the artifact has layers:
+
+```
+destinations: 7
+connectors ending inside a destination: 7
+connectors drawn BEFORE that destination: 7   -> every join is painted out
+```
+
+**The repair is not "move the connector to the top."** A connector laid over a destination reads as
+crossing it rather than entering it. What makes a join read as a join is the destination's own edge
+treatment *breaking* where the connector crosses — the dropped kerb at a crossing, the gap in a wall at
+a gate, the interrupted rule where a table's frame meets a page margin. Draw in this order: destination,
+its edge, connector, then the gap in the edge. The gap is the thing that says *way in*.
+
 ## A review loop closes on a render, never on an edit
 
 When a review returns findings, the loop is findings, edits, **and a fresh render of the edited

@@ -50,7 +50,7 @@ def arm_is_running() -> bool:
         import subprocess
         out = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
-             "(Get-CimInstance Win32_Process | Where-Object {$_.CommandLine -like '*run_arm.py*'}).Count"],
+             "@(Get-CimInstance Win32_Process | Where-Object {$_.Name -like 'python*' -and $_.CommandLine -like '*run_arm.py*'}).Count"],
             capture_output=True, text=True, timeout=30,
         )
         return out.stdout.strip().isdigit() and int(out.stdout.strip()) > 0
