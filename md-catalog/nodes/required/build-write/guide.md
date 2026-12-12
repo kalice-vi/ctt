@@ -12,7 +12,7 @@
 
 Read this when you are about to write. Read `build-verify` before you claim it works.
 
-## Build it once on your own judgment, then check it against the plan
+## Skeleton on your own judgment first, then review it against the plan
 
 The criteria are a checklist for *grading*, not a recipe for *making*. A run that opens the criteria
 list and works through it one id at a time builds one piece per criterion — a label for this, a panel
@@ -20,53 +20,64 @@ for that, an extra section for the third — and the result satisfies every id w
 collection of parts rather than as one artifact. Every requirement is met and the thing is worse than
 what a single pass would have produced.
 
-So the build happens twice, and the first pass does not look at the criteria.
+So the build happens twice: first the shape, then the requirements.
 
-**First pass — on judgment alone.** Re-read the request and the plan, put the criteria list away, and
-make the whole artifact once, the way someone who knows this kind of work would make it. One
-composition, one layout, one structure, chosen because it reads well rather than because it ticks
-something. Get it complete before you get it right: a rough whole artifact beats any carefully built
-part, because every later step needs a whole one to operate on.
+**First pass — a skeleton on judgment alone, with the criteria put away.** Re-read the request and the
+plan, then lay out the whole thing the way an outline works for a long piece of writing: the parts in
+their places, the proportions between them, the order a reader moves through, where each named thing
+sits. Structure, not finish. Do not try to make it good yet; try to make it **whole and correctly
+shaped**. A skeleton that is complete and rightly proportioned is what every later step can work on; a
+beautifully finished fragment is what no later step can fix.
 
-**Second pass — against the plan and the criteria.** Now open them and walk the artifact. For each id,
-find the thing that carries it. Three outcomes, and they are not equals:
+This pass has no criteria because **it is not being graded**. The grading happens in the second pass.
+That is not a loophole, it is the division of labour: the first pass decides the shape, the second
+decides whether the shape carries the requirements. A skeleton that cannot carry them has failed, and
+the second pass is where that gets discovered.
 
-1. **The artifact already carries it.** Record the observation and move on. This is the common case for
-   a good first pass, and it costs nothing.
-2. **It is missing.** Add it — but add it into the existing structure, at the place it belongs, in the
-   form the artifact already uses. An addition that looks like it came from a different artifact is a
-   defect even though the criterion now passes.
-3. **The structure cannot carry it.** A criterion that the current construction fights against — the
-   composition has no place for it, or satisfying it would mean bolting a second design onto the first
-   — is a signal that the first pass chose wrong. **Then rebuild the whole, and re-check every id
-   again.** Not "add the missing piece somewhere": rebuild, because a structure that cannot hold the
-   requirements is the defect, and patching around it produces an artifact that is both unbuildable and
-   unmet.
+**Second pass — review your own skeleton against the plan and the criteria.** Open them and walk the
+artifact id by id. For each one, find the thing that carries it, and sort the result into three
+outcomes:
 
-The third outcome is why this section exists. A run that only ever adds produces the artifact described
-at the top of this section: complete, compliant, and worse. A run that can declare its own structure
-wrong and start over is the only one that can recover from a bad first pass.
+1. **Already carried.** Record what you observed and move on. On a good first pass this is most of the
+   list, and it costs nothing.
+2. **Missing, and the shape can take it.** Add it at the place it belongs, in the form the artifact
+   already uses. An addition bolted on from outside is a defect even though the id now passes.
+3. **Missing, and the shape cannot take it.** The composition has no place for it, or satisfying it
+   would mean attaching a second design to the first. **The first pass chose wrong: rebuild the whole
+   shape and re-check every id from the first one.** Not "put the missing piece somewhere" — a shape
+   that cannot hold the requirements is the defect, and patching around it yields something both
+   awkward and incomplete.
 
-**Do not let the first pass become an excuse to skip the second.** "I built it on judgment, it looks
-good" is a claim with no evidence, and the criteria exist because judgment alone missed things
-measurably — the legend that three rounds in a row failed to draw, the requirement that got rewritten
-out of the list. The first pass is fast and whole; the second pass is where the requirements actually
-get verified.
+Then **re-order the remaining work so every unmet id is reached before the budget runs out.** What is
+still open is not a pile of to-dos, it is a plan you sort: the blocking ones before the things that
+depend on them, the cheap independent ones first, and anything needing a rebuild started early because
+it is the expensive one. A run that ends with ids it never reached has mis-ordered its own work; it did
+not run out of time unexpectedly.
+
+Those last two paragraphs are why this section exists. A run that can only add produces the artifact
+described at the top of this file: complete, compliant, and worse. A run that can call its own shape
+wrong, rebuild it, and re-plan the order is the only one that recovers from a bad first pass.
+
+**Neither pass excuses the other.** "I built it on judgment, it looks right" is a claim with no
+evidence behind it. And the criteria are not optional because a first pass felt good — they exist
+because judgment alone missed things measurably: the element three rounds running failed to appear, the
+requirement a review quietly rewrote out of the list. The first pass is fast and shaped; the second is
+where the requirements are actually met.
 
 ### Record which pass produced the artifact you shipped
 
 ```
-build: pass 1 on judgment; pass 2 added 3, rebuilt 1 (layout could not carry two of the ids)
+build: pass 1 skeleton; pass 2 carried 7, added 2, rebuilt 1 (shape could not hold two ids), re-ordered 3
 ```
 
 or
 
 ```
-build: pass 1 on judgment; pass 2 confirmed all 10, no additions
+build: pass 1 skeleton; pass 2 confirmed all 10 from the first shape, no additions
 ```
 
-The second line is a legitimate and good outcome. A run that reports it has built once and checked
-honestly, which is the whole point.
+The second line is a legitimate and good outcome. A run that reports it laid the work out correctly
+once and then checked honestly, which is the whole point.
 
 ## Write the file with the file tool, not with a shell
 
