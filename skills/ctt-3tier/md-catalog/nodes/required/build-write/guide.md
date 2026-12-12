@@ -12,6 +12,62 @@
 
 Read this when you are about to write. Read `build-verify` before you claim it works.
 
+## Build it once on your own judgment, then check it against the plan
+
+The criteria are a checklist for *grading*, not a recipe for *making*. A run that opens the criteria
+list and works through it one id at a time builds one piece per criterion — a label for this, a panel
+for that, an extra section for the third — and the result satisfies every id while reading as a
+collection of parts rather than as one artifact. Every requirement is met and the thing is worse than
+what a single pass would have produced.
+
+So the build happens twice, and the first pass does not look at the criteria.
+
+**First pass — on judgment alone.** Re-read the request and the plan, put the criteria list away, and
+make the whole artifact once, the way someone who knows this kind of work would make it. One
+composition, one layout, one structure, chosen because it reads well rather than because it ticks
+something. Get it complete before you get it right: a rough whole artifact beats any carefully built
+part, because every later step needs a whole one to operate on.
+
+**Second pass — against the plan and the criteria.** Now open them and walk the artifact. For each id,
+find the thing that carries it. Three outcomes, and they are not equals:
+
+1. **The artifact already carries it.** Record the observation and move on. This is the common case for
+   a good first pass, and it costs nothing.
+2. **It is missing.** Add it — but add it into the existing structure, at the place it belongs, in the
+   form the artifact already uses. An addition that looks like it came from a different artifact is a
+   defect even though the criterion now passes.
+3. **The structure cannot carry it.** A criterion that the current construction fights against — the
+   composition has no place for it, or satisfying it would mean bolting a second design onto the first
+   — is a signal that the first pass chose wrong. **Then rebuild the whole, and re-check every id
+   again.** Not "add the missing piece somewhere": rebuild, because a structure that cannot hold the
+   requirements is the defect, and patching around it produces an artifact that is both unbuildable and
+   unmet.
+
+The third outcome is why this section exists. A run that only ever adds produces the artifact described
+at the top of this section: complete, compliant, and worse. A run that can declare its own structure
+wrong and start over is the only one that can recover from a bad first pass.
+
+**Do not let the first pass become an excuse to skip the second.** "I built it on judgment, it looks
+good" is a claim with no evidence, and the criteria exist because judgment alone missed things
+measurably — the legend that three rounds in a row failed to draw, the requirement that got rewritten
+out of the list. The first pass is fast and whole; the second pass is where the requirements actually
+get verified.
+
+### Record which pass produced the artifact you shipped
+
+```
+build: pass 1 on judgment; pass 2 added 3, rebuilt 1 (layout could not carry two of the ids)
+```
+
+or
+
+```
+build: pass 1 on judgment; pass 2 confirmed all 10, no additions
+```
+
+The second line is a legitimate and good outcome. A run that reports it has built once and checked
+honestly, which is the whole point.
+
 ## Write the file with the file tool, not with a shell
 
 Use `write_file` for the artifact. A shell heredoc — `cat > artifact.ext <<'EOF'` — is the wrong
