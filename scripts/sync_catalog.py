@@ -29,11 +29,16 @@ LOCK = pathlib.Path(os.path.expanduser("~")) / "AppData/Local/hermes/profiles/bm
 
 
 def digest(root: pathlib.Path) -> str:
-    """Hash of every .md under root, path-ordered so two trees compare equal."""
+    """Hash of every .md under root, path-ordered so two trees compare equal.
+
+    Byte-for-byte the same construction as run_arm.py's catalog_sha256 (path then content, no
+    separator), so a hash printed here can be compared directly against a receipt. A different
+    construction produces a different digest for the same tree, which reads as a mismatch that
+    is not one - a check that lies is worse than no check.
+    """
     h = hashlib.sha256()
     for p in sorted(root.rglob("*.md")):
-        h.update(p.relative_to(root).as_posix().encode("utf-8"))
-        h.update(b"\0")
+        h.update(str(p.relative_to(root)).replace("\\", "/").encode())
         h.update(p.read_bytes())
     return h.hexdigest()
 
