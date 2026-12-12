@@ -104,3 +104,74 @@ is a hope. Two checks make it real, and both are cheap:
    write that hash into the launch record. Refuse to launch if they differ.
 2. **Before any sync:** look for a live arm (`bench-arm.lock` held or a `run_arm.py` process) and refuse
    if one is running. A sync during a run is not a small mistake — it invalidates the round.
+
+
+## Second failure of the same rule: zero open ends and four seams
+
+r533 ended with a road network that passes the endpoint test perfectly — **24 endpoints, 12 unique
+coordinates, each used exactly twice, zero open ends** — and the reader still counted four junctions.
+Both statements are true. The rule was measuring the wrong pairing.
+
+The endpoint test asked: *does this route end where another route ends?* That is the right question for a
+network of pipes. It is the wrong question for a drawing, because the thing a route has to join is usually
+**not a route**. In r533 the four failures were:
+
+| junction | what the road failed to join | why the test missed it |
+|---|---|---|
+| south road → plaza | the plaza's **rim line**, an oval outline | one endpoint is shared with a spur, so the test says joined |
+| south-east road → plaza | same rim line | same |
+| road → market stall | the stall's **base rectangle** | the road ends on a shared coordinate and the building is drawn over it |
+| north exit → plaza | the plaza, across **open grass** | the north route's endpoint is `693 326`; the plaza's edge is 30+ units away |
+
+The plaza is an oval with its own stroke and its own drop shadow. Every road terminates *at* the rim rather
+than *into* the plaza surface, so a hard tonal step is drawn at every contact and the rim shadow cuts across
+each road mouth. Nothing is wrong with the endpoints. The construction treats the destination as a wall.
+
+And the north exit is a hundred pixels of open grass away from the hub it is supposed to leave from — a
+piece that ends in a field, which no pairwise endpoint test can see because there is no second route there
+to pair with.
+
+## The corrected rule
+
+> **An endpoint is closed only when it lands on the artifact's own geometry** — another route's endpoint,
+> a route's body, or the boundary of the thing it is meant to reach. An endpoint in empty space is open,
+> and so is one that stops at the *outline* of a destination instead of arriving inside it.
+
+Countable, and it needs a list of destinations:
+
+```
+connectors:        12 drawn
+endpoints:         24 total, 12 closed, 12 open
+  closed on another connector:  6
+  closed on a destination body: 0
+  open, nearest destination 30+ units away: 4
+destinations reached through a wall: 4   (routes stop at an outline, not inside it)
+```
+
+Three numbers, and the third is the one r531–r533 all failed: **a route that stops at a boundary line has
+not arrived.** Ending at the rim of the plaza is not an approach; it is a road butting into a curb.
+
+## The construction rule that follows
+
+Draw the destination first as a **surface with an interior**, then bring the route *into* it and let the two
+share that area — the route's fill overlapping the destination's fill by a margin, so the join is a region
+and not a line. A route that stops at a boundary will always show a tonal step there, no matter how the
+strokes are styled afterwards.
+
+And for a route that must cross open ground to reach anything: **that is not a junction, it is a missing
+road.** The north exit in r533 was drawn as a bridge-crossing path that begins at the river and never
+reaches the plaza. Its endpoint paired with itself and read as closed.
+
+## What the last four rounds actually measured
+
+| round | endpoint test | reader's seams | the gap |
+|---|---|---|---|
+| r531 | not run | 5 | 52 elements, 4 stacked passes per route |
+| r532 | not run | 3 | 21 separate strokes |
+| r533 first pass | 6 open ends | 3 | routes ending short of each other |
+| r533 final | **0 open ends** | **4** | routes ending at destinations' outlines, and one road that stops in a field |
+
+The test improved and the drawing did not, because each version of the test counted a proxy that the
+builder could satisfy without addressing what the reader sees. That is the same failure as the part
+count, one level up: **satisfying the measure is cheaper than fixing the thing, and a builder optimising a
+measure will always find the cheaper route.**
