@@ -538,6 +538,11 @@ def main():
         'artifact': artifact,
         'files': artifacts,
     })
+    # A three-tier run is only a three-tier run if it walked the ladder. Without this, r534 harbour
+    # delivered an artifact after ticking five of ten rows and the receipt looked identical to a
+    # complete one - integrity ok, artifact present, returncode 0 - so nothing in the record said the
+    # review half of the ladder had never run.
+    receipt['ladder'] = _ladder_state(work)
     # Why an arm that exited cleanly produced nothing. Without this, `returncode: 0` with a null
     # artifact is one value for a crash, a silent no-op and a question asked of an operator who is
     # not there.
@@ -1130,6 +1135,31 @@ def _repo_commit():
     fabricated value.
     """
     return _repo_state()['repo_commit']
+
+
+def _ladder_state(work):
+    """Rows ticked against rows the mission declared, read from the mission file.
+
+    Returns {'ticked': n, 'declared': n, 'complete': bool, 'unticked': [...]} or None when there is no
+    mission to read. `complete` is the only field a caller should branch on: a run whose tick count is
+    short of its declared rows did not finish the ladder, whatever its artifact looks like.
+    """
+    try:
+        missions = list((work / 'mission').glob('*.md'))
+        if not missions:
+            return None
+        body = missions[0].read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None
+    ticked = [int(x) for x in re.findall(r'^- \[x\] (\d+)', body, re.M)]
+    unticked = [int(x) for x in re.findall(r'^- \[ \] (\d+)', body, re.M)]
+    declared = len(ticked) + len(unticked)
+    return {
+        'ticked': len(ticked),
+        'declared': declared,
+        'unticked': unticked,
+        'complete': declared > 0 and not unticked,
+    }
 
 
 def _absent_reason(text):
