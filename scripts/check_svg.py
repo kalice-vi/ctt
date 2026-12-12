@@ -89,12 +89,23 @@ def check(path: pathlib.Path, animated: bool) -> dict:
         # What counts is how many elements actually end up animated, not how many selector strings the
         # stylesheet mentions: two circles sharing one class are two moving parts, and a target count
         # that says 1 rejects a correct file.
+        # Two SMIL styles, and both are ordinary: an animation may name its target with href, or it may
+        # be nested inside the element it animates and name nothing. Counting only the href form read
+        # three correct pelican files as having zero animated parts.
+        parents = {child: parent for parent in root.iter() for child in parent}
         targets = set()
         for el in smil:
+            named = False
             for attr in ("href", "{http://www.w3.org/1999/xlink}href"):
                 v = el.get(attr)
                 if v and v.startswith("#"):
                     targets.add(v[1:])
+                    named = True
+            if not named:
+                holder = parents.get(el)
+                if holder is not None:
+                    hid = holder.get("id")
+                    targets.add(hid if hid else f"nested{len(targets)}")
         # Class-selector rules carry the declaration, in the form `.name { ... animation: kf ... }`.
         # Any rule that sets an animation makes every element wearing that class a moving part,
         # whichever keyframe it names, so the class is collected from the rule rather than matched
@@ -126,7 +137,7 @@ def check(path: pathlib.Path, animated: bool) -> dict:
         # of my own invention, and checking that label against the document reported three phantom
         # dangling references on a file whose animation was correct.
         dangling = sorted(t for t in targets
-                          if t and not t.startswith("el") and t not in ids)
+                          if t and not t.startswith(("el", "nested")) and t not in ids)
         undefined = sorted(used_anims - css_anims)
         findings["animation_coherent"] = not dangling and not undefined
         if dangling:

@@ -27,9 +27,9 @@ remains instead of calling the artifact polished.
 Required items can all be present while the image still fails as a picture. Look at the
 render and ask these in order, naming the location of each answer:
 
-- **Projection.** Does every element agree on where the ground plane is? Streets and plazas
-  flat while buildings stand in profile is a clash inside one frame, not a style. Name the
-  two disagreeing elements.
+- **Projection.** Does every element agree on where the viewer is standing? A surface drawn
+  from above while a solid on it is drawn from the side is a clash inside one frame, not a style.
+  Name the two disagreeing elements.
 - **Grounding.** Does every path end at something a person could cross rather than in open
   space beside a structure? Does every structure sit on the terrain, rather than float over
   it?
@@ -43,18 +43,19 @@ shows at magnification. Do not trade these away for item count.
 
 ## The projection tell
 
-A mixed frame has a specific signature, and finding it takes one look rather than an
-argument: **an upright rectangle of windows, or a standing doorway, on a building whose
-neighbours are seen from above.** If the roads are a plan and any building shows its front
-wall, the frame is mixed — blocking, not style, because it makes the ground plane ambiguous
-everywhere.
+A mixed frame has a specific signature, and finding it takes one look rather than an argument: **two
+elements in the same picture answering the question "where is the viewer standing?" differently.** A
+surface drawn as if seen from above next to a face drawn as if seen from the side is the usual form —
+but the same clash appears as a chart in flat elevation beside a chart in perspective, a diagram with
+shaded depth beside one without, a figure facing the reader inside a scene that is seen from overhead.
 
-Check the props too, since they are drawn last and copied from wherever: a tram, cart, boat
-or figure seen from the front on plan ground is the same defect at smaller scale.
+The tell is agreement, not a particular projection. Any one projection is fine; two at once makes the
+space ambiguous everywhere and no amount of detail repairs it. Check the small elements too, since they
+are drawn last and copied from wherever: a prop, an icon or a figure that answers the question
+differently from its neighbours is the same defect at smaller scale.
 
 Report it as: which two elements disagree, and what the chosen projection actually is.
 "Mixed perspective" alone tells the builder nothing to rebuild.
-
 
 ## Look at it the way the user will
 
@@ -107,6 +108,21 @@ necessary and it is not the work.
   Measured across the runs that rendered at all: the one that re-rendered after repairing is the only
   artifact in the set that carries the part its criteria named; the ones that rendered once never
   repaired, and the one that skipped rendering graded the source.
+
+- **When the vision service itself is down, the row is not the thing you abandon — the reader is.**
+  Three separate failures look alike and are not: the render was never taken, the render exists but no
+  reader will look at it, and the reader looked and would not grade. Only the first is fixed by rendering.
+  The second has a fallback, and using it is the difference between a graded row and a dead one: send the
+  render to a second vision path (a different provider, a direct HTTP call, anything that accepts an
+  image), and record which reader actually looked. A 429 on the primary service is not a verdict on the
+  artifact and it is not permission to skip the row — it is one reader out of service, and there is more
+  than one way to have a picture looked at.
+
+  If no reader of any kind can be reached, record `saw: not seen - no vision path available` and
+  `gap:` naming the service and the status, then **keep walking the ladder**. The row is honestly
+  ungraded, the delivery says so in its first line, and the rows after it still run — output review,
+  delivery and audit do not need a picture to do their work, and a run that stops here throws away
+  every one of them.
 
 - Then **write the loop**, and put the render path in `artifact` so the loop is checkable:
 

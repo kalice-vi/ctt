@@ -23,6 +23,13 @@ These are the rules the run is held to. Copy them into the mission file, unedite
 - **Done.** The definition of done the user would accept, not the one easiest to measure.
 - **Missing approval.** When approval for something is absent, do the work that does not need it, record
   that it lapsed, and finish. A missing approval withholds a claim; it never stops the run.
+- **A blocked row does not stop the ladder.** When a row cannot be completed — the tool it needs is down,
+  the service it calls is rate-limited, the material it waits on never arrived — write that row's record
+  with an honest `gap:` and keep walking. A run that stops at the blocked row leaves every later row
+  unrun, including the ones that never needed the missing capability: measured, two runs stopped at a
+  visual-review row because the vision service returned 429, and neither reached the output review,
+  the delivery or the audit that would have run fine. Stop only when nothing later can proceed without
+  the blocked thing, and say which rows that is.
 - **A rule you cannot satisfy** is a blocker to name now, with a permitted alternative — not a surprise at
   delivery.
 
