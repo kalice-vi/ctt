@@ -161,36 +161,37 @@ with the reviewer.
 
 ## A repair may be a rewrite of a whole layer, and sometimes must be
 
-Most findings are additive: a label is missing, a value is wrong, a shape is off by a few units. Those
-get a local patch. Some findings are not — the reviewer is telling you the *construction* is wrong, and
+Most findings are additive: a value is wrong, a case is missing, a detail is off by a little. Those get
+a local patch. Some findings are not — the reviewer is telling you the *construction* is wrong, and
 patching it locally cannot produce the thing they asked for.
 
-Telling them apart is mechanical. Read the finding for a word about a **joint, a seam, a join, a
-junction, or a transition**: a reader who names one of those is looking at where two pieces of your
-drawing meet. If the finding names a seam, the repair is not "add a highlight that hides it" and not
-"adjust the endpoint" — **it is to rebuild the pieces as one piece.** A seam that exists because your
-structure has many parts cannot be repaired by touching the parts.
+Telling them apart is mechanical. Read the finding for a word about a **join, a seam, a junction, a
+transition, a boundary between parts, or where one thing meets another**: a reader who names one of
+those is looking at the place where two of your parts come together. If the finding names a join, the
+repair is not to cover it, not to smooth over it, and not to adjust where the parts end — **it is to
+rebuild those parts as one part.** A seam that exists because your structure has many parts cannot be
+repaired by touching the parts.
 
 The same holds for any finding that is really about *how the artifact is made*: repeated too many
-times, assembled from separate elements, stitched, tiled, stamped. Adding ornament on top is a repair
-that cannot succeed, and it makes the next round worse by adding pieces to the pile.
+times, assembled from separate pieces, stitched, tiled, stamped, restated. Adding something on top is a
+repair that cannot succeed, and it makes the next round worse by adding to the pile.
 
-**Measure it before and after, with the right count.** Counting sub-paths inside one `d` is not the
-measurement — that count can be perfect while the drawing still reads as separate pieces, because every
-separate path element is its own piece no matter how long each one is. Count **path elements that carry
-the visible line, and compare that to the number of lines the drawing actually has.** Fourteen stroke
-elements for five routes is a drawing assembled from pieces, and it will have fourteen joints. The
-target is one element per route where the geometry allows, and where the geometry genuinely branches, a
-branch point is a decision you make on purpose rather than a place two ends happen to meet.
+**Measure it before and after, with the right count.** Counting the fragments inside one part is not
+the measurement — that count can be perfect while the artifact still reads as separate pieces, because
+every separate part is its own part however long each one is. Count **the parts that carry the visible
+through-line, and compare that to the number of through-lines the artifact has.** Fourteen parts for
+five through-lines is an artifact assembled from pieces, and it will have fourteen joins. The target is
+one part per through-line where the structure allows, and where it genuinely branches, the branch is a
+decision you make on purpose rather than a place two ends happen to meet.
 
-Measured, on one drawing: a repair pass rewrote a route from 52 path elements into 14, one per element,
-cut the word-carrying frames from 27 to 12, and left the reader's verdict at *"distinct capsule segments
-protruding outward, **visible seams and overlaps where the branches meet the trunk**"*. The count of
-sub-paths said finished; the count of elements said fourteen joints; the drawing was unchanged in the
-only way that was being judged.
+Measured, on one artifact: a repair pass rewrote a through-line from 52 parts into 14, one part each,
+cut the content-bearing containers from 27 to 12, and left the reader's verdict at *"distinct pieces
+protruding outward, with visible seams and overlaps where the branches meet the trunk"*. The count of
+fragments said finished; the count of parts said fourteen joins; the artifact was unchanged in the only
+way that was being judged.
 
-So when a seam is named: rebuild the layer, re-render the rebuilt bytes, and look at it again. Do not
-report the repair as done on the strength of the element count going down.
+So when a join is named: rebuild the layer, then re-read or re-render the rebuilt artifact and look at
+it again. Do not report the repair as done on the strength of the part count going down.
 
 ## When the reviewer cannot run — you do not skip the grade
 

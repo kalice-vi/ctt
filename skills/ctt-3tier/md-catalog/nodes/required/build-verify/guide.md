@@ -103,23 +103,25 @@ Every criterion check above is satisfied by the artifact's own contents, so a ru
 still passes all of them. These two are counted against what the request asked for, which is the only
 number that can come out wrong:
 
-1. **Routes against one.** Count the sub-paths in the markup and the distinct routes the request names
-   or implies. If a route is drawn as more than one `d`, that is a chain, and a chain shows a seam at
-   every joint. Report both numbers. `routes: 5 named, 13 sub-paths → chimed` is a fail even when every
-   route is present.
-2. **Word-bearing frames against named places.** Count the rounded rectangles or panels that carry text,
-   and the number of things the request asked to be identifiable. A frame is justified only when its
-   text cannot sit on the artwork. Report both numbers; when the frames outnumber the named things, the
-   drawing has become a diagram about itself.
+1. **Parts against through-lines.** Count the discrete parts that carry a thing the reader is meant to
+   follow end to end, and the number of such things the request names or implies. If one through-line
+   is carried by more than one part, that is a chain, and a chain shows a seam at every join. Report
+   both numbers: `through-lines: 5 named, 14 parts → chained` is a fail even when every one of them is
+   present and reachable.
+2. **Content-bearing containers against named items.** Count the containers that carry content — boxes,
+   wrappers, appendices, panels, helper sections, extra files — and the number of things the request
+   asked to be identifiable. A container is justified only when its content cannot sit in place. Report
+   both numbers; when the containers outnumber the named items, the artifact has become a diagram of
+   itself.
 
-Both are readable from the source in one pass — no rendering needed to count them, though whether the
-drawing reads right still needs the render. A count that comes back as `equal` or `fewer` is the pass.
+Both are readable from the artifact in one pass — no rendering needed to count them, though whether it
+reads right still needs looking at the result. A count that comes back `equal` or `fewer` is the pass.
 
-Measured shape of the failure these catch: one artifact carried 13 routes as 52 stacked path elements
-with 27 word-bearing frames for nine named places, passed every criterion, and a blind panel placed it
-last in nine readings out of ten with *capsule segments overlapping at junctions* as the named reason.
-No criterion in that set could see the defect, because every criterion asked whether something was
-present and none asked how many pieces it took.
+Measured shape of the failure these catch: one artifact carried 13 through-lines as 52 stacked parts
+with 27 content-bearing containers for nine named items, passed every criterion, and a blind panel put
+it last in nine readings out of ten, naming *pieces visibly overlapping where they meet*. No criterion
+in that set could see the defect, because every criterion asked whether something was present and none
+asked how many parts it took.
 
 ## A review loop closes on a render, never on an edit
 
@@ -201,8 +203,9 @@ all three immediately and concludes the artifact was not looked at before it was
 
 The check that matters is the one after the change. A render proves what the artifact *was*; the edit
 proves what the source now *says*; neither proves the artifact now looks repaired, and they diverge
-exactly where a repair is most likely to go wrong — a path moved into the wrong group, a transform
-inherited from a parent, a stroke drawn under the fill, an element pushed outside the viewBox.
+exactly where a repair is most likely to go wrong — a block moved into the wrong parent, an inherited
+style that now overrides the new one, a layer drawn beneath the one above it, an element pushed outside
+the bounds the container allows.
 
 So every repair re-enters the render. Write it as a loop, not a step:
 

@@ -14,8 +14,8 @@ Read this when you are about to write. Read `build-verify` before you claim it w
 
 ## Write the file with the file tool, not with a shell
 
-Use `write_file` for the artifact. A shell heredoc — `cat > artifact.svg <<'EOF'` — is the wrong
-tool and fails in a way that looks like a content problem instead of a shell problem. Markup
+Use `write_file` for the artifact. A shell heredoc — `cat > artifact.ext <<'EOF'` — is the wrong
+tool and fails in a way that looks like a content problem instead of a shell problem. Long text
 carries quotes, and a heredoc nested inside a quoted shell argument terminates the wrong `'`,
 producing `unexpected EOF while looking for matching '` with `exit_code: 2`.
 
@@ -99,7 +99,7 @@ Rules for the file, and they are the rules this catalogue already holds itself t
   joint*, *the primary surface* — never about the artifact you happened to be drawing. The numbers
   stay concrete: an angle, a ratio, a count, a threshold.
 - **It names a check per step**, phrased so a follower can fail it: *"the two ends meet within one
-  stroke width"* rather than *"ensure a good join"*.
+  unit of the stated tolerance"* rather than *"ensure a good join"*.
 - **It does not restate a node that already exists.** If your procedure is two steps of `design-visual`
   plus a new third, the new third is the node and the other two are a pointer.
 - **Length follows the procedure.** A four-step node is four steps. Padding it to look thorough makes
@@ -213,45 +213,48 @@ So: after the planning prerequisites, put a rough complete composition with all 
 disk, then improve it. Use elapsed time against the actual allowed run time when allocating effort;
 fractions of message count do not measure time remaining.
 
-### Then draw it with fewer pieces, not more
+### Then build it from fewer, larger parts, not more small ones
 
-Every node that checks a requirement hands you a reason to add something: a label for the place, a box
-for the legend, a border for the frame, a highlight for the path. Add enough of those and the artifact
-stops reading as the thing and starts reading as a diagram *about* the thing. The failure is invisible
-in a requirements list — every requirement is still met — and it is the first thing a reader notices.
+Every node that checks a requirement hands you a reason to add something: one more section, one more
+field, one more wrapper, one more callout, one more file. Add enough of those and the artifact stops
+being the thing and starts being a diagram *about* the thing. The failure is invisible in a
+requirements list — every requirement is still met — and it is the first thing a reader notices.
 
-Two rules, and they are about what the drawing is made of, not about how it is styled:
+Three rules. They are about what the artifact is made of, not about how it is styled, so they hold for
+prose, code, a spreadsheet, a deck, a drawing, a schema, a report.
 
-1. **A path, edge or connection is one continuous stroke from its start to its end.** Not a chain of
-   short pieces that happen to touch. A chain has a seam at every joint, and a seam is visible at any
-   zoom: two round-capped segments meeting end to end read as two capsules, not as one continuous line. Measure it
-   before you move on — count the sub-paths in the markup and compare against the number of routes the
-   drawing actually has. **One route, one `d`.** If the geometry genuinely forks, that is a second route
-   and gets its own stroke.
-2. **A shape that frames information is only justified when the information cannot sit on the artwork
-   itself.** A box costs the reader a second place to look. Before adding one, ask whether the text can
-   be placed at the thing it names. Judge by count, not by feel: **how many rounded rectangles carry
-   words, and how many words do they carry.** A count in the twenties for a drawing with a handful of
-   named places means the frames outnumber the information.
+1. **Something the reader is meant to follow end to end is one continuous thing.** If the request asks
+   for a path, a flow, a pipeline, a chain of reasoning, a narrative thread, or a sequence of steps,
+   build it as one unit from its start to its finish — not as a set of short pieces that happen to abut.
+   A chain has a seam at every join, and a seam is visible: two pieces meeting end to end read as two
+   pieces no matter how carefully the ends are fitted. Count them before you move on: **how many parts
+   carry the through-line, against how many through-lines the request asked for.** One through-line,
+   one part. Where the thing genuinely forks, that fork is a decision you make on purpose, not a place
+   where two ends happen to meet.
+2. **A container is justified only when its content cannot sit in place.** A box, a wrapper, a helper
+   section, an appendix, an extra file, a panel — each one costs the reader a second place to look. Ask
+   whether the content can live at the thing it belongs to. Judge by count, not by feel: **how many
+   containers carry content, and how many content items the request named.** A container count in the
+   twenties for a request that named a handful of things means the containers outnumber the information.
+3. **Do not stack layers that reproduce the same thing.** One visible behaviour implemented as four
+   stacked implementations, one message repeated in four sections, one value defined in four places —
+   that multiplies the parts and adds a seam at every join. A stack earns its cost only when each layer
+   does something the others cannot. If the top layer alone would read the same, the ones under it are
+   ornament.
 
-**Count the layers under a stroke, too.** Drawing one visible line as a stack of four strokes — case,
-bed, light, glint — quadruples the element count and adds three seams per joint, and a stack is only
-worth it when it reproduces something real (a shadow the light demands, a surface with a different
-material at the edge). If the top stroke alone would read the same, the three under it are ornament.
+**The measured shape of this.** Two artifacts of one task, same model, same budget. One wrote
+**12 continuous structures averaging 8.8 units of detail each, 10 content-bearing containers, 263
+parts**. The other wrote **13 structures chopped into 52 parts (four stacked layers each, six of them
+only 3 units long), 27 content-bearing containers, 336 parts**, and shipped a summary carrying **one**
+entry where the first carried three. The second passed more requirements than the first — every named
+item present, every criterion ticked, a summary that existed — and a blind panel put it last in nine of
+ten readings, naming *pieces visibly overlapping where they meet* and *reads more like a diagram of the
+thing than the thing*. More checking produced more parts; the parts are what the reader saw.
 
-**The measured shape of this.** Two artifacts of one drawing task, same model, same budget: one wrote
-**12 continuous routes at 8.8 coordinate pairs each, 10 word-bearing boxes, 263 elements**; the other
-wrote **13 routes chopped into 52 path elements (4 stacked strokes each, 6 of them 3 coordinate pairs
-long), 27 word-bearing boxes, 336 elements**, and shipped a legend carrying **one** entry where the
-first carried three. The second passed more requirements than the first — every named place present,
-every criterion ticked, a legend that existed — and a blind panel put it last in nine of ten readings,
-naming *capsule segments overlapping at junctions* and *reads more like a board or UI map than an
-explorable playfield*. More checking produced more pieces; the pieces are what the reader saw.
-
-**The repair is subtraction, and it must be re-rendered like any other repair.** Rewriting a chimed
-route into one stroke and deleting an unjustified frame are artifact repairs: render the changed bytes
-and look, because fewer elements is not the same as a better drawing. Deleting the wrong box is a
-subtraction that costs information.
+**The repair is subtraction, and it must be checked like any other repair.** Merging a chain into one
+continuous unit and deleting an unjustified container are real repairs: re-read or re-render the changed
+artifact and look at it, because fewer parts is not the same as a better artifact. Deleting the wrong
+container is a subtraction that costs information.
 
 ### When the artifact has depth, projection is a decision, not an accident
 
