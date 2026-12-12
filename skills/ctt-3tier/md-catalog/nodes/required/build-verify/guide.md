@@ -78,8 +78,8 @@ Write your checks by walking the criteria, one observed result per criterion id.
 checklist from what the artifact happens to contain.
 
 Measured: a run's `output:` line read `XML parse: PASS; canvas: 1200x800; nodes: 318; external=0;
-unresolved_local=0; key-place labels INN,SMITHY,HERBALIST,TRADER,QUEST,COMMONS; minimum font 10 CSS px;
-primary road 66 px ...`. Every check passed, and it was detailed and specific. The criteria set also
+unresolved_local=0; key labels <A>,<B>,<C>,<D>,<E>,<F>; minimum font 10 CSS px;
+primary connector 66 px ...`. Every check passed, and it was detailed and specific. The criteria set also
 required a legend; the delivered file had eleven `<text>` nodes and no legend at all. Not one check in
 that list could have failed, because every check was chosen from what the run already knew it had built.
 
@@ -96,6 +96,30 @@ So:
 
 `output:` then names the criterion id beside each result, so a reader can see the whole set was covered
 rather than a plausible subset.
+
+## Two counts that can fail, because their threshold comes from the request
+
+Every criterion check above is satisfied by the artifact's own contents, so a run that wrote too much
+still passes all of them. These two are counted against what the request asked for, which is the only
+number that can come out wrong:
+
+1. **Routes against one.** Count the sub-paths in the markup and the distinct routes the request names
+   or implies. If a route is drawn as more than one `d`, that is a chain, and a chain shows a seam at
+   every joint. Report both numbers. `routes: 5 named, 13 sub-paths → chimed` is a fail even when every
+   route is present.
+2. **Word-bearing frames against named places.** Count the rounded rectangles or panels that carry text,
+   and the number of things the request asked to be identifiable. A frame is justified only when its
+   text cannot sit on the artwork. Report both numbers; when the frames outnumber the named things, the
+   drawing has become a diagram about itself.
+
+Both are readable from the source in one pass — no rendering needed to count them, though whether the
+drawing reads right still needs the render. A count that comes back as `equal` or `fewer` is the pass.
+
+Measured shape of the failure these catch: one artifact carried 13 routes as 52 stacked path elements
+with 27 word-bearing frames for nine named places, passed every criterion, and a blind panel placed it
+last in nine readings out of ten with *capsule segments overlapping at junctions* as the named reason.
+No criterion in that set could see the defect, because every criterion asked whether something was
+present and none asked how many pieces it took.
 
 ## A review loop closes on a render, never on an edit
 

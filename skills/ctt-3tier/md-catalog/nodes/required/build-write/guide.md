@@ -213,6 +213,46 @@ So: after the planning prerequisites, put a rough complete composition with all 
 disk, then improve it. Use elapsed time against the actual allowed run time when allocating effort;
 fractions of message count do not measure time remaining.
 
+### Then draw it with fewer pieces, not more
+
+Every node that checks a requirement hands you a reason to add something: a label for the place, a box
+for the legend, a border for the frame, a highlight for the path. Add enough of those and the artifact
+stops reading as the thing and starts reading as a diagram *about* the thing. The failure is invisible
+in a requirements list — every requirement is still met — and it is the first thing a reader notices.
+
+Two rules, and they are about what the drawing is made of, not about how it is styled:
+
+1. **A path, edge or connection is one continuous stroke from its start to its end.** Not a chain of
+   short pieces that happen to touch. A chain has a seam at every joint, and a seam is visible at any
+   zoom: two round-capped segments meeting end to end read as two capsules, not as one continuous line. Measure it
+   before you move on — count the sub-paths in the markup and compare against the number of routes the
+   drawing actually has. **One route, one `d`.** If the geometry genuinely forks, that is a second route
+   and gets its own stroke.
+2. **A shape that frames information is only justified when the information cannot sit on the artwork
+   itself.** A box costs the reader a second place to look. Before adding one, ask whether the text can
+   be placed at the thing it names. Judge by count, not by feel: **how many rounded rectangles carry
+   words, and how many words do they carry.** A count in the twenties for a drawing with a handful of
+   named places means the frames outnumber the information.
+
+**Count the layers under a stroke, too.** Drawing one visible line as a stack of four strokes — case,
+bed, light, glint — quadruples the element count and adds three seams per joint, and a stack is only
+worth it when it reproduces something real (a shadow the light demands, a surface with a different
+material at the edge). If the top stroke alone would read the same, the three under it are ornament.
+
+**The measured shape of this.** Two artifacts of one drawing task, same model, same budget: one wrote
+**12 continuous routes at 8.8 coordinate pairs each, 10 word-bearing boxes, 263 elements**; the other
+wrote **13 routes chopped into 52 path elements (4 stacked strokes each, 6 of them 3 coordinate pairs
+long), 27 word-bearing boxes, 336 elements**, and shipped a legend carrying **one** entry where the
+first carried three. The second passed more requirements than the first — every named place present,
+every criterion ticked, a legend that existed — and a blind panel put it last in nine of ten readings,
+naming *capsule segments overlapping at junctions* and *reads more like a board or UI map than an
+explorable playfield*. More checking produced more pieces; the pieces are what the reader saw.
+
+**The repair is subtraction, and it must be re-rendered like any other repair.** Rewriting a chimed
+route into one stroke and deleting an unjustified frame are artifact repairs: render the changed bytes
+and look, because fewer elements is not the same as a better drawing. Deleting the wrong box is a
+subtraction that costs information.
+
 ### When the artifact has depth, projection is a decision, not an accident
 
 A map, a room, a board, a field, a landscape, a 3D scene: anything where things sit on a surface and
