@@ -81,3 +81,26 @@ kind of edit that closes this defect.
 
 The part count fell by three quarters and the seam count fell by two. They are different measurements of
 different things, and only the second one is what the reader sees. Three rounds optimised the first.
+
+
+## Rule violation, repeated: r533's catalog changed mid-run
+
+The note above records the rule as *a run gets the catalog it starts with*, after r532 was invalidated by
+three mid-flight syncs. **Then I broke it again during r533** at 10:30: the `aim`-criterion change was
+synced into the plugin mirror while r533 was still at row 5.
+
+What that costs: r533 read plan, research, input review and build-write before 10:30, so those stages saw
+the pre-change catalog. It will read output-review and build-verify after 10:30, so those stages see the
+post-change catalog. The run is therefore **internally inconsistent** — half of it ran under one catalog
+and half under another. It cannot be cited as evidence about either version.
+
+Unlike r532, this one can at least be bounded: the artifact was last written 10:16:45, before the sync,
+so the drawing itself was produced under the original catalog. Only the grading of it is contaminated.
+
+**The enforcement that was missing.** Writing "do not sync during a run" in a note is not a mechanism; it
+is a hope. Two checks make it real, and both are cheap:
+
+1. **Before launching an arm:** hash `md-catalog`, assert it equals the hash in the plugin mirror, and
+   write that hash into the launch record. Refuse to launch if they differ.
+2. **Before any sync:** look for a live arm (`bench-arm.lock` held or a `run_arm.py` process) and refuse
+   if one is running. A sync during a run is not a small mistake — it invalidates the round.

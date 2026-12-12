@@ -142,9 +142,26 @@ data export — additive work, unless the user offered alternatives. One routing
 begins; it is not the whole task. For a long list, keep a compact inventory and work in batches without
 dropping items.
 
-**A comparative or experiential goal needs a measurable proxy.** "Better than what exists", "feels
-premium", "holds a viewer's attention" cannot be graded as written: name the measurement and the
-observation that would falsify it, or the criterion is a wish with a tier number on it.
+**A comparative or experiential goal is graded by a reader who goes and looks, not by a proxy number.**
+"Better than what exists", "feels premium", "holds a viewer's attention" cannot be turned into an honest
+count — there is no keyhole-window count for "better" — and inventing one measures something adjacent
+while the requirement quietly leaves the plan. These become `kind: aim` criteria (template and rules in
+output review): the reviewer searches for genuinely comparable work of the same kind, looks at it and at
+this artifact, says where this one wins and where it loses, and scores 1-10. **Pass is 5.** The score is
+judgment and judgment is the deliverable — the paragraph naming the dimensions matters more than the
+number, because the paragraph is what the builder acts on.
+
+Two rules that keep this honest:
+
+- **Name where to look, never what to find.** The reviewer picks the comparables itself. A plan that
+  embeds reference URLs or describes the winning answer has pre-graded the artifact.
+- **`aim` is the residue, never the default.** If the thing can be counted, count it. A plan whose
+  criteria are mostly `aim` has swapped measurement for opinion.
+
+**And an `aim` is Tier 2, always.** It is scored, it is reported, and it never blocks — a comparative bar
+can be raised forever, and a workflow one subjective criterion can stop forever is a workflow that stops.
+Above 5 the builder may still choose another round to raise the score, which is encouraged when the
+paragraph named something concrete; below 5 it is a visible deduction.
 
 ## Three tiers
 
@@ -274,10 +291,12 @@ Two structural rules the input review enforces:
 ## Canonical criterion schema
 
 Use exactly these six field names for every criterion: `id`, `tier`, `statement`, `observable`,
-`relation_and_falsifier`, `evidence`.
+`relation_and_falsifier`, `evidence`. An `aim` criterion adds two more — `kind: aim` and `pass: >= 5/10`
+— and replaces `observable` with `method: <where to look and how to compare>`.
 
 - `id`: stable slug used by reviewers.
 - `tier`: `1`, `2`, or `3`.
+- `kind`: omit for a counted criterion; `aim` for a goal graded by a reader against comparable work.
 - `statement`: one outcome, not multiple joined outcomes.
 - `observable`: where and how to decide pass/fail, with a concrete threshold where applicable.
 - `relation_and_falsifier`: name required connections and the plausible wrong result that disproves

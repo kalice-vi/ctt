@@ -80,7 +80,60 @@ scoring rules, and they differ:
   **costs points** and must be reported as a count. `done`/`not_done` per criterion is the score; an
   unmet Tier 2 is a visible deduction, never a silent one.
 
+- **An `aim` criterion is graded 1–10, not `done`/`not_done`.** See below. It is scored, it is reported
+  with its number, and it passes at 5 or above.
+
 Tier 3 is optional decoration, never scored, never blocks.
+
+## Some goals have no test, and a test is not what they need
+
+A criterion can be written as a *count* — endpoints shared, elements per place, gaps in pixels — and those
+are the strongest kind, because two people running the count agree. But some things a user actually wants
+cannot be counted without destroying what they meant: *this should look better than comparable work that
+exists*; *this should read as considered rather than assembled*; *this should feel like one place and not
+a collage of parts*. There is no keyhole-window count for "better".
+
+The temptation is to refuse those as ungradeable and quietly drop them, or to invent a proxy number that
+measures something adjacent. Both lose the requirement. **They are gradeable, by a reader with tools and
+judgment, and the grade is the artifact's value on a scale.** So they get their own form:
+
+```
+- id: <slug> | tier: 2 | kind: aim | pass: >= 5/10
+  statement: this <artifact kind> holds up against the best <same kind> a person could find, rather than
+             against the request's checklist alone
+  method: find <n> genuinely comparable examples of the same kind and the same purpose using search and
+          the browser; look at them and at this artifact; compare on <the dimensions that decide quality
+          in this kind>; report what is better here, what is worse, and why, then score 1-10
+  falsified_by: the artifact is placed beside the comparables and reads as the weakest of them, or the
+                reviewer cannot state a single dimension on which it wins
+```
+
+Rules for an `aim` criterion, and they matter more than the template:
+
+- **It names where to look, not what to find.** The reviewer finds the comparables itself, in the real
+  world, at the time of review. Do not embed URLs, do not pre-pick the reference set, do not describe the
+  winning answer — a reviewer handed the answer grades the answer.
+- **The reviewer must actually go and look.** `kind: aim` without a tool call behind it is an opinion
+  dressed as a review. The method field names the tool for a reason: search, then look at the images or
+  the pages, then compare. A score with no comparables fetched is `not_done` regardless of the number.
+- **The score is judgment, and judgment is the deliverable.** Do not demand a formula. A reviewer who
+  writes *better on <dimension A>, worse on <dimension B>, still weak at <dimension C> — 6/10* has done
+  the job exactly. The paragraph matters more than the number, because the paragraph is what the builder
+  can act on.
+- **5 is the pass, and 5 is not "fine".** 5 means it stands with the comparables. Below 5 means a reader
+  who went and looked came back unimpressed, which is the whole point of asking. 9–10 is reserved for
+  work that would be published as-is.
+- **Above 5 does not stop the loop, and the builder may still choose to improve.** An `aim` at 6/10 is a
+  pass. The main model may take the paragraph and raise the score with another round — that is encouraged,
+  because the paragraph usually names something concrete — or it may accept the 6 and move on, because
+  the requirement has been met. What it may not do is ignore the paragraph and re-submit unchanged.
+- **A sub-5 `aim` is a deduction, not a wall.** Like every Tier 2, it costs points and gets reported. It
+  never blocks delivery, because a comparative bar can be raised forever and a workflow that can be
+  stopped forever by one subjective criterion is a workflow that stops.
+
+**Never let an `aim` replace a count that exists.** If the thing can be counted, count it; `aim` is for
+the residue that cannot be. A plan full of `aim` criteria has replaced measurement with opinion, which is
+a worse failure than the one this section fixes.
 
 ## The prompt — same text every iteration except the round number
 
