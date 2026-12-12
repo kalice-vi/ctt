@@ -1,4 +1,4 @@
-# Output review: look first, then grade, then add — an independent reviewer, looping until Tier 1 is done
+# Output review: look first, then grade, then repair — an independent reviewer, looping until Tier 1 is done
 
 > **Before you leave this node, append one block to the mission file at**
 > `<the mission file you opened in row 1, beside the artifact>` — **the same
@@ -158,6 +158,39 @@ Rules that decide whether the review is worth anything:
 An empty `defects` list on round 1 means either the work is excellent or the reviewer is not looking.
 Check which yourself; if you see something it missed, fix the artifact this round rather than arguing
 with the reviewer.
+
+## A repair may be a rewrite of a whole layer, and sometimes must be
+
+Most findings are additive: a label is missing, a value is wrong, a shape is off by a few units. Those
+get a local patch. Some findings are not — the reviewer is telling you the *construction* is wrong, and
+patching it locally cannot produce the thing they asked for.
+
+Telling them apart is mechanical. Read the finding for a word about a **joint, a seam, a join, a
+junction, or a transition**: a reader who names one of those is looking at where two pieces of your
+drawing meet. If the finding names a seam, the repair is not "add a highlight that hides it" and not
+"adjust the endpoint" — **it is to rebuild the pieces as one piece.** A seam that exists because your
+structure has many parts cannot be repaired by touching the parts.
+
+The same holds for any finding that is really about *how the artifact is made*: repeated too many
+times, assembled from separate elements, stitched, tiled, stamped. Adding ornament on top is a repair
+that cannot succeed, and it makes the next round worse by adding pieces to the pile.
+
+**Measure it before and after, with the right count.** Counting sub-paths inside one `d` is not the
+measurement — that count can be perfect while the drawing still reads as separate pieces, because every
+separate path element is its own piece no matter how long each one is. Count **path elements that carry
+the visible line, and compare that to the number of lines the drawing actually has.** Fourteen stroke
+elements for five routes is a drawing assembled from pieces, and it will have fourteen joints. The
+target is one element per route where the geometry allows, and where the geometry genuinely branches, a
+branch point is a decision you make on purpose rather than a place two ends happen to meet.
+
+Measured, on one drawing: a repair pass rewrote a route from 52 path elements into 14, one per element,
+cut the word-carrying frames from 27 to 12, and left the reader's verdict at *"distinct capsule segments
+protruding outward, **visible seams and overlaps where the branches meet the trunk**"*. The count of
+sub-paths said finished; the count of elements said fourteen joints; the drawing was unchanged in the
+only way that was being judged.
+
+So when a seam is named: rebuild the layer, re-render the rebuilt bytes, and look at it again. Do not
+report the repair as done on the strength of the element count going down.
 
 ## When the reviewer cannot run — you do not skip the grade
 
