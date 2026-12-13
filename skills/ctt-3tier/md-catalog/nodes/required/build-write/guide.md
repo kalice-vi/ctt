@@ -108,6 +108,37 @@ be completed in batches.
 A routing label is a hint about the shape of the work, never a reason to drop a deliverable
 the user asked for.
 
+## The furniture must not outrank the subject
+
+Every artifact carries two kinds of thing: the **subject**, which is what the request asked to be made,
+and the **furniture**, which is everything that helps a reader orient — a title, a heading, a legend, a
+key, a caption, a scale, a border, a footer. Furniture is not optional and it is not the problem. The
+problem is proportion: when the furniture occupies more of the frame's attention than the subject does,
+the reader sees a labelled diagram of the subject rather than the subject.
+
+Measured: a delivered map earned four independent complaints out of ten that it *"reads as a branded
+infographic rather than an explorable playfield"* — every named place was present and correctly drawn,
+and the artifact still missed the request, because a title block and a wayfinder key took the top of the
+canvas. Nothing was missing. The balance was wrong, and a balance defect is invisible to every
+completeness check because every part is there.
+
+The test is a comparison, not a count, and you can run it before anyone else sees the artifact:
+
+1. **Cover the furniture and look.** If the subject still reads as the thing that was asked for, the
+   furniture is doing its job. If covering it reveals that the subject was mostly decoration around a
+   layout, the furniture was carrying the artifact.
+2. **Give the subject the majority of the frame.** Whatever the artifact is, the thing requested should
+   occupy most of it. A key, a legend or a header that takes more than roughly a fifth of the frame is
+   competing, not annotating.
+3. **Label at the point of use before adding a key.** A key exists for what cannot be labelled in place.
+   If every entry in it could sit next to the thing it names, the key is a second copy of the subject
+   drawn in the most expensive space on the canvas.
+
+The same rule in other clothes: a report whose headings and boilerplate outweigh its findings, a chart
+whose legend and gridlines outweigh the data, a slide whose chrome outweighs the content, a document
+whose front matter runs longer than its body. The ask is always the subject; everything else is in
+service of it.
+
 ## Read the skill before you write the thing it makes
 
 Planning tells you what to produce. It does not tell you how, and a plan cannot: a model that has
