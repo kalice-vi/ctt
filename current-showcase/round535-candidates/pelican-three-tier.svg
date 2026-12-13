@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" role="img" aria-labelledby="title desc">
+  <title id="title">Pelican riding a bicycle</title>
+  <desc id="desc">A cream-and-coral pelican pedals a teal bicycle against a quiet seafoam sky. The wheels and crank turn together in a repeating SVG animation.</desc>
+  <style>
+    .ink { stroke:#173F43; stroke-linecap:round; stroke-linejoin:round; }
+    .tube-edge { fill:none; stroke:#173F43; stroke-width:12; stroke-linecap:round; stroke-linejoin:round; }
+    .tube { fill:none; stroke:#3C887E; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+    .spoke { stroke:#F2EAD6; stroke-width:2.4; stroke-linecap:round; }
+  </style>
+
+  <!-- Quiet coastal poster ground -->
+  <rect width="400" height="400" fill="#EAF2E9"/>
+  <path d="M0 350 Q100 340 201 350 T400 348 V400 H0Z" fill="#D5E2D2"/>
+  <path d="M20 350 Q112 342 200 350 T380 349" fill="none" stroke="#AFCABF" stroke-width="2"/>
+  <circle cx="321" cy="79" r="37" fill="#F2C775"/>
+  <path d="M297 80 Q321 75 344 80" fill="none" stroke="#E8A964" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="95" cy="357" rx="57" ry="7" fill="#A9C3B7" opacity=".56"/>
+  <ellipse cx="305" cy="357" rx="57" ry="7" fill="#A9C3B7" opacity=".56"/>
+
+  <!-- Rear wheel: tire, rim, spokes and hub turn as one unit -->
+  <g id="rear-wheel">
+    <circle cx="95" cy="294" r="62" fill="#F6F1E4" stroke="#173F43" stroke-width="9"/>
+    <circle cx="95" cy="294" r="53" fill="none" stroke="#81AA9F" stroke-width="2"/>
+    <g class="spoke">
+      <path d="M95 294 L95 241 M95 294 L132.5 256.5 M95 294 L148 294 M95 294 L132.5 331.5 M95 294 L95 347 M95 294 L57.5 331.5 M95 294 L42 294 M95 294 L57.5 256.5" fill="none"/>
+      <path d="M95 294 L115.3 245 M95 294 L144 314.3 M95 294 L74.7 343 M95 294 L46 273.7" fill="none"/>
+    </g>
+    <circle cx="95" cy="294" r="7" fill="#E8B85F" stroke="#173F43" stroke-width="3"/>
+    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 95 294" to="360 95 294" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Front wheel -->
+  <g id="front-wheel">
+    <circle cx="305" cy="294" r="62" fill="#F6F1E4" stroke="#173F43" stroke-width="9"/>
+    <circle cx="305" cy="294" r="53" fill="none" stroke="#81AA9F" stroke-width="2"/>
+    <g class="spoke">
+      <path d="M305 294 L305 241 M305 294 L342.5 256.5 M305 294 L358 294 M305 294 L342.5 331.5 M305 294 L305 347 M305 294 L267.5 331.5 M305 294 L252 294 M305 294 L267.5 256.5" fill="none"/>
+      <path d="M305 294 L325.3 245 M305 294 L354 314.3 M305 294 L284.7 343 M305 294 L256 273.7" fill="none"/>
+    </g>
+    <circle cx="305" cy="294" r="7" fill="#E8B85F" stroke="#173F43" stroke-width="3"/>
+    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 305 294" to="360 305 294" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Connected diamond frame, fork, seat post and steering -->
+  <g class="tube-edge">
+    <path d="M95 294 L175 239 L263 226 L305 294"/>
+    <path d="M175 239 L212 278 L95 294"/>
+    <path d="M263 226 L212 278"/>
+    <path d="M175 239 L166 234"/>
+    <path d="M263 226 L271 204 L282 206"/>
+  </g>
+  <g class="tube">
+    <path d="M95 294 L175 239 L263 226 L305 294"/>
+    <path d="M175 239 L212 278 L95 294"/>
+    <path d="M263 226 L212 278"/>
+    <path d="M175 239 L166 234"/>
+    <path d="M263 226 L271 204 L282 206"/>
+  </g>
+  <!-- Handlebar and warm grip -->
+  <path d="M252 204 Q269 201 288 205" fill="none" stroke="#173F43" stroke-width="9" stroke-linecap="round"/>
+  <path d="M252 204 Q269 201 288 205" fill="none" stroke="#E9B15E" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M286 202 L293 204" stroke="#173F43" stroke-width="10" stroke-linecap="round"/>
+  <path d="M286 202 L293 204" stroke="#D8735E" stroke-width="5" stroke-linecap="round"/>
+  <!-- Saddle top follows the belly contour; the body outline forms the support seam -->
+  <path d="M136 228 Q153 236 171 235 Q189 236 205 228 L208 237 Q204 244 170 244 Q140 243 135 235Z" fill="#B86D4C"/>
+  <path d="M140 240 Q170 245 203 239" fill="none" stroke="#173F43" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M144 239 Q171 242 198 239" fill="none" stroke="#E9A179" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Chain loop ties the crank to the rear hub -->
+  <path d="M210 259 C168 264 126 276 96 285 A9 9 0 0 0 96 303 C127 311 171 298 210 297 A19 19 0 0 0 210 259Z" fill="none" stroke="#B88649" stroke-width="3.2" stroke-linejoin="round" stroke-dasharray="3 2"><animate attributeName="stroke-dashoffset" from="0" to="-5" dur="2.4s" repeatCount="indefinite"/></path>
+  <circle cx="95" cy="294" r="10" fill="none" stroke="#B88649" stroke-width="2.5"/>
+
+  <!-- Crank, chainwheel and both pedals rotate together -->
+  <g id="crank-pedals">
+    <circle cx="212" cy="278" r="18" fill="#EAF2E9" stroke="#B88649" stroke-width="4"/>
+    <circle cx="212" cy="278" r="11" fill="none" stroke="#173F43" stroke-width="2"/>
+    <path d="M212 278 L246 278 M212 278 L178 278" stroke="#173F43" stroke-width="7" stroke-linecap="round"/>
+    <path d="M212 278 L246 278 M212 278 L178 278" stroke="#3C887E" stroke-width="3" stroke-linecap="round"/>
+    <path d="M246 278 L246 286 M178 278 L178 286" stroke="#173F43" stroke-width="4" stroke-linecap="round"/>
+    <rect x="222" y="278" width="48" height="16" rx="5" fill="#D8735E" stroke="#173F43" stroke-width="3"/>
+    <rect x="154" y="278" width="48" height="16" rx="5" fill="#D8735E" stroke="#173F43" stroke-width="3"/>
+    <circle cx="212" cy="278" r="6" fill="#173F43"/>
+    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 212 278" to="360 212 278" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Pelican: stout body, short tail and folded wing -->
+  <path d="M117 181 Q105 173 103 164 Q116 166 124 174 M117 186 Q104 184 101 177 Q114 176 124 180" fill="#D9E7DF" stroke="#173F43" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="171" cy="185" rx="68" ry="50" fill="#FFF9E9" stroke="#173F43" stroke-width="4.5"/>
+  <path d="M124 169 Q141 145 168 155 Q190 162 189 181 Q184 202 158 207 Q135 203 124 185Z" fill="#DCE9E1" stroke="#173F43" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M137 175 Q151 163 173 163 M137 185 Q153 175 179 174 M143 195 Q159 185 179 185" fill="none" stroke="#A9C9BC" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M155 218 Q171 225 189 218" fill="none" stroke="#E8D9BC" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Organic tapered legs with distinct body roots, natural bends and narrow ankles -->
+  <g id="pedalling-legs" stroke="#FFF9E9" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path id="front-leg" fill="#D98A48" d="M 211.6 221.7 Q 219.0 235.0 226.4 248.2 Q 234.6 263.8 242.8 279.4 Q 246.0 278.0 249.2 276.6 Q 243.4 260.2 237.6 243.8 Q 235.0 229.0 232.4 214.3 Q 222.0 218.0 211.6 221.7 Z">
+      <animate attributeName="d" calcMode="linear" keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" values="M 211.6 221.7 Q 219.0 235.0 226.4 248.2 Q 234.6 263.8 242.8 279.4 Q 246.0 278.0 249.2 276.6 Q 243.4 260.2 237.6 243.8 Q 235.0 229.0 232.4 214.3 Q 222.0 218.0 211.6 221.7 Z;M 211.0 218.7 Q 215.1 243.4 219.1 268.1 Q 225.9 285.6 232.7 303.0 Q 236.0 302.0 239.3 301.0 Q 235.1 283.4 230.9 265.9 Q 231.9 241.6 233.0 217.3 Q 222.0 218.0 211.0 218.7 Z;M 211.3 215.5 Q 207.7 242.0 204.0 268.4 Q 206.3 290.3 208.5 312.2 Q 212.0 312.0 215.5 311.8 Q 215.7 290.7 216.0 269.6 Q 224.3 245.0 232.7 220.5 Q 222.0 218.0 211.3 215.5 Z;M 212.4 212.7 Q 200.4 239.8 188.3 267.0 Q 186.5 284.2 184.6 301.4 Q 188.0 302.0 191.4 302.6 Q 195.5 286.8 199.7 271.0 Q 215.6 247.2 231.6 223.3 Q 222.0 218.0 212.4 212.7 Z;M 214.8 209.7 Q 199.9 226.2 185.1 242.6 Q 179.9 259.7 174.7 276.8 Q 178.0 278.0 181.3 279.2 Q 188.1 264.3 194.9 249.4 Q 212.1 237.8 229.2 226.3 Q 222.0 218.0 214.8 209.7 Z;M 216.2 208.7 Q 202.2 220.5 188.2 232.4 Q 186.4 242.7 184.6 253.1 Q 188.0 254.0 191.4 254.9 Q 194.6 247.3 197.8 239.6 Q 212.8 233.5 227.8 227.3 Q 222.0 218.0 216.2 208.7 Z;M 215.6 209.0 Q 209.0 217.5 202.4 225.9 Q 205.5 235.4 208.6 244.8 Q 212.0 244.0 215.4 243.2 Q 214.5 236.6 213.6 230.1 Q 221.0 228.5 228.4 227.0 Q 222.0 218.0 215.6 209.0 Z;M 211.6 221.5 Q 216.5 228.3 221.4 235.1 Q 227.1 245.3 232.8 255.4 Q 236.0 254.0 239.2 252.6 Q 235.9 241.7 232.6 230.9 Q 232.5 222.7 232.4 214.5 Q 222.0 218.0 211.6 221.5 Z;M 211.6 221.7 Q 219.0 235.0 226.4 248.2 Q 234.6 263.8 242.8 279.4 Q 246.0 278.0 249.2 276.6 Q 243.4 260.2 237.6 243.8 Q 235.0 229.0 232.4 214.3 Q 222.0 218.0 211.6 221.7 Z" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+    <path id="rear-leg" fill="#D98A48" d="M 150.5 242.0 Q 160.0 247.3 169.6 252.7 Q 172.1 265.5 174.5 278.4 Q 178.0 278.0 181.5 277.6 Q 180.9 262.5 180.4 247.3 Q 173.0 236.7 165.5 226.0 Q 158.0 234.0 150.5 242.0 Z">
+      <animate attributeName="d" calcMode="linear" keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" values="M 150.5 242.0 Q 160.0 247.3 169.6 252.7 Q 172.1 265.5 174.5 278.4 Q 178.0 278.0 181.5 277.6 Q 180.9 262.5 180.4 247.3 Q 173.0 236.7 165.5 226.0 Q 158.0 234.0 150.5 242.0 Z;M 156.2 244.9 Q 167.2 243.7 178.2 242.6 Q 181.5 248.9 184.7 255.2 Q 188.0 254.0 191.3 252.8 Q 188.5 243.1 185.8 233.4 Q 172.8 228.3 159.8 223.1 Q 158.0 234.0 156.2 244.9 Z;M 159.2 244.9 Q 175.8 240.4 192.4 235.8 Q 201.1 241.3 209.9 246.8 Q 212.0 244.0 214.1 241.2 Q 204.9 232.7 195.6 224.2 Q 176.2 223.6 156.8 223.1 Q 158.0 234.0 159.2 244.9 Z;M 158.4 245.0 Q 185.6 241.3 212.7 237.6 Q 223.1 247.0 233.5 256.4 Q 236.0 254.0 238.5 251.6 Q 227.9 239.0 217.3 226.4 Q 187.4 224.7 157.6 223.0 Q 158.0 234.0 158.4 245.0 Z;M 155.9 244.8 Q 190.7 248.8 225.5 252.9 Q 234.2 266.3 243.0 279.7 Q 246.0 278.0 249.0 276.3 Q 240.8 259.7 232.5 243.1 Q 196.3 233.2 160.1 223.2 Q 158.0 234.0 155.9 244.8 Z;M 152.7 243.6 Q 184.2 257.9 215.6 272.1 Q 224.2 287.8 232.8 303.5 Q 236.0 302.0 239.2 300.5 Q 231.8 282.2 224.4 263.9 Q 193.8 244.1 163.3 224.4 Q 158.0 234.0 152.7 243.6 Z;M 151.6 242.9 Q 175.7 257.0 199.9 271.1 Q 204.2 291.8 208.5 312.5 Q 212.0 312.0 215.5 311.5 Q 212.8 288.2 210.1 264.9 Q 187.3 245.0 164.4 225.1 Q 158.0 234.0 151.6 242.9 Z;M 149.9 241.4 Q 166.1 255.3 182.4 269.2 Q 183.5 285.6 184.5 302.0 Q 188.0 302.0 191.5 302.0 Q 192.5 283.4 193.6 264.8 Q 179.9 245.7 166.1 226.6 Q 158.0 234.0 149.9 241.4 Z;M 150.5 242.0 Q 160.0 247.3 169.6 252.7 Q 172.1 265.5 174.5 278.4 Q 178.0 278.0 181.5 277.6 Q 180.9 262.5 180.4 247.3 Q 173.0 236.7 165.5 226.0 Q 158.0 234.0 150.5 242.0 Z" dur="2.4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- Webbed feet sit over pedal plates; toes and plates rotate in one cadence -->
+  <g id="pedalling-feet">
+    <path d="M179 272 Q174 268 168 269 Q162 270 159 274 Q157 277 166 279 Q157 279 158 282 Q160 285 169 282 Q166 288 170 290 Q174 292 178 284 Q182 290 186 287 Q189 284 184 277Z" fill="#E8A34B" stroke="#173F43" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M245 272 Q250 268 256 269 Q262 270 265 274 Q267 277 258 279 Q267 279 266 282 Q264 285 255 282 Q258 288 254 290 Q250 292 246 284 Q242 290 238 287 Q235 284 240 277Z" fill="#E8A34B" stroke="#173F43" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M169 275 L176 278 M169 282 L176 280 M255 275 L248 278 M255 282 L248 280" fill="none" stroke="#C16D50" stroke-width="1.8" stroke-linecap="round"/>
+    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 212 278" to="360 212 278" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+  <!-- Ankles stay visibly seated in the webbed feet through the crank orbit -->
+  <g id="ankle-joints">
+    <circle cx="178" cy="278" r="6" fill="#D98A48" stroke="#FFF9E9" stroke-width="2"/>
+    <circle cx="246" cy="278" r="6" fill="#D98A48" stroke="#FFF9E9" stroke-width="2"/>
+    <animateTransform attributeName="transform" attributeType="XML" type="rotate" from="0 212 278" to="360 212 278" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- A curved, thick neck joins the head to the breast -->
+  <path d="M190 170 C202 157 203 139 214 126" fill="none" stroke="#173F43" stroke-width="31" stroke-linecap="round"/>
+  <path d="M190 170 C202 157 203 139 214 126" fill="none" stroke="#FFF9E9" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="216" cy="113" r="24" fill="#FFF9E9" stroke="#173F43" stroke-width="4"/>
+  <circle cx="224" cy="109" r="4.5" fill="#173F43"/>
+  <circle cx="225" cy="107.5" r="1.5" fill="#FFF9E9"/>
+  <path d="M205 119 Q211 125 217 120" fill="none" stroke="#E7A18C" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Long hooked bill with a separate lower pouch -->
+  <path d="M235 105 C260 98 301 100 327 107 Q333 110 327 114 Q324 118 316 117 C286 119 257 120 235 119Z" fill="#E9B45D" stroke="#173F43" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M236 116 C260 119 294 119 324 115 Q316 142 287 149 Q255 151 239 132Z" fill="#D97864" stroke="#173F43" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M245 122 Q269 132 306 127" fill="none" stroke="#F1A184" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M319 115 Q325 114 327 110" fill="none" stroke="#B85E50" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Forward wing narrows and curls around the handlebar grip -->
+  <path d="M209 174 C228 171 248 183 266 199 L276 207 Q281 210 283 204 L282 199 Q286 196 290 201 L292 207 Q290 216 282 220 Q275 223 268 217 L244 201 Q225 187 207 187Z" fill="#F6D7BB" stroke="#173F43" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M216 177 Q234 181 252 194 M213 184 Q230 188 245 200 M272 207 Q278 213 281 208" fill="none" stroke="#D89479" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M272 205 Q278 210 282 207" fill="none" stroke="#FFF1DC" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Fine static glints keep the frame and bird readable without competing -->
+  <path d="M59 343 Q74 339 88 342 M269 343 Q286 339 300 342" fill="none" stroke="#F8F4E7" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>

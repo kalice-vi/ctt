@@ -1,0 +1,315 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="map-title map-desc">
+  <title id="map-title">Brackenwake Harbour at last light</title>
+  <desc id="map-desc">An original top-down, playable harbour town: the north road descends through the market square to a stone quay and moored boats. Homes climb the western slope; an inn, forge, chapel, and lighthouse mark the shoreward route.</desc>
+  <defs>
+    <linearGradient id="land" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#35495A"/>
+      <stop offset=".42" stop-color="#4B625A"/>
+      <stop offset="1" stop-color="#68745C"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2=".2" y2="1">
+      <stop offset="0" stop-color="#345665"/>
+      <stop offset=".55" stop-color="#203F53"/>
+      <stop offset="1" stop-color="#142C42"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".1" cy=".45" r=".8">
+      <stop offset="0" stop-color="#E9A76D" stop-opacity=".32"/>
+      <stop offset=".4" stop-color="#D38B67" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#D38B67" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="canopy" cx=".2" cy=".75" r=".9">
+      <stop offset="0" stop-color="#6F8060"/>
+      <stop offset=".32" stop-color="#4B625A"/>
+      <stop offset=".72" stop-color="#334B43"/>
+      <stop offset="1" stop-color="#263D3C"/>
+    </radialGradient>
+    <pattern id="grassSpeckle" width="31" height="27" patternUnits="userSpaceOnUse">
+      <path d="M4 7l3-2m8 13 3-2m8-10 3 1M3 23l2-1" stroke="#A4AA79" stroke-opacity=".22" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="24" cy="19" r="1.1" fill="#D1B57B" fill-opacity=".25"/>
+    </pattern>
+    <pattern id="stonework" width="34" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 1h18m3 0h13M9 1v10m17-10v10M0 11h8m4 0h22M4 11v10m18-10v10" fill="none" stroke="#574F4E" stroke-opacity=".42" stroke-width="1.5"/>
+      <path d="M1 3h15m8 0h8M2 14h5m9 0h15" fill="none" stroke="#E0C49A" stroke-opacity=".2" stroke-width="1"/>
+    </pattern>
+    <pattern id="shingles" width="20" height="15" patternUnits="userSpaceOnUse">
+      <path d="M0 2h10m2 0h8M5 2v6m10-6v6M0 9h5m2 0h13M2 9v6m10-6v6" fill="none" stroke="#F1C18A" stroke-opacity=".26" stroke-width="1.2"/>
+      <path d="M0 14h20" stroke="#1E2634" stroke-opacity=".22"/>
+    </pattern>
+    <pattern id="timber" width="18" height="18" patternUnits="userSpaceOnUse">
+      <path d="M2 0v18m7-18v18m7-18v18" stroke="#E4B77E" stroke-opacity=".28" stroke-width="1.2"/>
+      <path d="M4 4h2m5 8h2" stroke="#282F3A" stroke-opacity=".35" stroke-width="1"/>
+    </pattern>
+    <pattern id="plazaPaving" width="42" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 1h24m4 0h14M10 1v14m22-14v14M0 16h8m5 0h29M4 16v15m23-15v15" fill="none" stroke="#887B6C" stroke-opacity=".35" stroke-width="1.2"/>
+      <path d="M2 4h6m19 0h11M15 20h6m13 0h6" stroke="#F1D4A6" stroke-opacity=".2"/>
+    </pattern>
+    <style>
+      text { font-family: sans-serif; }
+      .map-label { fill:#F5E6C7; font-size:17px; font-weight:700; letter-spacing:1.4px; paint-order:stroke; stroke:#293746; stroke-width:3px; stroke-linejoin:round; }
+      .minor-label { fill:#E9D5B3; font-size:20px; font-weight:700; letter-spacing:.2px; paint-order:stroke; stroke:#293746; stroke-width:2.5px; stroke-linejoin:round; }
+      .plaque { fill:#243442; fill-opacity:.9; stroke:#C69A6B; stroke-width:1.5; }
+      .water-current { fill:none; stroke:#A9D0C7; stroke-opacity:.55; stroke-width:2.6; stroke-linecap:round; stroke-dasharray:7 16; stroke-dashoffset:0; animation: water-flow 8.6s ease-in-out infinite; }
+      .boat-rock { transform-box:fill-box; transform-origin:97% 56.7%; transform:rotate(-2.8deg); animation: boat-rocking 7.4s ease-in-out infinite; }
+      .lantern-core { opacity:.64; animation: lamp-signal 12.8s ease-in-out infinite; }
+      .inn-flag { transform-box:view-box; transform-origin:401px 355px; transform:rotate(-3deg); animation: flag-breath 9.6s ease-in-out infinite; }
+      @keyframes water-flow { 0%,100% { stroke-dashoffset:0; } 50% { stroke-dashoffset:-30; } }
+      @keyframes boat-rocking { 0%,100% { transform:rotate(-2.8deg); } 50% { transform:rotate(2.8deg); } }
+      @keyframes lamp-signal { 0%,100% { opacity:.64; } 50% { opacity:1; } }
+      @keyframes flag-breath { 0%,100% { transform:rotate(-3deg); } 50% { transform:rotate(4deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .water-current, .boat-rock, .lantern-core, .inn-flag { animation:none !important; }
+      }
+    </style>
+  </defs>
+
+  <!-- Sea first; the mainland sits over its irregular shoreline. -->
+  <rect width="1200" height="800" fill="url(#sea)"/>
+  <ellipse cx="120" cy="605" rx="390" ry="235" fill="url(#glow)"/>
+  <path d="M0 0H1200V532 C1157 542 1136 555 1091 558 C1043 562 1019 548 974 561 C921 577 892 594 833 594 C774 594 750 576 705 588 C649 603 618 628 554 629 C495 630 457 611 405 620 C348 630 323 650 259 646 C194 642 169 617 112 619 C66 620 37 632 0 638Z" fill="url(#land)"/>
+  <path d="M0 0H1200V532 C1157 542 1136 555 1091 558 C1043 562 1019 548 974 561 C921 577 892 594 833 594 C774 594 750 576 705 588 C649 603 618 628 554 629 C495 630 457 611 405 620 C348 630 323 650 259 646 C194 642 169 617 112 619 C66 620 37 632 0 638Z" fill="url(#grassSpeckle)"/>
+
+  <!-- Distant ridge and receding terrace contours; the north road passes through the ridge gap. -->
+  <path d="M0 0H485L510 19 535 15 557 35 558 72 540 90H0Z" fill="#243549" opacity=".88"/>
+  <path d="M660 0H1200V69L1165 79 1129 68 1095 84 1054 69 1015 83 981 64 949 81 912 61 873 77 844 55 806 71 771 49 731 65 696 42 660 52Z" fill="#293A4A" opacity=".9"/>
+  <path d="M0 101C155 72 272 98 398 77S536 91 576 82M676 91C795 74 856 99 969 78S1116 98 1200 80" fill="none" stroke="#82917E" stroke-opacity=".28" stroke-width="2"/>
+  <path d="M20 217C117 196 203 206 275 186S401 190 477 173M685 159C784 143 872 167 946 145S1091 165 1180 137" fill="none" stroke="#C5B58C" stroke-opacity=".22" stroke-width="2"/>
+  <path d="M52 301C135 284 211 297 278 276S407 279 451 259M712 280C797 256 899 276 966 251S1093 269 1170 238" fill="none" stroke="#D0BD91" stroke-opacity=".18" stroke-width="2"/>
+  <path d="M28 352C105 337 165 350 225 330M884 324C977 301 1068 319 1150 292" fill="none" stroke="#E1C99A" stroke-opacity=".16" stroke-width="1.7"/>
+
+  <!-- The road and continuous player route: north exit > square > quay. -->
+  <path d="M608 -18 C608 66 611 162 610 250 C609 303 579 328 575 374 C571 425 604 470 628 503 C651 536 688 560 749 588" fill="none" stroke="#665D55" stroke-width="67" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+  <path d="M608 -18 C608 66 611 162 610 250 C609 303 579 328 575 374 C571 425 604 470 628 503 C651 536 688 560 749 588" fill="none" stroke="#B6A17E" stroke-width="55" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M608 -18 C608 66 611 162 610 250 C609 303 579 328 575 374 C571 425 604 470 628 503 C651 536 688 560 749 588" fill="none" stroke="#D4C09A" stroke-width="2.4" stroke-dasharray="2 18" stroke-linecap="round" opacity=".7"/>
+  <path d="M636 505C662 537 700 560 747 580" fill="none" stroke="#E9D0A1" stroke-width="2" stroke-dasharray="2 13" stroke-linecap="round" opacity=".48"/>
+  <!-- Approach paths join house thresholds to the road, square and quay; every door meets a path. -->
+  <g id="approach-paths" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M126 189C141 211 149 226 167 239C211 269 268 291 323 297C370 303 410 302 453 293C513 281 553 257 610 248" stroke="#675E53" stroke-width="28" opacity=".72"/>
+    <path d="M126 189C141 211 149 226 167 239C211 269 268 291 323 297C370 303 410 302 453 293C513 281 553 257 610 248" stroke="#AA9878" stroke-width="21"/>
+    <path d="M316 517C342 528 370 528 388 515C405 503 421 485 435 468" stroke="#675E53" stroke-width="27" opacity=".72"/>
+    <path d="M316 517C342 528 370 528 388 515C405 503 421 485 435 468" stroke="#B09D7C" stroke-width="20"/>
+    <path d="M866 481C866 508 846 529 817 544C793 557 770 570 749 588" stroke="#675E53" stroke-width="27" opacity=".72"/>
+    <path d="M866 481C866 508 846 529 817 544C793 557 770 570 749 588" stroke="#B09D7C" stroke-width="20"/>
+    <path d="M835 280C833 311 808 331 780 346C765 355 750 361 733 365" stroke="#675E53" stroke-width="26" opacity=".72"/>
+    <path d="M835 280C833 311 808 331 780 346C765 355 750 361 733 365" stroke="#B09D7C" stroke-width="19"/>
+    <path d="M136 188q-10 8-17 19m194 63q5 12 15 20m80 22q-3 9-8 15" stroke="#E0CAA0" stroke-width="2" stroke-dasharray="2 11" opacity=".65"/>
+  </g>
+
+  <!-- Terraced slope orchards, stone walls and individually shaped trees. -->
+  <path d="M38 142C132 115 208 135 283 116S431 131 482 109M76 239C153 220 217 239 290 213S420 226 474 207M64 317C140 295 207 320 267 293M720 128C792 104 858 128 922 105S1080 123 1166 97M718 225C800 203 863 226 938 203S1090 219 1180 190M721 311C800 290 872 311 941 288S1080 306 1160 279" fill="none" stroke="#D0BB8B" stroke-opacity=".43" stroke-width="5"/>
+  <path d="M38 148C132 121 208 141 283 122S431 137 482 115M76 245C153 226 217 245 290 219S420 232 474 213M64 323C140 301 207 326 267 299M720 134C792 110 858 134 922 111S1080 129 1166 103M718 231C800 209 863 232 938 209S1090 225 1180 196M721 317C800 296 872 317 941 294S1080 312 1160 285" fill="none" stroke="#4C5D51" stroke-opacity=".58" stroke-width="3"/>
+  <g fill="url(#canopy)" stroke="#839171" stroke-width="2">
+    <path d="M82 89c-11-14 3-28 15-24 2-15 23-17 29-3 16-3 24 15 14 26-2 14-41 15-58 1Z"/><path d="M202 159c-13-15 1-29 14-24 4-15 22-16 29-3 15-2 22 15 13 26-3 14-40 14-56 1Z"/>
+    <path d="M411 95c-12-14 2-27 14-23 4-14 22-15 28-2 15-3 23 14 14 25-3 13-39 14-56 0Z"/><path d="M100 282c-11-13 1-26 13-22 3-13 20-15 27-3 14-2 21 14 12 24-3 13-37 14-52 1Z"/>
+    <path d="M927 103c-12-14 1-27 14-23 3-15 21-15 28-3 14-2 22 14 13 25-2 14-39 15-55 1Z"/><path d="M1111 171c-12-14 2-27 14-22 3-15 21-16 28-3 15-2 22 14 13 25-2 14-39 14-55 0Z"/>
+    <path d="M1089 291c-11-13 1-27 13-22 3-14 21-15 27-3 15-2 22 15 13 25-2 13-38 14-53 0Z"/>
+  </g>
+  <g fill="#6F8060" opacity=".88"><circle cx="111" cy="82" r="5"/><circle cx="230" cy="151" r="5"/><circle cx="437" cy="88" r="5"/><circle cx="126" cy="275" r="5"/><circle cx="953" cy="96" r="5"/><circle cx="1137" cy="164" r="5"/><circle cx="1114" cy="284" r="5"/></g>
+
+  <!-- Homes are roof footprints with shadows, skylights, eaves and south-facing thresholds. -->
+  <g id="upper-homes" aria-label="Homes climbing the residential slope">
+    <g transform="translate(126 133)">
+      <path d="M-58-31l57-37 62 30v63L1 56l-59-25Z" fill="#1B2A35" opacity=".5" transform="translate(8 -6)"/>
+      <path d="M-58-31l57-37 62 30v63L1 56l-59-25Z" fill="#9A675A" stroke="#D9AF82" stroke-width="3"/>
+      <path d="M-58-31l57-37 62 30v63L1 56l-59-25Z" fill="url(#shingles)"/>
+      <path d="M-1-68V-4M-58-31 1-4l60-34M1-4V56" fill="none" stroke="#F0C995" stroke-width="3" opacity=".75"/>
+      <path d="M-13 31h25v25h-25Z" fill="#4B3C3A" stroke="#E5C59B" stroke-width="2"/><path d="M-7 45h13" stroke="#F4DCAF" stroke-width="2"/>
+      <rect x="-12" y="-33" width="20" height="12" rx="2" fill="#34485A" stroke="#F4D0A0" stroke-width="2"/>
+      <path d="M-74 65h16m-21 6h12m31 2h13" stroke="#D5C49C" stroke-width="2" opacity=".6"/>
+    </g>
+    <g transform="translate(300 213)">
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="#1B2A35" opacity=".48" transform="translate(8 -6)"/>
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="#58706C" stroke="#D1BE96" stroke-width="3"/>
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="url(#shingles)"/>
+      <path d="M0-62V-3m-54-25L1-3l57-29M1-3v60" fill="none" stroke="#E0C99F" stroke-width="3" opacity=".8"/>
+      <path d="M-11 33h23v24h-23Z" fill="#3D3837" stroke="#E6D1AA" stroke-width="2"/><rect x="-8" y="-31" width="16" height="12" rx="2" fill="#34485A" stroke="#F3D4A1" stroke-width="2"/>
+    </g>
+    <g transform="translate(421 270) scale(.78)">
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="#1B2A35" opacity=".5" transform="translate(8 -6)"/>
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="#8B6853" stroke="#D4BB8E" stroke-width="3"/>
+      <path d="M-54-28 0-62l58 30v57L1 57l-55-27Z" fill="url(#shingles)"/><path d="M0-62V-3m-54-25L1-3l57-29M1-3v60" fill="none" stroke="#E0C79A" stroke-width="3"/>
+      <path d="M-11 33h23v24h-23Z" fill="#433737" stroke="#E6D1AA" stroke-width="2"/><rect x="-9" y="-31" width="18" height="12" rx="2" fill="#34485A" stroke="#F3D4A1" stroke-width="2"/>
+    </g>
+  </g>
+
+  <!-- A chapel garden on the eastern terrace; roof plan keeps the same ground plane. -->
+  <g id="chapel" aria-label="Saint Orra's chapel">
+    <path d="M760 160l75-44 80 40v74l-79 48-76-41Z" fill="#1A2B34" opacity=".48" transform="translate(9 -7)"/>
+    <path d="M760 160l75-44 80 40v74l-79 48-76-41Z" fill="#65657A" stroke="#D9C6A0" stroke-width="4"/>
+    <path d="M760 160l75-44 80 40v74l-79 48-76-41Z" fill="url(#shingles)"/>
+    <path d="M835 116v81l-75-37m75 37 80-37m-80 37v74" fill="none" stroke="#E6D1A7" stroke-width="4"/>
+    <path d="M818 141h34v18h-34Z" fill="#F0C47B" stroke="#473E4A" stroke-width="3"/><path d="M835 125v-20m-9 8h18" stroke="#E9D4A7" stroke-width="4" stroke-linecap="round"/>
+    <path d="M820 249h31v31h-31Z" fill="#433A3B" stroke="#E9D4A7" stroke-width="3"/><path d="M825 267h21" stroke="#F1D9AE" stroke-width="2"/>
+    <path d="M748 281h37m74 2h27M754 290h28m70 0h30" stroke="#D7C398" stroke-width="2" opacity=".55"/>
+    <g transform="translate(924 177)"><rect class="plaque" x="0" y="0" width="160" height="28" rx="6"/><text class="minor-label" x="80" y="19" text-anchor="middle">SAINT ORRA</text></g>
+  </g>
+
+  <!-- The market square, paved as a continuous open navigable space. -->
+  <g id="market-square" aria-label="Market square with stalls">
+    <path d="M432 357Q493 338 559 351Q637 330 712 357L737 467Q704 512 629 519Q543 531 470 497Q430 467 432 357Z" fill="#5B5B54" opacity=".62" transform="translate(7 -5)"/>
+    <path d="M432 357Q493 338 559 351Q637 330 712 357L737 467Q704 512 629 519Q543 531 470 497Q430 467 432 357Z" fill="#B1A185" stroke="#E1CDA7" stroke-width="4"/>
+    <path d="M432 357Q493 338 559 351Q637 330 712 357L737 467Q704 512 629 519Q543 531 470 497Q430 467 432 357Z" fill="url(#plazaPaving)"/>
+    <!-- Foreground street ribbon makes the player route unbroken across the paved square. -->
+    <path d="M580 348C576 375 570 395 579 421C590 451 612 477 632 501C641 513 647 525 655 537" fill="none" stroke="#62594F" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M580 348C576 375 570 395 579 421C590 451 612 477 632 501C641 513 647 525 655 537" fill="none" stroke="#BAA581" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M580 348C576 375 570 395 579 421C590 451 612 477 632 501C641 513 647 525 655 537" fill="none" stroke="#E4D0AA" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round" opacity=".72"/>
+    <path d="M447 368Q503 350 557 364M625 360Q681 350 703 371M450 476Q473 495 500 501M687 490q29-10 39-28" fill="none" stroke="#EEE0C4" stroke-opacity=".46" stroke-width="3"/>
+    <g transform="translate(465 466)"><rect class="plaque" width="108" height="27" rx="6"/><text class="minor-label" x="54" y="18" text-anchor="middle">MARKET</text></g>
+    <!-- Stall A: timber footprint, striped canopy and baskets. -->
+    <g transform="translate(477 412)">
+      <path d="M-31 14h92v35h-92Z" fill="#34373A" opacity=".55" transform="translate(5 -3)"/>
+      <path d="M-31 8h92v34h-92Z" fill="#785744" stroke="#E7C99C" stroke-width="2.5"/>
+      <path d="M-31 8h92v34h-92Z" fill="url(#timber)"/>
+      <path d="M-35-9h100l-8 27h-85Z" fill="#B85F54" stroke="#F1C99A" stroke-width="2.5"/>
+      <path d="M-17-9l7 27m23-27 7 27m23-27 7 27" stroke="#EBCB9C" stroke-width="8" opacity=".88"/>
+      <path d="M-17 25h22m10 0h23" stroke="#E4B77E" stroke-width="3"/><circle cx="-19" cy="39" r="7" fill="#C98E5E"/><circle cx="45" cy="38" r="7" fill="#8EAA78"/>
+    </g>
+    <!-- Stall B: different awning and goods. -->
+    <g transform="translate(680 432)">
+      <path d="M-31 13h87v33h-87Z" fill="#30383B" opacity=".55" transform="translate(5 -3)"/>
+      <path d="M-31 7h87v34h-87Z" fill="#6E5546" stroke="#E7C99C" stroke-width="2.5"/><path d="M-31 7h87v34h-87Z" fill="url(#timber)"/>
+      <path d="M-36-10h97l-8 27h-83Z" fill="#456D70" stroke="#E6CCA4" stroke-width="2.5"/>
+      <path d="M-19-10l7 27m24-27 7 27m23-27 7 27" stroke="#DCC99F" stroke-width="8" opacity=".88"/>
+      <path d="M-20 26h18m9 0h24" stroke="#E4B77E" stroke-width="3"/><circle cx="-16" cy="38" r="7" fill="#D38B5F"/><circle cx="39" cy="38" r="7" fill="#B4A16B"/>
+    </g>
+    <path d="M542 459c18-9 36-9 54 0m-48 9c16-7 30-7 45 0" fill="none" stroke="#806F5A" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  </g>
+
+  <!-- The inn roof footprint and its south-facing threshold. -->
+  <g id="inn" aria-label="The Lantern Rest inn">
+    <path d="M246 383l69-42 111 34v94l-87 51-94-42Z" fill="#1A2935" opacity=".55" transform="translate(9 -7)"/>
+    <path d="M246 383l69-42 111 34v94l-87 51-94-42Z" fill="#9D5F4F" stroke="#F0C18A" stroke-width="4"/>
+    <path d="M246 383l69-42 111 34v94l-87 51-94-42Z" fill="url(#shingles)"/>
+    <path d="M315 341v100l-69-58m69 58 111-72m-111 72v51" fill="none" stroke="#F1C794" stroke-width="4"/>
+    <path d="M292 382h31v18h-31Z" fill="#F0C177" stroke="#503B3A" stroke-width="3"/><path d="M365 406h24v16h-24Z" fill="#E7B76D" stroke="#503B3A" stroke-width="3"/>
+    <path d="M301 479h31v38h-31Z" fill="#433737" stroke="#EDC999" stroke-width="3"/><path d="M306 504h21" stroke="#F0D4A4" stroke-width="2"/>
+    <path d="M287 518h59l8 11h-75Z" fill="#C9B18A" stroke="#5E5148" stroke-width="2"/>
+    <path d="M385 354h18v32h-18Z" fill="#65534A" stroke="#D6B68C" stroke-width="2"/><path d="M389 349q5-9 10 0" fill="#C78962"/>
+    <g class="inn-flag"><path d="M401 355v-38" stroke="#DCC69E" stroke-width="3"/><path d="M403 318q24-10 39 0l-18 10q-9-5-21 1Z" fill="#E1A45D" stroke="#F4D49F" stroke-width="1.5"/></g>
+    <g transform="translate(248 535)"><rect class="plaque" width="150" height="29" rx="6"/><text class="minor-label" x="75" y="20" text-anchor="middle">LANTERN INN</text></g>
+  </g>
+
+  <!-- Smithy/workshop; charcoal roof, forge stack and a warm still ember. -->
+  <g id="smithy" aria-label="Marl's smithy">
+    <path d="M800 353l65-41 101 35v87l-82 47-84-39Z" fill="#1A2935" opacity=".53" transform="translate(9 -6)"/>
+    <path d="M800 353l65-41 101 35v87l-82 47-84-39Z" fill="#49505A" stroke="#D6B990" stroke-width="4"/>
+    <path d="M800 353l65-41 101 35v87l-82 47-84-39Z" fill="url(#shingles)"/>
+    <path d="M865 312v92l-65-51m65 51 101-57m-101 57v79" fill="none" stroke="#CDB78F" stroke-width="4"/>
+    <path d="M844 351h35v19h-35Z" fill="#E49C5C" stroke="#493D3B" stroke-width="3"/><path d="M848 357h27" stroke="#FFE0A5" stroke-width="3"/>
+    <path d="M851 450h31v31h-31Z" fill="#413A39" stroke="#E1C699" stroke-width="3"/><path d="M856 468h21" stroke="#F1D8AA" stroke-width="2"/>
+    <path d="M912 335h24v31h-24Z" fill="#3E4143" stroke="#D2BB92" stroke-width="2"/><path d="M917 330q6-10 13 0" fill="#4F5253"/>
+    <g transform="translate(804 392)"><rect class="plaque" width="166" height="28" rx="6"/><text class="minor-label" x="83" y="19" text-anchor="middle">MARL'S FORGE</text></g>
+  </g>
+
+  <!-- A small cedar grove and garden plots fill the upper residential tiers. -->
+  <g fill="url(#canopy)" stroke="#B1A77A" stroke-width="2">
+    <path d="M46 390c-10-13 1-24 13-20 3-13 21-14 26-2 14-2 20 13 12 23-3 12-37 12-51-1Z"/><path d="M174 357c-9-13 2-25 14-20 3-13 20-14 26-2 13-2 20 13 12 23-3 12-37 12-52-1Z"/>
+    <path d="M1050 355c-9-13 2-25 14-20 3-13 21-14 27-2 13-2 19 13 11 23-3 12-37 12-52-1Z"/><path d="M1131 410c-10-13 1-24 13-20 4-13 21-14 27-2 13-2 20 13 12 23-3 12-38 12-52-1Z"/>
+  </g>
+  <g fill="#84906A"><circle cx="72" cy="384" r="5"/><circle cx="199" cy="352" r="5"/><circle cx="1075" cy="350" r="5"/><circle cx="1157" cy="405" r="5"/></g>
+  <g fill="#937F58" stroke="#D4C08F" stroke-width="1.5" opacity=".9">
+    <path d="M70 445h53v36H70Z"/><path d="M132 438h47v39h-47Z"/><path d="M66 451h61m-57 9h53m-50 9h47" fill="none"/><path d="M139 445h34m-30 9h29m-28 9h26" fill="none"/>
+  </g>
+
+  <!-- The quay follows the coast; its stone band joins the southbound road. -->
+  <path d="M-16 610C89 589 163 600 256 617S402 638 496 624 642 598 715 592 847 590 931 568 1094 540 1215 539" fill="none" stroke="#4A4647" stroke-width="57" stroke-linecap="round"/>
+  <path d="M-16 603C89 582 163 593 256 610S402 631 496 617 642 591 715 585 847 583 931 561 1094 533 1215 532" fill="none" stroke="#A99A7F" stroke-width="45" stroke-linecap="round"/>
+  <path d="M-16 603C89 582 163 593 256 610S402 631 496 617 642 591 715 585 847 583 931 561 1094 533 1215 532" fill="none" stroke="url(#stonework)" stroke-width="42" stroke-linecap="round"/>
+  <path d="M-8 581C91 562 161 575 257 592S401 611 497 598 641 572 716 566 847 564 932 542 1094 514 1207 514" fill="none" stroke="#E0C79E" stroke-width="3" opacity=".8"/>
+  <path d="M-8 626C92 608 165 622 253 638S402 654 500 643 640 614 715 610 851 610 936 584 1096 557 1208 554" fill="none" stroke="#5C4F4D" stroke-width="4" opacity=".72"/>
+  <path d="M748 585C737 568 735 553 741 537" fill="none" stroke="#BFAF90" stroke-width="13" stroke-linecap="round"/>
+  <path d="M745 572h19m-23-10h18" stroke="#E7D2AA" stroke-width="2"/>
+  <!-- A deliberately opened quay threshold carries the southbound street over the stone lip. -->
+  <path d="M749 554C745 572 747 588 751 607" fill="none" stroke="#594F48" stroke-width="31" stroke-linecap="round"/>
+  <path d="M749 554C745 572 747 588 751 607" fill="none" stroke="#B09D7C" stroke-width="23" stroke-linecap="round"/>
+  <path d="M749 560C747 574 748 589 751 600" fill="none" stroke="#E1C99A" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" opacity=".75"/>
+  <path d="M737 574h20m-19 7h20" stroke="#E7D2AA" stroke-width="2" opacity=".8"/>
+
+  <!-- Stone quay cargo: rope-bound crates, fish baskets and a barrel. -->
+  <g id="cargo" aria-label="Cargo on the stone quay">
+    <g transform="translate(179 580)"><path d="M0 8l24-12 24 11v29L23 49 0 37Z" fill="#34383A" opacity=".48" transform="translate(5 -3)"/><path d="M0 4 24-8 48 3v29L23 44 0 32Z" fill="#9D7655" stroke="#E4C89B" stroke-width="2.5"/><path d="M0 4 24-8 48 3v29L23 44 0 32Z" fill="url(#timber)"/><path d="M23-7v50M1 4l46 27M0 32 47 3" stroke="#E7CDA3" stroke-width="2"/></g>
+    <g transform="translate(234 593)"><path d="M0 3 22-7 43 4v25L22 40 0 29Z" fill="#776344" stroke="#E2C697" stroke-width="2.5"/><path d="M0 3 22-7 43 4v25L22 40 0 29Z" fill="url(#timber)"/><path d="M22-6v45m-21-36 42 25" stroke="#E6C99A" stroke-width="2"/></g>
+    <g transform="translate(289 593)"><ellipse cx="14" cy="8" rx="14" ry="7" fill="#BA895D" stroke="#E4C99D" stroke-width="2"/><path d="M0 8v28q14 13 28 0V8" fill="#885F4C" stroke="#E4C99D" stroke-width="2"/><ellipse cx="14" cy="8" rx="9" ry="4" fill="#D3B080"/><path d="M1 17h26m-24 11h22" stroke="#4B4140" stroke-width="3"/></g>
+    <g transform="translate(128 601)"><path d="M0 7q18-10 36 0v25q-18 11-36 0Z" fill="#7B8A68" stroke="#E1C99C" stroke-width="2"/><path d="M4 9q14 8 28 0M4 29q14-9 28 0" fill="none" stroke="#D9C18F" stroke-width="2"/><circle cx="13" cy="18" r="2" fill="#E4AE73"/><circle cx="23" cy="20" r="2" fill="#E4AE73"/></g>
+  </g>
+
+  <!-- Two mooring ropes meet the fixed bow pivot of the moving skiff and the second boat. -->
+  <g id="moorings" fill="none" stroke="#D7C39B" stroke-width="2.5" stroke-linecap="round">
+    <path d="M340 686C335 671 331 650 325 632"/><path d="M565 720C571 686 591 650 610 625"/>
+  </g>
+  <g id="boats" aria-label="Two moored boats in the harbour">
+    <g transform="translate(340 686)"><g class="boat-rock" aria-label="Rocking skiff tied at its bow">
+      <path d="M0 0Q-12 13-42 13L-73 3Q-48-9-21-10Z" fill="#1A2E3A" stroke="#E6C99B" stroke-width="3"/>
+      <path d="M-8-2Q-34-14-63 2Q-42 7-14 6Z" fill="#9C674F" stroke="#E9C692" stroke-width="2"/>
+      <path d="M-55-1h31m-24 6h21" stroke="#EBCB9A" stroke-width="2"/>
+      <path d="M-28-2l9-15 8 15Z" fill="#C69A68" stroke="#F0D2A0" stroke-width="1.6"/>
+      <circle cx="0" cy="0" r="2.3" fill="#F0D2A0"/>
+    </g></g>
+    <g transform="translate(565 720)" aria-label="Second moored sailing boat">
+      <path d="M0 0Q-12 20-58 20l-48-15Q-72-18-30-17Z" fill="#192F3B" stroke="#E2C59A" stroke-width="3.5"/>
+      <path d="M-5-2Q-44-20-91 3Q-62 13-16 10Z" fill="#55767A" stroke="#E9CDA2" stroke-width="2.5"/>
+      <path d="M-82 1h46m-35 7h31" stroke="#D7D3BA" stroke-width="2.5"/>
+      <path d="M-52-4v-39" fill="none" stroke="#F1D8A9" stroke-width="2.5"/><path d="M-53-39-81-11-53-6Z" fill="#D5A66B" stroke="#F1D8A9" stroke-width="2"/><path d="M-49-34-20-14-49-8Z" fill="#A96554" stroke="#F1D8A9" stroke-width="2"/>
+      <path d="M-40-1h17v10h-17Z" fill="#9D7655" stroke="#E2C59A" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="2.7" fill="#F4D49F"/>
+    </g>
+  </g>
+  <!-- Water texture; animated strokes stay in open water, well clear of labels and moorings. -->
+  <g id="water-texture" aria-label="Harbour ripples and reflected dusk light">
+    <path d="M635 658q35-13 72 0m-51 17q39-12 78 0m41-31q28-11 57 0m23 27q40-13 78 0m33-41q33-10 65 0m-83 66q36-12 72 0m-240 45q40-13 81 0m89-15q32-11 64 0" fill="none" stroke="#6E9A9B" stroke-width="2" stroke-linecap="round" opacity=".46"/>
+    <!-- Unequal glints and broken ring wakes catch different bands of the evening tide. -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M692 642q11-7 24-2m9 5q8-3 17-1" stroke="#A8C4B8" stroke-width="1.4" opacity=".58"/>
+      <path d="M882 651q20-12 43-4t38 1m9 3q12-6 23-2" stroke="#D1C29F" stroke-width="2.4" opacity=".36"/>
+      <path d="M775 675q28-10 54-1m10 4q12-5 24-1" stroke="#8FB8B1" stroke-width="1.6" opacity=".43"/>
+      <path d="M807 735c13-9 30-10 46-4m-37 11q13-6 26-2" stroke="#B6D1C4" stroke-width="1.4" opacity=".48"/>
+      <ellipse cx="998" cy="681" rx="13" ry="4" stroke="#A9D0C7" stroke-width="1.3" opacity=".42"/>
+      <ellipse cx="1020" cy="681" rx="29" ry="8" stroke="#6E9A9B" stroke-width="2.1" opacity=".28"/>
+      <path d="M103 659q24-8 44-1m17 3q14-5 27-1m14 4q26-7 45 0" stroke="#E7B27A" stroke-width="3.6" opacity=".42"/>
+      <path d="M143 691q39-10 70-2m14 5q19-7 34-2" stroke="#DCA36F" stroke-width="2" opacity=".31"/>
+      <path d="M196 724q28-8 52-1m13 4q13-4 24-1" stroke="#E7B27A" stroke-width="1.4" opacity=".28"/>
+    </g>
+    <path class="water-current" d="M662 701q26-8 51 0m168-19q31-9 60 0m102-37q24-7 48 0m-354 94q28-8 54 0"/>
+    <path d="M79 700q43-10 82 0m-50 21q34-8 66 0m-87 18q25-6 47 0" fill="none" stroke="#E7B27A" stroke-opacity=".32" stroke-width="3" stroke-linecap="round"/>
+    <path d="M776 766q40-10 77 0m86-31q35-9 69 0m-328 43q32-8 62 0" fill="none" stroke="#A8C4B8" stroke-opacity=".42" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Lighthouse on the eastern spit: roof-plan ring, lantern lens and a fixed, quiet beam. -->
+  <g id="lighthouse" aria-label="The Eastwatch lighthouse">
+    <path d="M1075 472 1200 535 1200 674 1064 490Z" fill="#F2C47D" opacity=".22"/>
+    <path d="M1075 472 1190 552M1075 472 1173 591" fill="none" stroke="#F2C47D" stroke-width="2" opacity=".34"/>
+    <path d="M1034 512c-14-21-10-49 5-68 15-19 43-21 61-7 21 16 22 46 9 67-14 22-54 29-75 8Z" fill="#1A2935" opacity=".55" transform="translate(8 -6)"/>
+    <path d="M1034 508c-14-21-10-49 5-68 15-19 43-21 61-7 21 16 22 46 9 67-14 22-54 29-75 8Z" fill="#C7B393" stroke="#5A514B" stroke-width="4"/>
+    <path d="M1042 499c-10-16-7-37 5-51 12-14 31-16 45-5 15 12 16 34 6 50-10 16-42 21-56 6Z" fill="#E8D6B5" stroke="#6C6257" stroke-width="3"/>
+    <path d="M1052 490c-7-11-4-25 4-34 9-10 22-11 32-3 10 8 11 22 4 33-7 11-30 14-40 4Z" fill="#4D5960" stroke="#CFB98B" stroke-width="3"/>
+    <circle class="lantern-core" cx="1075" cy="472" r="11" fill="#FFD184" stroke="#FFF0C2" stroke-width="3"/>
+    <path d="M1075 454v-8m0 51v-8m-18-17h-8m51 0h-8m-30-13-6-6m37 37-6-6m0-25 6-6m-37 37 6-6" stroke="#F5D394" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
+    <path d="M1059 510h31v10h-31Z" fill="#6D6963" stroke="#E0CCAA" stroke-width="2"/>
+    <g transform="translate(871 523)"><rect class="plaque" width="150" height="29" rx="6"/><text class="minor-label" x="75" y="20" text-anchor="middle">LIGHTHOUSE</text></g>
+  </g>
+
+  <!-- A low timber landing and ladder make the quay's water approach explicit. -->
+  <g id="landing" aria-label="Quay landing and boat access">
+    <path d="M497 621l20-4 13 73-21 4Z" fill="#574D47" stroke="#D4B887" stroke-width="3"/>
+    <path d="M502 631l16-3m-13 17 16-3m-13 17 16-3m-13 17 16-3" stroke="#CBA87C" stroke-width="3"/>
+    <path d="M486 626l42-8m-38 82 42-8" stroke="#E2C79A" stroke-width="3"/>
+    <path d="M496 690h-11m37-7h10m-32 18h-10m37-7h10" stroke="#D7C39B" stroke-width="2"/>
+  </g>
+
+  <!-- Integrated location plaques sit on terrain or their own signs, outside motion envelopes. -->
+  <g id="labels">
+    <g transform="translate(37 326)"><path class="plaque" d="M0 0h153l9 14-9 14H0Z"/><text class="minor-label" x="81" y="19" text-anchor="middle">UPPER SLOPE</text></g>
+    <g transform="translate(704 36)"><path class="plaque" d="M0 0h154l9 14-9 14H0Z"/><text class="minor-label" x="81.5" y="19" text-anchor="middle">NORTH ROAD</text></g>
+    <g transform="translate(32 535)"><rect class="plaque" width="118" height="29" rx="6"/><text class="minor-label" x="59" y="20" text-anchor="middle">OLD QUAY</text></g>
+    <g transform="translate(52 745)"><path d="M0 0h224l8 14-8 14H0Z" fill="#233B4B" fill-opacity=".86" stroke="#95B4AF" stroke-width="1.5"/><text class="minor-label" x="116" y="19" text-anchor="middle">BRACKENWAKE BAY</text></g>
+    <g transform="translate(356 642)"><rect class="plaque" width="128" height="27" rx="6"/><text class="minor-label" x="64" y="18" text-anchor="middle">LANDING</text></g>
+  </g>
+
+  <!-- Dusk lanterns, stone thresholds, and scattered wayfinding marks. -->
+  <g fill="#F2C47D" stroke="#FFE3AC" stroke-width="1.4">
+    <circle cx="457" cy="379" r="4"/><circle cx="736" cy="386" r="4"/><circle cx="744" cy="570" r="4"/><circle cx="387" cy="531" r="3.5"/>
+  </g>
+  <g fill="none" stroke="#E2CDA2" stroke-width="2" opacity=".63">
+    <path d="M458 379v-13m-6 4h12M736 386v-13m-6 4h12M744 570v-13m-6 4h12M387 531v-12m-6 4h12"/>
+  </g>
+  <path d="M551 337l12 4-12 4m99 184 12 4-12 4" fill="none" stroke="#E8D4AE" stroke-width="2" opacity=".72"/>
+</svg>

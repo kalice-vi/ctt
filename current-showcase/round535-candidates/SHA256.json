@@ -1,0 +1,32 @@
+[
+  {
+    "name": "village-three-tier.svg",
+    "sha256": "b11231b75936e499c6421a80826a1be0eaf651aba3f043cf099f2046d955ae03",
+    "bytes": 18344
+  },
+  {
+    "name": "village-NOTES.md",
+    "sha256": "ca278dd55f7851a0c565596a26665f9dc6fc179a77c77706cf70746cee151a42",
+    "bytes": 2310
+  },
+  {
+    "name": "harbour-three-tier.svg",
+    "sha256": "483983c94e1c1f28d81e8b21eb08277b82ae4f30ddbff2b8152ca9ef9d65f53c",
+    "bytes": 30734
+  },
+  {
+    "name": "harbour-NOTES.md",
+    "sha256": "9e8eb3d58007f78b8042ef90e12e7c3abf3b853654a13569e0278c96efabbe6d",
+    "bytes": 6300
+  },
+  {
+    "name": "pelican-three-tier.svg",
+    "sha256": "dc1049c3485148cd6204285f327769f8adf620ab4d4b2b54be6e78b0e620f00d",
+    "bytes": 14000
+  },
+  {
+    "name": "pelican-NOTES.md",
+    "sha256": "5ac492322b3db30ba3fb225637c3a25fff3d04c707bd8816455914688231db81",
+    "bytes": 2319
+  }
+]

@@ -413,11 +413,13 @@ keeps walking, and why `run_arm.py` records the row count in every receipt. A
 receipt that looks identical whether the review half ran or not is a receipt
 that cannot be audited.
 
-### The drawing, read by ninety blind ballots
+### Historical ninety-response panel — acceptance withdrawn
 
-Ninety ballots: three subjects, three arms, ten independent reviewers each, no
-arm names, letters reshuffled per reviewer, same briefs, same reviewer model,
-zero failed ballots. Mean of three dimensions, 1–5.
+Historical aggregate of ninety API responses: three subjects, three arms, ten
+responses each. There were no recorded transport failures, but two responses
+contain zero scores outside the requested 1–5 range. These are not ninety valid
+independent subagent reviews. The table is retained for traceability, not final
+acceptance. Each API call saw one still, insufficient to judge required motion.
 
 | Subject | Arm | requirements | craft | inspection | mean |
 |:---|:---|:---:|:---:|:---:|:---:|
@@ -431,20 +433,20 @@ zero failed ballots. Mean of three dimensions, 1–5.
 | pelican | + Superpowers | 2.00 | **3.80** | **2.90** | **2.90** |
 | pelican | + CTT | **2.40** | 3.30 | 2.50 | 2.73 |
 
-The CTT arm wins requirements on two of three subjects and leads the
-three-dimension mean on none.
+On this unvalidated aggregate, CTT leads requirements on pelican, ties harbour,
+and loses village. It leads the three-dimension mean on none.
 
-**And the panel cannot settle it either way.** The paired 95% confidence interval
-on each gap is `[−0.38, +0.31]` for village, `[−0.42, +0.08]` for harbour,
-`[−1.01, +0.68]` for pelican — every one contains zero. The honest reading is not
-that the CTT artifacts are worse. It is that ten ballots of a free-tier vision
-model cannot separate them. Detecting the 0.10 gap on village at 95% confidence
-needs about 264 ballots per arm. The full analysis, including the rule this round
-failed and why that rule was unsatisfiable on a 1–5 scale, is in
-[`docs/bench-notes/round534-nine-panel-matrix.md`](docs/bench-notes/round534-nine-panel-matrix.md).
+**Condition 1 was not established.** The previous explanations that the +1.0
+threshold was impossible and that matching score distributions proved a broken
+reviewer are withdrawn. A required 4.83/5 is below the ceiling; equal coarse
+ratings can occur for different work. The published “paired 95%” intervals and
+264-ballot sample-size claim were not justified by the design and are also
+withdrawn. See the [corrected method note](docs/bench-notes/round534-nine-panel-matrix.md).
 
-The scores are uninformative; the complaint text is not. Which reviewers named
-which defect, on the one subject where all three arms were read carefully:
+The complaint text identifies possible defects, but each observation still needs
+checking against the full image and motion evidence. Historical counts below
+are not a validated defect ranking. The retained table describes which
+respondents named which defect on village:
 
 | Arm | naming a seam/join defect | naming a clipped or overlapping label |
 |:---|:---:|:---:|
@@ -452,11 +454,10 @@ which defect, on the one subject where all three arms were read carefully:
 | + Superpowers | 3 of 10 | **9 of 10** |
 | + CTT | 5 of 10 | 4 of 10 |
 
-The Hermes-only map is the best-labelled and has the worst joins. The Superpowers
-map clips its labels at its own canvas edges badly enough that nine of ten
-reviewers call it out — the worst readability failure in the set, sitting beside
-its best craft score. The CTT map earns the same five-of-ten seam complaint, and
-its reviewers described the plaza join that the coordinate test had already
+The historical responses include label-collision complaints for Superpowers and
+join complaints for CTT and Hermes-only; the frequency of one named worst flaw
+is not an exhaustive defect count or a ranking of overall join quality. CTT's
+reviewers described the plaza join that the coordinate test had already
 passed — the analysis in
 [`docs/bench-notes/painted-over-the-join.md`](docs/bench-notes/painted-over-the-join.md)
 explains why: every road stroke is drawn before the plaza group, the plaza has an
@@ -470,20 +471,11 @@ the reproducible measurement.
 
 ### No winner is established
 
-Different arms win different subjects, and on the one subject with a full panel
-the CTT arm is **0.03 behind on the mean and 0.10 behind on requirements**, and
-neither gap is distinguishable from noise. The pre-registered rule asked for +1.0
-and no losing dimension; that rule was also unsatisfiable on a 1–5 scale, since
-+1.0 is a fifth of the instrument's whole range and no arm in nine reached above
-3.83. Both facts are stated because either one alone would mislead.
-
-What this round does not support is a claim that CTT draws markedly better
-artifacts. It does not. What it produces is a **more auditable** process — twelve
-reviewer spawns on the one complete run, a pre-registered criteria set split into
-three tiers, a receipt carrying the catalog hash and a row count — at 3–12× the
-wall time, and on the drawing it is neither ahead nor behind by anything the
-panel could resolve. That is the honest trade: you buy the record, not the
-picture.
+The required marked superiority is not established. Do not lower the threshold
+to fit these results or call a null result proof of exact equality. The observed
+CTT process record includes criteria and reviewer spawns, but process evidence
+does not substitute for a better picture. Measured wall time is reported
+separately from artwork quality.
 
 The earlier version of this section claimed a 0.8/10 last place for the CTT arm.
 That number came from one reviewer on one artifact, and the artifact it graded is
@@ -492,6 +484,19 @@ not the one this branch ships.
 > **Catalog status.** This is the source distribution for CTT 4.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
+
+### Round 535 candidates — acceptance pending
+
+[Three new CTT SVGs and their original notes](current-showcase/round535-candidates/README.md)
+are available byte-for-byte. All three runs returned 0 and recorded nodes 1–10;
+the queue returned 1 because village's repository HEAD moved during execution.
+The diff contains documentation only, not catalog/runtime changes. The warning
+is retained, and village's final Tier 2 `aim` remains unscored after vision 404.
+
+Ten actual isolated subagents are now reviewing neutral lettered packages with
+full-size renders and motion samples. This compares new CTT round 535 candidates
+with saved round 534 comparators, not nine fresh synchronized runs. No result or
+whole-goal completion is claimed yet. [Status and limits](docs/bench-notes/round535-candidate-status.md).
 
 ## Compatibility snapshot
 
@@ -830,14 +835,11 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
 - Live model-gate behaviour, integration quality and end-to-end autonomy
   require their own fresh tests; unit fixtures and memoized decisions do not
   count as successful inference.
-- **No claim of better drawing, and no claim of worse.** Across ninety blind
-  ballots the CTT arm wins requirements on two of three subjects, leads the mean
-  on none, and every gap's 95% confidence interval contains zero. The instrument
-  could not separate the artifacts, so the repository asserts neither direction.
-  What CTT adds is measurable directly and does not depend on a reviewer: a
-  pre-registered criteria set with tiers, twelve accepted reviewer spawns on the
-  one complete run, a receipt carrying the catalog hash and the row count. What it
-  costs is 3–12× the wall time.
+- **No established superiority.** The historical panel had two out-of-range
+  responses and insufficient motion evidence. It does not establish that CTT
+  meets the markedly-better goal. Matching coarse ratings do not prove the
+  reviewer is broken, and the published inferential statistics are withdrawn.
+  Workflow records and artifact quality remain separate acceptance questions.
 - **The ladder is only as complete as the tools allow.** One of three runs in
   that round walked all ten rows; the other two stopped where a service was
   unavailable. The catalog now records a blocked row and continues, but a run
