@@ -34,8 +34,11 @@ available when the canvas is small.
 **Illustrative simulation — not a benchmark.**
 
 - Exactly 100 synthetic task IDs, `001` through `100`, arrive one after another.
-- The story follows the five phases the workflow actually runs: contract,
-  design, build (with measured checks), artifact review, delivery.
+- The story collapses the ten-node ladder into five stages it can show at a
+  glance: plan (design-plan), research (research-calibration), build
+  (build-write and build-verify), review (review-input, review-visual and
+  review-output), delivery (delivery-emit). The ladder itself is ten rows; the
+  animation is a five-stage summary of it, not the ladder's own count.
 - Fourteen tasks illustrate a measured check failing, then fix → recheck.
 - Every tenth task ends waiting because approval or evidence is missing. Five of
   those never reached a reviewer at all, so the animation counts them separately
