@@ -416,39 +416,58 @@ that cannot be audited.
 ### The drawing, read by ten blind reviewers
 
 Ten independent ballots per artifact, no arm names, letters reshuffled per
-reviewer, same brief. For round 534 village:
+reviewer, same brief, same reviewer model. Village, all three arms:
 
-| | requirements | craft | inspection |
-|:---|:---:|:---:|:---:|
-| CTT arm | 4.40 | 4.10 | 3.90 |
+| Arm | requirements | craft | inspection | mean |
+|:---|:---:|:---:|:---:|:---:|
+| Hermes only | **4.50** | 3.90 | 3.10 | 3.83 |
+| + Superpowers | 3.70 | 3.80 | 2.90 | 3.47 |
+| + CTT | 4.40 | **4.10** | **3.90** | **4.13** |
 
-Zero failed ballots, and the mean is the least useful part of it. Four of the ten
-said the frame reads as a branded infographic rather than an explorable
-playfield — which is the failure mode the brief names explicitly, and a
-requirements miss rather than a matter of taste. Five named hard seams at the
-central plaza, four of them saying "at the plaza" precisely where the coordinate
-test said all seven roads ended inside the polygon. Both findings were correct.
-The paint-order analysis behind the second one is in
-[`docs/bench-notes/painted-over-the-join.md`](docs/bench-notes/painted-over-the-join.md):
-every road stroke is drawn before the plaza group, the plaza has an opaque fill,
-so the last 30–60 units of each road — the part that would make the join read as
-a join — is painted out. Geometrically inside, visually absent.
+Zero failed ballots in any arm. The CTT arm leads the best comparator by **+0.30
+on the mean**, which is not the +1.0 the comparison rule requires, and it is
+**0.10 behind on requirements** — so it does not pass, and the rule was fixed
+before these numbers existed precisely so that a result like this one could not
+be talked into a pass.
+
+What the ballots say is more interesting than the means. The complaints cluster
+per arm, and each arm's cluster is its own:
+
+| Arm | reviewers naming a join/seam defect | naming clipped or overlapping labels |
+|:---|:---:|:---:|
+| Hermes only | 4 of 10 | 1 of 10 |
+| + Superpowers | 3 of 10 | **9 of 10** |
+| + CTT | 5 of 10 | 4 of 10 |
+
+The Hermes-only map is the best-labelled of the three and has the worst joins.
+The Superpowers map clips labels at its own canvas edges and overlaps the
+central label badly enough that nine of ten reviewers call it out — the
+top score it earns in *craft* sits beside the worst readability failure in the
+set. The CTT map is the only one that is not worst at anything and best at two
+of three dimensions, and it is also the only one whose reviewers independently
+describe the same painted-over plaza that the coordinate test had already
+passed — the analysis in
+[`docs/bench-notes/painted-over-the-join.md`](docs/bench-notes/painted-over-the-join.md)
+is why: every road stroke is drawn before the plaza group, the plaza has an
+opaque fill, and the last 30–60 units of each road is painted out. Geometrically
+inside, visually absent.
 
 ### No winner is established
 
-Different arms win different subjects. Hermes-only draws the most legible village
-and labels every building; Superpowers draws the tightest bicycle; the CTT arm
-draws the most detail and, on the harbour, the most coherent quay. On the one
-subject with a full panel, the CTT arm scores 4.4 / 4.1 / 3.9 and two of the
-three complaints it earns are named in the brief itself.
+Different arms win different subjects, and on the one subject with a full panel
+the difference is real but small: **+0.30 mean, −0.10 on requirements**, against a
+rule that asks for +1.0 and no losing dimension. That is a fail, stated plainly.
 
-What this round does not support is a claim that CTT produces markedly better
-artifacts. It does not. It produces a **more auditable** process — twelve
-reviewer spawns, a pre-registered criteria set with tiers, a receipt carrying the
-catalog hash and a ladder count — at 3–12× the wall time, and on the drawing it
-is competitive rather than dominant. The earlier round in this file claimed a
-0.8/10 last place for the CTT arm; that number came from a single reviewer on a
-single artifact and the artifact is no longer the one this branch ships.
+What this round does not support is a claim that CTT draws markedly better
+artifacts. It does not. What it produces is a **more auditable** process — twelve
+reviewer spawns on the one complete run, a pre-registered criteria set split into
+three tiers, a receipt carrying the catalog hash and a row count — at 3–12× the
+wall time and at +0.30 on the drawing. That is the honest trade: you buy the
+record, not the picture.
+
+The earlier version of this section claimed a 0.8/10 last place for the CTT arm.
+That number came from one reviewer on one artifact, and the artifact it graded is
+not the one this branch ships.
 
 > **Catalog status.** This is the source distribution for CTT 4.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
@@ -792,12 +811,12 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
   require their own fresh tests; unit fixtures and memoized decisions do not
   count as successful inference.
 - **No claim of better drawing.** In the round-534 comparison above, the CTT arm
-  is competitive with the two comparators on the rendered artifact and dominant
-  on none of them. What it adds is an auditable record — pre-registered criteria
-  with tiers, independent reviewer spawns, a receipt carrying the catalog hash
-  and the row count — and it costs 3–12× the wall time. On the one subject with a
-  full blind panel it scores 4.4 / 4.1 / 3.9 out of 10, and two of the three
-  defects its reviewers name are failure modes the brief itself warns about.
+  leads the best comparator on village by 0.30 on a three-dimension mean and
+  trails it by 0.10 on requirements — short of the +1.0 / no-losing-dimension
+  rule that was fixed before the ballots were counted. It is competitive, not
+  dominant. What it adds is an auditable record: pre-registered criteria with
+  tiers, independent reviewer spawns, a receipt carrying the catalog hash and the
+  row count. What it costs is 3–12× the wall time.
 - **The ladder is only as complete as the tools allow.** One of three runs in
   that round walked all ten rows; the other two stopped where a service was
   unavailable. The catalog now records a blocked row and continues, but a run
