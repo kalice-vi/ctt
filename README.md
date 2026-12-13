@@ -12,12 +12,12 @@ reusable improvement—with checks and review before it is added.
 - **Check the result:** use real files and test results, not just the agent's word.
 - **Build on useful lessons:** review and test reusable improvements without rewriting the core.
 
-The source tree declares **3.4.7**. It keeps everyday
+The source tree declares **4.0.0**. It keeps everyday
 chat lightweight and loads detailed guidance only when needed. Workflow choice
 is ranked, not automatic: the decision model scores only the current sibling
 workflows, and the main model reads short previews, stops at the first fitting
 one, recurses into its children, or composes a task-local workflow. The bundled
-workflow guidance is **5.1.0**:
+catalog is **markdown-first**:
 research challenges assumptions and reuses suitable work, execution produces a
 first usable result before polish, and completion requires fresh checks against
 the real user outcome.
@@ -288,9 +288,12 @@ report. Domain rules, good source data and user approval still matter.
 
 1. **Understand** the request and what counts as done.
 2. **Choose a path** that fits the work: simple stays light, risky gets more care.
-3. **Work in steps** — read the next guide, act and save progress.
-4. **Check the result** using the actual files and relevant tests.
-5. **Review and finish** with evidence, or explain what still needs help.
+3. **Work in steps** — read the next guide, act and save progress. Ten of them for
+   a creative asset, from planning the criteria to auditing the run.
+4. **Check the result** using the actual files and relevant tests — and, for
+   anything visual, by looking at the rendered picture rather than the source.
+5. **Review and finish** with evidence, or explain what still needs help. A row
+   that could not be completed keeps its `gap:` and the walk continues past it.
 
 Useful lessons can become local improvements, but only after checks and a
 separate review. Learning is not automatic approval or guaranteed reuse.
@@ -300,8 +303,8 @@ separate review. Learning is not automatic approval or guaranteed reuse.
 ![Illustrative animation: 100 sequential requests, 90 checked done and 10 waiting for review](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/ctt-100-tasks.gif)
 
 **Illustrative simulation — not a benchmark.** Watch exactly 100 synthetic
-task IDs arrive one after another and move through the five phases the workflow
-actually runs: contract → design → build → review → delivery. Fourteen fail a
+task IDs arrive one after another and move through the five stages the diagram
+collapses from the ten-node ladder: plan → research → build → review → delivery. Fourteen fail a
 measured check once and go fix → recheck. Ten end up visibly waiting because
 approval or evidence is missing, and five of those never reached a reviewer at
 all — they are counted as unreviewed rather than reported as reviewed. The final
@@ -349,103 +352,105 @@ invented, not measured task execution, concurrency or model-call counts.
 See the [visual-demo guide](docs/visual-demo.md) for the detailed explanation
 and tests.
 
-## Creative comparison — same briefs, three sessions
+## Creative comparison — three subjects, three sessions
 
-Two comparator sessions and one CTT session each received the identical brief,
-model and provider. Click an image to open its SVG:
+Two comparator sessions and one CTT session received the identical brief for each
+subject, on the same model and provider, with the same 9,000 s ceiling and the
+same 320-turn cap. Round 534. Click a tile to open the delivered SVG:
 
 | Subject | Hermes only | Hermes + Superpowers | Hermes + CTT |
 |:---|:---:|:---:|:---:|
-| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/village-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/village-ctt.svg) |
-| City district | [![District, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-none.svg) | [![District, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/704b41b6c6400e4aa0bb1dd83ead6bce550b19b2/current-showcase/city-superpowers.svg) | [![District, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/city-ctt.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/bada5930c323c88cb66981c028641742c539e054/current-showcase/city-ctt.svg) |
+| Fantasy village | [![Village, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-none.svg) | [![Village, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-superpowers.svg) | [![Village, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-three-tier.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/village-three-tier.svg) |
+| Harbour town | [![Harbour, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-none.svg) | [![Harbour, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-superpowers.svg) | [![Harbour, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-three-tier.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/harbour-three-tier.svg) |
+| Pelican on a bicycle (animated) | [![Pelican, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-none.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-none.svg) | [![Pelican, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-superpowers.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-superpowers.svg) | [![Pelican, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-three-tier.svg)](https://raw.githubusercontent.com/kalice-vi/ctt/4a00e9a1993ce1a6981ef728eef6e4631b5474d8/current-showcase/pelican-three-tier.svg) |
 
-**The pelican on a bicycle — animated SVG.** One prompt, three sessions, same
-model and provider, and *identical* turn and time ceilings for all three:
+Each SVG is byte-for-byte what the arm wrote, and each arm's own `NOTES.md`
+sits beside it in [`current-showcase/`](current-showcase/) — unedited, so the
+claim can be held against the file.
 
-> `Generate an SVG of a pelican riding a bicycle — animated.`
+### What the files measure
 
-Each session delivered a self-contained offline `index.html`. The animations are
-rendered from those exact files — one full cycle of each session's slowest
-declared animation, floored at 4 s and capped at 8 s, at 12 fps — so what you see
-is the delivered code, not an impression of it. Click a frame to download the
-full source.
+| Subject | Arm | Wall time | Artifact | Primitives | Animation |
+|:---|:---|---:|---:|---:|:---|
+| Village | Hermes only | 716 s | 26,581 B | 202 | — |
+| Village | + Superpowers | 467 s | 22,426 B | 163 | — |
+| Village | + CTT | 5,598 s | 24,694 B | 171 | — |
+| Harbour | Hermes only | 1,271 s | 24,010 B | 194 | 12 SMIL |
+| Harbour | + Superpowers | 1,446 s | 24,843 B | 193 | 5 SMIL |
+| Harbour | + CTT | 4,099 s | 31,139 B | 225 | 4 CSS keyframes |
+| Pelican | Hermes only | 627 s | 12,260 B | 63 | 8 SMIL |
+| Pelican | + Superpowers | 648 s | 9,990 B | 81 | 5 SMIL |
+| Pelican | + CTT | 7,342 s | 12,535 B | 84 | 12 SMIL |
 
-| Hermes only | Hermes + Superpowers | Hermes + CTT |
-|:---:|:---:|:---:|
-| [![Pelican, Hermes only](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/pelican-none.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/index.html) | [![Pelican, Superpowers](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/pelican-superpowers.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/index.html) | [![Pelican, CTT](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/pelican-ctt.gif)](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/index.html) |
+All nine pass the same mechanical checks: the file parses as XML, has one `<svg>`
+root and a real `viewBox`, contains no `<image>` and no `data:` URI, references
+nothing external, draws real primitives, and — for the animated brief — carries
+SMIL or CSS animation across more than one element with no `<animate>` pointing
+at an id the document does not contain. A dangling animation target is the
+failure this check exists for: the file still renders, still looks right in a
+still frame, and does not move.
 
-- Hermes only — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/pelican-none.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-none/NOTES.md)
-- Hermes + Superpowers — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/pelican-superpowers.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-superpowers/NOTES.md)
-- Hermes + CTT — [full source](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/index.html) · [MP4](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/pelican-ctt.mp4) · [notes](https://raw.githubusercontent.com/kalice-vi/ctt/ea81e09045cbd25c55cec4916a1bf34a1f8e3232/current-showcase/pelican-ctt/NOTES.md)
+**Wall time is the one number that separates the arms with no ambiguity.** The
+CTT arm is 8× the Hermes-only arm on village, 3× on harbour and 12× on pelican.
+That is the cost of reading ten node guides and spawning independent reviewers,
+and it is not hidden: it is the same ladder that produces the review record.
 
-Measured from the rendered frames, and judged by reviewers that had never seen
-the work: three fresh sessions, each given only the brief and three frames, no
-history and no hint about what to look for.
+### What the ten-node ladder actually did
 
-| | Hermes only | + Superpowers | + CTT |
+| Subject | Rows ticked | Declared | Sub-agent spawns | Ladder complete |
+|:---|:---:|:---:|:---:|:---:|
+| Village | 10 | 10 | 12 | **yes** |
+| Harbour | 5 | 7 | 5 | no — stopped at row 6, `review-visual` |
+| Pelican | 5 | 6 | 14 | no — stopped at row 6, `review-visual` |
+
+One of three CTT runs walked the whole ladder. The other two stopped at the row
+that needs a picture looked at, because the vision service returned HTTP 429 for
+the length of that window — and neither reached the output review, the delivery
+or the audit behind it. Both wrote unticked rows rather than fake ones, so the
+record is honest; what it is not is complete. That failure is why the catalog
+now carries a rule that a blocked row is recorded with a `gap:` and the ladder
+keeps walking, and why `run_arm.py` records the row count in every receipt. A
+receipt that looks identical whether the review half ran or not is a receipt
+that cannot be audited.
+
+### The drawing, read by ten blind reviewers
+
+Ten independent ballots per artifact, no arm names, letters reshuffled per
+reviewer, same brief. For round 534 village:
+
+| | requirements | craft | inspection |
 |:---|:---:|:---:|:---:|
-| Wall time | 245 s | 231 s | **764 s** |
-| `index.html` | 8,030 B | 7,841 B | 7,502 B |
-| Animation approach | CSS keyframes | CSS keyframes | CSS keyframes |
-| Motion energy | 1.03 | 1.37 | **3.43** |
-| Canvas that moves | 3.0 % | 3.2 % | **5.9 %** |
-| Worst local frame jump | 1.5 | 1.5 | **5.8** |
-| Independent verdict | **fail**, 6/10 | **pass**, 5/10 | **fail**, 0.8/10 |
+| CTT arm | 4.40 | 4.10 | 3.90 |
 
-All three pass the mechanical checks: the inline SVG parses as XML, no reference
-in any of them would trigger a network fetch, and every one animates.
+Zero failed ballots, and the mean is the least useful part of it. Four of the ten
+said the frame reads as a branded infographic rather than an explorable
+playfield — which is the failure mode the brief names explicitly, and a
+requirements miss rather than a matter of taste. Five named hard seams at the
+central plaza, four of them saying "at the plaza" precisely where the coordinate
+test said all seven roads ended inside the polygon. Both findings were correct.
+The paint-order analysis behind the second one is in
+[`docs/bench-notes/painted-over-the-join.md`](docs/bench-notes/painted-over-the-join.md):
+every road stroke is drawn before the plaza group, the plaza has an opaque fill,
+so the last 30–60 units of each road — the part that would make the join read as
+a join — is painted out. Geometrically inside, visually absent.
 
-The two reviews disagree in a way worth reading carefully. The only artifact that
-passed is the Superpowers one, and it passed at 5/10 — lower than the Hermes-only
-artifact, which was rated 6/10 and still failed. A single reviewer's score is not
-a measurement; the pattern across artifacts is. Here the pattern is consistent:
-the CTT artifact was placed last by a wide margin and neither of the other two
-was placed last by both.
+### No winner is established
 
-**The CTT arm is the slowest, the most animated, and the worst drawn, and its best
-metric is an artefact of its own bug.** Three groups in its SVG carry both a
-`transform="translate(…)"` attribute *and* a CSS class whose keyframes set
-`transform:`. A CSS `transform` overrides the presentation attribute, so the
-pelican's wing and both legs are torn off the body and rotate around the SVG
-origin. Nothing else in either comparator has that shape: the same scan finds
-**0, 0 and 3** such groups. The loose parts swinging near the origin are also why
-CTT scores highest on motion — the number rewards the defect.
+Different arms win different subjects. Hermes-only draws the most legible village
+and labels every building; Superpowers draws the tightest bicycle; the CTT arm
+draws the most detail and, on the harbour, the most coherent quay. On the one
+subject with a full panel, the CTT arm scores 4.4 / 4.1 / 3.9 and two of the
+three complaints it earns are named in the brief itself.
 
-**Its loop is not clean either.** The road dashes repeat every 80 px, but the
-ground scrolls 48 px per cycle and then resets, so every cycle jumps 32 px. An
-independent reviewer found that; on the road band alone the reset frame differs by
-30.9 against a normal 5–9. This README previously reported a seamless loop for
-CTT, because the metric compared the last frame of a 4 s capture with the first —
-and 4 s is exactly four cycles, which hides the seam by construction. The metric
-was wrong, not the animation.
+What this round does not support is a claim that CTT produces markedly better
+artifacts. It does not. It produces a **more auditable** process — twelve
+reviewer spawns, a pre-registered criteria set with tiers, a receipt carrying the
+catalog hash and a ladder count — at 3–12× the wall time, and on the drawing it
+is competitive rather than dominant. The earlier round in this file claimed a
+0.8/10 last place for the CTT arm; that number came from a single reviewer on a
+single artifact and the artifact is no longer the one this branch ships.
 
-**None of this was introduced by CTT's own repair loop.** The first version it
-wrote already had the detached limbs; the eight patches that followed changed
-`transform-origin`, and two of them changed nothing at all. What CTT spent its
-budget on was not the drawing. Of 110 tool calls, 54 were its own bookkeeping
-(33 `ctt_workflow`, 21 `ctt_task`), and 22 failed outright — 12 of the workflow
-calls and every one of the 8 `tool_call` payloads. The artifact was written at
-call 3; the CTT guidance was loaded at call 4.
-
-That is also why the arm's own verdict is the least trustworthy thing it
-produced. Hermes-only and Superpowers both wrote that they never opened a browser.
-CTT opened one, confirmed nine animations reported `running`, looked at a
-screenshot, and closed with a claim of a "throat pouch" and "legs pedaling" that
-the delivered file does not contain. Checking that animations run is not checking
-that they run in the right place.
-
-**No winner is established.** CTT lost on the drawing and on time; it won on the
-numbers, for the wrong reason. One artifact per arm and one reviewer per artifact
-is still not a performance measurement, and the two reviewers disagreed about
-where the pass line sits.
-
-`current-showcase/` also holds the earlier, independent village and city SVG
-comparison above. The film benchmark it replaced is gone: every arm there was
-confined to re-timing 16.2 s of a frozen upstream film, the asset files were
-byte-identical across all three by construction, and the two comparators each
-rewrote 2 of the 6 shots in the window — so it could not tell the sessions apart.
-
-> **Catalog status.** This is the source distribution for CTT 3.4.7.
+> **Catalog status.** This is the source distribution for CTT 4.0.0.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
@@ -456,8 +461,8 @@ rewrote 2 of the 6 shots in the window — so it could not tell the sessions apa
 
 | Field | Value |
 |---|---|
-| Plugin version | `3.4.10` |
-| Bundled skill version | `5.1.0` |
+| Plugin version | `4.0.0` |
+| Bundled skill | `ctt-3tier` (text only, no runtime) |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
 | Tools | `ctt_task`, `ctt_context`, `ctt_workflow` |
@@ -561,6 +566,35 @@ revision.
 
 ### 5. One page, one node
 
+The ladder a creative task climbs, in order. Each row is a node with its own guide; the run opens one,
+does its work, writes one record, and moves to the next:
+
+| # | node | what it exists to do |
+|---|------|----------------------|
+| 1 | `design-plan` | write the criteria before the artifact exists, from the user's own words |
+| 2 | `research-calibration` | learn the subject with the plan out of sight, then hold the plan against it and correct it |
+| 3 | `review-input` | an independent reviewer reads the criteria before anything is built |
+| 4 | `build-write` | build a skeleton on its own judgement first, then check it against the criteria |
+| 5 | `build-verify` | measure the artifact against what the criteria claim, counting rather than glancing |
+| 6 | `review-visual` | look at the rendered artifact, at its real size |
+| 7 | `review-output` | an independent reviewer grades every criterion; loop until every Tier 1 is done |
+| 8 | `delivery-emit` | hand over the result with the checks behind it |
+| 9 | `level-up` | find what the criteria missed and why it slipped through |
+| 10 | `workflow-audit` | write down the friction, contradictions and blockers the run met |
+
+Two properties of this ladder matter more than its length.
+
+**A blocked row does not stop it.** When a row cannot be completed — the tool is down, the service is
+rate-limited, the material never arrived — the row is recorded with an honest `gap:` and the walk
+continues. Measured in round 534: two of three runs stopped at the row that needs a picture looked at,
+because the vision service was rate-limited, and neither reached the output review, the delivery or the
+audit behind it — rows that need no picture at all. A run that stops at the blocked row converts one
+unavailable tool into six unrun rows.
+
+**A row that was not really done is unticked.** Progress lives in one place: the `- [x] <n> <name>` line
+that opens each record. An unticked row is a true statement about the run. A ticked row with
+`gap: not verified` under it is a false one, and the delivery says so in its first line instead.
+
 All workflow source lives in the plugin tree:
 
 - `nodes/` — one shared material pool. A node directory holds `node.json`,
@@ -580,7 +614,10 @@ flowchart TD
     M[menu: current gate only] --> S[select: exact menu receipt]
     S --> P[page: one node and content hash]
     P --> W[Do page work with real tools]
-    W --> N[next: observed post-page source ID]
+    W --> C{Row completed?}
+    C -- yes --> N[next: observed post-page source ID]
+    C -- no, tool or service unavailable --> G[record the row with an honest gap]
+    G --> N
     N --> P
     N --> V[Final page: fresh delivery observation]
 ```
@@ -644,7 +681,8 @@ selected material.
   rebind the unchanged review to fresh Verify. A reviewer label is recorded
   provenance, not proof of actual independence; use a separate substantive reviewer.
 
-See the on-demand [learning reference](skills/ctt/references/learning.md).
+See `md-catalog/nodes/required/workflow-audit/guide.md` for where a run records what it learned, and
+`md-catalog/nodes/optional/level-up/guide.md` for how a missed criterion becomes a workflow fix.
 
 ### 8. Close
 
@@ -753,6 +791,18 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
 - Live model-gate behaviour, integration quality and end-to-end autonomy
   require their own fresh tests; unit fixtures and memoized decisions do not
   count as successful inference.
+- **No claim of better drawing.** In the round-534 comparison above, the CTT arm
+  is competitive with the two comparators on the rendered artifact and dominant
+  on none of them. What it adds is an auditable record — pre-registered criteria
+  with tiers, independent reviewer spawns, a receipt carrying the catalog hash
+  and the row count — and it costs 3–12× the wall time. On the one subject with a
+  full blind panel it scores 4.4 / 4.1 / 3.9 out of 10, and two of the three
+  defects its reviewers name are failure modes the brief itself warns about.
+- **The ladder is only as complete as the tools allow.** One of three runs in
+  that round walked all ten rows; the other two stopped where a service was
+  unavailable. The catalog now records a blocked row and continues, but a run
+  that loses a capability mid-ladder still finishes weaker than one that never
+  needed it.
 
 ## Repository hygiene
 
