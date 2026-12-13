@@ -1,0 +1,7 @@
+# Brindlewick — map notes
+
+Visual intent: Brindlewick, “the Lanternford,” is a tucked-away river hamlet at first light. Mossy meadow, layered pine and oak, clay-and-slate roofs, warm lanterns, a turquoise millstream and weathered stonework make a welcoming, hand-painted-feeling top-down playfield. The Starwell and Firstfire stones give the village a small local myth rather than a generic settlement.
+
+Interaction affordances: Follow the broad packed-earth road from the south lowlands into the Starwell commons; it continues north through the gate and east across Millstream Bridge. Short side walks meet the inn, Emberforge, Mint & Marrow, Piper’s Market and the Firstfire notice board/standing stones. Clear doorways, porch thresholds, lanterns, bridge rails and compact location placards are intended as player-facing navigation cues. This is a static illustration, not a coded collision or click-target layer.
+
+Verified: `village.svg` parses as XML with a `0 0 1200 800` viewBox. It contains inline vector/CSS definitions and no `<image>`, `<script>`, `<foreignObject>` or external resource references. Opened from `file://` in Chromium and rendered at 764×429; the browser reported the expected title and visible SVG. Checked all 17 SVG text nodes against their placards; no text extends beyond its associated rect. The visual is authored entirely from original inline shapes; no network assets are used.

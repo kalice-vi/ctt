@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title desc">
+  <title id="title">Pelican pedaling a bicycle</title>
+  <desc id="desc">A cream-feathered pelican with an orange bill and pouch rides a teal bicycle. Its webbed feet pedal as the wheels turn.</desc>
+  <style>
+    .ink { stroke: #25434a; stroke-linecap: round; stroke-linejoin: round; }
+    .wheel-spokes { fill: none; stroke: #f5d990; stroke-width: 2.3; stroke-linecap: round; opacity: .95; }
+    .frame-shadow { fill: none; stroke: #25434a; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    .frame { fill: none; stroke: #2c8d82; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+    .leg { fill: none; stroke: #de7845; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- warm paper sky and a quiet late-afternoon sun -->
+  <rect width="400" height="400" fill="#f6edda"/>
+  <circle cx="91" cy="102" r="68" fill="#f3d882"/>
+  <circle cx="91" cy="102" r="56" fill="none" stroke="#edc96e" stroke-width="1.5" stroke-dasharray="2 8"/>
+  <path d="M43 358 Q101 351 160 358 T278 358 T398 358" fill="none" stroke="#d6c7a7" stroke-width="2"/>
+  <path d="M31 351 l5 -9 4 9 M50 353 l4 -7 4 7 M350 352 l5 -9 4 9 M371 354 l4 -7 4 7" fill="none" stroke="#9eaf86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M324 72 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z M133 59 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z" fill="#fff8e8" opacity=".9"/>
+
+  <!-- turning wheels: the rims stay concentric while the spokes share one cadence -->
+  <g transform="translate(91 299)">
+    <circle r="55" fill="#25434a"/>
+    <circle r="49" fill="#f6edda"/>
+    <circle r="46.5" fill="none" stroke="#2c8d82" stroke-width="2.5"/>
+    <g class="wheel-spokes">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>
+      <path d="M0 -10 V-46"/>
+      <path d="M0 -10 V-46" transform="rotate(30)"/><path d="M0 -10 V-46" transform="rotate(60)"/>
+      <path d="M0 -10 V-46" transform="rotate(90)"/><path d="M0 -10 V-46" transform="rotate(120)"/>
+      <path d="M0 -10 V-46" transform="rotate(150)"/><path d="M0 -10 V-46" transform="rotate(180)"/>
+      <path d="M0 -10 V-46" transform="rotate(210)"/><path d="M0 -10 V-46" transform="rotate(240)"/>
+      <path d="M0 -10 V-46" transform="rotate(270)"/><path d="M0 -10 V-46" transform="rotate(300)"/>
+      <path d="M0 -10 V-46" transform="rotate(330)"/>
+    </g>
+    <circle r="7" fill="#f3d882" stroke="#25434a" stroke-width="3"/>
+  </g>
+  <g transform="translate(309 299)">
+    <circle r="55" fill="#25434a"/>
+    <circle r="49" fill="#f6edda"/>
+    <circle r="46.5" fill="none" stroke="#2c8d82" stroke-width="2.5"/>
+    <g class="wheel-spokes">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite"/>
+      <path d="M0 -10 V-46"/><path d="M0 -10 V-46" transform="rotate(30)"/>
+      <path d="M0 -10 V-46" transform="rotate(60)"/><path d="M0 -10 V-46" transform="rotate(90)"/>
+      <path d="M0 -10 V-46" transform="rotate(120)"/><path d="M0 -10 V-46" transform="rotate(150)"/>
+      <path d="M0 -10 V-46" transform="rotate(180)"/><path d="M0 -10 V-46" transform="rotate(210)"/>
+      <path d="M0 -10 V-46" transform="rotate(240)"/><path d="M0 -10 V-46" transform="rotate(270)"/>
+      <path d="M0 -10 V-46" transform="rotate(300)"/><path d="M0 -10 V-46" transform="rotate(330)"/>
+    </g>
+    <circle r="7" fill="#f3d882" stroke="#25434a" stroke-width="3"/>
+  </g>
+
+  <!-- sturdy, readable bicycle frame -->
+  <g class="frame-shadow">
+    <path d="M91 299 L166 235 L278 232 L200 294 L91 299"/>
+    <path d="M200 294 L309 299"/>
+    <path d="M278 232 L309 299"/>
+    <path d="M166 235 L200 294"/>
+  </g>
+  <g class="frame">
+    <path d="M91 299 L166 235 L278 232 L200 294 L91 299"/>
+    <path d="M200 294 L309 299"/>
+    <path d="M278 232 L309 299"/>
+    <path d="M166 235 L200 294"/>
+  </g>
+  <path d="M166 235 L162 225" class="ink" fill="none" stroke-width="6"/>
+  <path d="M151 225 Q162 219 177 225 Q182 228 173 231 L155 231 Q149 230 151 225Z" fill="#e8a64e" stroke="#25434a" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="200" cy="294" r="10" fill="#e8a64e" stroke="#25434a" stroke-width="3"/>
+
+  <!-- steering stem and front fork -->
+  <path d="M276 237 L280 211" class="ink" fill="none" stroke-width="8"/>
+  <path d="M276 237 L280 211" fill="none" stroke="#2c8d82" stroke-width="4" stroke-linecap="round"/>
+  <path d="M278 234 L306 294" class="ink" fill="none" stroke-width="8"/>
+  <path d="M278 234 L306 294" fill="none" stroke="#2c8d82" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- bird's legs are anchored to its body and follow the same 4-second crank cycle -->
+  <path class="leg" d="M190 210 C195 232 212 259 227 294">
+    <animate attributeName="d" dur="4s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1"
+      values="M190 210 C195 232 212 259 227 294;M190 210 C196 235 212 274 219 313;M190 210 C186 239 195 282 200 321;M190 210 C181 239 181 278 181 313;M190 210 C183 235 176 264 173 294;M190 210 C181 231 179 252 181 275;M190 210 C186 229 194 250 200 267;M190 210 C197 228 210 250 219 275;M190 210 C195 232 212 259 227 294"/>
+  </path>
+  <path class="leg" d="M208 210 C201 235 185 264 173 294">
+    <animate attributeName="d" dur="4s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1"
+      values="M208 210 C201 235 185 264 173 294;M208 210 C204 230 188 252 181 275;M208 210 C222 226 210 248 200 267;M208 210 C223 231 219 254 219 275;M208 210 C218 235 222 264 227 294;M208 210 C224 241 224 280 219 313;M208 210 C224 244 205 282 200 321;M208 210 C220 243 194 280 181 313;M208 210 C201 235 185 264 173 294"/>
+  </path>
+
+  <!-- crank, pedals and webbed toes turn as one assembly; their phase matches both wheels -->
+  <g transform="translate(200 294)">
+    <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4s" repeatCount="indefinite" additive="sum"/>
+    <path d="M0 0 L27 0 M0 0 L-27 0" stroke="#25434a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M0 0 L27 0 M0 0 L-27 0" stroke="#e8a64e" stroke-width="2.5" stroke-linecap="round"/>
+    <g fill="#e8a64e" stroke="#25434a" stroke-width="1.5">
+      <rect x="18" y="-4" width="19" height="8" rx="3"/><rect x="-37" y="-4" width="19" height="8" rx="3"/>
+    </g>
+    <g fill="#de7845" stroke="#8b5144" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M17 -2 Q22 -7 27 -2 L33 -5 Q36 -3 31 1 Q36 0 36 3 Q31 6 26 3 L19 4Z"/>
+      <path d="M-17 2 Q-22 7 -27 2 L-33 5 Q-36 3 -31 -1 Q-36 0 -36 -3 Q-31 -6 -26 -3 L-19 -4Z"/>
+    </g>
+  </g>
+
+  <!-- stout body and long, softly curved neck -->
+  <path d="M207 177 C221 162 218 147 222 132 C225 119 231 109 236 101" fill="none" stroke="#25434a" stroke-width="24" stroke-linecap="round"/>
+  <path d="M207 177 C221 162 218 147 222 132 C225 119 231 109 236 101" fill="none" stroke="#f7e9c9" stroke-width="17" stroke-linecap="round"/>
+  <path d="M220 151 Q224 143 224 135" fill="none" stroke="#dfd0ad" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- tail and rounded body silhouette -->
+  <path d="M164 174 Q150 166 146 157 Q161 158 174 167 M163 183 Q149 180 143 174 Q154 172 166 176" fill="#f7e9c9" stroke="#25434a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M160 177 C163 154 183 143 207 146 C231 148 246 165 245 185 C244 207 225 218 201 218 C177 218 159 205 157 190 Q156 183 160 177Z" fill="#f7e9c9" stroke="#25434a" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M170 177 C181 159 205 155 225 170 C235 178 238 190 231 199 C218 194 208 184 197 182 C187 185 177 185 170 177Z" fill="#e8d4aa" stroke="#25434a" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M177 175 Q192 164 207 166 M181 182 Q194 173 211 177 M187 190 Q200 184 216 190" fill="none" stroke="#b9a77e" stroke-width="2" stroke-linecap="round"/>
+  <path d="M229 181 Q236 186 235 193" fill="none" stroke="#d0b98a" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- a tapered wing reaches forward to the handlebar, making the rider's action clear -->
+  <path d="M218 163 C239 165 257 177 272 188 C280 194 286 196 293 198 C288 202 282 201 276 197 C260 188 247 180 234 178 C226 176 220 172 218 168Z" fill="#f7e9c9" stroke="#25434a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M236 175 Q250 179 263 188 M247 178 Q261 184 272 193" fill="none" stroke="#c8b487" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- head, eye, long orange bill and hanging pouch -->
+  <path d="M218 96 C218 83 226 75 237 77 C247 79 252 89 249 99 C246 109 237 114 228 110 C221 108 218 103 218 96Z" fill="#f7e9c9" stroke="#25434a" stroke-width="4"/>
+  <circle cx="236" cy="90" r="3.5" fill="#25434a"/>
+  <circle cx="237" cy="89" r="1" fill="#fff9ec"/>
+  <path d="M244 98 C269 101 309 105 347 99 C344 117 332 136 312 141 C291 145 273 133 263 119 C257 111 250 106 244 105Z" fill="#df7845" stroke="#8b5144" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M243 92 C274 85 316 88 350 94 Q354 96 349 100 C317 107 277 105 244 100Z" fill="#f3a643" stroke="#8b5144" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M256 108 Q280 118 301 119" fill="none" stroke="#f4b768" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+
+  <!-- the grip sits over the wing tip so the pelican visibly steers -->
+  <path d="M280 211 L282 198 Q283 192 289 191 L313 194 Q321 195 322 201 L321 205" fill="none" stroke="#25434a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M284 198 L312 201" fill="none" stroke="#e8a64e" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M284 197 L291 198" fill="none" stroke="#f7e9c9" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="285" cy="198" r="3.5" fill="#de7845" stroke="#25434a" stroke-width="1.5"/>
+</svg>

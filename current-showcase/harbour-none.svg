@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+<title id="title">Kestrel Quay — harbour town at dusk</title>
+<desc id="desc">An illustrated, explorable harbour map. A road enters from the north and winds through Lantern Market to the stone quay; houses climb the hillside, with the inn, smithy, chapel and lighthouse marked. Water, a moored boat, lighthouse beam and a market flag move in seamless loops.</desc>
+<style>
+  * { box-sizing: border-box; }
+  text { font-family: Georgia, 'Times New Roman', serif; }
+  .label { fill:#f6e7c9; font-size:13px; letter-spacing:1.4px; font-weight:bold; paint-order:stroke; stroke:#172638; stroke-width:3px; stroke-linejoin:round; }
+  .small-label { fill:#f3dfb7; font-size:11px; letter-spacing:1px; font-weight:bold; paint-order:stroke; stroke:#172638; stroke-width:2.5px; stroke-linejoin:round; }
+  .motion-layer { display:inline; }
+  .still-layer { display:none; }
+  @media (prefers-reduced-motion: reduce) {
+    .motion-layer { display:none !important; }
+    .still-layer { display:inline !important; }
+  }
+</style>
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.25" y2="1"><stop stop-color="#17243a"/><stop offset=".58" stop-color="#3f4656"/><stop offset="1" stop-color="#c2775d"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0.12" y2="1"><stop stop-color="#31535b"/><stop offset=".38" stop-color="#203e4b"/><stop offset="1" stop-color="#172d3e"/></linearGradient>
+  <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b89d78"/><stop offset="1" stop-color="#786e64"/></linearGradient>
+  <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a65f4c"/><stop offset="1" stop-color="#693f43"/></linearGradient>
+  <linearGradient id="plaza" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b6a083"/><stop offset="1" stop-color="#887d70"/></linearGradient>
+  <radialGradient id="horizonGlow"><stop stop-color="#e9a16e" stop-opacity=".56"/><stop offset="1" stop-color="#e9a16e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lampGlow"><stop stop-color="#fff2bd" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd681" stop-opacity=".62"/><stop offset="1" stop-color="#ffd681" stop-opacity="0"/></radialGradient>
+  <pattern id="quayBlocks" width="52" height="25" patternUnits="userSpaceOnUse"><path d="M0 1H52M0 13H52M18 1V13M42 13V25M5 13V25" fill="none" stroke="#584f4d" stroke-opacity=".55" stroke-width="1.4"/><path d="M2 4h12M24 17h12" stroke="#e5c69a" stroke-opacity=".25" stroke-width="1"/></pattern>
+  <pattern id="cobbles" width="30" height="20" patternUnits="userSpaceOnUse"><path d="M1 2h11q3 0 3 3v3H2zm15 0h11v6H16zM3 11h10v7H3zm13 0h12v7H16z" fill="none" stroke="#5d5a57" stroke-opacity=".28" stroke-width="1"/></pattern>
+  <pattern id="waterLines" width="96" height="42" patternUnits="userSpaceOnUse"><path d="M7 12q13-4 24 0m19 15q18-5 33-1m-8-19q8-2 15 0" fill="none" stroke="#91b4a6" stroke-opacity=".17" stroke-width="1.4"/></pattern>
+  <g id="pine"><path d="M0 36 14 10l5 9L31 0l13 20 6-8 13 24z" fill="#1a3036"/><path d="M31 2 31 36M12 28 4 36m39-9 8 9" stroke="#416057" stroke-width="2" opacity=".65"/><path d="M26 35h10v10H26z" fill="#453e38"/></g>
+  <g id="roundTree"><circle cx="0" cy="0" r="18" fill="#25433b"/><circle cx="-8" cy="-5" r="10" fill="#355647"/><circle cx="8" cy="-8" r="9" fill="#3d5c49"/><path d="M0 2v12" stroke="#76654b" stroke-width="3"/></g>
+  <g id="window"><path d="M0 0h17v22H0z" fill="#292d35" stroke="#493d3b" stroke-width="2"/><path d="M3 3h11v16H3z" fill="#efb764"/><path d="M8.5 3v16M3 11h11" stroke="#634b3c" stroke-width="2"/></g>
+  <g id="door"><path d="M0 34V10Q0 0 12 0T24 10v24z" fill="#493938" stroke="#c1a37a" stroke-width="2"/><circle cx="18" cy="20" r="1.8" fill="#edc77d"/></g>
+  <g id="crate"><path d="M0 0h30v25H0z" fill="#806044" stroke="#493f39" stroke-width="2"/><path d="M3 4h24M4 20h22M5 2v21m20-21v21" stroke="#bd9665" stroke-width="2"/><path d="m4 4 22 16M26 4 4 20" stroke="#5b4739" stroke-width="1.4"/></g>
+</defs>
+<!-- Dusk sky, distant headland and westward afterglow -->
+<path d="M0 0h1200v800H0z" fill="url(#sky)"/>
+<ellipse cx="290" cy="300" rx="340" ry="180" fill="url(#horizonGlow)"/>
+<circle cx="280" cy="296" r="24" fill="#f1b77d" opacity=".85"/><circle cx="280" cy="296" r="36" fill="none" stroke="#f0c18b" stroke-opacity=".18" stroke-width="2"/>
+<path d="M0 280 86 228l56 19 84-72 72 54 86-39 78 51 91-61 91 58 92-42 87 64 89-44 99 63 88-55 86 50v170H0z" fill="#293747" opacity=".76"/>
+<path d="M0 330 103 282l75 34 89-63 88 49 87-42 105 46 92-55 97 50 90-42 89 50 96-37 89 48 100-39v172H0z" fill="#31454a" opacity=".8"/>
+<!-- Harbour water beneath the settlement -->
+<path d="M0 500q148-19 279 24t262 8q155-17 296 10t363 3v255H0z" fill="url(#sea)"/>
+<path d="M0 500q148-19 279 24t262 8q155-17 296 10t363 3v255H0z" fill="url(#waterLines)" opacity=".8"/>
+<!-- Far headland silhouettes -->
+<path d="M0 468q66-49 143-31 46 12 78 60l-64 28L0 515z" fill="#24383d"/>
+<path d="M927 530q96-57 173-22l100 31v50H908z" fill="#24383d"/>
+<!-- Terraced land -->
+<path d="M0 0h1200v531q-169-20-327 12-171 34-337 3-151-29-257 4-145 45-279-6z" fill="#4b554b"/>
+<path d="M0 0h1200v442q-177-15-338 20-165 35-316 1-164-35-282 5Q102 499 0 463z" fill="#46564d" opacity=".75"/>
+<path d="M0 0h1200v350q-200-14-356 24-180 43-330 10-166-36-279 2Q106 425 0 395z" fill="#43524b" opacity=".62"/>
+<!-- Hill contour lines and scrub -->
+<g fill="none" stroke="#93a081" stroke-opacity=".17" stroke-width="2"><path d="M24 248q118-73 240-21t238-10q126-47 244-11t242 6q94-28 183-3"/><path d="M3 318q108-49 223-7t218 1q142-49 253-4t230 1q118-34 269 4"/><path d="M5 382q93-34 191-1m426-8q130-39 245 0t312-3"/></g>
+<g opacity=".75"><use x="74" y="170" href="#pine"/><use x="118" y="204" href="#pine" transform="scale(.75) translate(40 70)"/><use x="1080" y="190" href="#pine"/><use x="1122" y="222" href="#pine"/><use x="1002" y="160" href="#pine" transform="scale(.8) translate(250 40)"/></g>
+<!-- Lighthouse point and rocks -->
+<path d="M108 463q31-29 70-20 30 4 50 29l-13 24H101z" fill="#756d5c" stroke="#b19a75" stroke-width="3"/>
+<path d="M119 468h94m-72 11h83m-87-23 18-9m36 4 13 14" stroke="#d2b48a" stroke-opacity=".5" stroke-width="2"/>
+<path d="M153 433 160 372h48l8 61z" fill="#d5c4a1" stroke="#493f40" stroke-width="3"/>
+<path d="M160 390h51M157 407h56M155 425h59" stroke="#9a6658" stroke-width="5"/>
+<path d="M157 372 166 353h38l10 19z" fill="#6d4147" stroke="#382f39" stroke-width="3"/>
+<path d="M163 353 169 337h32l7 16z" fill="#b99368" stroke="#382f39" stroke-width="3"/>
+<path d="M169 340v-10h32v10" fill="#393541" stroke="#d2b48a" stroke-width="2"/><path d="M173 342h24v9h-24z" fill="#ffd98c"/>
+<circle cx="185" cy="346" r="37" fill="url(#lampGlow)"/>
+<g class="motion-layer" aria-label="Sweeping lighthouse beam"><path d="M188 347 385 478 322 537z" fill="#ffe5a0" opacity=".17" transform="rotate(-12 188 347)"><animateTransform attributeName="transform" type="rotate" values="-12 188 347;12 188 347;-12 188 347" dur="13s" repeatCount="indefinite"/></path><path d="M188 347 385 478 322 537z" fill="none" stroke="#ffeab2" stroke-opacity=".24" stroke-width="2" transform="rotate(-12 188 347)"><animateTransform attributeName="transform" type="rotate" values="-12 188 347;12 188 347;-12 188 347" dur="13s" repeatCount="indefinite"/></path></g>
+<g class="still-layer" aria-hidden="true"><path d="M188 347 385 478 322 537z" fill="#ffe5a0" opacity=".10" transform="rotate(-12 188 347)"/></g>
+<path d="M176 362h18" stroke="#fff0c8" stroke-width="3" opacity=".8"/>
+<g transform="translate(25 478)"><rect width="112" height="20" rx="5" fill="#1d2c38" fill-opacity=".88" stroke="#d3b786" stroke-opacity=".65"/><text x="56" y="14" text-anchor="middle" class="small-label">LIGHTHOUSE</text></g>
+<!-- Coastal stone quay, with stepped edge and block facing -->
+<path d="M252 496q122 18 235 5 157-17 282 5 104 18 186 3v62q-109 13-207-7-123-26-268-2-116 19-232-3z" fill="#504c49" stroke="#d0b58c" stroke-width="4"/>
+<path d="M257 506q119 17 230 4 160-17 282 5 102 18 186 4v53q-110 11-204-8-123-25-263-1-116 19-228-3z" fill="url(#stone)"/>
+<path d="M257 506q119 17 230 4 160-17 282 5 102 18 186 4v53q-110 11-204-8-123-25-263-1-116 19-228-3z" fill="url(#quayBlocks)" opacity=".78"/>
+<path d="M270 498q124 17 216 5 168-17 280 4 102 18 190 4" fill="none" stroke="#ead3a8" stroke-width="5"/>
+<!-- Quay bollards and cargo -->
+<g fill="#4c4039" stroke="#d2b58a" stroke-width="2"><path d="M286 490v-16q0-7 7-7t7 7v16z"/><path d="M480 496v-16q0-7 7-7t7 7v16z"/><path d="M692 499v-16q0-7 7-7t7 7v16z"/><path d="M851 506v-16q0-7 7-7t7 7v16z"/></g>
+<use href="#crate" x="332" y="465"/><use href="#crate" x="360" y="476" transform="scale(.8) translate(90 115)"/><path d="M408 468h27v24h-27zM412 463h19v5h-19z" fill="#9a774e" stroke="#4b443e" stroke-width="2"/><path d="M412 477h18" stroke="#ddbc87" stroke-width="2"/>
+<g transform="translate(448 532)"><rect width="100" height="19" rx="5" fill="#1d2c38" fill-opacity=".9" stroke="#d3b786" stroke-opacity=".7"/><text x="50" y="13.5" text-anchor="middle" class="small-label">STONE QUAY</text></g>
+<!-- Market square, connected paving and approach paths -->
+<path d="M475 313q97-23 206 5l45 119q-110 49-236 5l-32-69z" fill="url(#plaza)" stroke="#d7c4a1" stroke-width="4"/>
+<path d="M475 313q97-23 206 5l45 119q-110 49-236 5l-32-69z" fill="url(#cobbles)" opacity=".8"/>
+<!-- Main traversable road: border, packed earth and worn center -->
+<path d="M859-18 C870 65 858 112 830 165 C802 219 762 248 716 280 C677 307 635 320 602 355 C573 387 573 416 592 446 C612 478 613 497 606 518" fill="none" stroke="#5c5148" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M859-18 C870 65 858 112 830 165 C802 219 762 248 716 280 C677 307 635 320 602 355 C573 387 573 416 592 446 C612 478 613 497 606 518" fill="none" stroke="#c5ad88" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M859-18 C870 65 858 112 830 165 C802 219 762 248 716 280 C677 307 635 320 602 355 C573 387 573 416 592 446 C612 478 613 497 606 518" fill="none" stroke="#8f806d" stroke-width="2" stroke-dasharray="2 12" stroke-linecap="round" opacity=".8"/>
+<!-- Approach spurs from route to building doors -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M550 339q-41 2-66 29l-21 31" stroke="#796d60" stroke-width="23"/><path d="M550 339q-41 2-66 29l-21 31" stroke="#b9a383" stroke-width="17"/><path d="M677 333q57 16 84 47" stroke="#796d60" stroke-width="21"/><path d="M677 333q57 16 84 47" stroke="#b9a383" stroke-width="15"/><path d="M743 284q67-12 120-3" stroke="#796d60" stroke-width="20"/><path d="M743 284q67-12 120-3" stroke="#b9a383" stroke-width="14"/></g>
+<!-- Residential slope: stepped houses and retaining walls -->
+<path d="M283 281q96-18 178-1v70q-96 7-180-3z" fill="#6e6a5b" stroke="#a18b6b" stroke-width="3"/>
+<path d="M302 247q82-16 146 0v54q-70 10-151-1z" fill="#d0b995" stroke="#54494a" stroke-width="3"/>
+<path d="M294 250 378 211l79 40z" fill="url(#roof)" stroke="#513a3d" stroke-width="3"/><path d="M312 244 378 216l62 29" fill="none" stroke="#d58d66" stroke-width="3"/>
+<use href="#window" x="318" y="260" transform="scale(.72) translate(124 103)"/><use href="#window" x="400" y="258" transform="scale(.72) translate(156 100)"/>
+<path d="M448 304h98v32h-98z" fill="#747060" stroke="#a18b6b" stroke-width="3"/>
+<path d="M470 264h77v51h-77z" fill="#cbb38e" stroke="#51474a" stroke-width="3"/><path d="m457 265 49-33 53 34z" fill="#6d5550" stroke="#463b40" stroke-width="3"/>
+<path d="M485 282h15v21h-15zm34 0h15v21h-15z" fill="#e6ad66" stroke="#57443e" stroke-width="2"/><path d="M500 315v-21q0-10 10-10t10 10v21" fill="#55413b"/>
+<path d="M914 207q102-19 181 2v47q-87 9-184-1z" fill="#6e6a5b" stroke="#a18b6b" stroke-width="3"/>
+<path d="M927 174h88v52h-88z" fill="#cbb995" stroke="#534a49" stroke-width="3"/><path d="m916 176 55-42 55 42z" fill="#71464a" stroke="#44383d" stroke-width="3"/>
+<path d="M1034 187h63v44h-63z" fill="#d0b995" stroke="#534a49" stroke-width="3"/><path d="m1026 189 39-31 40 31z" fill="#72534c" stroke="#44383d" stroke-width="3"/>
+<g fill="#f0b86c" stroke="#544440" stroke-width="2"><path d="M944 188h14v20h-14zM985 188h14v20h-14zM1046 199h13v18h-13zM1074 199h13v18h-13z"/></g>
+<path d="M938 179h8v-19h8v19m52 1h8v-13h9v14m65 14h8v-14h9v14" fill="#816457" stroke="#494044" stroke-width="2"/>
+<!-- Footpath shelf markers and garden plots -->
+<g fill="#3c5645" stroke="#8b916e" stroke-width="2"><path d="M264 361h77v23h-77z"/><path d="M352 360h71v24h-71z"/><path d="M1005 276h66v22h-66z"/></g>
+<g fill="#68805b"><circle cx="279" cy="360" r="6"/><circle cx="298" cy="356" r="7"/><circle cx="322" cy="361" r="6"/><circle cx="366" cy="360" r="6"/><circle cx="389" cy="357" r="7"/><circle cx="407" cy="362" r="6"/><circle cx="1020" cy="275" r="6"/><circle cx="1041" cy="272" r="7"/><circle cx="1060" cy="276" r="6"/></g>
+<!-- Inn: timber frontage, sign, welcoming door and warm rooms -->
+<path d="M359 328h126v90H359z" fill="#b4936f" stroke="#493f40" stroke-width="4"/>
+<path d="M348 330 420 277l79 53z" fill="url(#roof)" stroke="#493b3d" stroke-width="4"/><path d="M365 325 421 286l61 39" fill="none" stroke="#d38661" stroke-width="4"/>
+<path d="M367 339v74m15-68v66m74-67v68m14-77v80" stroke="#6a5145" stroke-width="4"/>
+<path d="M374 351h99v8h-99m0 20h99v7h-99" fill="#765847"/>
+<use href="#window" x="375" y="366"/><use href="#window" x="446" y="366"/>
+<use href="#door" x="407" y="384"/>
+<path d="M365 318h112v21H365z" fill="#27343b" stroke="#e1c18b" stroke-width="2"/><text x="421" y="333" text-anchor="middle" class="small-label">THE TERN INN</text>
+<path d="M472 305v-25" stroke="#473d3d" stroke-width="3"/><path d="M474 280q17-13 26 0-9 14-26 0" fill="#edbd75" stroke="#594449" stroke-width="2"/>
+<!-- Smithy/workshop: masonry base and forge glow -->
+<path d="M738 328h114v91H738z" fill="#827667" stroke="#403b3c" stroke-width="4"/>
+<path d="M727 330 794 278l70 52z" fill="#57464a" stroke="#3b373d" stroke-width="4"/><path d="M744 326 793 288l53 38" fill="none" stroke="#9e6955" stroke-width="3"/>
+<path d="M750 348h90v8h-90m0 19h90v7h-90" fill="none" stroke="#c0a27b" stroke-opacity=".48" stroke-width="3"/>
+<path d="M749 392h37v27h-37z" fill="#242b33" stroke="#463d3a" stroke-width="2"/><path d="M754 397h27v17h-27z" fill="#d8874f"/><path d="M758 411q8-15 17 0" fill="#ffd078"/>
+<path d="M802 382h27v37h-27z" fill="#4f4039" stroke="#d0af7e" stroke-width="2"/><path d="M806 389h19v26h-19z" fill="#342d31"/><path d="M811 405q4-13 9 0" fill="#f2a75d"/>
+<path d="M820 326h16v-38h-16z" fill="#75675c" stroke="#433d3e" stroke-width="2"/><path d="M816 289h24v7h-24z" fill="#433d3e"/>
+<rect x="757" y="300" width="74" height="20" rx="4" fill="#26333b" stroke="#c8a87c" stroke-width="1.5"/><text x="794" y="314" text-anchor="middle" class="small-label">SMITHY</text>
+<!-- Chapel: small bell gable and cross -->
+<path d="M903 297h97v83h-97z" fill="#c9b797" stroke="#4a4242" stroke-width="4"/>
+<path d="M889 300 951 250l64 50z" fill="#59606a" stroke="#413d43" stroke-width="4"/><path d="M904 294 951 257l49 37" fill="none" stroke="#a4a3a0" stroke-width="3"/>
+<path d="M945 275V259h13v16" fill="#d8c39e" stroke="#55494a" stroke-width="2"/><path d="M951 251v-19m-7 7h14" stroke="#dbc497" stroke-width="3"/>
+<path d="M917 318q0-15 13-15t13 15v24h-26z" fill="#29363f" stroke="#776954" stroke-width="2"/><path d="M930 306v31m-10-16h20" stroke="#e1b978" stroke-width="2"/>
+<path d="M963 332h19v24h-19z" fill="#e9b56d" stroke="#544342" stroke-width="2"/><path d="M972.5 332v24m-9.5-12h19" stroke="#60493e" stroke-width="2"/>
+<use href="#door" x="944" y="345"/>
+<rect x="915" y="281" width="73" height="19" rx="4" fill="#26333b" stroke="#d7c49f" stroke-width="1.5"/><text x="951.5" y="295" text-anchor="middle" class="small-label">CHAPEL</text>
+<!-- Market stalls around the open route -->
+<g>
+ <g transform="translate(-27 0)"><path d="M512 366h69v51h-69z" fill="#785744" stroke="#413a3b" stroke-width="3"/><path d="M505 357h83v14h-83z" fill="#d6b27e" stroke="#483d3d" stroke-width="2"/><path d="M505 357h83v14h-83z" fill="#8a514b"/><path d="M505 357h83v14h-83z" fill="url(#cobbles)" opacity=".3"/><path d="M515 371v46m63-46v46" stroke="#dabd8f" stroke-width="3"/><path d="M519 382h54v4h-54m0 12h54v4h-54" stroke="#c69e6b" stroke-width="2"/>
+ <path d="M531 381h10v10h-10zm15 0h10v10h-10zm15 0h7v10h-7z" fill="#d78e58"/></g>
+ <g transform="translate(68 0)"><path d="M606 367h61v50h-61z" fill="#765441" stroke="#413a3b" stroke-width="3"/><path d="M599 355h76v16h-76z" fill="#e1c38f" stroke="#493e3e" stroke-width="2"/><path d="M599 355h76v16h-76z" fill="#526557"/><path d="M611 371v45m50-45v45" stroke="#ddc08f" stroke-width="3"/><path d="M612 388h47m-47 13h47" stroke="#c29d6a" stroke-width="2"/>
+ <path d="M620 379h10v9h-10zm15 0h10v9h-10zm-15 15h25v7h-25z" fill="#dbba7e"/></g>
+</g>
+<g transform="translate(465 318)"><rect width="140" height="20" rx="5" fill="#26323a" fill-opacity=".9" stroke="#d7bd91" stroke-opacity=".8"/><text x="70" y="14" text-anchor="middle" class="small-label">LANTERN MARKET</text></g>
+<!-- Still flag and its living alternate -->
+<path d="M729 355v-29" stroke="#413b3a" stroke-width="3"/>
+<g class="still-layer" aria-hidden="true"><path d="M731 327q17-12 30 0-12 13-30 0" fill="#e09a61" stroke="#514044" stroke-width="2"/></g>
+<g class="motion-layer" aria-label="Market flag fluttering"><path d="M731 327q17-12 30 0-12 13-30 0" fill="#e09a61" stroke="#514044" stroke-width="2"><animate attributeName="d" dur="8.4s" repeatCount="indefinite" values="M731 327q17-12 30 0-12 13-30 0;M731 327q12-5 30 2-16 8-30-2;M731 327q17-12 30 0-12 13-30 0"/></path></g>
+<!-- North exit milestone and readable map labels -->
+<g transform="translate(882 22)"><rect width="250" height="28" rx="7" fill="#1e2c38" fill-opacity=".92" stroke="#d8bd8d" stroke-width="1.5"/><path d="M13 14h18m-7-7 7 7-7 7" fill="none" stroke="#edc98e" stroke-width="2"/><text x="42" y="18.5" class="small-label" style="font-size:11px">NORTH ROAD · TO THE RIDGE</text></g>
+<g transform="translate(790 102)"><circle r="8" fill="#d89a67" stroke="#f3d1a0" stroke-width="2"/><text x="18" y="5" class="small-label">OLD RIDGE ROAD</text></g>
+<!-- Garden and trees around the town -->
+<use href="#roundTree" x="277" y="300"/><use href="#roundTree" x="337" y="292" transform="scale(.8) translate(84 74)"/><use href="#roundTree" x="867" y="347"/><use href="#roundTree" x="1073" y="324" transform="scale(1.05) translate(-51 -15)"/>
+<use href="#pine" x="1060" y="391" transform="scale(.75) translate(355 127)"/><use href="#pine" x="281" y="416" transform="scale(.65) translate(151 225)"/>
+<!-- Water ripples in open water, well below all labels -->
+<g class="motion-layer" fill="none" stroke="#b6d4c2" stroke-linecap="round" aria-label="Tide ripples moving across the water">
+ <g stroke-width="2.2" opacity=".58"><path d="M76 588q22-7 44 0m12 2q15-5 29 0"><animate attributeName="opacity" values=".35;.75;.35" dur="7s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;7 -2;0 0" dur="7s" repeatCount="indefinite"/></path></g>
+ <g stroke-width="2" opacity=".44"><path d="M479 598q20-6 39 0m12 1q13-4 26 0"><animate attributeName="opacity" values=".25;.68;.25" dur="7s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;-6 2;0 0" dur="7s" repeatCount="indefinite"/></path></g>
+ <g stroke-width="2" opacity=".48"><path d="M1012 588q21-6 41 0m12 2q16-5 30 0"><animate attributeName="opacity" values=".3;.72;.3" dur="7s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;5 -1;0 0" dur="7s" repeatCount="indefinite"/></path></g>
+ <g stroke-width="1.7" opacity=".34"><path d="M343 747q18-5 35 0m10 1q11-4 22 0"><animate attributeName="opacity" values=".2;.54;.2" dur="7s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;-5 -1;0 0" dur="7s" repeatCount="indefinite"/></path></g>
+</g>
+<g class="still-layer" fill="none" stroke="#b6d4c2" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M76 588q22-7 44 0m12 2q15-5 29 0" opacity=".4"/><path d="M479 598q20-6 39 0m12 1q13-4 26 0" opacity=".35"/><path d="M1012 588q21-6 41 0m12 2q16-5 30 0" opacity=".35"/><path d="M343 747q18-5 35 0m10 1q11-4 22 0" opacity=".3"/></g>
+<!-- Moored boats and their fixed shoreward lines -->
+<path d="M715 560 748 619" fill="none" stroke="#d2b78d" stroke-width="2.5"/><path d="M715 560 748 619" fill="none" stroke="#342f32" stroke-width="1" stroke-dasharray="3 4"/>
+<g id="boat-still" class="still-layer" transform="rotate(-2 748 619)" aria-hidden="true"><path d="M748 619q53-18 133-7l-17 37q-56 21-112-3z" fill="#593e3d" stroke="#d1b38a" stroke-width="3"/><path d="M755 619q48-14 117-7l-12 24q-55 15-105-2z" fill="#9b704e" stroke="#493b39" stroke-width="2"/><path d="M773 614v24m34-31v38m34-39v34" stroke="#d0a773" stroke-width="3"/><path d="M793 612v-25h32v25z" fill="#d0b995" stroke="#4b4140" stroke-width="2"/><path d="M798 612v-17h22v17" fill="#4e5960"/><path d="M814 587v-35" stroke="#453d3c" stroke-width="3"/><path d="M812 555h-17v24h17z" fill="#e0c18e" stroke="#594646" stroke-width="2"/><path d="M811 557h-14v10h14z" fill="#a45a4d"/><path d="M757 617h11" stroke="#f1d7a5" stroke-width="3"/></g>
+<g class="motion-layer" aria-label="Moored boat gently rocking"><g transform="rotate(-2 748 619)"><animateTransform attributeName="transform" type="rotate" values="-2 748 619;2 748 619;-2 748 619" dur="5.8s" repeatCount="indefinite"/><path d="M748 619q53-18 133-7l-17 37q-56 21-112-3z" fill="#593e3d" stroke="#d1b38a" stroke-width="3"/><path d="M755 619q48-14 117-7l-12 24q-55 15-105-2z" fill="#9b704e" stroke="#493b39" stroke-width="2"/><path d="M773 614v24m34-31v38m34-39v34" stroke="#d0a773" stroke-width="3"/><path d="M793 612v-25h32v25z" fill="#d0b995" stroke="#4b4140" stroke-width="2"/><path d="M798 612v-17h22v17" fill="#4e5960"/><path d="M814 587v-35" stroke="#453d3c" stroke-width="3"/><path d="M812 555h-17v24h17z" fill="#e0c18e" stroke="#594646" stroke-width="2"/><path d="M811 557h-14v10h14z" fill="#a45a4d"/><path d="M757 617h11" stroke="#f1d7a5" stroke-width="3"/></g></g>
+<!-- Second tied-up boat, farther out in the basin -->
+<path d="M521 570 558 674" fill="none" stroke="#c9ad83" stroke-width="2"/><path d="M521 570 558 674" fill="none" stroke="#373537" stroke-width="1" stroke-dasharray="4 4"/>
+<g aria-label="Second moored boat"><path d="M551 674q42-17 103-7l-13 30q-44 17-82-1z" fill="#473d3c" stroke="#c9ad83" stroke-width="3"/><path d="M558 675q39-12 87-6l-12 17q-37 11-67-1z" fill="#827052" stroke="#403a39" stroke-width="2"/><path d="M575 670v18m31-24v28m23-27v22" stroke="#c4a573" stroke-width="2.5"/><path d="M588 670v-19h25v19z" fill="#bfae8d" stroke="#403a39" stroke-width="2"/><path d="M592 668v-13h17v13" fill="#475159"/><path d="M571 674h9" stroke="#ead3a8" stroke-width="3"/></g>
+<!-- Soft moving lamp glow isolated to tower and warm windows; static candle art remains readable -->
+<g fill="#f3b96f" opacity=".8"><circle cx="468" cy="377" r="3"/><circle cx="769" cy="404" r="3"/><circle cx="969" cy="344" r="3"/></g>
+<!-- Shore reeds and small wave marks -->
+<g stroke="#829072" stroke-width="2" fill="none" opacity=".8"><path d="M1008 560q-4-16 4-27m-2 28q9-13 13-21m-21 22q-12-13-12-23M919 572q-3-14 4-21m3 22q7-12 12-16"/><path d="M1098 572q-3-14 4-21m3 22q7-12 12-16"/></g>
+<path d="M0 779q82-13 161 0t161 0m410 0q73-12 146 0t146 0m73-22q32-5 64 0" fill="none" stroke="#78a69b" stroke-opacity=".24" stroke-width="2"/>
+<!-- Tiny inset-free orientation mark, built as a wayfinding cairn -->
+<g transform="translate(1139 694)" opacity=".9"><path d="M0 38 17 0 34 38z" fill="#d0b58b" stroke="#35404a" stroke-width="2"/><path d="m17 9 5 19h-10z" fill="#48585c"/><text x="17" y="53" text-anchor="middle" class="small-label">N</text></g>
+</svg>

@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="map-title map-desc">
+  <title id="map-title">Mothbell Hollow — a starter village map</title>
+  <desc id="map-desc">A top-down fantasy village playfield bordered by a lantern-lit woodland and the Mothglass Run. Two marked paths enter and leave the settlement, connecting the commons, inn, forge, herbalist, market stall and First Oath Cairn.</desc>
+  <defs>
+    <linearGradient id="header" x2="0" y2="1"><stop stop-color="#304a43"/><stop offset="1" stop-color="#203831"/></linearGradient>
+    <linearGradient id="meadow" x2="0.15" y2="1"><stop stop-color="#d5d5a5"/><stop offset="0.48" stop-color="#bac590"/><stop offset="1" stop-color="#aab986"/></linearGradient>
+    <linearGradient id="river" x2="0.8" y2="1"><stop stop-color="#76c9bc"/><stop offset="0.52" stop-color="#4ba69e"/><stop offset="1" stop-color="#347e7d"/></linearGradient>
+    <linearGradient id="roof-amber" x2="0.2" y2="1"><stop stop-color="#e8b96e"/><stop offset="1" stop-color="#aa6947"/></linearGradient>
+    <linearGradient id="roof-iron" x2="0" y2="1"><stop stop-color="#bd7952"/><stop offset="1" stop-color="#70443b"/></linearGradient>
+    <linearGradient id="roof-moss" x2="0.2" y2="1"><stop stop-color="#a8bd7e"/><stop offset="1" stop-color="#64825d"/></linearGradient>
+    <radialGradient id="well-glow"><stop stop-color="#fff4b4"/><stop offset="0.55" stop-color="#f4c968"/><stop offset="1" stop-color="#c57945"/></radialGradient>
+    <pattern id="meadow-marks" width="58" height="54" patternUnits="userSpaceOnUse">
+      <path d="M9 24q4-7 7 0m-3-4v8M39 10q3-5 6 0m-3-3v7M30 43q4-6 7 0m-3-3v7" fill="none" stroke="#6c8d64" stroke-width="1.4" stroke-linecap="round" opacity=".38"/>
+      <circle cx="49" cy="31" r="1.4" fill="#ecd88c" opacity=".65"/><circle cx="19" cy="47" r="1" fill="#f4e8b0" opacity=".65"/>
+    </pattern>
+    <pattern id="roof-lines" width="14" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <path d="M2 0v12M9 0v12" stroke="#6a4939" stroke-width="1.2" opacity=".34"/>
+      <path d="M0 6h14" stroke="#f6d79a" stroke-width=".8" opacity=".36"/>
+    </pattern>
+    <clipPath id="map-clip"><rect x="22" y="114" width="1156" height="662" rx="28"/></clipPath>
+    <g id="tree">
+      <ellipse cx="8" cy="12" rx="35" ry="31" fill="#536b4d" opacity=".58"/>
+      <circle r="33" fill="#45624d" stroke="#314b40" stroke-width="2"/>
+      <circle cx="-9" cy="-8" r="24" fill="#668262"/>
+      <circle cx="12" cy="-5" r="20" fill="#829873"/>
+      <circle cx="-13" cy="12" r="15" fill="#78906c"/>
+      <circle cx="8" cy="12" r="17" fill="#3e5b48"/>
+      <path d="M-19-17q12-11 22-9" fill="none" stroke="#b5c18b" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+      <circle cx="-4" cy="2" r="3" fill="#f3d98e" opacity=".78"/>
+    </g>
+    <g id="pine">
+      <ellipse cx="8" cy="12" rx="31" ry="30" fill="#435d4a" opacity=".56"/>
+      <path d="M0-34 28 15H12L29 33H-29L-12 15H-28Z" fill="#355746" stroke="#2d493f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M0-28 13 9H4L19 27H-18L-4 9H-13Z" fill="#648064" opacity=".85"/>
+      <path d="M-14 2q8-22 15-28" fill="none" stroke="#a6b78a" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <g id="badge">
+      <circle r="9.5" fill="#25483f" stroke="#f8e7bc" stroke-width="3"/>
+      <circle r="7.5" fill="#d8ae67" stroke="#fff2cb" stroke-width=".8"/>
+    </g>
+    <g id="lantern">
+      <path d="M0-9v-5m-5 5h10l-1.3 12h-7.4Z" fill="#d7a955" stroke="#714f38" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M-3-5h6v5h-6Z" fill="#fff0a4" opacity=".95"/>
+      <path d="M-2 4q2 3 4 0" fill="none" stroke="#754b35" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <!-- Header: title and small integrated place key -->
+  <path d="M0 0h1200v111H0Z" fill="url(#header)"/>
+  <path d="M0 108H1200" stroke="#d9b66f" stroke-width="3" opacity=".8"/>
+  <g transform="translate(40 28)">
+    <path d="M0 13 14 0l14 13v24H0Z" fill="#b9754d" stroke="#f3d397" stroke-width="2"/>
+    <path d="M7 20h14v17H7Z" fill="#f7e4ae"/>
+    <path d="M14 23v14" stroke="#986346" stroke-width="2"/>
+    <circle cx="14" cy="6" r="3" fill="#ffe8a0"/>
+  </g>
+  <text x="82" y="43" fill="#f6e7bc" font-family="serif" font-size="29" font-weight="700" letter-spacing="1.2">MOTHBELL HOLLOW</text>
+  <text x="84" y="68" fill="#bcd0b4" font-family="sans-serif" font-size="11.5" letter-spacing="2.1">THE FIRST WAYFARER'S REST · MOTHGLASS COUNTRY</text>
+  <path d="M84 81h470" stroke="#87a183" stroke-width="1" opacity=".65"/>
+  <text x="84" y="98" fill="#e7c783" font-family="serif" font-size="11.5" font-style="italic">Where the old roots ring softly when a new star rises.</text>
+
+  <g id="legend" transform="translate(684 10)">
+    <rect width="492" height="96" rx="15" fill="#eee2bd" stroke="#c99c58" stroke-width="2"/>
+    <path d="M12 8h468" stroke="#fff5d8" stroke-width="2" opacity=".8"/>
+    <text x="18" y="22" fill="#476052" font-family="sans-serif" font-size="9" font-weight="700" letter-spacing="1.5">WAYFINDER'S KEY</text>
+    <g font-family="sans-serif" font-size="11.3" fill="#2d4439">
+      <g transform="translate(27 39)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">01</text><text x="22" y="4">Willowwake Inn</text></g>
+      <g transform="translate(27 61)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">02</text><text x="22" y="4">Cinderbell Forge</text></g>
+      <g transform="translate(27 82)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">03</text><text x="22" y="4">Moonmoss Remedies</text></g>
+      <g transform="translate(267 39)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">04</text><text x="22" y="4">Wayseed Market</text></g>
+      <g transform="translate(267 61)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">05</text><text x="22" y="4">First Oath Cairn</text></g>
+      <g transform="translate(267 82)"><use href="#badge"/><text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700">06</text><text x="22" y="4">Rootbell Green</text></g>
+    </g>
+  </g>
+
+  <!-- Playfield ground and boundary -->
+  <g clip-path="url(#map-clip)">
+    <rect x="22" y="114" width="1156" height="662" fill="url(#meadow)"/>
+    <rect x="22" y="114" width="1156" height="662" fill="url(#meadow-marks)" opacity=".72"/>
+    <path d="M27 245Q145 219 252 251T484 237Q608 214 729 243T969 232L1008 270Q877 294 750 270T491 278Q304 292 180 270T29 287Z" fill="#dddfa9" opacity=".45"/>
+    <path d="M31 687Q173 651 322 680T598 672Q764 641 911 679T1055 667L1064 776H20Z" fill="#91a67d" opacity=".25"/>
+
+    <!-- Mothglass Run along the eastern boundary -->
+    <path d="M1036 114C1000 181 1048 225 1024 280C1000 336 1049 378 1033 432C1015 487 1061 526 1041 574C1024 620 1068 651 1047 704C1032 748 1065 777 1047 800L1150 800C1163 777 1135 748 1153 704C1170 651 1131 620 1151 574C1171 526 1130 487 1152 432C1170 378 1128 336 1149 280C1169 225 1124 181 1152 114Z" fill="url(#river)" stroke="#2f7975" stroke-width="4"/>
+    <path d="M1053 128C1020 190 1064 228 1042 279C1020 332 1068 378 1052 429C1034 480 1080 527 1058 572C1045 608 1084 647 1064 700" fill="none" stroke="#b9eee0" stroke-width="5" stroke-linecap="round" opacity=".68"/>
+    <path d="M1091 149q-18 20-8 34m39 26q-19 15-9 31m-4 62q-19 18-7 33m30 39q-17 14-8 29m-37 53q-17 18-6 34m48 46q-16 14-6 30m-37 53q-19 16-8 31" fill="none" stroke="#d3f3d9" stroke-width="2.5" stroke-linecap="round" opacity=".62"/>
+    <g fill="#d6f1c3" opacity=".8"><circle cx="1111" cy="220" r="3"/><circle cx="1089" cy="355" r="2.4"/><circle cx="1124" cy="476" r="3"/><circle cx="1096" cy="686" r="2.5"/><circle cx="1158" cy="320" r="2"/></g>
+    <text x="1130" y="448" transform="rotate(88 1130 448)" fill="#e4f2d1" font-family="serif" font-size="13" font-style="italic" letter-spacing="1.5">MOTHGLASS RUN</text>
+
+    <!-- Woodland boundary, broken for the west gate and upper path -->
+    <g opacity=".98">
+      <use href="#pine" transform="translate(57 158) scale(1.02)"/><use href="#tree" transform="translate(120 153) scale(.92)"/>
+      <use href="#tree" transform="translate(188 170) scale(1.02)"/><use href="#pine" transform="translate(253 151) scale(.94)"/>
+      <use href="#tree" transform="translate(321 161) scale(.92)"/><use href="#pine" transform="translate(390 151) scale(1.05)"/>
+      <use href="#tree" transform="translate(458 164) scale(.94)"/><use href="#pine" transform="translate(499 205) scale(.76)"/>
+      <use href="#pine" transform="translate(749 158) scale(.94)"/><use href="#tree" transform="translate(815 169) scale(1.04)"/>
+      <use href="#pine" transform="translate(883 151) scale(.98)"/><use href="#tree" transform="translate(947 163) scale(.93)"/>
+      <use href="#pine" transform="translate(1002 195) scale(.8)"/>
+      <use href="#pine" transform="translate(52 286) scale(.94)"/><use href="#tree" transform="translate(83 365) scale(.86)"/>
+      <use href="#pine" transform="translate(54 431) scale(.9)"/><use href="#tree" transform="translate(78 643) scale(.92)"/>
+      <use href="#pine" transform="translate(63 710) scale(.98)"/>
+    </g>
+    <path d="M22 211Q175 188 493 228M723 216Q874 196 1014 225" fill="none" stroke="#304d3f" stroke-width="4" opacity=".45"/>
+    <g fill="#e7c66f" opacity=".85"><circle cx="221" cy="205" r="3"/><circle cx="351" cy="210" r="2.5"/><circle cx="846" cy="211" r="3"/><circle cx="919" cy="206" r="2"/></g>
+
+    <!-- Routes: one continuous road network, path casing below pale walkable surface -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 548C145 551 236 488 352 471C425 459 470 458 514 458" stroke="#74553b" stroke-width="41"/>
+      <path d="M583 380C580 342 581 315 583 282" stroke="#74553b" stroke-width="31"/>
+      <path d="M520 423C485 416 451 405 420 405L402 410L402 395" stroke="#74553b" stroke-width="29"/>
+      <path d="M645 410C683 399 700 399 733 400" stroke="#74553b" stroke-width="29"/>
+      <path d="M661 466C718 469 766 463 817 456" stroke="#74553b" stroke-width="29"/>
+      <path d="M578 526C590 549 579 572 562 589C554 597 550 604 560 614" stroke="#74553b" stroke-width="27"/>
+      <path d="M658 474C760 490 889 544 1007 566C1055 576 1093 574 1157 573C1165 616 1169 660 1178 713" stroke="#74553b" stroke-width="42"/>
+      <path d="M20 548C145 551 236 488 352 471C425 459 470 458 514 458" stroke="#e7c58c" stroke-width="31"/>
+      <path d="M583 380C580 342 581 315 583 282" stroke="#e7c58c" stroke-width="22"/>
+      <path d="M520 423C485 416 451 405 420 405L402 410L402 395" stroke="#e7c58c" stroke-width="20"/>
+      <path d="M645 410C683 399 700 399 733 400" stroke="#e7c58c" stroke-width="20"/>
+      <path d="M661 466C718 469 766 463 817 456" stroke="#e7c58c" stroke-width="20"/>
+      <path d="M578 526C590 549 579 572 562 589C554 597 550 604 560 614" stroke="#e7c58c" stroke-width="18"/>
+      <path d="M658 474C760 490 889 544 1007 566C1055 576 1093 574 1157 573C1165 616 1169 660 1178 713" stroke="#e7c58c" stroke-width="31"/>
+      <path d="M20 548C145 551 236 488 352 471C425 459 470 458 514 458M583 380C580 342 581 315 583 282M520 423C485 416 451 405 420 405L402 410L402 395M645 410C683 399 700 399 733 400M661 466C718 469 766 463 817 456M578 526C590 549 579 572 562 589C554 597 550 604 560 614M658 474C760 490 889 544 1007 566C1055 576 1093 574 1157 573C1165 616 1169 660 1178 713" stroke="#f6e0b1" stroke-width="2.2" stroke-dasharray="1 15" opacity=".82"/>
+    </g>
+
+    <!-- Arrival and departure signs at the two traversable map-edge openings -->
+    <g transform="translate(95 518)">
+      <path d="M0 12V-18m0 5h42v25H0Z" fill="#9a6042" stroke="#f0d292" stroke-width="2"/>
+      <text x="21" y="-2" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#fff0c4">IN →</text>
+      <path d="M-8 12h56" stroke="#654b37" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(1157 668) rotate(17)">
+      <path d="M0 10V-22m0 8h-66v25H0Z" fill="#9a6042" stroke="#f0d292" stroke-width="2"/>
+      <text x="-33" y="-1" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff0c4">OUT ↘</text>
+      <path d="M-75 10h84" stroke="#654b37" stroke-width="4" stroke-linecap="round"/>
+    </g>
+
+    <!-- Inn footprint: broad roof seen from above, roof ridge and a south-facing threshold -->
+    <g id="inn">
+      <path d="M307 310l18-28 130 7 22 23-8 74-25 22-136-8-15-24Z" fill="#53644c" opacity=".45" transform="translate(11 15)"/>
+      <path d="M307 310l18-28 130 7 22 23-8 74-25 22-136-8-15-24Z" fill="#d8c39a" stroke="#624d3a" stroke-width="3"/>
+      <path d="M316 309l13-20 119 7 20 19-7 63-20 19-123-7-13-21Z" fill="url(#roof-amber)" stroke="#774c39" stroke-width="3"/>
+      <path d="M316 309l13-20 119 7 20 19-7 63-20 19-123-7-13-21Z" fill="url(#roof-lines)" opacity=".58"/>
+      <path d="M323 310 387 333 454 315M387 333l-3 66" fill="none" stroke="#f6d694" stroke-width="4" stroke-linecap="round" opacity=".78"/>
+      <path d="M389 335l19 2-1 30-18-1Z" fill="#9b6847" stroke="#684635" stroke-width="2"/>
+      <path d="M385 365h28v16h-28Z" fill="#433d35" stroke="#f4d998" stroke-width="2"/>
+      <path d="M380 382h38v13h-38Z" fill="#cfb177" stroke="#6b4e39" stroke-width="2"/>
+      <rect x="339" y="315" width="23" height="16" rx="3" fill="#fff0b0" stroke="#80533b" stroke-width="2"/>
+      <path d="M350 315v16m-11-8h23" stroke="#a96d45" stroke-width="1.6"/>
+      <circle cx="435" cy="350" r="9" fill="#744a39" stroke="#f0d090" stroke-width="2"/>
+      <path d="M432 350h6m-3-3v6" stroke="#ffdd8d" stroke-width="2"/>
+      <use href="#badge" transform="translate(288 296)"/><text x="288" y="300" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">01</text>
+    </g>
+
+    <!-- Forge footprint; iron-red tiled roof and a glowing top-down forge vent -->
+    <g id="smithy">
+      <path d="M664 303l26-24 119 9 18 22-5 68-22 23-127-8-15-21Z" fill="#4e5c48" opacity=".45" transform="translate(11 15)"/>
+      <path d="M664 303l26-24 119 9 18 22-5 68-22 23-127-8-15-21Z" fill="#cab88d" stroke="#594637" stroke-width="3"/>
+      <path d="M672 305l21-17 109 8 17 18-5 61-17 18-116-7-13-18Z" fill="url(#roof-iron)" stroke="#5b3d35" stroke-width="3"/>
+      <path d="M672 305l21-17 109 8 17 18-5 61-17 18-116-7-13-18Z" fill="url(#roof-lines)" opacity=".48"/>
+      <path d="M680 307l58 22 72-15m-72 15-1 67" fill="none" stroke="#e6aa75" stroke-width="4" stroke-linecap="round" opacity=".74"/>
+      <rect x="716" y="369" width="28" height="17" rx="2" fill="#443a32" stroke="#e9c889" stroke-width="2"/>
+      <path d="M712 385h36v9h-36Z" fill="#c6a372" stroke="#634735" stroke-width="2"/>
+      <circle cx="774" cy="326" r="15" fill="#463e36" stroke="#e4b46e" stroke-width="3"/>
+      <circle cx="774" cy="326" r="8" fill="url(#well-glow)"/>
+      <path d="M766 326q8-13 16 0q-8 13-16 0Z" fill="#f17f48" opacity=".9"/>
+      <path d="M751 296h22l8 11h-29Z" fill="#8e573f" stroke="#5e3c34" stroke-width="2"/>
+      <use href="#badge" transform="translate(854 300)"/><text x="854" y="304" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">02</text>
+    </g>
+
+    <!-- Herbalist's roof garden and open west-side threshold -->
+    <g id="herbalist">
+      <path d="M824 401l20-19 104 8 19 18-4 75-24 20-111-8-14-18Z" fill="#52634b" opacity=".45" transform="translate(10 13)"/>
+      <path d="M824 401l20-19 104 8 19 18-4 75-24 20-111-8-14-18Z" fill="#d1c29a" stroke="#584c3a" stroke-width="3"/>
+      <path d="M831 403l17-14 94 7 17 14-4 65-19 16-101-8-10-15Z" fill="url(#roof-moss)" stroke="#405743" stroke-width="3"/>
+      <path d="M831 403l17-14 94 7 17 14-4 65-19 16-101-8-10-15Z" fill="url(#roof-lines)" opacity=".42"/>
+      <path d="M836 405l55 19 62-14m-62 14-2 63" fill="none" stroke="#c8d69c" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+      <path d="M823 439h14v28h-14Z" fill="#3e4034" stroke="#ead398" stroke-width="2"/>
+      <path d="M811 439h12v28h-12Z" fill="#c6a372" stroke="#6a5039" stroke-width="2"/>
+      <g fill="#73925f" stroke="#425c42" stroke-width="1.2">
+        <path d="M854 398q-9-17 2-21 12 8 4 21Z"/><path d="M870 399q-4-18 9-18 8 10-3 19Z"/>
+        <path d="M902 399q-7-15 4-20 12 8 2 20Z"/><path d="M921 402q-2-17 10-17 8 11-4 19Z"/>
+      </g>
+      <g fill="#eab26a"><circle cx="858" cy="391" r="3"/><circle cx="908" cy="391" r="3"/><circle cx="926" cy="395" r="2.6"/></g>
+      <use href="#badge" transform="translate(996 367)"/><text x="996" y="371" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">03</text>
+    </g>
+
+    <!-- The First Oath Cairn, a moonstone marker with a copper seed set into its crown -->
+    <g id="quest-landmark">
+      <ellipse cx="585" cy="259" rx="57" ry="25" fill="#667457" opacity=".35"/>
+      <path d="M537 247q6-34 48-45 43 6 51 41l-13 25-71 4Z" fill="#81907b" stroke="#435547" stroke-width="3"/>
+      <path d="M549 245q11-24 37-30 28 4 37 27l-9 17-55 3Z" fill="#b4b795" stroke="#69715d" stroke-width="2"/>
+      <path d="M584 220 598 237 584 251 570 236Z" fill="#bd744f" stroke="#f0d08c" stroke-width="2"/>
+      <circle cx="584" cy="236" r="4" fill="#fff2ad"/>
+      <path d="M540 261q44 12 90-2" fill="none" stroke="#ded2a5" stroke-width="2" opacity=".75"/>
+      <use href="#badge" transform="translate(663 236)"/><text x="663" y="240" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">05</text>
+      <g transform="translate(535 273)"><use href="#lantern"/></g><g transform="translate(634 268)"><use href="#lantern"/></g>
+    </g>
+
+    <!-- Rootbell Green: open cobbled gathering circle around the old bell-root -->
+    <g id="commons">
+      <path d="M510 432Q516 391 559 382Q608 369 653 398Q680 419 670 468Q667 515 626 535Q582 551 539 528Q500 510 500 472Q499 450 510 432Z" fill="#7c775a" opacity=".34" transform="translate(8 11)"/>
+      <path d="M510 432Q516 391 559 382Q608 369 653 398Q680 419 670 468Q667 515 626 535Q582 551 539 528Q500 510 500 472Q499 450 510 432Z" fill="#d3c59b" stroke="#6a5941" stroke-width="4"/>
+      <path d="M521 433Q529 402 561 395Q605 383 643 407Q664 423 657 466Q653 503 621 520Q584 536 547 517Q513 501 512 472Q510 451 521 433Z" fill="#b9b184" stroke="#8d805b" stroke-width="2"/>
+      <g fill="#e7d7ae" stroke="#a6976e" stroke-width="1.3">
+        <path d="M536 422l15-5 8 12-15 7Z"/><path d="M562 403l15-4 7 13-16 4Z"/><path d="M602 403l14 6-3 14-15-5Z"/>
+        <path d="M635 424l12 9-7 13-12-8Z"/><path d="M644 465l-3 15-14 2 2-16Z"/><path d="M623 501l-12 12-12-7 11-12Z"/>
+        <path d="M578 516l-15-3-2-14 15 4Z"/><path d="M534 488l-11-10 6-13 12 9Z"/>
+      </g>
+      <path d="M581 443q-13-15-26-7-6 11 5 17l19 10q-19 15-4 29 15 5 22-8l7-17q16 16 29 3 5-15-10-21l-17-7q14-15 2-27-13-6-22 7Z" fill="#76503b" stroke="#4b4939" stroke-width="3"/>
+      <circle cx="592" cy="457" r="22" fill="#d89d52" stroke="#654a38" stroke-width="3"/>
+      <circle cx="592" cy="457" r="14" fill="url(#well-glow)" stroke="#f6e4a9" stroke-width="2"/>
+      <path d="M586 457q6-10 12 0-6 10-12 0Z" fill="#fff5bc"/>
+      <path d="M542 472q12-9 24-2m70 14q11-8 19-2" fill="none" stroke="#6b7958" stroke-width="3" stroke-linecap="round"/>
+      <g transform="translate(541 453)"><use href="#lantern"/></g><g transform="translate(643 453)"><use href="#lantern"/></g>
+      <use href="#badge" transform="translate(535 486)"/><text x="535" y="490" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">06</text>
+    </g>
+
+    <!-- Wayseed Market: striped canopy, counter and open approach -->
+    <g id="market-stall">
+      <path d="M445 577l90 3 13 53-99-4Z" fill="#56614a" opacity=".42" transform="translate(9 11)"/>
+      <path d="M444 573l96 3 11 50-101-2Z" fill="#9a6c47" stroke="#674b37" stroke-width="3"/>
+      <path d="M440 554l100 4 7 29-105-3Z" fill="#bf774b" stroke="#674635" stroke-width="3"/>
+      <path d="M442 557l18 1 3 25-18-1Zm39 2 18 1 2 25-18-1Zm40 2 14 1 5 25-15-1Z" fill="#e8d08f"/>
+      <path d="M464 583h54v32h-54Z" fill="#7d573d" stroke="#5b4634" stroke-width="2"/>
+      <path d="M466 584h51v11h-51Z" fill="#e5c58a" stroke="#7b563a" stroke-width="1.5"/>
+      <g fill="#d8a859" stroke="#704e37" stroke-width="1.4"><circle cx="475" cy="577" r="5"/><circle cx="491" cy="579" r="5"/><circle cx="507" cy="579" r="5"/></g>
+      <path d="M539 591h11v20h-11Z" fill="#41513e" stroke="#ecd18e" stroke-width="2"/>
+      <path d="M539 610h12v8h-12Z" fill="#d0b17b" stroke="#654b36" stroke-width="2"/>
+      <use href="#badge" transform="translate(568 641)"/><text x="568" y="645" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#fff4d5">04</text>
+    </g>
+
+    <!-- Exposed stone apron: a visible route-to-counter threshold on the stall's east face -->
+    <path d="M551 605h11v18h-11Z" fill="#e7c58c" stroke="#74553b" stroke-width="2"/>
+
+    <!-- Bridge on top of the continuous road: both abutments meet the Mothglass banks -->
+    <g id="bridge">
+      <path d="M1002 548 1011 536 1170 544 1184 579 1173 592 1003 584Z" fill="#6c5039" stroke="#3f483d" stroke-width="3"/>
+      <path d="M1008 551 1014 543 1166 549 1178 576 1169 584 1008 578Z" fill="#b98c59" stroke="#f0d18f" stroke-width="2"/>
+      <path d="M1020 542 1018 583M1044 543 1042 584M1068 544 1066 585M1092 545 1090 586M1116 546 1114 587M1140 547 1138 588M1164 548 1162 589" stroke="#71553d" stroke-width="2" opacity=".85"/>
+      <path d="M1006 548 1005 583M1171 546 1178 586" stroke="#e6c88f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="1020" cy="566" r="5" fill="#d5bb84" stroke="#6d533b" stroke-width="2"/><circle cx="1154" cy="573" r="5" fill="#d5bb84" stroke="#6d533b" stroke-width="2"/>
+    </g>
+
+    <!-- Place markers are keyed one-to-one to the compact legend above -->
+    <!-- A light scatter of flowers and root-bells makes the ground feel inhabited -->
+    <g stroke-linecap="round">
+      <path d="M207 590q4-13 8-17m-8 17q-8-9-13-7m13 7q7-7 12-6M266 357q4-12 9-17m-9 17q-7-8-13-6m13 6q7-8 13-7M739 643q4-12 9-16m-9 16q-8-8-14-6m14 6q8-7 14-6" fill="none" stroke="#526b49" stroke-width="2.2"/>
+      <g fill="#f3e5b7"><circle cx="196" cy="582" r="3"/><circle cx="218" cy="583" r="3"/><circle cx="258" cy="350" r="3"/><circle cx="278" cy="352" r="3"/><circle cx="725" cy="637" r="3"/><circle cx="754" cy="640" r="3"/></g>
+      <g fill="#c67e61"><circle cx="207" cy="578" r="2.5"/><circle cx="269" cy="347" r="2.5"/><circle cx="739" cy="634" r="2.5"/></g>
+    </g>
+    <g fill="#f4d98f" opacity=".9"><circle cx="476" cy="246" r="3"/><circle cx="693" cy="244" r="2.5"/><circle cx="484" cy="673" r="2.5"/><circle cx="827" cy="620" r="3"/><circle cx="973" cy="439" r="2.4"/></g>
+    <g transform="translate(245 520)"><use href="#lantern"/></g><g transform="translate(965 520)"><use href="#lantern"/></g>
+    <g fill="#7e9864" stroke="#536f51" stroke-width="1.5">
+      <path d="M259 578q-12-21 2-26 16 9 6 26Z"/><path d="M276 578q-5-21 9-21 11 13-3 23Z"/>
+      <path d="M740 585q-11-19 2-24 14 8 5 24Z"/><path d="M754 586q-4-19 8-20 10 11-2 21Z"/>
+      <path d="M937 544q-10-20 4-24 13 9 4 24Z"/><path d="M951 546q-3-19 9-18 9 11-3 20Z"/>
+    </g>
+  </g>
+
+  <!-- Terrain frame and hand-inked map edge -->
+  <rect x="22" y="114" width="1156" height="662" rx="28" fill="none" stroke="#4b5942" stroke-width="7"/>
+  <rect x="29" y="121" width="1142" height="648" rx="23" fill="none" stroke="#ead49b" stroke-width="2" opacity=".83"/>
+  <path d="M45 128q210-15 425 0m300 0q180-12 380 2M40 760q230 13 425 0m360 0q160 14 333-2" fill="none" stroke="#7c7857" stroke-width="1.5" stroke-dasharray="2 7" opacity=".65"/>
+  <text x="45" y="748" fill="#eef0cb" stroke="#42543f" stroke-width="3" paint-order="stroke" font-family="sans-serif" font-size="10" letter-spacing="1.1">ARRIVAL · OLD ROOT ROAD</text>
+  <text x="1014" y="745" fill="#eef0cb" stroke="#42543f" stroke-width="3" paint-order="stroke" font-family="sans-serif" font-size="10" letter-spacing="1.1">LOW MERE WAY</text>
+  <g transform="translate(1125 145)">
+    <path d="M0 25V-12" stroke="#f1dfa6" stroke-width="2"/><path d="M0-15 7 0 0-4-7 0Z" fill="#f1dfa6"/>
+    <text x="0" y="39" text-anchor="middle" font-family="sans-serif" font-size="9" letter-spacing="1" fill="#f1dfa6">N</text>
+  </g>
+</svg>
