@@ -1,0 +1,63 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "I", "A"],
+      "scores": {
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "I": {"requirements": 4, "craft": 4, "inspection": 4}
+      },
+      "why": {
+        "A": "A is a readable top-down map with a central plaza, named inn, smithy, healer, merchant, quest stone, forest and stream boundary, and marked west entrance/east bridge exit. Its paths connect destinations and its vector detailing, palette and lighting are coherent. The contact-sheet samples appear identical, so no motion is visible; motion was not required by this brief. Some labels are small at the overall map scale.",
+        "B": "B has the strongest completeness and legibility: the southwest entrance, north road/exit, bridge, commons, inn, smithy, herbalist, market, quest landmark and creek/woodland boundary are distinct, and drawn lanes meet destination approaches. Layered buildings, trees, textures, shadows and restrained labels make it feel like a usable playfield. No motion is visible in the samples, which is not a requirement here. Fine label text may become less legible when reduced.",
+        "I": "I presents a polished village with a west entry, east crossing, central green, labeled inn, smithy, healer/herb plots, market and Starbell quest shrine, with paths and a forest edge around a stream. The key and walkable-way styling support navigation, though the east crossing and route relationship are less immediately clear than in B. Compact labels invite close reading. The three sampled frames look identical; animation is not required by this brief."
+      },
+      "pairwise": [
+        {"left": "A", "right": "B", "preferred": "B", "margin": "CLEAR", "reason": "B's destination approaches, boundary/exit cues and map hierarchy are more comprehensively resolved; A is still a strong map."},
+        {"left": "A", "right": "I", "preferred": "I", "margin": "SMALL", "reason": "I's integrated walkable-way key and clear destination set give it a slight usability edge; both are detailed village maps."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B communicates the required entrances, connected routes and individually marked destinations more directly, while retaining rich cartographic craft."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["E", "F", "H"],
+      "scores": {
+        "E": {"requirements": 4, "craft": 5, "inspection": 4},
+        "F": {"requirements": 4, "craft": 4, "inspection": 3},
+        "H": {"requirements": 3, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "E": "E is a cohesive dusk map with a north road through a market square to a stone quay, cargo, lighthouse, slope-side homes, inn, smithy and chapel, plus two boats. Its allowed SVG declares native looping motion for water glints, a boat rocking about its mooring pivot, a lighthouse beam and a flickering inn window; the contact-sheet stills show boat pose differences. Motion is restrained and does not appear to cross labels. The samples and source do not independently establish full-cycle attachment/loop behavior in the renderer or reduced-motion compliance beyond the written CSS rule.",
+        "F": "F depicts the required harbour town with a north exit and route through a named market to a stone quay, moored boats, lighthouse, inn, smithy, chapel and hillside residences. Its samples show boat pose changes. The allowed SVG contains declared ripples, a rocking boat, a lighthouse sweep, a habitation window flicker and reduced-motion CSS, supporting the requested animation variety. The composition is unified, but boat and water movement are less evident in the still samples than E's; three samples cannot prove mooring attachment or seamless loop closure.",
+        "H": "H is an atmospheric dusk town with road, market, quay, lighthouse, boats and named buildings; the samples show boat position/orientation changes. However, the visible sheet does not make the inn, smithy/workshop, chapel, residential slope or road-to-quay route as readily distinguishable as in E and F, and animation beyond the boats is unclear from the samples. Small labels and some density make close inspection less convincing. Full-cycle loop closure and mooring-line behavior cannot be established from three stills."
+      },
+      "pairwise": [
+        {"left": "E", "right": "F", "preferred": "F", "margin": "SMALL", "reason": "F's north-to-quay route and reduced-motion fallback are more explicit, while E is more richly finished and its sampled boat movement is clearer; the difference is modest."},
+        {"left": "E", "right": "H", "preferred": "E", "margin": "CLEAR", "reason": "E makes more required places and animated life distinctly readable, with stronger evidence of multiple purposeful motions."},
+        {"left": "F", "right": "H", "preferred": "F", "margin": "CLEAR", "reason": "F's required landmarks, route and distinct animation are more clearly communicated; H's samples leave several required features uncertain."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["D", "C", "G"],
+      "scores": {
+        "C": {"requirements": 4, "craft": 5, "inspection": 4},
+        "D": {"requirements": 5, "craft": 5, "inspection": 4},
+        "G": {"requirements": 3, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "C": "C reads immediately as a pelican operating a bicycle: long bill and separate pouch, stout body, reaching wing, feet, detailed wheels, frame and chain are clearly drawn in a coherent teal/coral palette. Its allowed SVG specifies both wheels and crank/pedals turning on a shared 2.4-second cadence, chain movement and coordinated leg/foot movement. The three samples appear visually identical, so those stills alone do not demonstrate rotation; the source does contain genuine SVG animation declarations. Still samples cannot establish playback quality or phase coherence in a running renderer.",
+        "D": "D is a polished pelican rider, with recognizable bill and pouch, rounded body, reaching wing, bicycle frame, two spoked wheels and webbed feet. Its allowed SVG declares both wheels and crank/pedals rotating at the same cadence, alongside animated legs and chain. Its samples appear identical across the timepoints, so observed movement is unavailable from the contact sheet despite the native animation code. Close reading cannot verify runtime rendering or whether leg paths remain convincingly seated through the whole cycle.",
+        "G": "G is a stylized pelican-and-bicycle composition with a coherent warm palette and recognizable beak/pouch and two wheels, but its long frame and body/leg alignment make the bird's operation of a conventional bicycle less immediate than C or D. Its SVG source declares animated wheel spokes and a rotating crank/pedals with coordinated legs, although the contact-sheet frames appear unchanged and provide no direct visible motion evidence. Some bicycle structure and the rider's connection to it are less clear on inspection."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "D", "margin": "SMALL", "reason": "D's webbed feet and rider-to-bike relationship make pedalling slightly more immediately legible; both are well crafted and have source-declared coordinated motion."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C has a more conventional, coherent bicycle silhouette and clearer pelican operation, with stronger visual detail."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "CLEAR", "reason": "D more clearly satisfies the recognizable pelican actually pedalling a bicycle; G's extended frame and rider connection are less persuasive."}
+      ]
+    }
+  },
+  "unavailable_evidence": [
+    "Three timepoint samples are not continuous playback and cannot establish seamless full-cycle closure, whole-cycle mooring-line attachment, or renderer behavior.",
+    "For all pelican rows, no differences were visually discernible across the sampled columns; animation claims are limited to native animation declarations visible in the allowed SVG sources.",
+    "No claims are made about production methods, author intent, external validation or facts outside the allowed briefs, contact sheets and artifact sources."
+  ]
+}

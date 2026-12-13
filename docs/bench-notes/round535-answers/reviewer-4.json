@@ -1,0 +1,63 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "I": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "A": "Mothwick reads clearly as a top-down playable fen village: the west arrival and east bridge exit, connected branching paths, central plaza, inn, forge, healer, merchant stall, quest stone, stream, and forest edge are present and labeled. The lantern-fen palette, boardwalk-like terrain cues, roof and ground textures, and clustered details make a cohesive, polished map. The supplied frames appear unchanged, which is not a deficit against this non-animation brief; the small labels merit closer full-size checking.",
+        "B": "Brindlewick provides the strongest combination of readable playfield and crafted detail: an explicit southwest arrival and north road, a broad connected road network with approaches to doors, central commons, inn, smithy, herbalist, market, quest landmark, river/bridge and layered tree boundary. Integrated destination tags and the varied roof, paving, foliage and lighting treatments are especially considered. The text remains fairly compact, so reduced-size legibility is a limitation. No animation is required here, and the three supplied frames show no apparent change.",
+        "I": "Bellwether Hollow has a clear west-to-east route, central Starbell gathering green, labeled inn, smithy, herb garden, provisions stall, quest shrine, stream/bridge and a forest boundary. The composition and dusk-lantern treatment are coherent, with useful wayfinding and a small legend. Several labels and legend lines are very small, and the crowded center weakens close inspection relative to the alternatives. Supplied frames appear unchanged; that does not conflict with this brief."
+      },
+      "pairwise": [
+        {"left": "A", "right": "B", "preferred": "B", "margin": "SMALL", "reason": "B's explicit approaches, fuller commons and more detailed destination treatment give it a modest edge; A is also a complete, legible playable village."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "SMALL", "reason": "A's labels and route organization read more cleanly; I offers similarly complete destinations but its small legend and denser center reduce legibility."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B's connected routes, labeled building approaches and well-separated landmarks make the playfield easier to parse than I's more crowded, small-text center."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "E", "F"],
+      "scores": {
+        "E": {"requirements": 4, "craft": 5, "inspection": 3},
+        "F": {"requirements": 2, "craft": 3, "inspection": 2},
+        "H": {"requirements": 4, "craft": 5, "inspection": 3}
+      },
+      "why": {
+        "E": "Brinewick is a cohesive, detailed dusk harbour map with a north road, market, inn, smithy, chapel, lighthouse and stone quay/cargo, plus two boats and terraced homes. The SVG source includes native animation for moving water, a rocking boat with a line attached at its pivot, a sweeping beacon and an inhabited window, as well as a reduced-motion rule. The supplied frames appear visually unchanged, so those samples do not independently demonstrate motion; three samples also cannot establish seamless loop closure or attachment throughout a cycle. Labels and route are present, though the route-to-quay path is less immediately legible than H's.",
+        "F": "Kestrel Quay's sheet reads more like an abstract, node-based route diagram than an illustrated, explorable harbour town. Labels identify a slope, quay, inn, market, forge, lighthouse and bay, but the required town components, boats and residential scene are not clearly depicted as distinct visual places in the sheet, and the road-to-quay route is represented schematically. The supplied time samples show no visible change, so animation cannot be verified from them; I do not infer absent runtime motion from stills alone. This leaves substantial brief requirements and inspection uncertainty despite the clear node labels.",
+        "H": "Brackenwake presents a cohesive, richly layered harbour town at dusk with a top-edge road descending through the market to the quay, two moored boats, cargo, lighthouse, chapel, inn, smithy and stepped residential slope. The SVG source includes native water-ripple, boat-rocking, lighthouse-beam and flag animations, with still-layer alternatives for reduced motion; the scene has strong atmospheric depth and readable destination labeling. The three supplied frames appear unchanged, however, so they do not verify runtime motion, the mooring line through the full rocking cycle, or seamless loop closure. Those animation details remain unverified visually."
+      },
+      "pairwise": [
+        {"left": "E", "right": "F", "preferred": "E", "margin": "CLEAR", "reason": "E depicts a complete illustrated harbour settlement with boats and named destinations; F's node diagram does not make the required physical town content clear."},
+        {"left": "E", "right": "H", "preferred": "H", "margin": "SMALL", "reason": "Both have strong, complete illustrated town scenes and source-declared native motion. H's top-road-to-quay route and residential slope are more immediate; supplied samples do not prove movement for either."},
+        {"left": "F", "right": "H", "preferred": "H", "margin": "CLEAR", "reason": "H visibly supplies the town, boats, quay, slope and destination buildings, while F reads primarily as an abstract path network."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "D", "G"],
+      "scores": {
+        "C": {"requirements": 5, "craft": 5, "inspection": 4},
+        "D": {"requirements": 4, "craft": 4, "inspection": 3},
+        "G": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "C": "C reads immediately as a pelican riding a bicycle: the long bill and distinct pouch, rounded body, two spoked wheels, frame, chain, crank, handlebars, webbed feet and reaching wing are all visible. The SVG source has synchronized wheel/crank turns and explicit repeating leg and foot motion, so it addresses the requested pedaling rather than relying on a still pose. The illustration is polished and its warm cream/coral and teal palette is deliberate. The supplied frames look unchanged, however, and therefore do not visually verify the animation; the leg-to-pedal area is also intricate on close inspection.",
+        "D": "D is a recognizable pelican on a complete bicycle, with a prominent bill and pouch, two wheels, frame, crank, pedals and handlebars. The SVG source declares repeating wheel rotation, crank/feet motion and leg articulation. The artwork has a coherent warm palette and clean outlines, but the long narrow neck and crowded leg-pedal junction make the rider's anatomy and actual pedaling less immediate than C. The supplied frames appear unchanged; they do not independently confirm motion or timing in playback.",
+        "G": "G has a clear, well-composed pelican silhouette with a long orange bill and pouch on a bicycle whose wheels, frame, crank and handlebars are identifiable. Its soft palette and strong outlines are visually considered, and the SVG source declares synchronized wheel and crank/pedaling animation. The legs and their connection to the pedals are less legible in the supplied view, so the bird can read as perched rather than actively riding. The three frames appear unchanged and cannot verify the animation visually."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "C", "margin": "SMALL", "reason": "C's pelican anatomy and bicycle relationship read more immediately, while D's crowded pedal area and unusually narrow neck weaken the rider pose."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C makes the feet, pedals and bicycle operation clearer; G's legs are difficult to distinguish and its riding action is less explicit."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "SMALL", "reason": "D's legs and pedals, though crowded, read more as an active rider than G's less distinct foot-to-crank connection."}
+      ]
+    }
+  },
+  "evidence_limitations": [
+    "For harbour and pelican, the three supplied contact-sheet samples appear unchanged within each artifact; still images cannot prove that motion is absent or functioning. Source inspection found native animation declarations for E, H, C, D and G, but runtime behavior remains unverified from these samples.",
+    "Three time samples cannot establish seamless loop closure or continuous mooring-line attachment over a full animation cycle.",
+    "The allowed evidence did not include NOTES.md, so no claims about author-reported verification or intent are made."
+  ]
+}

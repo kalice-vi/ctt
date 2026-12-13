@@ -1,0 +1,59 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["A", "B", "I"],
+      "scores": {
+        "A": {"requirements": 5, "craft": 5, "inspection": 4},
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "I": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "A": "Mothwick reads clearly as a top-down playable village: paths radiate from the central green to the inn, forge, healer, and trader, with a labeled Firstflight Stone quest landmark, river/forest boundary, and clearly marked in/out routes. The layout is coherent and richly detailed without losing its map structure. The three sampled views appear nearly identical; the brief does not require animation. Small labels and actual navigability at gameplay scale cannot be fully assessed from the contact sheet.",
+        "B": "Brindlewick has an easily read central commons linked to labeled inn, herbalist, smithy, and market, plus the explicit Firstfire quest landmark, river, bridge, and surrounding greenery. Its composition and labeling are polished and the destinations are distinguishable. The three samples appear nearly identical; animation is not a village requirement. The exact accessibility of every entrance is difficult to judge at contact-sheet scale.",
+        "I": "Bellwether shows a central plaza, inn, smithy, herbs shop, provisions shop, connecting routes, river boundary, title, and map furniture. It is a considered, coherent map, but the central feature is not clearly identified as a starter-quest landmark in the sheet, leaving that brief element less certain than in A or B. Small labels are hard to resolve, and the three samples appear nearly identical; animation is not required."
+      },
+      "pairwise": [
+        {"left": "A", "right": "B", "preferred": "TIE", "margin": "NONE", "reason": "Both clearly cover the requested village locations and exits with strong, readable map compositions; neither has a material visible advantage."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "SMALL", "reason": "A explicitly labels its quest landmark and its entry/exit routes, while I's quest destination is ambiguous in the contact sheet."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "SMALL", "reason": "B clearly labels a starter-quest landmark; I's central feature is not clearly marked as one."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "E", "F"],
+      "scores": {
+        "E": {"requirements": 3, "craft": 4, "inspection": 3},
+        "F": {"requirements": 2, "craft": 3, "inspection": 3},
+        "H": {"requirements": 3, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "E": "The sheet shows a dusk-toned coastal map with labeled quay/market, lighthouse, smithy, water and boats, and a road leaving toward the next coast. The drawn paths and layered harbor town are coherent, though several required distinctions and the complete top-road-to-quay route are not all as readily confirmed from the sheet as in H. Across the sampled times there is no clear visible difference; water, boat, timekeeping, habitation motion, loop closure, and reduced-motion behavior are UNVERIFIED from these stills, not assumed absent.",
+        "F": "F presents a dusk harbor-town map with named upper-slope locations, road, inn, forge, chapel, and waterfront, but the contact sheet makes the full required set and especially the market-square/quay route less evident; fewer boats are apparent than in H. The design has a consistent palette but appears less complete as the requested harbor playfield. The sampled images show no clear visible changes, so animation behaviors, attachment, loop closure, and reduced-motion behavior are UNVERIFIED rather than judged absent.",
+        "H": "H most clearly brings together the required harbor features: two boats, stone quay, lighthouse, market, inn, smithy, chapel, rising residential terrain, and a road toward the next zone, with a legible route through the town. Its dusk palette and layered illustration feel cohesive. The three sampled views appear nearly identical; water/boat/time/habitation animation, mooring-line behavior through a cycle, loop closure, and reduced-motion behavior remain UNVERIFIED from the still samples."
+      },
+      "pairwise": [
+        {"left": "E", "right": "F", "preferred": "E", "margin": "SMALL", "reason": "E makes the quay/market and multiple harbor elements more evident; the sampled frames do not establish animation for either."},
+        {"left": "E", "right": "H", "preferred": "H", "margin": "SMALL", "reason": "H more clearly assembles the specified landmarks and route into one town map; animation remains unverified for both."},
+        {"left": "F", "right": "H", "preferred": "H", "margin": "CLEAR", "reason": "H visibly communicates more of the required harbor, market, quay, boats, and town landmarks, while F's required content is less complete or evident in the sheet."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["D", "C", "G"],
+      "scores": {
+        "C": {"requirements": 2, "craft": 4, "inspection": 3},
+        "D": {"requirements": 2, "craft": 4, "inspection": 3},
+        "G": {"requirements": 2, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "C": "The illustration reads immediately as a pelican positioned to ride a conventional bicycle, with a long bill/pouch, visible body, two wheels, frame, and handlebars. The deliberate colors and clean composition are effective. The three sampled frames appear identical, so turning wheels/pedals and coherent synchronized pedaling are UNVERIFIED from the provided stills; no conclusion about the complete animation can be drawn from them.",
+        "D": "The pelican and conventional bicycle are immediately recognizable, and the bird is posed at the handlebars in a riding posture; the bill/pouch and bicycle structure are visible. The palette and composition are considered. No visible change is apparent among the sampled times, so wheel/pedal rotation and motion coherence are UNVERIFIED from these stills rather than presumed absent.",
+        "G": "G depicts a pelican on a bicycle-like two-wheeled vehicle with a long bill/pouch and a riding posture, but the unusually elongated frame makes the bicycle read less readily than in C and D. Its illustration remains coherent and intentionally styled. The sampled frames appear identical; wheel and pedal turning and their timing are UNVERIFIED from stills, and whole-cycle behavior cannot be determined."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "TIE", "margin": "NONE", "reason": "Both read as comparably polished pelican-on-conventional-bicycle illustrations, and neither has a clear visible advantage in the sampled evidence."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "SMALL", "reason": "C's conventional bicycle silhouette reads more immediately; both show a pelican in a riding posture, while animation remains unverified."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "SMALL", "reason": "D's conventional bicycle is more immediately recognizable than G's elongated bicycle-like frame; animation remains unverified."}
+      ]
+    }
+  },
+  "evidence_limits": "Reviewed the three supplied contact sheets and their labeled time samples. No full-size still frames or SVG sources were opened. The contact sheets show little or no discernible change between sampled times; this cannot establish that animation is absent, nor verify animation periods, continuous motion, attachment, or loop closure."
+}

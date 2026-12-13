@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "A": {"requirements": 5, "craft": 5, "inspection": 4},
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "I": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "A": "Mothwick has a strongly readable central Mothbell Green, distinct inn, forge, healer, and trade stall, plus a named Firstflight Stone quest landmark. The western approach and eastern bridge exit are clearly marked, and the river and forest make a legible natural boundary. The coherent warm, detailed map feels game-usable; the small integrated wayfinding/labels are generally legible, though some secondary details are quite small. The sampled frames and source show no animation, which is not requested by this brief.",
+        "B": "Brindlewick combines a prominent commons and fountain with a clearly differentiated inn, smithy, herbalist, market, and Firstfire starter-quest landmark. Multiple paths visibly join the buildings and plaza, with a southwest entrance, north road, and eastern bridge/exit, set within a wooded boundary beside a stream. It is richly detailed without losing the main route hierarchy, and its destination labels and directional signs are comparatively explicit. The art remains static across the supplied samples/source; animation is not required here.",
+        "I": "Bellwether Hollow includes the inn, smithy, herb seller, provisions stall, a central gathering area, and a named Starbell shrine/quest landmark, with a stream, bridge, and marked roads. The compass and small walkable-way legend are useful, but the main travel route and exit are less immediately distinct than in A or B, and the small labels and crowded plaza reduce inspection clarity. The sampled frames/source appear static; no motion is required by this brief."
+      },
+      "pairwise": [
+        {"left": "B", "right": "A", "preferred": "B", "margin": "SMALL", "reason": "Both are polished and cover the core destinations and natural boundary; B's more explicit connected approaches and multiple clear exit cues give it a slight navigational edge."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B makes its starter quest, destination approaches, and ingress/egress more immediately identifiable; I's small labels and busier central area weaken quick playfield reading."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "CLEAR", "reason": "A has a clearer named quest landmark and more direct entrance-to-bridge route; I's central labels and route layout are less legible at a glance."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "F", "E"],
+      "scores": {
+        "E": {"requirements": 5, "craft": 4, "inspection": 4},
+        "F": {"requirements": 5, "craft": 5, "inspection": 4},
+        "H": {"requirements": 5, "craft": 5, "inspection": 4}
+      },
+      "why": {
+        "E": "Brinewick shows a north road descending through the settlement, market stalls, inn, smithy, chapel, residential terrain, labeled quays with cargo, two boats, and a lighthouse with a visible beam. Its SVG declares native looping water, boat-rocking, lighthouse-beam, and inn-light motion, and a reduced-motion rule. The illustration is atmospheric and detailed, though the numerous plaques and dense shorefront create a busier read than H or F. Three stills cannot establish seamless loop behavior or continuous mooring attachment during the whole cycle.",
+        "F": "Kestrel Quay presents an especially clear north-road-to-market-to-quay route, with two moored boats, quay cargo, market stalls, inn, smithy, chapel, lighthouse, and clustered homes on terraced land. The dusk palette and layered landscape support a cohesive, considered map, and the labels make landmarks easy to locate. Its source declares water, boat, beacon-light, and flag loops with a reduced-motion state. The sampled images and source do not prove full-cycle visual continuity or attachment at every instant.",
+        "H": "Brackenwake gives a clear road through the market square to a stone quay with cargo and two moored boats, alongside a lighthouse, inn, smithy, chapel, and stepped residential terrain. The strong dusk lighting, shoreline, and broadly readable location plaques create a cohesive, functional map. Its source declares looping water, boat-rocking, lighthouse-light, and flag animations and a reduced-motion state. Still samples do not prove a seamless full cycle or verify the mooring line at every point of the boat's motion."
+      },
+      "pairwise": [
+        {"left": "H", "right": "F", "preferred": "H", "margin": "SMALL", "reason": "Both cover the required town and animation elements with polished dusk styling; H's route and quay geography read slightly more directly, while the distinction is modest."},
+        {"left": "H", "right": "E", "preferred": "H", "margin": "SMALL", "reason": "Both appear complete and well illustrated; H has a slightly clearer central route and less crowded labeling, but E's visible beam and waterfront detail keep the gap modest."},
+        {"left": "F", "right": "E", "preferred": "F", "margin": "SMALL", "reason": "Both show required landmarks and declared native motion; F's north-to-quay route and town hierarchy are somewhat easier to follow, with no large overall gap."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "D", "G"],
+      "scores": {
+        "C": {"requirements": 5, "craft": 5, "inspection": 4},
+        "D": {"requirements": 5, "craft": 4, "inspection": 4},
+        "G": {"requirements": 5, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "C": "The pelican is immediately identifiable from its long neck and hooked bill with a separate pouch, and its stout body, wing, and webbed feet are integrated with a clearly recognizable bicycle. The wheel, crank/pedals, chain, and leg/feet animations share a 2.4-second cadence in the SVG, supporting the requested pedaling read. The deliberate teal, cream, and coral palette and clean composition are the strongest of the three. Still samples cannot by themselves prove the whole animation loop or continuous foot-to-pedal contact.",
+        "D": "D reads as a pelican riding a conventional bicycle: its large pouch bill, curved neck, rounded body, two spoked wheels, frame, handlebars, pedals, and webbed feet are visible. The source gives the turning wheels, crank/pedals, and animated legs a shared four-second cycle, which supports coherent pedaling. Its restrained palette and clear silhouette are effective, though the overall presentation is simpler than C and the overlapping rider/bike parts merit a careful contact check. Three stills do not prove full-cycle continuity.",
+        "G": "G depicts a recognizable pelican with a long bill and pouch, curved neck, stout body, and a bicycle with two wheels, frame, handlebars, and crankset; the wing reaches toward the controls and the feet/legs are animated with the crank. The source specifies repeating leg, foot, pedal, and wheel motion, with the wheels turning at a different rate from the crank, which is mechanically plausible but makes sampled synchronization less immediate. The landscape and color treatment are appealing, but drivetrain/limb overlaps make the operation less instantly inspectable than C or D. Full-cycle coherence is not established by three stills."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "C", "margin": "SMALL", "reason": "Both depict a recognizable pelican operating a bicycle with coordinated animation; C has a more cohesive finish and cleaner integrated detail, while D remains strong."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C's bird-bike interaction and shared animation cadence read more cleanly; G's overlapping mechanics and different wheel/crank cadence make the pedaling less immediately inspectable."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "SMALL", "reason": "Both satisfy the core subject and motion, but D's shared wheel/crank cadence makes the intended riding action easier to follow in the supplied evidence."}
+      ]
+    }
+  }
+}

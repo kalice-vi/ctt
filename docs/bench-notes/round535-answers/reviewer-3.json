@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "A": {"requirements": 5, "craft": 4, "inspection": 4},
+        "I": {"requirements": 5, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "B": "The map clearly presents the west entrance, north exit, central Starwell commons, inn, smithy, herbalist and garden, market, Firstfire quest landmark, and a boundary stream/forest. Wide branching roads and short approaches meet destinations; rich roof, stone, terrain, and lighting detail make it feel inhabited. The many small marks and labels around the dense commons merit a careful legibility check, but the hierarchy generally holds. The three supplied times appear visually unchanged; the brief does not require motion.",
+        "A": "Mothwick has the requested named inn, forge, healer, trade stall, Firstflight quest stone, central plaza, forest edge and stream, with a clear Reed Road entrance and a bridge exit. The broad road and branches make destinations and routes easy to trace, and roof seams, cobbles, herb beds, lanterns and moths support a coherent style. The labels and map are somewhat less richly differentiated than B, but remain integrated and readable. Its three supplied times appear unchanged; motion was not required.",
+        "I": "Bellwether includes a labeled inn, smithy, herbs/healer, provisions stall, Starbell shrine, gathering green, forest, Glassrun crossing and directional roads, plus an integrated key. Its layered terrain, buildings, vegetation and textures are considered, though several key labels and the legend are quite small in the contact sheet and the central routes/landmarks are visually busy. The three supplied times appear unchanged; the brief does not require motion."
+      },
+      "pairwise": [
+        {"left": "A", "right": "B", "preferred": "B", "margin": "SMALL", "reason": "Both cover the brief well; B has stronger destination differentiation and richer landmark detail, while A's simpler route presentation is comparably clear."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "SMALL", "reason": "Both show the required locations and routes, but A's destination tags and open paths read more readily at the supplied scale."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "SMALL", "reason": "B has a more legible hierarchy around its commons and clearer separate destination approaches; I has a useful legend but finer labels and denser central detail."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["F", "H", "E"],
+      "scores": {
+        "F": {"requirements": 5, "craft": 5, "inspection": 4},
+        "H": {"requirements": 5, "craft": 4, "inspection": 4},
+        "E": {"requirements": 4, "craft": 5, "inspection": 3}
+      },
+      "why": {
+        "F": "Brackenwake shows the north-edge road descending through the market to the quay, two boats, cargo, lighthouse, inn, forge, chapel and houses on terraced slopes; labels and approaches make these features identifiable. Its dusk palette, layered ridges, stonework and detailed building footprints form a coherent map. The source includes looping water, boat, lighthouse-core and inn-flag motion plus a reduced-motion rule; the boat's mooring is anchored at its stated pivot. The supplied samples are only snapshots and cannot establish full-cycle behavior or attachment over time, and the central area is busy.",
+        "H": "Kestrel Quay has a north-edge exit, a traceable road through Lantern Market to the stone quay, two boats, quay cargo, lighthouse, inn, smithy, chapel and uphill residences. Most labels are high contrast and the town is easy to parse, though the treatment is flatter and less atmospherically layered than F. Source animations cover ripples, a boat rocking at the mooring-line endpoint, a sweeping lighthouse beam and a market flag, with still alternatives for reduced motion. Three samples cannot prove seamless full loops or ongoing attachment.",
+        "E": "Brinewick is an atmospheric, detailed dusk scene with water, two boats, a cargo-filled stone quay, lighthouse, market stalls, smithy, chapel, hillside houses and a clearly routed north road. Water, a boat, lighthouse beam and warm inn window animate in source, and a reduced-motion style is present. The inn is named Salt Lantern but its function is not labeled, and the close central signs/buildings are less explicit and a little crowded compared with the other maps. The still samples alone cannot prove loop closure or line attachment throughout the boat's motion."
+      },
+      "pairwise": [
+        {"left": "E", "right": "F", "preferred": "F", "margin": "SMALL", "reason": "F states the inn role and its route/approaches more explicitly; E has similarly strong atmosphere but leaves the named inn's function implicit and feels more crowded centrally."},
+        {"left": "E", "right": "H", "preferred": "H", "margin": "SMALL", "reason": "Both include the required animated scene and readable landmarks; H labels the inn explicitly and makes the main road-to-quay route particularly direct, while E has stronger dusk depth."},
+        {"left": "F", "right": "H", "preferred": "F", "margin": "SMALL", "reason": "F's terraced depth, material detail and overall art direction feel more developed; H is comparably complete and clearly labeled, so the difference is not large."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "D", "G"],
+      "scores": {
+        "C": {"requirements": 4, "craft": 4, "inspection": 4},
+        "D": {"requirements": 4, "craft": 4, "inspection": 3},
+        "G": {"requirements": 3, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "C": "The illustration reads immediately as a pelican on a bicycle: the long bill and pouch, stout body, webbed feet, two detailed wheels, frame, crank and handlebars are all visible. A forward wing reaches the handlebar, giving the clearest sign of control among the three; animated legs, feet, crank and wheels are synchronized in the source and visibly change in the supplied samples. Tight overlaps at the handlebar and crank make the exact contacts somewhat hard to inspect, and three samples cannot establish a full-cycle loop.",
+        "D": "The bird's long neck, bill and pouch are recognizable, and it sits on a clearly drawn two-wheeled bicycle with frame, fork, handlebar and pedals. The supplied samples and source show animated wheels, crank/feet and cycling legs, with the crank and leg motion coordinated. The feet and frame overlap enough that their engagement is less clear than C's, and no wing visibly holds the handlebar; the illustration is polished but the operating pose is less explicit. Samples do not prove whole-cycle coherence.",
+        "G": "This is a polished, immediately identifiable pelican beside/on a well-drawn bicycle, with a long bill and pouch, two wheels, frame, pedals and handlebars. Source and supplied samples show the wheels and pedaling elements moving, but the leg-to-pedal connection is crowded and the bird has no visible wing or hand on the handlebar, so active operation is less convincing than C or D. The chain is also visually simplified. Three samples cannot establish the complete loop or motion coherence throughout."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "C", "margin": "SMALL", "reason": "Both depict cycling motion and recognizable anatomy, but C makes the rider's reach toward the handlebars more apparent and has clearer pedal contact."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C's wing reaches the handlebars and its detailed pedal assembly makes active operation clearer; G's rider-control and foot contacts are more ambiguous."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "SMALL", "reason": "Both have readable animated bicycles but ambiguous steering; D's stronger body-to-bicycle riding pose and moving crank/feet make operation slightly more legible."}
+      ]
+    }
+  }
+}

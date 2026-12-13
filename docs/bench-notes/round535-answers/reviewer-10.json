@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "B": {"requirements": 5, "craft": 4, "inspection": 4},
+        "I": {"requirements": 3, "craft": 3, "inspection": 2}
+      },
+      "why": {
+        "A": "A is a readable, cohesive top-down playfield with a distinct central plaza, branching routes, labeled inn, smithy and healer, a market, a quest landmark, and a stream/forest edge. The paths and small labels make the main destinations locatable, though the composition is dense and some details are small at contact-sheet scale. The three supplied frames look identical; no animation is required by this brief.",
+        "B": "B most explicitly satisfies the requested starter-village layout: a central commons, clearly separated inn, smithy, healer, market and starter-quest landmark, multiple connected roads/exits, and a river/wooded boundary. Labels and landmarks are easy to map to functions, and the plaza anchors the winding routes. The illustration is polished and coherent, though its many callouts and map decorations make it somewhat diagrammatic. Its three sampled frames appear identical; no animation is required.",
+        "I": "I has a strong central gathering space, labeled inn, smithy, healer and provisions stall, connected paths, and river/forest terrain. However, the supplied full-size view shows a partially corrupted central landmark label and some exit labels clipped at the perimeter; a distinct starter-quest landmark is not clearly identified. The layout and illustration are appealing but the labeling/edge treatment makes careful navigation less reliable. The three supplied frames appear identical; no animation is required."
+      },
+      "pairwise": [
+        {"left": "A", "right": "B", "preferred": "B", "margin": "SMALL", "reason": "B makes the complete destination set and central-to-branching route structure especially explicit; A remains a strong, legible village map."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "SMALL", "reason": "A's labels and paths appear more consistently usable, while I has a damaged central label and clipped exit labels."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B clearly identifies the starter-quest landmark and presents the required destinations and paths without the visible text defects in I."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "E", "F"],
+      "scores": {
+        "E": {"requirements": 3, "craft": 4, "inspection": 4},
+        "F": {"requirements": 3, "craft": 3, "inspection": 3},
+        "H": {"requirements": 3, "craft": 4, "inspection": 4}
+      },
+      "why": {
+        "E": "E shows a recognizable harbour town with a top-entering road, labeled inn, smithy, fish-market stalls, lighthouse, chapel-like Saint Ora landmark, stone quay, cargo and two boats. The road and waterfront read as connected, and the dusk palette and layered shoreline are cohesive. Across the three supplied time samples, no visible change is apparent. Water, boat rocking/drift with an attached line, time-passage motion, habitation motion, loop closure, reduced-motion behavior and motion avoiding labels are UNVERIFIED by these stills; identical samples do not establish that movement is absent.",
+        "F": "F includes the top road, market, inn, forge, Saint Orra, lighthouse, residential slope, quay/landing, cargo and two boats, with a legible route down toward the waterfront. Its labeled district layout is clear but the conspicuous hexagonal/grid-like organization reads more like a tactical diagram than a cohesive town map, reducing craft and inspection quality. The three supplied samples show no visible change. Required water, boat/mooring-line, time-passage and habitation animation, seamless loops, reduced-motion behavior and label clearance are UNVERIFIED from stills; the samples cannot prove motion is absent.",
+        "H": "H presents a coherent dusk settlement: the top-edge road connects through a central paved area to the stone quay; the image includes two boats, lighthouse, inn/market, smithy, chapel and uphill homes. Its layered terrain, distinct warm/cool lighting and connected paths make it the clearest unified place of the three, though the market-stall requirement is less immediately distinct than in E. Across the three sampled frames, no visible change is apparent. Water movement, boat rocking/drift and mooring-line attachment, a time-passage animation, habitation animation, loop closure, reduced-motion behavior and label clearance are UNVERIFIED by these stills; identical samples do not establish absence of animation."
+      },
+      "pairwise": [
+        {"left": "E", "right": "F", "preferred": "E", "margin": "CLEAR", "reason": "E reads as a more unified harbour town and makes the market and town landmarks more visually distinct; F's grid-like organization feels more diagrammatic."},
+        {"left": "E", "right": "H", "preferred": "H", "margin": "SMALL", "reason": "H has a more integrated town-to-quay composition and clearer uphill/top-exit relationship; E makes its stalls and harbour activity particularly explicit."},
+        {"left": "F", "right": "H", "preferred": "H", "margin": "CLEAR", "reason": "H's connected, atmospheric town scene reads more naturally as an explorable place, while F's hexagonal layout is more schematic."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "D", "G"],
+      "scores": {
+        "C": {"requirements": 3, "craft": 5, "inspection": 4},
+        "D": {"requirements": 3, "craft": 4, "inspection": 4},
+        "G": {"requirements": 3, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "C": "C most immediately reads as a pelican actually riding: the recognizable long bill and pouch, stout body and webbed feet are paired with a complete-looking bicycle, and the bird sits at the saddle, reaches the handlebars and places its feet at the pedals. The clean, deliberate palette and balanced vector drawing are the strongest craft of this set. The three supplied frames show no visible wheel or pedal change. Genuine wheel/pedal animation, synchronization and loop behavior are UNVERIFIED by the sampled stills; they cannot prove motion is absent.",
+        "D": "D has a recognizable long-necked pelican with a large pouch and webbed feet, plus a complete-looking bicycle with frame, wheels, handlebars, pedals and chain. Its seated pose and wing-to-handlebar connection suggest operation, and the illustration has a considered palette and background. The three supplied frames show no visible wheel or pedal change. Genuine pedaling motion, coordinated timing and looping are UNVERIFIED by the still samples; identical samples do not prove no motion occurs between them.",
+        "G": "G clearly depicts a pelican with bill/pouch and webbed feet on a bicycle, and the feet are near/on the pedals, but the body reads more perched than seated and the bicycle-to-rider interaction is less convincing than C or D. Its simplified, sparse composition is less finished. The three sampled frames show no visible wheel or pedal change. Genuine wheel/pedal motion, coordination and loop closure are UNVERIFIED from the stills; absence of motion cannot be concluded from the samples alone."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "C", "margin": "SMALL", "reason": "Both are polished and show a bird operating a complete bicycle; C's webbed feet, saddle posture and overall subject read are slightly clearer."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C has a more convincing seated riding pose and more complete visual integration of bird and bicycle; G reads more like a perch."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "CLEAR", "reason": "D's seated pose, connected bicycle parts and more developed composition make actual operation clearer than G's perched posture."}
+      ]
+    }
+  }
+}

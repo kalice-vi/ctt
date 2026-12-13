@@ -413,6 +413,37 @@ keeps walking, and why `run_arm.py` records the row count in every receipt. A
 receipt that looks identical whether the review half ran or not is a receipt
 that cannot be audited.
 
+### Round 535 — ten isolated subagents, condition 1 still not met
+
+Ten real Hermes children, one per reviewer, each handed neutral lettered packages — the SVG, three
+full-size frames and the verbatim brief, with no arm names, notes or mapping. All ten answered, all
+scores in range. The pre-registered rule was unchanged: on a topic the CTT arm needs 7 of 10 first
+places, a +1.0 lead on `requirements`, and no rival above 4 firsts.
+
+| Topic | Arm | firsts | requirements | craft | inspection | mean |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|
+| village | Hermes only | **9** | **4.80** | **4.70** | 4.00 | **4.50** |
+| village | + CTT | 1 | 4.30 | 4.20 | 4.00 | 4.17 |
+| village | + Superpowers | 0 | 3.70 | 3.80 | 3.00 | 3.50 |
+| harbour | + Superpowers | 1 | **3.40** | **4.20** | **3.40** | **3.67** |
+| harbour | Hermes only | **7** | 3.10 | 4.10 | 3.20 | 3.47 |
+| harbour | + CTT | 2 | 3.20 | 3.80 | 3.30 | 3.43 |
+| pelican | + CTT | **7** | **3.50** | **4.50** | **3.60** | **3.87** |
+| pelican | Hermes only | 3 | 3.40 | 3.90 | 3.20 | 3.50 |
+| pelican | + Superpowers | 0 | 3.00 | 3.40 | 2.70 | 3.03 |
+
+Village fails on all three clauses. Harbour fails on all three, with Hermes-only taking 7 firsts.
+Pelican clears the 7-of-10 ranking clause and misses the margin by 0.90 — +0.10 against a required +1.0.
+
+Nine of ten reviewers independently volunteered the same limitation: three sampled stills are not
+continuous playback, so loop closure and whole-cycle attachment are unverified for every arm. The one
+topic where CTT wins the plurality therefore rests on still-visible craft, not on verified motion.
+
+Comparators are round 534 while the CTT candidate is round 535, so this is candidate selection against
+saved artifacts, not nine synchronized runs; it is not causal evidence for either guide edit. Full
+method, pairwise judgments and limits in
+[`docs/bench-notes/round535-ten-subagent-review.md`](docs/bench-notes/round535-ten-subagent-review.md).
+
 ### Historical ninety-response panel — acceptance withdrawn
 
 Historical aggregate of ninety API responses: three subjects, three arms, ten
@@ -485,18 +516,16 @@ not the one this branch ships.
 > Catalog installation by name is available only after a Hermes maintainer
 > reviews and merges the pinned entry. A submission is not approval.
 
-### Round 535 candidates — acceptance pending
+### Round 535 candidates — reviewed and not superior
 
 [Three new CTT SVGs and their original notes](current-showcase/round535-candidates/README.md)
-are available byte-for-byte. All three runs returned 0 and recorded nodes 1–10;
-the queue returned 1 because village's repository HEAD moved during execution.
-The diff contains documentation only, not catalog/runtime changes. The warning
-is retained, and village's final Tier 2 `aim` remains unscored after vision 404.
+are published byte-for-byte as delivered. All three runs returned 0 and recorded nodes 1–10; the queue
+returned 1 because village's repository HEAD moved during execution, and the diff contains documentation
+only. Village's final Tier 2 `aim` also remains unscored after a vision 404. Those limits stand.
 
-Ten actual isolated subagents are now reviewing neutral lettered packages with
-full-size renders and motion samples. This compares new CTT round 535 candidates
-with saved round 534 comparators, not nine fresh synchronized runs. No result or
-whole-goal completion is claimed yet. [Status and limits](docs/bench-notes/round535-candidate-status.md).
+The ten-subagent review is complete and the result is above: condition 1 not met on any topic. The
+candidates are not offered as better work, only as what the workflow produced.
+[Status and limits](docs/bench-notes/round535-candidate-status.md).
 
 ## Compatibility snapshot
 
@@ -840,11 +869,11 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
   meets the markedly-better goal. Matching coarse ratings do not prove the
   reviewer is broken, and the published inferential statistics are withdrawn.
   Workflow records and artifact quality remain separate acceptance questions.
-- **The ladder is only as complete as the tools allow.** One of three runs in
-  that round walked all ten rows; the other two stopped where a service was
-  unavailable. The catalog now records a blocked row and continues, but a run
-  that loses a capability mid-ladder still finishes weaker than one that never
-  needed it.
+- **The ladder completes when the tools hold.** Round 534 walked all ten rows on one of three
+  subjects and stopped where a service was unavailable; round 535 walked all ten on all three. The
+  catalog change that lets a blocked row be recorded and the walk continue is therefore measurably
+  effective at keeping a run going — but "ten rows ticked" is process coverage, not artwork quality, and
+  round 535's own result above shows the two do not move together.
 
 ## Repository hygiene
 

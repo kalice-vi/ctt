@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "B": {"requirements": 4, "craft": 4, "inspection": 4},
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "I": {"requirements": 3, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "B": "The map reads as an explorable settlement: a central Starwell commons connects to named buildings and a starter-quest landmark, with a river, bridge, and an outward road. Its place labels and route structure are clear in the sheet, and the scene has a cohesive, detailed illustrated treatment. The three sampled frames show no discernible changes; animation was not required by this brief. Some small labels are difficult to inspect at contact-sheet scale, so fine entrance accessibility is not fully verified.",
+        "A": "Mothwick has a strong central Mothwell Green, named inn, forge, trade stall, healer, and Firstflight Stone, with an entering road, a river, and a bridge/exit. The simple layout makes its destinations and route legible, and the palette and geometric buildings feel considered. It appears to satisfy the main playfield requirements, though some entrances and small details are hard to verify at this scale. The three sampled frames appear unchanged; motion was not requested.",
+        "I": "Bellwether has a gathering point, named inn, smithy, provisions and herb destinations, branching paths and a wooded boundary, with roads/signs leading out. It is a recognizable village map, but parts of the central and directional text appear clipped or difficult to read in the sheet, and the arrangement is less immediately legible than the other two. The three sampled frames show no discernible changes; animation was not required. Small entrance details cannot be confirmed from this view."
+      },
+      "pairwise": [
+        {"left": "B", "right": "A", "preferred": "B", "margin": "SMALL", "reason": "Both clearly provide named destinations and connected routes; B's quest landmark and overall map detail give it a slight edge, while A's green and river/bridge layout is also very legible."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B presents its commons, quest landmark, named services, and route/boundary more clearly; I's central and directional labels are harder to read."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "CLEAR", "reason": "A's destination labels and connection between green, roads, river and bridge are more readily parsed than I's partially unclear labels."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "E", "F"],
+      "scores": {
+        "H": {"requirements": 3, "craft": 4, "inspection": 3},
+        "E": {"requirements": 3, "craft": 3, "inspection": 3},
+        "F": {"requirements": 3, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "H": "The map visibly includes the harbour, quay, boats, lighthouse, chapel, smithy, inn/market, and a road toward the ridge; labels are comparatively legible and the town reads as a coherent dusk-side settlement. The sheet's three samples show no perceptible temporal change, although the allowed SVG source contains multiple SMIL animation declarations, so the stills alone do not establish whether these motions are perceptible, purposeful, or seamlessly looping. The visible sheet offers limited interior slope depth and does not make the full top-road-to-quay route as explicit as requested. Reduced-motion behavior is not verified visually.",
+        "E": "E shows a harbour with boats and a substantial quay/pier system, plus labeled market, inn, smithy and chapel/shrine-like destinations and an outward road. The scene is polished but denser than H: small labels and overlapping dock structures make the route and local transitions harder to follow. No temporal difference is perceptible in the three samples; the permitted SVG source has five SMIL animation elements, but the samples do not verify their visible effect, mooring-line attachment through movement, or loop closure. A distinct lighthouse and rising residential slope are not clearly identifiable in the contact sheet.",
+        "F": "F has a broad, vertically extended town layout with labeled harbour/quay, boats, lighthouse, inn, market, forge, chapel/shrine, upper slope and north road, making several required places apparent. The hexagonal sector overlays and abundance of markers/text compete with the terrain and reduce the natural map readability. The three samples look unchanged at contact-sheet scale; the allowed SVG contains CSS animation declarations, but these samples do not establish visible motion, boat-line attachment, reduced-motion behavior, or seamless loops. The precise route from top-edge road through square to quay is not fully clear in the sheet."
+      },
+      "pairwise": [
+        {"left": "H", "right": "E", "preferred": "H", "margin": "SMALL", "reason": "Both show the principal waterfront and town functions; H's clearer labels and less crowded composition make the map easier to read, though neither's samples demonstrate animation."},
+        {"left": "H", "right": "F", "preferred": "H", "margin": "SMALL", "reason": "F shows more vertical interior depth, but H's more coherent, less overlaid treatment and legible destinations make it the stronger map overall."},
+        {"left": "E", "right": "F", "preferred": "TIE", "margin": "NONE", "reason": "E has a clearly rendered quay but denser dock labels; F exposes more slope and destinations but its sector overlays and markers clutter the map. Their visible animation evidence is similarly inconclusive."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "D", "G"],
+      "scores": {
+        "C": {"requirements": 3, "craft": 4, "inspection": 3},
+        "D": {"requirements": 3, "craft": 3, "inspection": 3},
+        "G": {"requirements": 2, "craft": 3, "inspection": 2}
+      },
+      "why": {
+        "C": "C most clearly reads as a pelican operating a bicycle: the long pouch-bearing bill and rounded body are recognizable, and the rider's limbs, handlebars, pedals, chain and bicycle are comparatively explicit. Its linework and color treatment are considered. The three sampled panels show no perceptible wheel/pedal change, although the permitted SVG source contains wheel/crank rotation and animated limb paths. The samples therefore do not verify that this motion reads as pedaling or that related parts remain synchronized; small anatomy-to-pedal details remain difficult to inspect at contact-sheet scale.",
+        "D": "D has a distinctive pelican silhouette with long bill/pouch, stout body and a recognizable bicycle; the feet/legs are positioned around the crank, though the rider-to-pedal connection is less clear than C's. Its composition and color are coherent but the mechanics/anatomy are less easily read. The three samples show no discernible wheel/pedal changes. The allowed SVG source declares wheel/pedal and leg-path animation, but stills cannot confirm actual visible pedaling or the coherence of moving parts over a full cycle.",
+        "G": "G has a clean, simple color treatment and a recognizable pouch-bearing pelican beside/on a bicycle, but the bird's feet and their connection to the pedals are less explicit, so it reads less convincingly as actively operating the bicycle. The sampled panels show no discernible wheel or pedal changes. The allowed SVG contains animation declarations for rotating elements and limb paths, but the stills do not verify that the motion is visible, coordinated, or legible as pedaling. Its simpler drawing also leaves fewer anatomical and mechanical details to inspect."
+      },
+      "pairwise": [
+        {"left": "C", "right": "D", "preferred": "C", "margin": "CLEAR", "reason": "C makes the rider's relation to handlebars, pedals and drivetrain substantially clearer while retaining recognizable pelican anatomy; sampled motion remains unverified for both."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "C's clearer operating pose and bicycle mechanics better satisfy the brief; G's foot/pedal relationship is ambiguous and neither sheet shows perceptible motion."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "SMALL", "reason": "D's longer-necked pelican and more developed bicycle/mechanical depiction make it slightly more convincing as a rider, though the pedal connection and sampled motion are inconclusive."}
+      ]
+    }
+  }
+}

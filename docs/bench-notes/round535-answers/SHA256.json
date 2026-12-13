@@ -1,0 +1,52 @@
+[
+  {
+    "file": "reviewer-1.json",
+    "bytes": 8387,
+    "sha256": "d2d02444b27993b0ff941e41653ea82a55606fd41c51d9b36e0a8892d36d1402"
+  },
+  {
+    "file": "reviewer-2.json",
+    "bytes": 8992,
+    "sha256": "8f07997c40c9cf5136ddf46c38f3327cbd4825d8e15304506ca26924156499d5"
+  },
+  {
+    "file": "reviewer-3.json",
+    "bytes": 8099,
+    "sha256": "55fcfc18cae296808e8a15f078d374a1ab24866e4e4179e2057f329857ea83b5"
+  },
+  {
+    "file": "reviewer-4.json",
+    "bytes": 9010,
+    "sha256": "deedc15e07b20511cab0ac1ec45a0ecb9a5575630332aec6aee1d809a5af8986"
+  },
+  {
+    "file": "reviewer-5.json",
+    "bytes": 7601,
+    "sha256": "1536757ed189e8e727afe8c99979959c2a4b667a47b63e9374f877927c44d49e"
+  },
+  {
+    "file": "reviewer-6.json",
+    "bytes": 8311,
+    "sha256": "b9bf5e3b70a9979b24e663e61647f3cfa8ae43012ee31d70ca083172432c5aa0"
+  },
+  {
+    "file": "reviewer-7.json",
+    "bytes": 7903,
+    "sha256": "26f096a6ce85e1d0f32303ca7f4e6aef14553f2795947dce0fd0ea556d13cd43"
+  },
+  {
+    "file": "reviewer-8.json",
+    "bytes": 8239,
+    "sha256": "1b1ec504e88dc2ed02f3eeec3396c625e2ffb3937237eb4bbe9606670cdc6fcd"
+  },
+  {
+    "file": "reviewer-9.json",
+    "bytes": 8525,
+    "sha256": "a723e1a85ed6422dc6b9b8ee0ff7694ffa07317556edb2985f6829852498b5b4"
+  },
+  {
+    "file": "reviewer-10.json",
+    "bytes": 8057,
+    "sha256": "558ebe5da38187c929f2ac928b4db1c0ad649dbc1456fd0ee83de5ea5e775e44"
+  }
+]

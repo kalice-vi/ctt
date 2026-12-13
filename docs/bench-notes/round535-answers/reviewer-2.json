@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "B": {"requirements": 5, "craft": 4, "inspection": 4},
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "I": {"requirements": 3, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "B": "Brindlewick presents a clear explorable layout with a central Starwell gathering place, Inn, Herbalist, Smithy, Piper's Market, and a labeled Firstfire starter-quest landmark. Paths connect the hub to north and south exits and a bridge across the river; forest borders, river detail, location labels, and distinct buildings support orientation. The three supplied time samples look identical, but the brief does not require motion. The map is visually coherent and detailed, though some label boxes and the title treatment make it feel slightly more like a designed map panel than an unmediated game playfield.",
+        "A": "Mothwick includes a central Mothbell Green, Inn, healer, forge, trade post, Firstflight Stone, and labeled in/out roads, with paths connecting the buildings and an eastern river crossing. The fen/forest boundary, consistent lantern motif, restrained palette, and differentiated structures give it a strong visual identity. The sampled frames appear unchanged; no motion is required here. The callouts and labels are readable but occupy a noticeable amount of the composition, and the exit route across the river is more prominent than a distinct path network beyond the crossing.",
+        "I": "Bellwether has a legible central Starbell Square, Inn, herbalist, smithy, provisions shop, forest and river boundary, and connected regional roads. Its paths and building symbols make the settlement easy to scan. However, the visible frame does not clearly identify a starter-quest landmark, an explicit required element, and its road emphasis is a left-to-right through-route rather than a distinctly staged entrance/exit playfield. The three samples appear unchanged. Craft and legibility are good, but the missing/unclear quest landmark limits brief coverage."
+      },
+      "pairwise": [
+        {"left": "B", "right": "A", "preferred": "B", "margin": "SMALL", "reason": "Both show the requested destinations and readable connected paths. B makes the starter quest, central hub, and multiple exits especially explicit; A has equally strong world-building but a somewhat more callout-heavy presentation."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B clearly labels all requested locations including a starter-quest landmark and shows north/south access plus a bridge; I's quest landmark is not evident in the frame."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "CLEAR", "reason": "A visibly labels the starter landmark and both inbound/outbound roads, whereas I's required quest landmark is unclear."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["H", "E", "F"],
+      "scores": {
+        "H": {"requirements": 2, "craft": 4, "inspection": 3},
+        "E": {"requirements": 2, "craft": 4, "inspection": 3},
+        "F": {"requirements": 2, "craft": 3, "inspection": 3}
+      },
+      "why": {
+        "H": "The map clearly labels the Stone Quay, two moored boats with visible lines, North/Old Ridge Road, a route through the central paved area to the waterfront, Tern Inn, Lantern Market, Smithy, Chapel, and a lighthouse; upper houses suggest a rising residential slope. The dusk palette and warm lights form a coherent scene, and major labels are legible. However, comparing the 0.1 s, 1.5 s, and 3 s samples shows no perceptible change. The required water, boat, time-passage, and habitation motions therefore are not evidenced in the supplied samples; three stills cannot establish behavior between samples or seamless loop closure, so animation is unverified rather than presumed absent throughout the cycle.",
+        "E": "The frame shows a top-edge North Road leading through a market square toward the quays, boats, cargo, a lighthouse with a beam, a smithy, Saint Ora, residences on rising ground, and a dusk-toned waterfront. The market square and quay are readable and the palette is cohesive. Salt Lantern is visible as a prominent building but is not clearly labeled as an inn, making that required use less certain than in H. The three sampled frames appear unchanged, so the four required purposeful motions are not demonstrated in the supplied evidence; the samples do not establish whether movement occurs between them or whether loops close.",
+        "F": "Brackenwake Bay includes labeled North Road, Upper Slope, Saint Orra, Marl's Forge, Lantern Inn, a market square, Old Quay, Landing, and Lighthouse. A route connects the top road through the settlement toward the waterfront, with cargo and small craft visible, though the precise road-to-quay trace is less immediate and the supplied frame is busier than H or E. Its muted dusk treatment is consistent but less strongly illuminated. No perceptible changes are visible among the three time samples; required animation is consequently unverified from these samples, and neither motion between samples nor loop closure can be confirmed."
+      },
+      "pairwise": [
+        {"left": "H", "right": "E", "preferred": "H", "margin": "SMALL", "reason": "Both have a clear dusk map, top-edge route, market, workshop, religious building, boats, and quay. H explicitly labels the inn and market and shows attached-looking mooring lines; E's inn identity is ambiguous."},
+        {"left": "H", "right": "F", "preferred": "H", "margin": "CLEAR", "reason": "H's required locations and route are more explicitly labeled and the two boats' mooring lines are clearly visible; F's path through the square to the quay is less immediate."},
+        {"left": "E", "right": "F", "preferred": "E", "margin": "SMALL", "reason": "E has a more legible top-road-to-market-to-quay route and clearer water/boat/quay composition, while F labels its inn more explicitly. Neither supplies visible temporal changes in the sampled frames."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["D", "C", "G"],
+      "scores": {
+        "D": {"requirements": 2, "craft": 4, "inspection": 3},
+        "C": {"requirements": 2, "craft": 4, "inspection": 3},
+        "G": {"requirements": 2, "craft": 3, "inspection": 2}
+      },
+      "why": {
+        "D": "The pelican reads immediately through its long neck, large orange bill/pouch, white body, and teal wing. The bicycle has two spoked wheels, a recognizable frame, crank, chain, handlebars, and feet positioned at the pedals; the rider/bike connection is more legible than in the other two, though the limbs and bicycle controls remain stylized and crowded. The three supplied samples appear unchanged, so the required wheel-and-pedal turning is not visible in this evidence. The stills do not establish whether motion occurs between samples or whether timing is coherent.",
+        "C": "The pelican's long neck, broad orange pouch bill, rounded body, and feathered wing are clear, and the two-wheel bicycle includes spokes, frame, crank, chain, pedals, and a riding pose with feet at the pedals. Some connections around the feet, crank, and handlebars are crowded or obscured, weakening the impression of the bird actually operating the bicycle. The three samples appear unchanged; the requested wheel and pedal motion is therefore not evidenced in the sampled frames, and motion outside them cannot be determined from stills.",
+        "G": "The image has a recognizable pelican with a long neck and pouch bill and a recognizable two-wheel bicycle with handlebars, saddle, crank, and feet at the pedals. The unusually elongated frame and the bird's perched/standing posture make the actual riding operation less immediate; the wing-to-handlebar relationship is also not as clear. Across the three supplied samples no perceptible change is visible, so required pedaling motion is not demonstrated here. The samples alone cannot establish whether animation happens between them."
+      },
+      "pairwise": [
+        {"left": "D", "right": "C", "preferred": "D", "margin": "SMALL", "reason": "Both have a strong pelican silhouette and recognizable bike components. D's rider-to-bike and pedal relationship reads somewhat more directly; C has more awkward overlaps around the crank and handlebars. Neither shows sampled motion."},
+        {"left": "D", "right": "G", "preferred": "D", "margin": "CLEAR", "reason": "D has more conventional, immediately recognizable bicycle geometry and a clearer operating pose; G's elongated frame and perched posture weaken the rider/bike reading."},
+        {"left": "C", "right": "G", "preferred": "C", "margin": "SMALL", "reason": "C's conventional bicycle geometry and feet-at-pedals pose read more readily, while G's elongated frame and standing posture make operation less clear. Neither shows visible change across the samples."}
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "topics": {
+    "village": {
+      "ranking": ["B", "A", "I"],
+      "scores": {
+        "B": {"requirements": 5, "craft": 5, "inspection": 4},
+        "A": {"requirements": 4, "craft": 4, "inspection": 4},
+        "I": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "B": "The map has a clearly readable central commons with a fountain, named inn, smithy, herbalist, market, and a distinct Firstfire starter-quest landmark; the north and south roads and east bridge make entry, exit, and internal routes easy to follow. The stream and tree borders establish terrain, while layered roofs, path grain, signage, gardens, cargo, and lanterns give the scene a coherent, highly finished playfield quality. At reduced size, some of the smallest subtitle text is less legible, but the main destinations remain identifiable.",
+        "A": "The west arrival road, central Mothbell Green, east bridge/exit, and river edge establish an explorable route, and the inn, forge, healer, trade stall, and Firstflight Stone are visibly identified. Distinct buildings, gardens, a detailed market, water texture, trees, and consistent labels make a polished, cohesive map. Relative to B, the quest landmark is not explicitly called out as a starter quest and the arrangement is somewhat more schematic; small label text also constrains close inspection.",
+        "I": "A winding road connects a west entrance through a central plaza toward the eastern river crossing, with a visible inn, smithy, herb shop, market, and stone shrine/landmark, plus a compact legend and natural boundaries. It has a strong earthy palette, textured roads and roofs, lighting, and plentiful decorative detail. Some directional/central labels appear small and crowded at the contact-sheet scale, and the quest function is less explicit than B's named starter-quest landmark; judging fine label legibility is therefore less certain."
+      },
+      "pairwise": [
+        {"left": "B", "right": "A", "preferred": "B", "margin": "SMALL", "reason": "Both show the core village locations and navigable routes; B's explicit starter-quest marker and slightly richer spatial detail give it an edge."},
+        {"left": "B", "right": "I", "preferred": "B", "margin": "CLEAR", "reason": "B labels the starter quest directly and keeps its major route and destinations especially easy to parse; I's smaller/crowded directional labels and less explicit quest role weaken inspection."},
+        {"left": "A", "right": "I", "preferred": "A", "margin": "SMALL", "reason": "Both are complete, detailed village maps; A's entrance/exit and major place labels read more directly, while I's legend and atmosphere are strengths."}
+      ]
+    },
+    "harbour": {
+      "ranking": ["F", "E", "H"],
+      "scores": {
+        "F": {"requirements": 4, "craft": 5, "inspection": 4},
+        "E": {"requirements": 4, "craft": 5, "inspection": 4},
+        "H": {"requirements": 1, "craft": 3, "inspection": 2}
+      },
+      "why": {
+        "F": "The map visibly includes a dusk harbour, stone quay with cargo, two moored boats, lighthouse, market, inn, smithy, chapel, rising residential ground, and a north-road exit; the winding road and branches make the town legible as a route rather than a poster. Layered terrain, textured stone and water, warm lights, and clear labels create a coherent, carefully composed scene. Animation is part of the brief, but motion is not reliably distinguishable at contact-sheet scale; three sampled instants cannot establish seamless loop closure, persistent mooring, or reduced-motion behavior by sight alone.",
+        "E": "A detailed dusk settlement shows the north road, market square, smithy, inn, chapel, lighthouse, slope-side homes, stone quay and cargo, and two boats with visible lines, with a route descending toward the shore. Its layered cove, quay texture, atmospheric sky, and warm windows are polished and readable. The contact-sheet frames do not provide dependable visual confirmation of the subtle motions or their complete cycles, so boat-line attachment, loop closure, label clearance, and reduced-motion behavior remain unverified by these samples.",
+        "H": "This has a recognizable coastal map with a north road, lighthouse, chapel, inn/market, smithy, quay, and hillside buildings, and its restrained palette and labels provide a reasonable static scene. However, the visible harbor appears to have only one boat, so the required two moored boats are not clearly met, and the three sampled frames appear unchanged; the required visibly living animated loop is not evidenced. I cannot infer unseen animation from this still/contact-sheet evidence."
+      },
+      "pairwise": [
+        {"left": "F", "right": "E", "preferred": "F", "margin": "SMALL", "reason": "Both are richly finished and appear to cover the required settlement elements; F's clear north-to-quay route and coherent terrain layering give a slight visual edge. Their sampled motion evidence is similarly limited."},
+        {"left": "F", "right": "H", "preferred": "F", "margin": "CLEAR", "reason": "F shows two boats and a more complete, visibly structured harbour route, while H does not clearly show the required second boat or any frame-to-frame motion."},
+        {"left": "E", "right": "H", "preferred": "E", "margin": "CLEAR", "reason": "E visibly presents two boats and a fuller harbour composition; H appears to show one boat and its sampled frames do not establish the required animation."}
+      ]
+    },
+    "pelican": {
+      "ranking": ["C", "G", "D"],
+      "scores": {
+        "C": {"requirements": 5, "craft": 5, "inspection": 4},
+        "G": {"requirements": 4, "craft": 4, "inspection": 3},
+        "D": {"requirements": 4, "craft": 4, "inspection": 3}
+      },
+      "why": {
+        "C": "The bird reads as a pelican through its long bill and pouch, stout pale body, long neck, and visible webbed feet; its feet meet the pedals, a wing reaches the handlebar, and the bicycle has two detailed spoked wheels, frame, crank, seat, and chain. The restrained seafoam, teal, coral, and cream palette and careful linework make a polished, balanced illustration. The sampled/contact-sheet views and source show coordinated cycling elements, though the frames alone do not verify continuous timing or closure over a full cycle; some leg/crank overlaps merit close inspection.",
+        "G": "The side-on illustration clearly contains a pelican-like bird with a long bill and pouch, body, legs and webbed feet on a recognizable bicycle with two wheels, frame, crank, handlebars and seat; the pose reads as operating the bike. Its warm, restrained colors and clean contours are considered, though the simpler scene and some overlap around the bird's legs and crank make the mechanical engagement less clear than C. The available stills do not by themselves establish that the wheel and pedal motion remains coherent throughout the entire loop.",
+        "D": "The image reads as a bird riding a bicycle, with a long bill/pouch, body, one wing reaching forward, two wheels, frame, handlebars, crank, and moving-pedal pose. Its warm background and bold outlined forms make a clean, friendly composition. The body and leg proportions are more ostrich-like than distinctly pelican-like at the viewed size, and the feet/leg-to-crank relationship is less clear on close inspection; the sampled still cannot establish the full cycle's coherence or closure."
+      },
+      "pairwise": [
+        {"left": "C", "right": "G", "preferred": "C", "margin": "CLEAR", "reason": "Both depict an operating pelican on a bicycle, but C makes the pouch, pedal contact, drivetrain, and whole wheel structure especially clear and has the more resolved composition."},
+        {"left": "C", "right": "D", "preferred": "C", "margin": "CLEAR", "reason": "C reads more distinctly as a pelican and shows clearer contact between webbed feet and pedals; D's bird anatomy and crank interaction are less legible."},
+        {"left": "G", "right": "D", "preferred": "G", "margin": "SMALL", "reason": "Both have readable bicycle-and-bird compositions; G's bird silhouette and pedal pose read somewhat more clearly as a pelican riding, while D's stronger background styling is a countervailing craft strength."}
+      ]
+    }
+  }
+}
