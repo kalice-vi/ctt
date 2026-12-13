@@ -422,16 +422,30 @@ reviewer, same brief, same reviewer model. Village, all three arms:
 |:---|:---:|:---:|:---:|:---:|
 | Hermes only | **4.50** | 3.90 | 3.10 | 3.83 |
 | + Superpowers | 3.70 | 3.80 | 2.90 | 3.47 |
-| + CTT | 4.40 | **4.10** | **3.90** | **4.13** |
+| + CTT | 4.40 | 3.90 | 3.10 | 3.80 |
 
-Zero failed ballots in any arm. The CTT arm leads the best comparator by **+0.30
-on the mean**, which is not the +1.0 the comparison rule requires, and it is
-**0.10 behind on requirements** — so it does not pass, and the rule was fixed
-before these numbers existed precisely so that a result like this one could not
-be talked into a pass.
+Zero failed ballots in any arm. The CTT arm trails the best comparator by **0.03
+on the mean** and by **0.10 on requirements**. No rule was needed to decide this
+one: there is no gap to explain.
 
-What the ballots say is more interesting than the means. The complaints cluster
-per arm, and each arm's cluster is its own:
+**The near-identical craft and inspection columns are a property of the
+instrument, not of the artifacts.** The per-ballot distributions are byte-equal —
+`craft [3,4,4,4,4,4,4,4,4,4]` and `inspection [2,3,3,3,3,3,3,3,4,4]` on both the
+Hermes-only and the CTT map. Three different pictures cannot earn identical
+score vectors from ten independent readings unless the reader is not really
+discriminating between them. The `requirements` column does move (4.50 / 3.70 /
+4.40) and its per-ballot text names concrete things, so that dimension carries
+signal. The other two do not, at this resolution, and a 4-point scale with a
+free-tier vision model is why.
+
+An earlier version of this section reported 4.10 / 3.90 for the CTT arm from a
+ballot file that was later lost. Re-running the same image with the same model and
+same seed produced 3.90 / 3.10. The earlier numbers are withdrawn: they cannot be
+reproduced from a file that no longer exists, and the reproducible measurement is
+the one in this table.
+
+What the ballot *text* says is still the useful part, and the complaints cluster
+per arm:
 
 | Arm | reviewers naming a join/seam defect | naming clipped or overlapping labels |
 |:---|:---:|:---:|
@@ -439,24 +453,23 @@ per arm, and each arm's cluster is its own:
 | + Superpowers | 3 of 10 | **9 of 10** |
 | + CTT | 5 of 10 | 4 of 10 |
 
-The Hermes-only map is the best-labelled of the three and has the worst joins.
-The Superpowers map clips labels at its own canvas edges and overlaps the
-central label badly enough that nine of ten reviewers call it out — the
-top score it earns in *craft* sits beside the worst readability failure in the
-set. The CTT map is the only one that is not worst at anything and best at two
-of three dimensions, and it is also the only one whose reviewers independently
-describe the same painted-over plaza that the coordinate test had already
-passed — the analysis in
+The Hermes-only map is the best-labelled of the three and has the worst joins. The
+Superpowers map clips labels at its own canvas edges and overlaps the central
+label badly enough that nine of ten reviewers call it out — the worst readability
+failure in the set, sitting beside its best craft score. The CTT map earns the
+same five-of-ten seam complaint and, in this round, described the plaza join that
+the coordinate test had already passed. The analysis is in
 [`docs/bench-notes/painted-over-the-join.md`](docs/bench-notes/painted-over-the-join.md)
-is why: every road stroke is drawn before the plaza group, the plaza has an
-opaque fill, and the last 30–60 units of each road is painted out. Geometrically
-inside, visually absent.
+— every road stroke is drawn before the plaza group, the plaza has an opaque
+fill, so the last 30–60 units of each road is painted out. Geometrically inside,
+visually absent.
 
 ### No winner is established
 
 Different arms win different subjects, and on the one subject with a full panel
-the difference is real but small: **+0.30 mean, −0.10 on requirements**, against a
-rule that asks for +1.0 and no losing dimension. That is a fail, stated plainly.
+the CTT arm is **0.03 behind on the mean and 0.10 behind on requirements** — not a
+close call under the pre-registered rule, which asks for +1.0 and no losing
+dimension. That is a fail, stated plainly.
 
 What this round does not support is a claim that CTT draws markedly better
 artifacts. It does not. What it produces is a **more auditable** process — twelve
@@ -811,12 +824,15 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
   require their own fresh tests; unit fixtures and memoized decisions do not
   count as successful inference.
 - **No claim of better drawing.** In the round-534 comparison above, the CTT arm
-  leads the best comparator on village by 0.30 on a three-dimension mean and
-  trails it by 0.10 on requirements — short of the +1.0 / no-losing-dimension
-  rule that was fixed before the ballots were counted. It is competitive, not
-  dominant. What it adds is an auditable record: pre-registered criteria with
-  tiers, independent reviewer spawns, a receipt carrying the catalog hash and the
-  row count. What it costs is 3–12× the wall time.
+  trails the best comparator on village by 0.03 on a three-dimension mean and by
+  0.10 on requirements — nothing like the +1.0 lead the comparison rule asks for.
+  Two of the three dimensions came back with byte-identical per-ballot
+  distributions across two different arms, which is a limit of the reviewer, not
+  of the artifacts, and is why the requirement dimension is the only column
+  carrying signal at this resolution. What CTT adds is an auditable record:
+  pre-registered criteria with tiers, independent reviewer spawns, a receipt
+  carrying the catalog hash and the row count. What it costs is 3–12× the wall
+  time.
 - **The ladder is only as complete as the tools allow.** One of three runs in
   that round walked all ten rows; the other two stopped where a service was
   unavailable. The catalog now records a blocked row and continues, but a run
