@@ -139,6 +139,32 @@ whose legend and gridlines outweigh the data, a slide whose chrome outweighs the
 whose front matter runs longer than its body. The ask is always the subject; everything else is in
 service of it.
 
+**Deleting furniture moves its information; it does not delete it.** The third test above says a key
+holding only things that could be labelled in place is a second copy of the subject. It does not say the
+key may be removed and its contents dropped. Measured: a map that carried 28 label elements including a
+numbered wayfinder key was revised under this rule and came back with 10, because the legend entries
+were the destinations' names and they left with the legend. Reviewers marked that revision down for
+exactly the loss while praising the same destinations in the unrevised comparator, which held seventeen
+labels and no key at all. The correct revision spends the key's text on the drawing: put each name
+beside the thing it names and let the drawing carry the index, so the count of *labelled things* stays
+the same or rises while the count of *label boxes* falls.
+
+**A subject short of incident reads as a placeholder, and that is a different failure from proportion.**
+The same measurement shows it: the artifact that lost its head-to-head did so at 153 drawn elements and
+18.3 KB against 202 and 26.6 KB in the one that won, and the reviewers' words were "less richly
+differentiated" against "layered buildings, trees, textures, shadows". No test above catches this,
+because every part was present and in proportion - there was simply less of it.
+
+The test is comparative, and you can run it before anyone looks. Name a real artifact of the same kind,
+count its distinct drawn elements, and count yours: a subject carrying a quarter fewer is not a spare
+version of that artifact, it is a schematic of it. Then look at every region you drew. Each one holds
+either deliberate incident - structure, texture, variation, something happening - or deliberate
+emptiness a viewer reads as intended, such as open water or sky. A large flat field that is neither is
+an unfinished region, and a reader will call it flat long before they call it minimal.
+
+The two failures pull against each other, which is why both are written down. Cut the furniture to give
+the subject the frame; do not cut the subject to give it air.
+
 ## Read the skill before you write the thing it makes
 
 Planning tells you what to produce. It does not tell you how, and a plan cannot: a model that has
