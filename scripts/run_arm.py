@@ -1153,12 +1153,28 @@ def _ladder_state(work):
         return None
     ticked = [int(x) for x in re.findall(r'^- \[x\] (\d+)', body, re.M)]
     unticked = [int(x) for x in re.findall(r'^- \[ \] (\d+)', body, re.M)]
-    declared = len(ticked) + len(unticked)
+
+    # `declared` must come from the mission's own row table, never from the tick lines.
+    # Counting ticks plus unticked lines is a tautology: a run that stops at row 6 and never
+    # writes an unticked line declares 6 and reports complete, so the check cannot fail. That
+    # is exactly what round 536's harbour and pelican did - six of the node table's ten rows,
+    # `complete: true` - and it would have passed a two-row ladder just as happily.
+    table = re.search(r'^##\s*Node table\s*$(.*?)(?=^##\s|\Z)', body, re.M | re.S)
+    declared_rows = [int(n) for n in re.findall(r'^\|\s*(\d+)\s*\|', table.group(1), re.M)] if table else []
+    if not declared_rows:
+        # No table: fall back to the ordered step list that precedes the records.
+        steps = re.search(r'^##\s*Steps\s*$(.*?)(?=^##\s|\Z)', body, re.M | re.S)
+        if steps:
+            declared_rows = [int(n) for n in re.findall(r'^(\d+)\.\s+\S', steps.group(1), re.M)]
+    declared = max(declared_rows) if declared_rows else 0
+    missing = [n for n in declared_rows if n not in ticked]
     return {
         'ticked': len(ticked),
         'declared': declared,
+        'declared_rows': declared_rows,
+        'missing': missing,
         'unticked': unticked,
-        'complete': declared > 0 and not unticked,
+        'complete': bool(declared_rows) and not missing,
     }
 
 
