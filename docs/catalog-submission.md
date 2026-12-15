@@ -20,17 +20,12 @@ maintainer: kalice-vi
 tier: community
 category: automation
 requires_hermes: ">=0.23.2"
-version: "3.4.10"
+version: "4.0.0"
 readme: true
 platforms: [linux, macos, windows]
 capabilities:
-  provides_tools: [ctt_task, ctt_context, ctt_workflow]
-  provides_hooks:
-    - pre_llm_call
-    - subagent_start
-    - pre_tool_call
-    - post_tool_call
-    - transform_tool_result
+  provides_tools: []
+  provides_hooks: []
   provides_middleware: []
   requires_env: []
   optional_env: [GEMINI_API_KEY, GOOGLE_API_KEY]

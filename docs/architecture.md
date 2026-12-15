@@ -41,9 +41,10 @@ instructions:
 {"page_id":"02-research","node_id":"research","next":["03-review"]}
 ```
 
-`ctt_workflow(action="page")` loads only the current page/node and provides a
-NEXT footer. `next` validates the frozen content hash and new observed
-completion IDs. Hashes include node descriptors, guides and scripts.
+The model loads only the current page/node and, when it finishes a row, appends a
+record to the mission file beside the artifact. There is no `next` call and no hash
+handshake in 4.0.0: the plugin has no runtime, so the ordering is prose the run
+follows and the evidence is the record it writes.
 
 ## Hierarchy and learning
 

@@ -24,6 +24,23 @@ the real user outcome.
 
 [Get started](#setup) · [AI-agent installation guide](docs/agent-installation.md) · [See the detailed decision tree](#follow-the-decisions) · [Technical design](#architecture--the-pyramid)
 
+## What changed in 4.0.0
+
+Everything that decided, gated, checkpointed or nudged is gone. `plugin.yaml` now declares
+`provides_tools: []` and `provides_hooks: []`, and `register()` is a real function that
+registers nothing — the host needs the surface, the plugin needs no capability. What ships
+is `md-catalog/`: a gate table, workflow files and node guides, read one at a time.
+
+Three consequences a reader of the older entries below will otherwise trip over. A tool
+call is no longer a step in a run, so `ctt_task`, `ctt_context` and `ctt_workflow` do not
+exist and nothing should call them. There is no loader, no behaviour-module hot reload and
+no three-tier immutability to reason about, because there are no modules. And the
+receipts a run writes come from the mission file it keeps beside its artifact, not from
+the plugin.
+
+**All entries below this one describe the 3.x machinery and are kept as history.** They
+are accurate for the versions they name and describe code that is no longer in the tree.
+
 ## What changed in 3.4.0
 
 The markdown catalog is wired in behind `CTT_CATALOG`. Setting it to `markdown` reads the plan
