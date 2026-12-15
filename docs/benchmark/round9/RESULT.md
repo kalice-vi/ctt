@@ -1,5 +1,10 @@
 # Round 9 — the CTT arm on the markdown catalog
 
+> **Historical.** Ran on plugin 3.4.0, when CTT still exposed `ctt_workflow` and `ctt_task`.
+> In 4.0.0 those tools are gone and the call counts below are of calls that cannot be made.
+> Kept because the finding still stands: a catalog the model never reads cannot improve an
+> artifact, whatever it contains.
+
 **Verdict: the catalog is wired and the pipeline runs. The artifacts did not improve, and
 the reason is not the catalog's content — the model never read it.**
 
