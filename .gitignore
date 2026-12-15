@@ -39,3 +39,7 @@ id_ed25519*
 # Local learned sources: excluded from git and from release packages
 nodes/learned-*/
 workflows/learned-*/
+
+# per-round queue manifests are run scratch, not source
+queue-*.txt
+queue-*.jsonl
