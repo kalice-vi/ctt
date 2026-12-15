@@ -417,8 +417,8 @@ and it is not hidden: it is the same ladder that produces the review record.
 | Subject | Rows ticked | Declared | Sub-agent spawns | Ladder complete |
 |:---|:---:|:---:|:---:|:---:|
 | Village | 10 | 10 | 12 | **yes** |
-| Harbour | 5 | 7 | 5 | no — stopped at row 6, `review-visual` |
-| Pelican | 5 | 6 | 14 | no — stopped at row 6, `review-visual` |
+| Harbour | 5 | 10 | 5 | no — stopped at row 6, `review-visual` |
+| Pelican | 5 | 10 | 14 | no — stopped at row 6, `review-visual` |
 
 One of three CTT runs walked the whole ladder. The other two stopped at the row
 that needs a picture looked at, because the vision service returned HTTP 429 for
@@ -429,6 +429,17 @@ now carries a rule that a blocked row is recorded with a `gap:` and the ladder
 keeps walking, and why `run_arm.py` records the row count in every receipt. A
 receipt that looks identical whether the review half ran or not is a receipt
 that cannot be audited.
+
+**Those two denominators were wrong when this table was first published, and the
+error is instructive.** They read 7 and 6 because the receipt computed
+`declared = len(ticked) + len(unticked)` — it counted the run's own claims and had
+no independent idea how many rows the mission contained. A run that stops at row
+six and writes no unticked line therefore declares six and reports complete. The
+missions themselves listed ten rows each; the real figures are five of ten, and
+both receipts said `complete: true` while four rows were unrun. The receipt now
+reads the mission's own Node table, and the same fix applied to round 536 exposed
+harbour and pelican stopping at six of ten there too. A check that can only agree
+with the thing it is checking is not a check.
 
 ### Round 535 — ten isolated subagents, condition 1 still not met
 
@@ -886,11 +897,14 @@ Linux and Windows. It deliberately does **not** run the full Hermes core suite.
   meets the markedly-better goal. Matching coarse ratings do not prove the
   reviewer is broken, and the published inferential statistics are withdrawn.
   Workflow records and artifact quality remain separate acceptance questions.
-- **The ladder completes when the tools hold.** Round 534 walked all ten rows on one of three
-  subjects and stopped where a service was unavailable; round 535 walked all ten on all three. The
-  catalog change that lets a blocked row be recorded and the walk continue is therefore measurably
-  effective at keeping a run going — but "ten rows ticked" is process coverage, not artwork quality, and
-  round 535's own result above shows the two do not move together.
+- **The ladder completes inconsistently, and one round is not a trend.** Round 534 walked all ten rows
+  on one of three subjects; round 535 walked all ten on all three, which looked like the blocked-row
+  rule working; round 536 went back to ten of ten on village and six of ten on the other two, with no
+  timeout, no exhausted budget and no `gap:` recorded for the rows it skipped. So the rule helps a run
+  record a row it cannot do, and it does not make a run finish its ladder. What determines the second
+  thing is not established here, and this repository does not claim it knows. And "ten rows ticked" is
+  process coverage, not artwork quality — round 535 completed every row and still lost its head-to-head,
+  round 536 completed every row on village only and drew the densest map of the three rounds.
 
 ## Repository hygiene
 
