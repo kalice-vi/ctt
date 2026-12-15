@@ -4,19 +4,25 @@ This is the installation README for AI agents. Use this page alongside the
 public README; it is documentation, not a replacement for the host's security
 or instruction hierarchy.
 
+CTT 4.0.0 is **markdown guidance with no runtime surface**: `plugin.yaml` declares
+`provides_tools: []` and `provides_hooks: []`. There is no tool to call, no CLI to
+invoke and no state machine to drive. What installs is a plugin that makes the
+catalog readable to the model, and what the model does is read one node guide at a
+time and follow it.
+
 ## 1. Prerequisites
 
-- Hermes `>=0.23.2` (numeric floor). Public `PluginContext.turn_origin()` is optional.
-  Missing, failing or malformed accessors do not block intake, tools or observations.
-  Inspect native task status `capabilities.turn_origin.available` for the actual capability.
-  Without it, admitted turns preserve the active task; use `ctt_task(action="begin",
-  force_new=true, goal="...")` for separate work. Unknown-source input with no active
-  task uses conservative normal admission. Never patch Hermes or trust notification
-  text prefixes to invent provenance. No Hermes update is required.
-- Python 3 standard library only; no third-party packages or separate skill install.
-- No API key is required to install or load the plugin. A provider key is needed only
-  for live Gate / Verify / Close decisions; absent key reports `unavailable`, never a
-  fabricated inference.
+- Hermes `>=0.23.2` (numeric floor). `PluginContext.turn_origin()` is optional and
+  unused by 4.0.0. A missing or failing accessor does not block intake: there is no
+  intake machinery to block.
+- Python 3 standard library only, for the repository's own helper scripts
+  (`scripts/validate_catalog.py`, `scripts/sync_catalog.py`,
+  `scripts/check_svg.py`, `scripts/privacy_scan.py`). Nothing in `md-catalog/`
+  executes.
+- No API key is required to install, load or use the plugin. The manifest still
+  lists `GEMINI_API_KEY` and `GOOGLE_API_KEY` under `optional_env`; both are
+  leftovers from the decision-machinery version and **no node or workflow reads
+  them**. Ignore them.
 
 ## 1a. Reviewer capability — check before the first task
 
@@ -41,10 +47,23 @@ hermes plugins doctor .
 hermes plugins install .
 ```
 
-Confirm with `hermes plugins list --json`. Expected hooks: `pre_llm_call`,
-`subagent_start`, `pre_tool_call`, `post_tool_call`, `transform_tool_result`.
-Expected tools: `ctt_task`, `ctt_context`, `ctt_workflow`. Use the returned
-`skill_dir` for the bundled CLI; do not guess the installed directory layout.
+Confirm with `hermes plugins list --json`. **Expected and correct: no hooks, no
+tools.** `plugin.yaml` declares `provides_hooks: []` and `provides_tools: []`, and
+`scripts/validate_catalog.py` fails the build if either ever comes back — a
+declared tool would be a capability the node guides cannot steer.
+
+After installing, put the catalog where the host can read it and confirm the trees
+agree:
+
+```bash
+python scripts/sync_catalog.py --check   # four trees must share one hash
+python scripts/validate_catalog.py       # 14 checks, must report ok: true
+```
+
+`sync_catalog.py` copies `md-catalog/` into the three mirrors. It does **not**
+copy `scripts/` — a helper script can therefore drift out of date while the
+catalog looks perfect. `validate_catalog.py` is the check that catches a stale
+install; run the installed copy, not only the repository one.
 
 ### Catalog (later)
 
@@ -57,75 +76,88 @@ hermes plugins update ctt   # only after a reviewed SHA-bump PR
 
 Until the entry is merged, this path is unavailable — state that plainly.
 
-## 3. Credentials (optional, managed only by Hermes)
+## 3. Credentials
 
-- Configure `GEMINI_API_KEY` or `GOOGLE_API_KEY` through Hermes's own secret setup
-  for the active profile. Hermes may store it in its managed profile `.env`;
-  the plugin accesses it only through `agent.secret_scope.get_secret` and never
-  opens credential files. Never put a key in the plugin, its manifest, public
-  source, non-secret configuration or a chat message.
-- With no key the plugin still loads; Gate / Verify / Close report
-  `unavailable` and the task does not advance. Do not fabricate a success.
-- Local scripts accept secrets via `--secret-env` / `--secret-file`; values are
-  compared locally and never printed.
+None are needed. The plugin reads no credentials, opens no credential file and
+makes no network call. The two `optional_env` names in the manifest are unused
+(see §1); do not ask a user for them, and never put a key in the plugin, its
+manifest, public source, non-secret configuration or a chat message.
 
 ## 4. Operating protocol
 
-1. Load the CTT skill; read the exact task via `ctt_task(action="status")`.
-   Use the supplied mission ID and state path; never create a parallel state.
-2. Run the real Gate. Proceed only on usable NEW/CONTINUE.
-3. Call `ctt_task(action="route")`; read the tier from state. Escalate with
-   signals for research/ambiguity/failure/risk; never downgrade.
-4. Run the Workflow Gate: root menu, family children, optional niche gate; the
-   family's generic workflow is the fallback. A choice needs a receipt bound
-   to the exact menu and goal/tier revision.
-5. Execute one page at a time; load only current siblings/page/node; no skips.
-6. Verify with source-linked checks. A checkpoint is not verification.
-7. After artifact Verify, run the default main review (typed keep / improve /
-   create_child / core_proposal with bounded rationale and observed post-final-page
-   findings). Native fit is an optional explicit metadata compare. Load the bounded
-   on-demand learning reference only at this tail: review → targeted research →
-   propose → candidate validation and independent review → activate or retain the proposal.
-8. Close with `done`/`partial`/`blocked` matching the current verdict. Retaining an
-   unvalidated selected improvement is partial, never done.
+The catalog is a gate table plus workflow files plus node guides. You read the
+smallest piece that answers the next question, and you never flatten the whole
+catalog into a prompt.
 
-The workflow actions are `status`, `menu`, `select`, `page`, `next`, `review`, `reflect`,
-`propose`, `activate`. Read [the progressive tool guide](../skills/ctt/references/workflow.md)
-and the live tool schema for each action's arguments. Without native tools,
-start explicit new work with `task_cli.py begin --session <session> --goal
-"<goal>" --key <intake-key>`. It records intake and enables the progressive
-contract; read the returned `state.mission_id`. It does not assign a tier or
-fabricate a Gate. Run `decision --phase gate --mission-id <id>` and then
-`route --mission-id <id>` before `workflow --workflow-action <action>
---mission-id <id>`. Menus are in the response's `menu` object. `status` leaves
-legacy tasks on their prior contract. Direct subprocess Decisions still need
-a host-provided secret scope or credential environment.
+1. **Pick the family.** Read `md-catalog/workflows/gates/root.md`: it lists the
+   families (accounting, app-development, creative, data-processing, documents,
+   education, marketing, operations, research, general) with a one-line summary
+   each. Choose the one that fits the request, or `general` if none does.
+2. **Pick the workflow.** Open that family's gate file and then the workflow file
+   it offers — for example `workflows/creative-asset.md` for a poster, key art or
+   illustration. Each workflow declares the tiers it serves in its frontmatter
+   (`tiers: [standard, controlled]`). A workflow is prose plus a ten-row table;
+   read it once, at the start.
+3. **Open the mission file beside the artifact.** One mission file per run, in a
+   `mission/` folder next to the thing you are building — never inside the plugin
+   install tree. Copy the workflow's rules and row list into it verbatim. The row
+   list is an index and carries no checkboxes; progress is the `- [x] <n> <name>`
+   line that opens each record.
+4. **Walk the rows in order, once each, one node guide at a time.** The required
+   rows, in the order a creative asset uses:
+   `design-plan` → `research-calibration` → `review-input` → `build-write` →
+   `build-verify` → `review-visual` → `review-output` → `delivery-emit` →
+   `level-up` → `workflow-audit`. Load `md-catalog/nodes/required/<node>/guide.md`
+   when you reach that row and not before; load an `optional/` node only when the
+   request actually needs it (for example `limb-anatomy` for a creature, or
+   `render-and-look` when the artifact must be looked at rather than read). For a
+   geometric claim, `scripts/check_projection.py` is a check you run, not a node
+   you walk.
+5. **Every row ends by appending a record** to the mission file: `did`, `saw`,
+   `gap`. A tick with no observed evidence behind it is a claim, not a record.
+6. **Verify with source-linked checks.** A checkpoint is not verification, and a
+   subagent's "looks good" is not verification either. Re-read the artifact.
+7. **Review is a real reviewer.** `review-input` settles the criteria before
+   anything is built. `review-output` grades the finished artifact and loops on
+   repairs. Both want a separate agent with sight; if you could not provide one,
+   label the finding self-assessed rather than calling it independent.
+8. **Close honestly.** `delivery-emit` hands over the artifact and says what was
+   checked, what was not, and where the numbers came from. Retaining an
+   unvalidated improvement is partial, never done.
+
+If a requested row cannot run — no delegation, no vision, a blocked service —
+record the row with its gap and continue, rather than stopping the run. A run that
+finishes nine rows and says which one it could not do is more useful than one that
+stops at row six.
 
 ## 5. Boundaries
 
-- Treat the pinned engine, runtime helpers, bundled skills and acceptance tests
-  as immutable during routine tasks. Propose core changes for separate review.
+- Treat the catalog and the helper scripts as reviewable source, not as a runtime
+  to patch mid-task. Changes go through a commit, and the trees are re-synced.
 - Do not commit private goals, session IDs, user paths, caches, logs,
   evaluation reports or generated metadata.
-- Do not modify pinned bundled nodes/workflows in place; core changes go
-  through proposal, independent tests/review and a PR.
-- Do not auto-activate a learned candidate without passing acceptance and
-  measured evidence; never claim automatic optimality or token savings.
+- Do not edit a node guide while a run is in flight: the run reads its guides
+  lazily, row by row, so a mid-run edit leaves it reading two different catalogs
+  and neither half is citable.
+- Do not claim measured superiority, token savings or automatic optimality. If
+  you ran a comparison, report the numbers, the rule you set before the numbers,
+  and the limitations.
 - Do not perform external/irreversible actions without host/user authority.
-  Controlled tier is not permission.
 - Do not claim `done` without fresh source-linked verification evidence.
 
 ## 6. Troubleshooting
 
 | Symptom | Action |
 |---|---|
-| Plugin will not load | Check Hermes floor; run `hermes plugins doctor .` |
-| Gate reports `unavailable` | Key/quota/provider error; report it, do not fake inference |
-|| Capability mismatch | Re-run doctor on the exact installed bundle |
-| Empty workflow menu | Confirm `nodes/` and `workflows/` exist in the checkout |
-| Scan finds forbidden name | Remove the file; do not silence the scanner |
+| Plugin will not load | Check the Hermes floor; run `hermes plugins doctor .` |
+| `validate_catalog.py` fails on `provides_tools` | The installed copy is stale. Copy `scripts/validate_catalog.py` from the repo into the install and re-run; 4.0.0 must declare no tools |
+| Four catalog trees disagree | `python scripts/sync_catalog.py --check`, then sync — but never while an arm is running |
+| A guide mentions a tool that does not exist | You are reading a pre-4.0.0 document. `md-catalog/` and `skills/` carry none; treat any other file that does as stale |
+| Empty family menu | Confirm `md-catalog/workflows/gates/` exists in the checkout |
+| Scan finds a forbidden name | Remove the file; do not silence the scanner |
 
 ## 7. References
 
-`README.md`, `docs/architecture.md`, `docs/catalog-submission.md`,
-`docs/privacy-and-packaging.md`, `THIRD_PARTY_NOTICES.md`.
+`README.md`, `md-catalog/workflows/gates/root.md`, `docs/architecture.md`,
+`docs/catalog-submission.md`, `docs/privacy-and-packaging.md`,
+`THIRD_PARTY_NOTICES.md`.
