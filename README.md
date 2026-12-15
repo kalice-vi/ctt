@@ -538,8 +538,8 @@ candidates are not offered as better work, only as what the workflow produced.
 | Bundled skill | `ctt-3tier` (text only, no runtime) |
 | `requires_hermes` | `>=0.23.2` — a SemVer floor, not a CalVer date |
 | Author / maintainer | `kalice-vi` |
-| Tools | `ctt_task`, `ctt_context`, `ctt_workflow` |
-| Hooks | `pre_llm_call`, `subagent_start`, `pre_tool_call`, `post_tool_call`, `transform_tool_result` |
+| Tools | none — `provides_tools: []` (markdown guidance only) |
+| Hooks | none — `provides_hooks: []` |
 | Python dependencies | none — standard library only |
 | Platforms | Linux, macOS, Windows |
 | License | MIT; see `THIRD_PARTY_NOTICES.md` |
@@ -789,8 +789,8 @@ overridden. A retained, unvalidated improvement remains partial, not done.
   and English documentation are public. Runtime metadata, private learned source,
   receipts, personal/business data, caches and secrets are excluded and scanned.
 - **Origin fallback.** Without optional `turn_origin()`, admitted turns preserve
-  the active task. For genuinely separate work use
-  `ctt_task(action="begin", force_new=true, goal="...")`. Unknown notification
+  the active task. Genuinely separate work is a separate ask — the catalog is
+  read as guidance and holds no task state to reset. Unknown notification
   text does not authenticate an exemption. A callable accessor returning `None`
   means no tagged machinery origin, not authenticated human input.
 
